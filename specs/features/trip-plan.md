@@ -3608,3 +3608,92 @@ than 「暂停开放」.
 | Task | Scope | Status |
 |---|---|---|
 | T-040zzb | §75 items 1–8; rows 378–386 | Code PASS (febdfda); row 386 device NOT_VERIFIED |
+
+## 76. The number of days is input, never the planner's choice: code rejects a plan whose day count differs; every `plan_trip` field is filled or marked not said; one id per venue, one entry per event (iOS, owner order 2026-11-29)
+
+**Rule (owner 2026-11-29).** Choosing the number of days is not a planner function. The count comes from the driver
+(or, on a change, from the saved plan); code gives it to the planner as fixed and checks every answer: a plan whose
+day count is not the input count is rejected, never saved, never trimmed or padded. Running over a day's budget is
+solved by dropping or shortening stops, never by adding a day.
+
+**Why (example: build 8ef9eb9, records `20261129-101218.txt`, `-102235.txt`, `-102412.txt`, Gemini 3.8 Live).**
+- Five change calls came back with 3 days from a 2-day plan: 「在行程中加入…博览会」, 「第二天加一下珠海的景点」,
+  「取消第三天，把珠海渔女、情侣路和圆明新园移到第二天」, 「去掉第三天的情侣路」 (twice).
+- The first plan's `asked` had no `days`; the planner picked 2 itself and nothing recorded it as fixed. On a change
+  nothing told the planner the count was fixed, and code saved whatever count came back.
+- 「取消第三天…移到第二天」: round 1 had 2 days; the counts said 「第2天…＝577分，预算480分」; round 2 brought day 3 back.
+- On the voice side the change call `{"asked":{"events":["e2"],"text":"…我下周末去。"},"change":"…"}` left 「下周末」
+  only in `text` (`when` empty: `trip events read start=none`) and gave no `days`.
+- `find_events` gave the 博览会 one id, venue 「澳门威尼斯人金光会展中心 珠海国际会展中心」 (two venues joined by a space,
+  which `EventSourceCheck.venueParts` does not split), and listed the same event three times (`e2` 「(AIE Expo 2026)」,
+  `e3` 「（AIE电子展）」, `e4` 「（AIE）」, same dates and venues).
+
+**PoC (PC 2026-11-29).**
+- Planner (`scripts/eval/planner_days_poc.py`, `qwen3.8-max-0902`, the app's system text, the records' real plans and
+  counts, 3 runs each; raw `D:/ndlogs/search-raw/20261129-1*-planner_days_poc*`):
+
+  | Case | As built | Item 2's lines |
+  |---|---|---|
+  | Saved 2-day plan + 「加入博览会」, round 1 | 2 days 2/3 (3 days once) | 2 days 3/3 (dropped or shortened a stop, said so in `note`) |
+  | Record's round 1 (2 days) + its counts (day 2 577 of 480), round 2 | 2 days 2/3 (3 days once) | 2 days 3/3 (removed a stop, said so) |
+
+  Item 3 alone (no item 2 lines, `--reject --arms base`, 3 runs each): the planner's first answer had 3 days 6/6; after
+  one rejection 「天数要2天，你写了3天」 every case came back with 2 days (6/6, one extra round each), stops dropped or
+  shortened and said in `note`; no case reached the last round.
+
+- Voice model (`scripts/eval/event_hall_poc.py`, `gemini-3.8-live`, setup 14.0.0; raw `D:/ndlogs/search-raw/20261129-10*-event_hall_poc*`):
+  the 10:12:18 conversation replayed with its real context (every earlier turn, the real `find_events` and
+  `plan_trip` results), only the failing turn live: as built `when` 2/3 (once only in `text`, as on the phone), no
+  `days`/`city` 3/3, one id for both venues; with items 4–5: `when` 下周末 3/3, the 澳门 venue's id 3/3, every field
+  filled 3/3 (`days: 0`). The same with a shortened context: `when` 6/6; venue 4/6 (twice she took 「澳门那个」 for
+  another Macau event and said so aloud before calling).
+
+1. **The day count is input.** New plan: `asked.days` from the driver. Change: the saved plan's count, unless the
+   driver's words in that request name a new count (`asked.days` given with a number other than 0); then that count.
+   The count is saved with the plan.
+2. **The planner is told the count is fixed (two code lines).** The first message ends with
+   「天数：<N>天（司机定的，不能加减天；排不下就去掉或缩短景点，在 note 里说）」; every counts message (§61) ends, before
+   §62's close, with 「天数必须是<N>天；超出预算就去掉或缩短景点，不能加天。」. The system text's 「天数按司机说的」 becomes
+   「天数照给你的写，不能加减天。」.
+3. **Code rejects any other count.** An answer whose `days` length is not N is invalid (like unparsable JSON): not
+   saved, not looked up, not trimmed or padded. The next round gets the fact 「天数要<N>天，你写了<M>天」. If the last
+   round is still wrong, nothing is saved: `plan_trip` fails with `DAYS_CHANGED`, `next` 「行程没改成：规划助手排不进
+   <N>天。跟司机说原来的行程没变，问他去掉哪些地方或要不要改天数。」. Record `trip planner days want=<N> got=<M> round=<r>`.
+4. **Every `asked` field is filled or marked not said (new plans and changes).** `plan_trip.asked` requires `text`,
+   `when`, `days`, `events`, `city`: `when` the driver's date words or 「没说」; `days` 1–5 or 0 (not said); `events` ids
+   or `[]`; `city` a city or 「没说」. A change call carries the full `asked` as well as `change`. The catalog line
+   replacing §74 item 3's `when` sentence, as tested:
+   「asked 每一项都要填，新行程和改行程都一样：when 照司机说过的日期原话写（比如「下个星期周末」「这周六」），司机没说过日期
+   写「没说」；days 填司机说的天数，没说填 0（改行程时 0 表示天数不变）；events 填 find_events 的 id，没有活动填 []；city 填城市，
+   没说写「没说」。」
+   A new plan with `days` 0: not planned; `INVALID_ARGUMENT`, `field: asked.days`, `next` 「司机没说玩几天，先问他。」.
+5. **Venues joined by a space or 「&」 are split (amends `EventSourceCheck.venueParts`).** Also split on 「&」 and on
+   whitespace between two CJK characters (「澳门威尼斯人金光会展中心 珠海国际会展中心」 → two venues); whitespace inside a
+   Latin name stays (「Broadway Theatre, Broadway Macau」 is one venue).
+6. **One entry per event.** Store entries with the same dates and the same venue set (after item 5, order ignored) are
+   one event: the first kept, the others' names, sources and pictures merged into it; `find_events` lists it once.
+7. **Record.** `trip days want=<N> from=<asked|plan>` before round 1; item 3's line on a mismatch.
+8. **Not changed:** §74's id, `when` resolution and venue rules; §61's counts; how many rounds.
+
+**Not verified.** The Qwen voice models (free quota used up on the PC key); device rows 395–396.
+
+**Acceptance (iOS).**
+
+| # | Given / when | Then | Test |
+|---|---|---|---|
+| 387 | Saved 2-day plan; change with `days` 0; fake planner answers 3 days in round 1, 2 days in round 2 | Round 2's message has 「天数要2天，你写了3天」; the 2-day plan saved; record lines | unit |
+| 388 | Same, fake planner answers 3 days in every round | Nothing saved; the saved 2-day plan unchanged; `DAYS_CHANGED` with item 3's `next` | unit |
+| 389 | Change with `days` 3 | N = 3; a 3-day answer saved | unit |
+| 390 | New plan `days` 2; planner message and counts message | First message ends with item 2's line (N=2); counts message has item 2's sentence; system text has item 2's line, not 「天数按司机说的」 | unit |
+| 391 | New plan with `days` 0 | `INVALID_ARGUMENT` `asked.days`, no planner call | unit |
+| 392 | Catalog and schema of `plan_trip` | `asked` requires text, when, days, events, city; `days` minimum 0; item 4's line | unit |
+| 393 | `venueParts` of 「澳门威尼斯人金光会展中心 珠海国际会展中心」, 「珠海国际会展中心 & 澳门威尼斯人金光会展中心」, 「Broadway Theatre, Broadway Macau」 | Two, two, one | unit |
+| 394 | Store entries 「2026全球智能制造与电子产品博览会 (AIE Expo 2026)」, 「…（AIE电子展）」, 「…（AIE）」, same dates, the two venues in any order | One entry; `find_events` lists it once with two venue ids | unit |
+| 395 | PC: `planner_days_poc.py`, both cases with item 2 (3 runs each) and with item 3 alone (`--reject`, 3 runs each); `event_hall_poc.py` case R strict, 3 runs | Item 2: 6/6 kept 2 days; item 3: 6/6 back to 2 days after one rejection; R 3/3 (done 2026-11-29) | PC |
+| 396 | Device: a 2-day plan, then 「把那个活动也加到行程里，我下周末去」 and 「第二天加一下珠海的景点」 | Still 2 days after each (stops dropped or shortened, said in the note); `trip when … start=` the date | D |
+
+**Trace gate.** Add `T-040zzc: F-15b` to `specs/trace-ids.txt` with the first `@Test` that names T-040zzc.
+
+| Task | Scope | Status |
+|---|---|---|
+| T-040zzc | §76 items 1–8; rows 387–396 | NOT_RUN |

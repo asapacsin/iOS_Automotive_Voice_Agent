@@ -3114,6 +3114,17 @@
       "notes": "Owner 2026-11-29: 大三巴牌坊(暂停开放) from 高德 kept in the plan, she said she could not navigate although the route started (20261129-102235 47372); trip_next NOT_FOUND on the plan's own label (20261129-101218 243821). Owner decision: keep it, warn me.",
       "evidence": "Code PASS: gates run_all.sh green on febdfda (Swift 6.1.2 Linux, clean checkout; an earlier run failed only on the ComfortTuningTests row 2 timing test, 3/3 green alone, full rerun green); spec-reviewer high FAIL (navigate_to warned on a list over guidance; rows 384-385 tests passed without item 6) -> fixed febdfda -> medium PASS. Rows 378-385 unit (TripMapStatusTests, NearCentreTests.row385); row 386 device NOT_VERIFIED.",
       "blocked_by": "Phone run only: F-15b row 386 (D) NOT_VERIFIED"
+    },
+    {
+      "id": "T-040zzc",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-15b §76: day count is input (driver's asked.days, else the saved plan's on a change), stated as fixed in the planner's first and counts messages; code rejects any answer with another day count (next round told, last round DAYS_CHANGED, nothing saved); plan_trip.asked requires text/when/days/events/city with not-said values, change calls too; new plan with days 0 asks the driver; venueParts splits on & and CJK-space; store entries with the same dates and venues merged; record lines; rows 387-396.",
+      "depends_on": [
+        "T-040zza"
+      ],
+      "notes": "Owner 2026-11-29: changes to a 2-day plan came back with 3 days five times (build 8ef9eb9). Owner rule: the planner never chooses the day count; code rejects a plan whose count differs from the input. PoC: planner 6/6 kept 2 days with item 2's lines (as built 4/6); voice model with required fields 3/3 on the real context."
     }
   ]
 }
