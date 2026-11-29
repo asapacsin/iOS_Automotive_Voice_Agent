@@ -183,6 +183,32 @@ permission. Everything else is in 设置.
   `maas.aliyuncs.com` DIRECT (`DOMAIN-SUFFIX,maas.aliyuncs.com,DIRECT`): TUN mode catches the name lookup even when
   no proxy is set.
 
+## Future improvements
+
+What a production in-car assistant does that NovaDrive does not yet do, from a comparison with 豆包 (ByteDance) in
+November 2026. The 豆包 column comes from launch coverage and press tests; ByteDance has not published how its agent
+works inside, so anything without a public source is left out.
+
+| Area | 豆包 | NovaDrive now |
+|---|---|---|
+| Overall design | One AI brain for car control, navigation and driving, replacing the older 「意图分域 + 多Agent协同」 design ([投资界](https://news.pedaily.cn/20260424/128466.shtml), [新浪财经](https://finance.sina.com.cn/jjxw/2026-04-27/doc-inhvxatq7928204.shtml)) | A chain of models (voice model → planner model → code); facts can be lost between them |
+| Memory | A 「感知—推理—执行—记忆—学习」 loop with a learning engine (same sources) | The last few exchanges and the saved trip; nothing long-term about the driver |
+| Voice model | Seeduplex (实时语音模型3.0): full duplex, listens while talking, calls tools mid-conversation ([Seed](https://zhuanlan.zhihu.com/p/2025601158207521490), [API launch](https://news.10jqka.com.cn/20260618/c677581210.shtml)) | Turn-taking Gemini Live or Qwen realtime, with our own interruption handling |
+| Where the voice runs | ByteDance's model, served in China | Gemini (needs a VPN in China) or Qwen (quota-limited) |
+| Trip planning | Plan mode: an outline first, continues after the user confirms; adds tickets, weather and transport ([测评](https://www.sohu.com/a/1080360250_121345914), [专业版测评](https://m.sohu.com/a/1041236965_122014422/)) | Plans at once; the planner knows map results and drive times only |
+| Lookups | Trains, flights and hotels looked up in parallel ([实测](https://www.sohu.com/a/966760794_122073250)) | 高德 places and drive times; events from web search |
+| Services | 百度地图, 高德 navigation, 曹操出行, 航班管家 / 高铁管家 / 携程, 抖音酒旅, booking in the app ([每经](https://finance.eastmoney.com/a/202609303887982827.html), [虎嗅](https://www.huxiu.com/article/4894480.html)) | 高德 and OSRM, our own navigation screen, no booking |
+| Phone and car | The in-car assistant is linked with the 豆包 phone app | Phone app only |
+
+Planned direction, most useful first:
+
+1. **Confirm before planning:** she reads back the dates, days, cities and chosen event in one line and plans after
+   the driver's yes.
+2. **A voice model that connects in China**, with a connection check and a fallback instead of silence.
+3. **Fewer handoffs between models:** what the driver chose travels as data, never as retold text.
+4. **Place facts for the planner:** opening hours, closing days, tickets and weather next to the map results.
+5. **Long-term memory of the driver:** preferences and past trips, which the driver can see and delete.
+
 ## License
 
 Released under the [MIT License](LICENSE). You may use, copy, modify and publish this software, provided the
