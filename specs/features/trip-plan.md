@@ -3696,4 +3696,4 @@ solved by dropping or shortening stops, never by adding a day.
 
 | Task | Scope | Status |
 |---|---|---|
-| T-040zzc | §76 items 1–8; rows 387–396 | NOT_RUN |
+| T-040zzc | §76 items 1–8; rows 387–396 | Code PASS (329466c); row 396 device NOT_VERIFIED |

@@ -3117,14 +3117,16 @@
     },
     {
       "id": "T-040zzc",
-      "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-15b §76: day count is input (driver's asked.days, else the saved plan's on a change), stated as fixed in the planner's first and counts messages; code rejects any answer with another day count (next round told, last round DAYS_CHANGED, nothing saved); plan_trip.asked requires text/when/days/events/city with not-said values, change calls too; new plan with days 0 asks the driver; venueParts splits on & and CJK-space; store entries with the same dates and venues merged; record lines; rows 387-396.",
       "depends_on": [
         "T-040zza"
       ],
-      "notes": "Owner 2026-11-29: changes to a 2-day plan came back with 3 days five times (build 8ef9eb9). Owner rule: the planner never chooses the day count; code rejects a plan whose count differs from the input. PoC: planner 6/6 kept 2 days with item 2's lines (as built 4/6); voice model with required fields 3/3 on the real context."
+      "notes": "Owner 2026-11-29: changes to a 2-day plan came back with 3 days five times (build 8ef9eb9). Owner rule: the planner never chooses the day count; code rejects a plan whose count differs from the input. PoC: planner 6/6 kept 2 days with item 2's lines (as built 4/6); voice model with required fields 3/3 on the real context.",
+      "evidence": "Code PASS: gates run_all.sh green on 329466c (Swift 6.1.2 Linux, clean checkout; 1598ac6 failed check_agent_version: bump is minor -> 14.1.0 in 155aa87); spec-reviewer high FAIL (new plan events [] reused the old choice; merge dropped names/sources; merge across cities) -> fixed 329466c -> medium PASS. Rows 387-394 unit (TripDaysTests, TripEventIDTests.notSaidOnChangeAndNewPlan); 395 PC done 2026-11-29; row 396 device NOT_VERIFIED. Open: a change that removes a place still sends the saved must with it (reviewer, non-blocking); not-said change fields keep the saved plan values (start, city, stay_city, days, when, must, notes; events [] keeps the chosen events) - owner to confirm.",
+      "blocked_by": "Phone run only: F-15b row 396 (D) NOT_VERIFIED"
     }
   ]
 }
