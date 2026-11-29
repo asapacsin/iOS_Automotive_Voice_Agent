@@ -3536,3 +3536,75 @@ planner's day choice with a fixed venue; OSRM guidance into Macau on the phone (
 | Task | Scope | Status |
 |---|---|---|
 | T-040zza | §74 items 1–12; rows 364–377 | Code PASS (f15e4a6); row 375 device NOT_VERIFIED |
+
+## 75. A 高德 status tag such as 「(暂停开放)」 is not part of the name: the stop is kept, the driver is warned once, navigation goes on; `trip_next` accepts the name it shows (iOS, owner order 2026-11-29)
+
+**Owner decision (2026-11-29).** A stop that 高德 tags 暂停开放 stays in the plan; the driver is warned; nothing refuses
+to navigate. Asked: 「When 高德 tags a stop 暂停开放, what should the plan do?」 → 「Keep it, warn me」.
+
+**Why (device 2026-11-29, build 8ef9eb9, Gemini 3.8 Live; records `20261129-101218.txt`, `20261129-102235.txt`).**
+- **The tag is in 高德's name.** The planner wrote 大三巴牌坊; the 高德 lookup returned the POI named
+  「大三巴牌坊(暂停开放)」 and code placed it as it does any result that passes §71's name check. No code reads the tag
+  (no 「暂停开放」 in the sources). The planner's next round saw 「地图:大三巴牌坊(暂停开放)」 and kept it.
+- **She read the tag as "cannot go".** The stop's label became 「大三巴牌坊（大三巴牌坊(暂停开放)）」 (§67 item 4).
+  10:22:35 record 47372: `trip_next` started the route (OSRM, 15.1 km, 18 min, `navigation=on`) and she said
+  「抱歉，目的地大三巴牌坊目前暂停开放，无法为您导航」; 10:12:18 record 69603: 「大三巴牌坊不过目前暂停开放」.
+- **`trip_next` refused the name it showed.** 10:12:18 record 243821: she called
+  `trip_next {"day":1,"stop":"大三巴牌坊（大三巴牌坊(暂停开放)）"}`, the plan's own `name` for stop `s623`; `NOT_FOUND`,
+  because `TripList.matches` looks for the asked text inside the place name or `asked`, never the label. She then said
+  she could not navigate there. A tool must accept what it shows (owner rule: read shape = write shape).
+- **The tag was out of date.** 澳门文化局 closed the space behind the facade on 2026-01-02..02-09 for restoration
+  (finished, reported 2026-02-11) and the forecourt for one day on 2026-07-07; no closure notice was found for
+  2026-11 ([Plataforma 2026-02-11](https://www.plataformamedia.com/zh-hant/2026/02/11/%e5%a4%a7%e4%b8%89%e5%b7%b4%e9%8a%85%e5%83%8f%e7%ac%ac%e4%ba%8c%e9%9a%8e%e6%ae%b5%e4%bf%ae%e5%be%a9%e5%b7%a5%e4%bd%9c%e7%ab%a3%e5%b7%a5-2/),
+  [gov.mo](https://www.gov.mo/en/?p=403944)). So the app neither trusts nor hides it: it tells the driver.
+
+1. **The tag is split from the name (pure code in NovaCore, used by the 高德 adapter).** A 高德 POI name that ends
+   with a bracketed part, `(…)` or `（…）`, whose text contains 暂停, 停业, 歇业, 关闭 or 装修 is split into the
+   name without that part (trimmed) and `Place.mapStatus` (the bracket's text, e.g. 「暂停开放」). Other brackets
+   (「(东门)」, 「(拱北店)」) stay in the name. Only 「暂停开放」 is seen in our records; the other words are the same
+   pattern on other places and are not verified.
+   - Everything downstream uses the name without the tag: §71's name check, the stop's `title` and `label`, the
+     planner's counts text, `plan_text`, the cards, the destination list, the navigation title.
+   - A plan saved before §75 is split the same way when it is loaded.
+   - `mapStatus` is saved with the stop.
+2. **The stop is kept (owner decision).** The planner is not told the status, so it does not replace the stop; the
+   fitter and day timing treat it as any stop.
+3. **The driver is warned once per plan (when the plan is presented).** A `plan_trip` result whose plan has a stop with
+   `mapStatus` gets `map_status` (`[{"stop": <name>, "status": <mapStatus>}]`) and its `next` gains
+   「map_status 里的地点照样安排；跟司机提一句「高德上标着<status>，出发前确认一下」，不要说去不了。」
+   Each stop is warned about once per plan: a change call that keeps the stop does not repeat it.
+4. **The card shows it.** The stop's card (§13) shows 「高德标注：<status>」 in small text under the name.
+5. **Navigation goes on, with one line.** A `trip_next` or `navigate_to` result whose destination has `mapStatus`
+   carries `facts.map_status`, and its `next` gains 「路线已经开始。提一句高德上标着<status>，出发前确认一下；不要说不能导航。」
+   Nothing is blocked because of a status.
+6. **`trip_next` accepts the stop names the plan shows (fixes the `NOT_FOUND` above).** `TripList.matches` also
+   matches when the asked text, after `TranscriptText.normalize`, equals or is contained in the stop's `label`; and an
+   asked text of the form 「A（B）」 matches a stop when A or B matches as before. `navigate_to near=trip` uses the
+   same match (`trip.match`).
+7. **Record (local only, I-8).** `place status name=<name> status=<status> via=<trip|nav>` when a found place has a
+   status; §17's `trip next` line unchanged.
+8. **Not changed:** which 高德 result is chosen; the planner's text and catalog; §71's SAR rules; the agent setup's
+   catalog text (the new sentences are result `next` text).
+
+**Not verified.** Her wording of the warning (items 3, 5) on Gemini and Qwen (device row 386); the status words other
+than 「暂停开放」.
+
+**Acceptance (iOS).**
+
+| # | Given / when | Then | Test |
+|---|---|---|---|
+| 378 | 高德 fixture POIs 「大三巴牌坊(暂停开放)」, 「某某餐厅（暂停营业）」, 「拱北口岸(东门)」 | Names 大三巴牌坊 / 某某餐厅 / 拱北口岸(东门); `mapStatus` 暂停开放 / 暂停营业 / nil | unit |
+| 379 | Planner writes 大三巴牌坊; lookup returns the tagged POI | Stop placed; `title`, `label` and counts text say 大三巴牌坊 with no tag; `mapStatus` 暂停开放; record `place status … via=trip` | unit |
+| 380 | A plan saved with a stop named 「大三巴牌坊(暂停开放)」 is loaded | Name 大三巴牌坊, `mapStatus` 暂停开放 | unit |
+| 381 | `plan_trip` result for row 379's plan; then a change call that keeps the stop | First result has `map_status` and item 3's `next`; the second has neither | unit |
+| 382 | `trip_next` to row 379's stop | Route started; `facts.map_status` 暂停开放; item 5's `next` | unit |
+| 383 | `navigate_to` to a tagged POI (single result) | Route started; `facts.map_status`; destination title without the tag | unit |
+| 384 | A stop shown as 「A（B）」 (title A, place name B); `trip_next stop` = 「A（B）」, = A, = B | All three find the stop (not `NOT_FOUND`) | unit |
+| 385 | Same as 384 through `navigate_to near=trip` | The stop is the centre | unit |
+| 386 | Device: plan a Macau day where 高德 tags a stop; 「导航去第一站」 | The stop is on the plan and the card shows 「高德标注：暂停开放」; she says it once; the route starts; she never says she cannot navigate | D |
+
+**Trace gate.** Add `T-040zzb: F-15b` to `specs/trace-ids.txt` with the first `@Test` that names T-040zzb.
+
+| Task | Scope | Status |
+|---|---|---|
+| T-040zzb | §75 items 1–8; rows 378–386 | NOT_RUN |

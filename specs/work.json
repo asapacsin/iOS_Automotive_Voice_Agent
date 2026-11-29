@@ -3101,6 +3101,18 @@
       "notes": "Owner 2026-11-27: AIE planned at the 珠海 hall with invented 2025 dates although find_events had both halls and the driver said 威尼斯 (record 20261127-151819, build ee5c143). PoC gemini-3.8-live: today's tools 0/3, items 1-3 3/3; controls 3/3.",
       "evidence": "Code PASS: gates run_all.sh green on f15e4a6 (Swift 6.1.2 Linux, clean checkout); spec-reviewer high FAIL (ids saved with plan; turn-back not per driver request) -> fixed 5c35361 -> medium FAIL (choice kept after set_trip_plan/clear) -> fixed 05eb498 -> medium FAIL (kept after open) -> fixed f15e4a6 -> medium PASS. Rows 364-373, 376-377 unit (TripEventIDTests); 374 PC done 2026-11-27; row 375 device NOT_VERIFIED. Agent setup 14.0.0.",
       "blocked_by": "Phone run only: F-15b row 375 (D) NOT_VERIFIED"
+    },
+    {
+      "id": "T-040zzb",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-15b §75: split a 高德 status bracket (暂停/停业/歇业/关闭/装修) from the POI name into Place.mapStatus (adapter + saved plans); names everywhere without the tag; stop kept; plan_trip result map_status + next once per plan; card line 高德标注：<status>; trip_next/navigate_to facts.map_status + next, never blocked; TripList.matches accepts the label and 「A（B）」; record place status; rows 378-386.",
+      "depends_on": [
+        "T-040zza"
+      ],
+      "notes": "Owner 2026-11-29: 大三巴牌坊(暂停开放) from 高德 kept in the plan, she said she could not navigate although the route started (20261129-102235 47372); trip_next NOT_FOUND on the plan's own label (20261129-101218 243821). Owner decision: keep it, warn me.",
+      "evidence": "Spec at the commit that adds F-15b §75."
     }
   ]
 }
