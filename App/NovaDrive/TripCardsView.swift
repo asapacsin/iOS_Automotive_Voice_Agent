@@ -264,6 +264,8 @@ private struct TripCardView: View {
             Text(card.name).font(.subheadline.weight(.semibold)).lineLimit(1)
             // F-15b §67 item 4 (T-040zt): the map's place name under the stop's name when they differ.
             if let place = card.place { Text(place).font(.caption2).lineLimit(1) }
+            // F-15b §75 item 4 (T-040zzb): 高德's status tag, in small text under the name.
+            if let status = card.mapStatus { Text(status).font(.caption2).foregroundStyle(.orange).lineLimit(1) }
             // F-15b §64 item 6 (T-040zq): the event at this venue and its open dates.
             if let event = card.event { Text(event).font(.caption2).foregroundStyle(.purple).lineLimit(1) }
             HStack(spacing: 4) {

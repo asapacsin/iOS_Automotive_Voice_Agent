@@ -301,10 +301,22 @@ public struct TripList: Sendable, Hashable {
     }
 
     /// §5.2: the stop's resolved or asked name contains `name`, after normalize.
+    /// F-15b §75 item 6 (T-040zzb): also the stop's `label` (equal or containing the asked text), and 「A（B）」 when A
+    /// or B matches as before (a tool accepts the names it shows).
     public static func matches(_ stop: TripStop, _ name: String) -> Bool {
         let wanted = TranscriptText.normalize(name)
         guard !wanted.isEmpty else { return false }
-        return TranscriptText.normalize(stop.place.name).contains(wanted) || TranscriptText.normalize(stop.asked).contains(wanted)
+        if named(stop, wanted) || TranscriptText.normalize(stop.label).contains(wanted) { return true }
+        let t = name.trimmingCharacters(in: .whitespaces)
+        guard let last = t.last, last == "）" || last == ")",
+              let open = t.firstIndex(where: { $0 == "（" || $0 == "(" }) else { return false }
+        let a = TranscriptText.normalize(String(t[..<open]))
+        let b = TranscriptText.normalize(String(t[t.index(after: open)..<t.index(before: t.endIndex)]))
+        return (!a.isEmpty && named(stop, a)) || (!b.isEmpty && named(stop, b))
+    }
+
+    static func named(_ stop: TripStop, _ wanted: String) -> Bool {
+        TranscriptText.normalize(stop.place.name).contains(wanted) || TranscriptText.normalize(stop.asked).contains(wanted)
     }
 
     private mutating func changed() {

@@ -57,9 +57,17 @@ public struct NearTrip: Sendable, Hashable {
         let text = said.trimmingCharacters(in: .whitespaces)
         let day = Self.day(in: text)
         let role = Self.role(in: text)
+        // F-15b §75 item 6 (T-040zzb): 「A（B）」 (a stop's label) matches when A or B does.
+        var texts = [text]
+        if let last = text.last, last == "）" || last == ")", let open = text.firstIndex(where: { $0 == "（" || $0 == "(" }) {
+            texts += [String(text[..<open]), String(text[text.index(after: open)..<text.index(before: text.endIndex)])]
+                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        }
         let byName = stops.filter { stop in
-            !text.isEmpty && ((!stop.name.isEmpty && (text.contains(stop.name) || stop.name.contains(text)))
-                || (!stop.asked.isEmpty && (text.contains(stop.asked) || stop.asked.contains(text))))
+            texts.contains { text in
+                !text.isEmpty && ((!stop.name.isEmpty && (text.contains(stop.name) || stop.name.contains(text)))
+                    || (!stop.asked.isEmpty && (text.contains(stop.asked) || stop.asked.contains(text))))
+            }
         }
         if !byName.isEmpty {
             let onDay = day.map { d in byName.filter { $0.day == d } } ?? byName

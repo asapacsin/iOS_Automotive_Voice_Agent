@@ -76,6 +76,9 @@ public struct TripCard: Sendable, Hashable, Identifiable {
     public var place: String? = nil
     /// F-15b §71 item 6 (T-040zx): 「过关时间未计入」 when the leg into this stop crosses the Macau/Hong Kong border.
     public var border: String? = nil
+    /// F-15b §75 item 4 (T-040zzb): 「高德标注：<status>」 under the name for a stop 高德 tags; nil otherwise.
+    public var mapStatus: String? = nil
+    public static func mapStatusText(_ status: String) -> String { "高德标注：\(status)" }
 
     static func tag(_ stop: TripStop) -> String? {
         switch stop.role {
@@ -159,7 +162,8 @@ public enum TripScreen: Sendable, Hashable {
                      tag: TripCard.tag(stop), kind: stop.place.kind ?? .other, placed: stop.placed,
                      event: stop.shownEvent?.cardText, imageNote: stop.shownEvent?.imageNote,
                      // §66 item 6: 「场馆未找到 · <city>」 where the venue's map name would be.
-                     place: stop.event?.venueMissingText ?? (stop.placed && stop.title != stop.place.name ? stop.place.name : nil))
+                     place: stop.event?.venueMissingText ?? (stop.placed && stop.title != stop.place.name ? stop.place.name : nil),
+                     mapStatus: stop.placed ? stop.place.mapStatus.map(TripCard.mapStatusText) : nil)
     }
 }
 

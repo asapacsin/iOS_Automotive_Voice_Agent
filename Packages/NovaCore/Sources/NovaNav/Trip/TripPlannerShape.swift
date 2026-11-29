@@ -261,6 +261,11 @@ public enum TripPlannerShape {
             + "），填司机说的那个场馆的 id；司机没说就问他去哪个。"
     }
 
+    /// F-15b §75 item 3 (T-040zzb): the sentence added to `plan_trip`'s `next` when a stop has a 高德 status.
+    public static func mapStatusNext(_ status: String) -> String {
+        "map_status 里的地点照样安排；跟司机提一句「高德上标着\(status)，出发前确认一下」，不要说去不了。"
+    }
+
     /// §74 item 12's `next`.
     public static func eventClosedNext(name: String, open: String, trip: String) -> String {
         "\(name)开放\(open)，行程是\(trip)，对不上。跟司机说这两个日期，问他是把行程改到活动开放的日子，还是不去这个活动。"

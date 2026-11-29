@@ -293,6 +293,8 @@ public enum TripPlanFile {
         var location: String?
         /// T-040zz §73 item 5 (optional): the map-search word when it differs from `location`; older files read as it.
         var query: String?
+        /// T-040zzb §75 item 1 (optional): 高德's status tag split from the name.
+        var status: String?
     }
 
     struct Plan: Codable, Hashable {
@@ -329,7 +331,7 @@ public enum TripPlanFile {
              minutes: s.role == .hotel ? nil : s.minutes, optional: s.optional ? true : nil, importance: s.importance == 3 || s.importance == 1 ? nil : s.importance,
              sid: s.id.isEmpty ? nil : s.id, unplaced: s.placed ? nil : true, by: s.pickedBy,
              stay: s.role == .hotel ? s.minutes : nil, event: s.event, location: s.location == s.asked ? nil : s.location,
-             query: s.query == s.location ? nil : s.query)
+             query: s.query == s.location ? nil : s.query, status: s.place.mapStatus)
     }
 
     /// §55 item 2 (T-040zh): the city is kept at home too (new names are looked up inside it).
@@ -346,7 +348,8 @@ public enum TripPlanFile {
                  place: Place(id: s.id, name: s.name, address: s.address,
                               coordinate: GeoCoordinate(latitude: s.lat, longitude: s.lng, datum: .gcj02),
                               distanceMeters: nil, city: s.city, district: s.district,
-                              photoURL: TripPhotoLink.secure(s.photo), countryCode: s.country, kind: s.kind.flatMap(PlaceKind.init(rawValue:))),
+                              photoURL: TripPhotoLink.secure(s.photo), countryCode: s.country, kind: s.kind.flatMap(PlaceKind.init(rawValue:)),
+                              mapStatus: s.status).splittingStatus(),  // §75 item 1: a plan saved before §75 is split on load
                  distanceMeters: nil, mark: s.mark, legSeconds: s.leg, role: s.role ?? .sight, picked: s.picked ?? false,
                  minutes: s.role == .hotel ? s.stay : s.minutes, optional: s.optional ?? false, importance: s.importance,
                  id: s.sid ?? "", placed: !(s.unplaced ?? false), pickedBy: s.by ?? ((s.picked ?? false) ? .app : .model),

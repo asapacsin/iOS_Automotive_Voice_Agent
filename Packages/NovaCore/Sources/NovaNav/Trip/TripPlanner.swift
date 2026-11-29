@@ -257,6 +257,8 @@ public actor TripPlanner: ToolExecutor {
     /// §74 item 5 (review fix): the entries and venues chosen by id for the current plan, resolved when it was made.
     /// Ids live only for one conversation, so a change call reuses these, never the ids (not saved to disk).
     private var planChosen: [EventIDs.Chosen] = []
+    /// F-15b §75 item 3 (T-040zzb): the stops (place ids) whose 高德 status the driver was warned about in this plan.
+    private var statusWarned: Set<String> = []
     /// F-15b §68 item 2 (T-040zu): the start times of 高德 trip lookups.
     private let pace = LookupPace()
     private var cacheOrder: [String] = []
@@ -802,6 +804,19 @@ public actor TripPlanner: ToolExecutor {
             data["next"] = .string(TripPlannerShape.savedNext + Self.notPlacedNext(built.notPlaced.map(\.reason)))
         }
         if change != nil, !removed.isEmpty { data["removed"] = .array(removed.map(JSONValue.string)) }
+        // F-15b §75 item 3 (T-040zzb): each tagged stop once per plan; the stop is kept (the planner is not told).
+        if change == nil { statusWarned = [] }
+        var warn: [JSONValue] = []
+        var statuses: [String] = []
+        for s in plan.allStops.map(\.stop) where s.placed {
+            guard let status = s.place.mapStatus, statusWarned.insert(s.place.id).inserted else { continue }
+            warn.append(["stop": .string(s.title), "status": .string(status)])
+            if !statuses.contains(status) { statuses.append(status) }
+        }
+        if !warn.isEmpty {
+            data["map_status"] = .array(warn)
+            data["next"] = .string((data["next"]?.stringValue ?? "") + TripPlannerShape.mapStatusNext(statuses.joined(separator: "、")))
+        }
         // F-15b §71 item 6 (T-040zx): border legs, and the permit sentence once per plan.
         Self.addBorder(&data, plan: plan)
         onLine("trip planner saved rounds=\(rounds) days=\(plan.dayCount) stops=\(plan.stopCount) not_placed=\(built.notPlaced.count) new_plan=\(change == nil ? "yes" : "no") ms=\(ms(since: started))")
@@ -1055,6 +1070,11 @@ public actor TripPlanner: ToolExecutor {
             switch lookedUp ? byName[key(query, city) + "|" + name] ?? lookups[key(query, city)] : nil {
             case .found(let p)?:
                 place = p
+                // F-15b §75 item 7 (T-040zzb): once per call.
+                if let status = p.mapStatus {
+                    let l = NavigationController.placeStatusLine(name: p.name, status: status, via: "trip")
+                    if linkLines.insert(l).inserted { onLine(l) }
+                }
                 if city.map({ isAbroad(areas[$0]) }) == true { anyAbroad = true }
             case .keyMissing?: keyMissing = true
             default: break
@@ -1535,7 +1555,8 @@ public actor TripPlanner: ToolExecutor {
         if newPlan {
             // §55 item 3: a new plan replaces the plan in hand (its name goes with the old plan).
             plan.replaceAll(withDays: lists)
-            planChosen = []  // F-15b §74 review fix: a plan not made by plan_trip has no chosen events.
+            statusWarned = []
+        planChosen = []  // F-15b §74 review fix: a plan not made by plan_trip has no chosen events.
             plan.city = city
             plan.abroad = abroad
             plan.budgetMinutes = (pace ?? .normal).budgetMinutes
@@ -1713,6 +1734,7 @@ public actor TripPlanner: ToolExecutor {
         clearAsked = nil
         onLine("trip clear confirm=yes via=\(via)")
         plan.clearAll()
+        statusWarned = []
         planChosen = []  // F-15b §74 review fix: a plan not made by plan_trip has no chosen events.
         retryTask?.cancel()
         changed()
@@ -2321,7 +2343,13 @@ public actor TripPlanner: ToolExecutor {
         var facts: [String: JSONValue] = ["started": true, "stop_index": .int(Int64(target.index)),
                                           "name": .string(target.place.name)]
         if let minutes = data["duration_min"] { facts["duration_min"] = minutes }
+        // F-15b §75 item 5 (T-040zzb): a tagged stop is guided as any other, with the status as a fact and one sentence.
+        if let status = target.place.mapStatus { facts["map_status"] = .string(status) }
         data.merge(ToolReply.success(facts: facts, mustNot: [.readRoutes]).result.data) { $1 }
+        if let status = target.place.mapStatus {
+            onLine(NavigationController.placeStatusLine(name: target.place.name, status: status, via: "nav"))
+            return NavigationController.addMapStatus(.success(data), status: status)
+        }
         return .success(data)
     }
 
@@ -3072,6 +3100,7 @@ public actor TripPlanner: ToolExecutor {
         var opened = other
         opened.name = name == SavedTripPlans.previousName ? nil : name
         plan.load(opened)
+        statusWarned = []
         planChosen = []  // F-15b §74 review fix: an opened plan has no chosen events of the one it replaced.
         changed()
         var facts: [String: JSONValue] = ["opened": .string(name), "days": .int(Int64(plan.dayCount)),
@@ -3355,8 +3384,11 @@ public actor TripPlanner: ToolExecutor {
 extension TripPlanner {
     /// F-15b §68 (T-040zu): 高德's text search, with its `info` when the vendor gives it.
     static func textWithInfo(_ search: any PlaceSearch, _ name: String, city: String?, cityLimit: Bool) async throws -> [Place] {
-        if let info = search as? any PlaceInfoSearch { return try await info.textInfo(name, city: city, cityLimit: cityLimit) }
-        return try await search.text(name, city: city, cityLimit: cityLimit)
+        // F-15b §75 item 1 (T-040zzb): names without 高德's status tag (before §71's name check).
+        if let info = search as? any PlaceInfoSearch {
+            return try await info.textInfo(name, city: city, cityLimit: cityLimit).map { $0.splittingStatus() }
+        }
+        return try await search.text(name, city: city, cityLimit: cityLimit).map { $0.splittingStatus() }
     }
 }
 

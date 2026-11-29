@@ -255,8 +255,8 @@ public actor NavigationController: ToolExecutor {
             let destination = call.arguments["destination"]?.stringValue ?? ""
             // §51 item 8: the model's calls carry `near` (the validator requires it); an in-app call (a tap) has none
             // and is the home search.
-            guard let near = call.arguments["near"] else { return await navigate(destination) }
-            return await navigateNear(destination, near: near, call.arguments)
+            guard let near = call.arguments["near"] else { return withMapStatus(await navigate(destination)) }
+            return withMapStatus(await navigateNear(destination, near: near, call.arguments))
         case "choose_navigation_option": return await choose(call.arguments, fromTap: call.id.rawValue.hasPrefix("ui"))
         case "exit_navigation_mode":
             return await exit(panel: call.arguments["panel"]?.stringValue.flatMap(ScreenPanel.init(rawValue:)))
@@ -608,6 +608,30 @@ public actor NavigationController: ToolExecutor {
         return r.data["count"]?.intValue.map(Int.init) ?? 1
     }
 
+    /// F-15b §75 item 5 (T-040zzb): a started route to a place 高德 tags (`mapStatus`) carries `facts.map_status` and one
+    /// more sentence in `next`; nothing is blocked. The record line (item 7).
+    private func withMapStatus(_ r: ToolResult) -> ToolResult {
+        guard r.ok, snapshot.navigating, let place = snapshot.destination, let status = place.mapStatus else { return r }
+        onTripLine(Self.placeStatusLine(name: place.name, status: status, via: "nav"))
+        return Self.addMapStatus(Self.withFacts(r, ["map_status": .string(status)]), status: status)
+    }
+
+    /// §75 item 5's sentence, added to `next`.
+    public static func mapStatusNext(_ status: String) -> String {
+        "路线已经开始。提一句高德上标着\(status)，出发前确认一下；不要说不能导航。"
+    }
+
+    public static func addMapStatus(_ r: ToolResult, status: String) -> ToolResult {
+        var data = r.data
+        data["next"] = .string((data["next"]?.stringValue ?? "") + mapStatusNext(status))
+        return ToolResult(ok: r.ok, code: r.code, data: data, advice: r.advice)
+    }
+
+    /// §75 item 7: `place status name=<name> status=<status> via=<trip|nav>` (local record only, I-8).
+    public static func placeStatusLine(name: String, status: String, via: String) -> String {
+        "place status name=\(name) status=\(status) via=\(via)"
+    }
+
     /// `facts` added to a result's `facts` (F-09b §13 `ToolReply`); the result's own facts win.
     static func withFacts(_ r: ToolResult, _ extra: [String: JSONValue]) -> ToolResult {
         var data = r.data
@@ -824,6 +848,8 @@ public actor NavigationController: ToolExecutor {
                 } else {
                     places = try await search.text(keywords, city: nil)
                 }
+                // F-15b §75 item 1 (T-040zzb): names without 高德's status tag (the adapter splits it too).
+                places = places.map { $0.splittingStatus() }
                 guard current() else { return .failure(ToolResultBox(.failure(.optionsStale))) }
             }
         } catch {

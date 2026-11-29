@@ -180,6 +180,7 @@ T-040zw: F-15b
 T-040zx: F-15b
 T-040zz: F-15b
 T-040zza: F-15b
+T-040zzb: F-15b
 T-031zd: F-09b
 T-031ze: F-09b
 T-031zf: F-09b

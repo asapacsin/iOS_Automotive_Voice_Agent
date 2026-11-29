@@ -253,11 +253,14 @@ public struct Place: Sendable, Hashable {
     public let adcode: String?
     /// F-15b §70 item 1 (T-040zw): 高德's `pname` (v3 gives Macau/Hong Kong POIs no adcode, only this); nil when unknown.
     public let province: String?
+    /// F-15b §75 item 1 (T-040zzb): a 高德 status tag split from the name (「暂停开放」); nil when there is none.
+    public let mapStatus: String?
 
     public init(id: String, name: String, address: String?, coordinate: GeoCoordinate, distanceMeters: Int?,
                 openingHours: String? = nil, phone: String? = nil, city: String? = nil, district: String? = nil,
                 photoURL: URL? = nil, countryCode: String? = nil, kind: PlaceKind? = nil, adcode: String? = nil,
-                province: String? = nil) {
+                province: String? = nil, mapStatus: String? = nil) {
+        self.mapStatus = mapStatus
         self.province = province
         self.kind = kind
         self.adcode = adcode
@@ -280,7 +283,29 @@ extension Place {
     public func with(photoURL: URL?) -> Place {
         Place(id: id, name: name, address: address, coordinate: coordinate, distanceMeters: distanceMeters,
               openingHours: openingHours, phone: phone, city: city, district: district, photoURL: photoURL, countryCode: countryCode,
-              kind: kind, adcode: adcode, province: province)
+              kind: kind, adcode: adcode, province: province, mapStatus: mapStatus)
+    }
+
+    /// F-15b §75 item 1 (T-040zzb): the name without a trailing bracket whose text has 暂停, 停业, 歇业, 关闭 or 装修,
+    /// and that text; other brackets (「(东门)」) stay in the name.
+    public static func splitStatus(_ name: String) -> (name: String, status: String?) {
+        let t = name.trimmingCharacters(in: .whitespaces)
+        guard let last = t.last, last == ")" || last == "）" else { return (name, nil) }
+        guard let open = t.lastIndex(where: { $0 == "(" || $0 == "（" }) else { return (name, nil) }
+        let inner = String(t[t.index(after: open)..<t.index(before: t.endIndex)]).trimmingCharacters(in: .whitespaces)
+        let rest = String(t[..<open]).trimmingCharacters(in: .whitespaces)
+        guard !rest.isEmpty, statusWords.contains(where: inner.contains) else { return (name, nil) }
+        return (rest, inner)
+    }
+    public static let statusWords = ["暂停", "停业", "歇业", "关闭", "装修"]
+
+    /// §75 item 1: the same place with its status tag split from the name (unchanged without one, or once split).
+    public func splittingStatus() -> Place {
+        let (n, status) = Self.splitStatus(name)
+        guard let status else { return self }
+        return Place(id: id, name: n, address: address, coordinate: coordinate, distanceMeters: distanceMeters,
+                     openingHours: openingHours, phone: phone, city: city, district: district, photoURL: photoURL,
+                     countryCode: countryCode, kind: kind, adcode: adcode, province: province, mapStatus: mapStatus ?? status)
     }
 }
 
