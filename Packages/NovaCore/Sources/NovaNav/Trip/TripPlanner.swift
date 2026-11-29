@@ -1556,7 +1556,7 @@ public actor TripPlanner: ToolExecutor {
             // §55 item 3: a new plan replaces the plan in hand (its name goes with the old plan).
             plan.replaceAll(withDays: lists)
             statusWarned = []
-        planChosen = []  // F-15b §74 review fix: a plan not made by plan_trip has no chosen events.
+            planChosen = []  // F-15b §74 review fix: a plan not made by plan_trip has no chosen events.
             plan.city = city
             plan.abroad = abroad
             plan.budgetMinutes = (pace ?? .normal).budgetMinutes

@@ -255,8 +255,9 @@ public actor NavigationController: ToolExecutor {
             let destination = call.arguments["destination"]?.stringValue ?? ""
             // §51 item 8: the model's calls carry `near` (the validator requires it); an in-app call (a tap) has none
             // and is the home search.
-            guard let near = call.arguments["near"] else { return withMapStatus(await navigate(destination)) }
-            return withMapStatus(await navigateNear(destination, near: near, call.arguments))
+            let before = routeMark
+            guard let near = call.arguments["near"] else { return withMapStatus(await navigate(destination), before: before) }
+            return withMapStatus(await navigateNear(destination, near: near, call.arguments), before: before)
         case "choose_navigation_option": return await choose(call.arguments, fromTap: call.id.rawValue.hasPrefix("ui"))
         case "exit_navigation_mode":
             return await exit(panel: call.arguments["panel"]?.stringValue.flatMap(ScreenPanel.init(rawValue:)))
@@ -610,10 +611,19 @@ public actor NavigationController: ToolExecutor {
 
     /// F-15b §75 item 5 (T-040zzb): a started route to a place 高德 tags (`mapStatus`) carries `facts.map_status` and one
     /// more sentence in `next`; nothing is blocked. The record line (item 7).
-    private func withMapStatus(_ r: ToolResult) -> ToolResult {
-        guard r.ok, snapshot.navigating, let place = snapshot.destination, let status = place.mapStatus else { return r }
+    /// Review fix: only when this call started a route (a list shown over guidance to a tagged place gets nothing).
+    private func withMapStatus(_ r: ToolResult, before: RouteMark?) -> ToolResult {
+        guard r.ok, let after = routeMark, after != before, let place = snapshot.destination,
+              let status = place.mapStatus else { return r }
         onTripLine(Self.placeStatusLine(name: place.name, status: status, via: "nav"))
         return Self.addMapStatus(Self.withFacts(r, ["map_status": .string(status)]), status: status)
+    }
+
+    /// The running route's destination; nil while not guiding (a list shown over guidance keeps it).
+    struct RouteMark: Equatable { let id: String }
+    private var routeMark: RouteMark? {
+        guard snapshot.navigating, let d = snapshot.destination else { return nil }
+        return RouteMark(id: d.id)
     }
 
     /// §75 item 5's sentence, added to `next`.
