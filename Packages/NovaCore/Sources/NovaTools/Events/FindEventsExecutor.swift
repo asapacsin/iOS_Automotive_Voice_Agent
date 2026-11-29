@@ -166,9 +166,12 @@ public actor EventFinder {
     public static func names(_ events: [EventEntry], _ name: String) -> Bool {
         let n = EventPicture.folded(name)
         guard !n.isEmpty else { return true }
+        // F-15b §76 item 6: a merged entry answers to every name it was found under.
         return events.contains { e in
-            let f = EventPicture.folded(e.name)
-            return !f.isEmpty && (f.contains(n) || n.contains(f))
+            ([e.name] + e.otherNames).contains { name in
+                let f = EventPicture.folded(name)
+                return !f.isEmpty && (f.contains(n) || n.contains(f))
+            }
         }
     }
 

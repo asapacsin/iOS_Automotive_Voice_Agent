@@ -676,6 +676,10 @@ public actor TripPlanner: ToolExecutor {
             a.city = a.city ?? old.city
             a.stayCity = a.stayCity ?? old.stayCity
             a.days = a.days ?? old.days
+            a.when = a.when ?? old.when
+            // Review fix: the places and wishes of the request stay (the change adds to them).
+            for m in old.must where !a.must.contains(m) { a.must.append(m) }
+            for n in old.notes where !a.notes.contains(n) { a.notes.append(n) }
             askedArg = a
         }
         // §76 items 1, 4, 7: the day count is input: the driver's, else (a change) the saved plan's; a new plan
@@ -683,7 +687,8 @@ public actor TripPlanner: ToolExecutor {
         let dayCount: Int
         let daysFrom: String
         if change == nil {
-            guard let d = askedArg?.days else { return Self.daysMissing() }
+            guard let a = askedArg else { return failure(.invalidFields) }
+            guard let d = a.days else { return Self.daysMissing() }
             (dayCount, daysFrom) = (d, "asked")
         } else if let d = TripAsked(args["asked"])?.days {
             (dayCount, daysFrom) = (d, "asked")
@@ -697,7 +702,8 @@ public actor TripPlanner: ToolExecutor {
         let before = plan.allStops.map(\.stop.place.name)
         // F-15b §74 item 5 (T-040zza): each known id fixes its entry and venue; an unknown one is dropped.
         // §76 item 4: a change's `asked` always comes now; `events: []` keeps the plan's chosen events.
-        var chosen: [EventIDs.Chosen] = askedArg?.events.isEmpty != false ? planChosen : []
+        // Review fix: only a change keeps them; a new plan starts with none.
+        var chosen: [EventIDs.Chosen] = change != nil && askedArg?.events.isEmpty != false ? planChosen : []
         for id in askedArg?.events ?? [] {
             if let c = await events?.ids.chosen(id) {
                 // Two venues of one entry chosen: the first said wins (one venue per entry).

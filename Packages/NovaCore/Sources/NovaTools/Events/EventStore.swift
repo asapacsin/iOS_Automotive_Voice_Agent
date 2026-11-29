@@ -35,6 +35,9 @@ public struct EventEntry: Sendable, Hashable, Codable {
     public var venueURL: String = ""
     public var timeURL: String = ""
     public var readings: [String] = []
+    /// F-15b §76 item 6 (T-040zzc): the names and source urls of entries merged into this one (same event).
+    public var otherNames: [String] = []
+    public var otherSources: [String] = []
 
     public init(name: String, start: String, end: String, datesText: String, venue: String, city: String,
                 sourceURL: String, sourceSite: String, fetchedAt: Date,
@@ -79,6 +82,8 @@ public struct EventEntry: Sendable, Hashable, Codable {
         case venueURL = "venue_url"
         case timeURL = "time_url"
         case readings
+        case otherNames = "other_names"
+        case otherSources = "other_sources"
     }
 
     /// An entry from an older store file has no picture fields.
@@ -107,6 +112,8 @@ public struct EventEntry: Sendable, Hashable, Codable {
         venueURL = try c.decodeIfPresent(String.self, forKey: .venueURL) ?? ""
         timeURL = try c.decodeIfPresent(String.self, forKey: .timeURL) ?? ""
         readings = try c.decodeIfPresent([String].self, forKey: .readings) ?? []
+        otherNames = try c.decodeIfPresent([String].self, forKey: .otherNames) ?? []
+        otherSources = try c.decodeIfPresent([String].self, forKey: .otherSources) ?? []
     }
 
     /// §44 item 3: the venue (confirmed parts) and the dates, nil when not confirmed.
@@ -314,17 +321,22 @@ public actor EventStore {
     }
 
     /// F-15b §76 item 6 (T-040zzc): entries with the same confirmed dates and the same venue set (order ignored) are
-    /// one event: the first kept (in list order), a missing picture taken from the others.
+    /// one event in one city: the first kept (in list order), the others' names, source urls and (when it has none)
+    /// picture merged into it.
     public static func merged(_ events: [EventEntry]) -> [EventEntry] {
         func key(_ e: EventEntry) -> String? {
             guard let d = e.confirmedDates, let v = e.confirmedVenue else { return nil }
-            return d.start + "|" + d.end + "|" + EventSourceCheck.venueParts(v).sorted().joined(separator: "|")
+            return e.city + "|" + d.start + "|" + d.end + "|" + EventSourceCheck.venueParts(v).sorted().joined(separator: "|")
         }
         var out: [EventEntry] = []
         var at: [String: Int] = [:]
         for e in events {
             guard let k = key(e) else { out.append(e); continue }
             if let i = at[k] {
+                for n in [e.name] + e.otherNames where n != out[i].name && !out[i].otherNames.contains(n) { out[i].otherNames.append(n) }
+                for u in [e.sourceURL] + e.otherSources where !u.isEmpty && u != out[i].sourceURL && !out[i].otherSources.contains(u) {
+                    out[i].otherSources.append(u)
+                }
                 if out[i].imageURL == nil, let url = e.imageURL {
                     out[i].imageURL = url
                     out[i].imageVia = e.imageVia

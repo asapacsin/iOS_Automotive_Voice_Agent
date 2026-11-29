@@ -236,4 +236,22 @@ struct TripEventIDTests {
         #expect(changed.ok, "\(changed)")
         #expect(await r.planner.currentPlan.days[0].stops.first?.location == "澳门威尼斯人金光会展中心")
     }
+
+    @Test("T-040zzc F-15b §76 review fix: a change with 没说 and events [] keeps the saved start, city and chosen venue; a new plan with events [] starts with none")
+    func notSaidOnChangeAndNewPlan() async throws {
+        let (r, _) = await rig([plannerAnswer(aieAtP), plannerAnswer(aieAtP), plannerAnswer(aieAtP), plannerAnswer(aieAtP),
+                                plannerAnswer(aieAtP), plannerAnswer(aieAtP)])
+        let made = await r.run(call(["text": "去AIE电子展，在威尼斯那个", "days": 2, "city": "珠海", "events": ["e2b"], "when": "下个星期周末"]))
+        #expect(made.ok, "\(made)")
+        let changed = await r.run(ToolCall(id: CallID("chg")!, name: "plan_trip", arguments: [
+            "change": "第二天加个咖啡馆",
+            "asked": ["text": "第二天加个咖啡馆", "when": "没说", "days": 0, "events": [], "city": "没说"]]))
+        #expect(changed.ok, "\(changed)")
+        let plan = await r.planner.currentPlan
+        #expect(plan.asked?.start == "2026-12-05" && plan.asked?.city == "珠海" && plan.dayCount == 2, "\(String(describing: plan.asked))")
+        #expect(plan.days[0].stops.first?.location == "澳门威尼斯人金光会展中心")
+        // A new plan with events [] does not reuse the old choice (AIE is closed on 这周末: no EVENT_CLOSED).
+        let fresh = await r.run(call(["text": "这周末去珠海渔女", "days": 2, "city": "珠海", "events": [], "when": "这周末"], id: "p3"))
+        #expect(fresh.ok && fresh.code != .eventClosed, "\(fresh)")
+    }
 }

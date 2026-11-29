@@ -126,7 +126,19 @@ struct TripDaysTests {
                             e(base + "（AIE）", "珠海国际会展中心 & 澳门威尼斯人金光会展中心")],
                            searched: EventSearchRun.defaultKinds.map { SearchedPair(city: "珠海", kind: $0, kept: 3) },
                            from: "2026-11-27", to: "2026-12-27")
-        #expect(await store.all.count == 1)
+        let all = await store.all
+        #expect(all.count == 1)
+        // Review fix: the others' names and sources merged into the kept entry; a name search finds it by any name.
+        #expect(all.first?.otherNames.count == 2 && all.first?.otherSources.count == 2, "\(all)")
+        #expect(EventFinder.names(all, "AIE电子展"))
+        // The same event in another city is its own entry (a city's events are never lost to another's).
+        await store.record([EventEntry(name: base + "（AIE）", start: "2026-12-03", end: "2026-12-05", datesText: "",
+                                       venue: "珠海国际会展中心；澳门威尼斯人金光会展中心", city: "澳门",
+                                       sourceURL: "https://example.org/mo", sourceSite: "example.org", fetchedAt: now,
+                                       venueVia: "search", datesVia: "page")],
+                           searched: [], from: "2026-11-27", to: "2026-12-27")
+        #expect(await store.events(cities: ["澳门"], from: "2026-11-27", to: "2026-12-27").count == 1)
+        #expect(await store.events(cities: ["珠海"], from: "2026-11-27", to: "2026-12-27").count == 1)
         let finder = EventFinder(store: store, work: nil) { _ in fatalError("no search") }
         let r = await FindEventsExecutor(finder: finder).execute(ToolCall(id: CallID("f")!, name: "find_events",
             arguments: ["cities": ["珠海"], "from": "2026-11-27", "to": "2026-12-10"]))
