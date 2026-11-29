@@ -102,7 +102,11 @@ private func answer(_ days: [[String]], stays: [String?] = [], done: Bool, note:
 }
 
 private let asked: JSONValue = ["text": "帮我安排广州两天，要去陈家祠", "must": ["陈家祠"], "days": 2, "city": "广州"]
-private func newPlan() -> ToolCall { rawTrip("plan_trip", ["asked": asked]) }
+private func newPlan(days: Int = 2) -> ToolCall {
+    guard case .object(var a) = asked else { return rawTrip("plan_trip", ["asked": asked]) }
+    a["days"] = .int(Int64(days))
+    return rawTrip("plan_trip", ["asked": .object(a)])
+}
 
 @Suite("T-040zo F-15b §62 the voice model hands the request to a planner model; code counts, the planner reviews")
 struct TripPlanTripTests {
@@ -130,7 +134,8 @@ struct TripPlanTripTests {
         let counts = calls[1][2].content
         #expect(calls[1][2].role == .user && calls[1][1].role == .assistant)
         let countLines = counts.components(separatedBy: "\n")
-        #expect(countLines.count == 3 && countLines[2] == TripPlannerShape.countsClose, "\(counts)")
+        // §76 item 2: the fixed day count before §62's close.
+        #expect(countLines.count == 4 && countLines[2] == TripPlannerShape.daysFixed(2) && countLines[3] == TripPlannerShape.countsClose, "\(counts)")
         #expect(countLines[0].hasPrefix("第1天：2个景点；景点240分＋开车0分（各段[未知,未知]）＝240分，预算480分。"), "\(counts)")
         #expect(countLines[0].contains("广州塔=地图:广州塔·广州市海珠区，停120分") && countLines[0].contains("住花园酒店=地图:花园酒店·广州市越秀区"))
         #expect(countLines[1].hasPrefix("第2天：1个景点；"))
@@ -184,7 +189,7 @@ struct TripPlanTripTests {
         let counts: [String] = (lastNever + lastEarly).filter { $0.role == .user && $0.content.hasPrefix("第1天") }.map(\.content)
         #expect(counts.count == 3)
         for c in counts {
-            for w in TripPlannerShape.adviceWords + ["合理", "不合理", "太赶", "建议"] { #expect(!c.contains(w), "\(w) in \(c)") }
+            for w in TripPlannerShape.adviceWords + ["合理", "不合理", "太赶", "建议"] { #expect(!TripPlanTripStrip.withoutDaysLine(c).contains(w), "\(w) in \(c)") }
         }
         #expect(never.line("trip planner round=").count == 3 && early.line("trip planner round=").count == 2)
     }
@@ -217,7 +222,7 @@ struct TripPlanTripTests {
     func row282() async {
         // HTTP error, after a plan is on the cards.
         let http = await PlanTripRig([answer([["广州塔"]], done: true), answer([["广州塔"]], done: true), .fail(503)])
-        _ = await http.run(newPlan())
+        _ = await http.run(newPlan(days: 1))
         let before = await http.planner.currentPlan
         let r = await http.run(rawTrip("plan_trip", ["change": "第一天加上陈家祠"]))
         #expect(!r.ok && r.code == .plannerFailed && r.data["saved"] == false, "\(r)")
@@ -231,7 +236,7 @@ struct TripPlanTripTests {
         #expect(await json.planner.currentPlan.isEmpty)
         // Not JSON once, then a plan: the round goes on.
         let once = await PlanTripRig([.text("嗯"), answer([["广州塔"]], done: true), answer([["广州塔"]], done: true)])
-        #expect(await once.run(newPlan()).ok)
+        #expect(await once.run(newPlan(days: 1)).ok)
         // Timeout at 30 s.
         let slow = await PlanTripRig([.hang])
         let task = Task { await slow.run(newPlan()) }
@@ -257,7 +262,7 @@ struct TripPlanTripTests {
         let first = rig.model.calls.withLock { $0 }[2][0].content
         #expect(first.hasPrefix("现在的行程：{\"days\":[{\"sights\":[{"), "\(first)")
         #expect(first.contains("\"地图\":\"沙面岛·广州市荔湾区\"") && first.contains("\"stay\":{\"city\":\"广州市\",\"name\":\"花园酒店\""))
-        #expect(first.contains("asked: {\"city\":\"广州\"") && first.hasSuffix("司机要改：「第二天去掉沙面」"))
+        #expect(first.contains("asked: {\"city\":\"广州\"") && first.hasSuffix("司机要改：「第二天去掉沙面」" + TripPlannerShape.daysLine(2)))
         #expect(r.data["removed"] == ["沙面岛"])
         let plan = await rig.planner.currentPlan
         #expect(plan.asked?.text == "帮我安排广州两天，要去陈家祠")
@@ -293,7 +298,7 @@ struct TripPlanTripTests {
     @Test("T-040zo F-15b row 288: the record has trip planner round=… model= per round and the planner and counts texts (local record)")
     func row288() async {
         let rig = await PlanTripRig([answer([["广州塔"]], done: false), answer([["广州塔", "陈家祠"]], done: true)])
-        _ = await rig.run(newPlan())
+        _ = await rig.run(newPlan(days: 1))
         let rounds = rig.line("trip planner round=")
         #expect(rounds.count == 2 && rounds.allSatisfy { $0.contains(" model=fake-planner") })
         #expect(rounds[0].contains(" done=no days=1 stops=1 ") && rounds[1].contains(" done=yes days=1 stops=2 "))
@@ -304,7 +309,7 @@ struct TripPlanTripTests {
     @Test("T-040zo F-15b rows 289-290 (core): the spinner row: 已交给规划助手 at once, its text following each step, the result line last; it stays when the trip screen closes; search tools show 正在查：…")
     func row289() async {
         let rig = await PlanTripRig([answer([["广州塔"]], done: false), answer([["广州塔", "陈家祠"]], done: true)])
-        let r = await rig.run(newPlan())
+        let r = await rig.run(newPlan(days: 1))
         #expect(r.ok)
         let panel = rig.board.panel
         #expect(panel?.kind == .handoff && panel?.spinning == false && panel?.line == WorkProgress.tripUpdated)
@@ -344,7 +349,7 @@ struct TripPlanTripTests {
         // F-15b §64 item 3 (T-040zq): the event line follows the not-found line.
         #expect(TripPlannerShape.system.hasSuffix("- 司机点名的地点没找到，不要换掉或去掉，留着，在 note 里说没找到。\n- 只在某几天开放的活动，name 写活动名，location 写场馆全名，event 写活动名和开放日期，照给你的活动表写；只能排在开放的那天。"))
         let rig = await PlanTripRig([answer([["广州塔", "九龙湖公主酒店"]], done: false), answer([["广州塔", "九龙湖公主酒店"]], done: true, note: "九龙湖公主酒店没找到")])
-        let r = await rig.run(newPlan())
+        let r = await rig.run(newPlan(days: 1))
         #expect(r.ok && r.data["not_placed"] == [["name": "九龙湖公主酒店", "searched": "广州", "reason": "not_found"]], "\(r)")
         #expect(r.data["plan_text"]?.stringValue == "第1天：广州塔、九龙湖公主酒店（没找到）")
         #expect(rig.model.calls.withLock { $0 }[1][2].content.contains("九龙湖公主酒店=地图没找到（在广州找）"))
@@ -601,7 +606,7 @@ struct TripEventPlanTests {
         // Round 1's counts: the event's open dates and that day's date.
         let counts = rig.model.calls.withLock { $0 }[1].last?.content ?? ""
         #expect(counts.contains("AI嘉年华开放2026-11-28～2026-11-29，这天是2026-11-27"), "\(counts)")
-        #expect(!TripPlannerShape.adviceWords.contains(where: { counts.replacingOccurrences(of: "开车", with: "").contains($0) }))
+        #expect(!TripPlannerShape.adviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
         // Round 2 saved on day 4 with the event; plan_text and the card show it.
         let day4 = await rig.planner.currentPlan.days[3].stops
         #expect(day4.contains { $0.event?.title == "AI嘉年华" && $0.event?.start == "2026-11-28" && $0.event?.end == "2026-11-29" })
@@ -683,5 +688,13 @@ struct TripEventPlanTests {
         await plain.planner.setEvents(await browser(fresh: false, ran: ran2))
         _ = await plain.run(rawTrip("plan_trip", ["asked": ["text": "珠海四天游", "days": 4, "city": "珠海", "start": "2026-11-25"]]))
         #expect(ran2.withLock { $0 } == 0)
+    }
+}
+
+/// F-15b §76 item 2 (T-040zzc): the counts message's fixed day-count sentence is code's, not advice (§62 item 4's
+/// word check skips it).
+enum TripPlanTripStrip {
+    static func withoutDaysLine(_ text: String) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false).filter { !$0.hasPrefix("天数必须是") }.joined(separator: "\n")
     }
 }

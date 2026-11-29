@@ -152,7 +152,7 @@ public enum TripPlannerShape {
     public static let system = """
     你是行程规划师。司机的要求由语音助手转给你，你只输出 JSON，不要其他文字。JSON 格式：{"days": [ {"sights": [{"name": "司机怎么叫它", "location": "地图上要搜的地点全名", "query": "在地图App搜索框里会输入的最短地点名", "city": "所在城市", "minutes": 停留分钟, "event": {"title": "活动名", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD"} 只有活动才写}], "stay": {"name": "当晚住的地方全名", "query": "在地图App搜索框里会输入的最短地点名", "city": "城市"} 或 null } ], "done": true/false, "note": "给司机的一句话：没做到的要说"}
     要求：
-    - 天数按司机说的；司机点名的地点必须放进去。
+    - 天数照给你的写，不能加减天。司机点名的地点必须放进去。
     - 每天一般 3 到 4 个景点，景点时间加开车时间一天 6 到 8 小时；整天的地方（主题乐园、度假村玩一整天）可以单独一天。
     - 每晚写 stay；度假村、酒店式景区本身能住，就直接住那里，不要再加别的酒店。最后一天 stay 写 null。
     - name 写司机怎么叫它；location 写能在地图上搜到的地点全名（活动、演出这类不是地点的，写它的场馆）；name 本身就是地点时 location 可以不写。city 写它真正所在的城市。
@@ -453,7 +453,8 @@ public enum TripPlannerShape {
 
     /// §62 item 4: one line per day, then `countsClose`. Numbers and lookup facts only: no thresholds, no verdict,
     /// no advice words.
-    public static func countsText(_ days: [DayCount]) -> String {
+    /// F-15b §76 item 2 (T-040zzc): with `days`, the fixed-count sentence before `countsClose`.
+    public static func countsText(_ days: [DayCount], days n: Int? = nil) -> String {
         var lines: [String] = []
         for (d, day) in days.enumerated() {
             let legs = day.legs.map { $0.map(String.init) ?? "未知" }.joined(separator: ",")
@@ -473,9 +474,19 @@ public enum TripPlannerShape {
             if !day.facts.isEmpty { line += "；" + day.facts.joined(separator: "；") }
             lines.append(line)
         }
+        if let n { lines.append(daysFixed(n)) }
         lines.append(countsClose)
         return lines.joined(separator: "\n")
     }
+
+    /// F-15b §76 items 2-4 (T-040zzc): the day count is fixed input.
+    public static func daysLine(_ n: Int) -> String { "\n天数：\(n)天（司机定的，不能加减天；排不下就去掉或缩短景点，在 note 里说）" }
+    public static func daysFixed(_ n: Int) -> String { "天数必须是\(n)天；超出预算就去掉或缩短景点，不能加天。" }
+    public static func daysWrong(want: Int, got: Int) -> String { "天数要\(want)天，你写了\(got)天" }
+    public static func daysChangedNext(_ n: Int) -> String {
+        "行程没改成：规划助手排不进\(n)天。跟司机说原来的行程没变，问他去掉哪些地方或要不要改天数。"
+    }
+    public static let daysMissingNext = "司机没说玩几天，先问他。"
 
     /// F-15b §67 item 4 (T-040zt): 「地图没找到 <location>（<name>）」.
     public static func notFound(location: String, name: String) -> String { "地图没找到 \(location)（\(name)）" }

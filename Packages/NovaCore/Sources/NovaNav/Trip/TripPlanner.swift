@@ -668,14 +668,36 @@ public actor TripPlanner: ToolExecutor {
         defer { planWrites -= 1 }
         let started = clock.now
         let change = Self.planTripChange(ToolCall(id: CallID("plan")!, name: "plan_trip", arguments: args))
-        let askedArg = await resolvedWhen(TripAsked(args["asked"]))
+        var askedArg = await resolvedWhen(TripAsked(args["asked"]))
         if change != nil, plan.isEmpty { return failure(.noTripList) }
+        // F-15b §76 item 4 (T-040zzc): a change carries the full `asked`; what it marks not said keeps the saved plan's.
+        if change != nil, var a = askedArg, let old = plan.asked {
+            a.start = a.start ?? old.start
+            a.city = a.city ?? old.city
+            a.stayCity = a.stayCity ?? old.stayCity
+            a.days = a.days ?? old.days
+            askedArg = a
+        }
+        // §76 items 1, 4, 7: the day count is input: the driver's, else (a change) the saved plan's; a new plan
+        // without one asks the driver first.
+        let dayCount: Int
+        let daysFrom: String
+        if change == nil {
+            guard let d = askedArg?.days else { return Self.daysMissing() }
+            (dayCount, daysFrom) = (d, "asked")
+        } else if let d = TripAsked(args["asked"])?.days {
+            (dayCount, daysFrom) = (d, "asked")
+        } else {
+            (dayCount, daysFrom) = (max(plan.dayCount, 1), "plan")
+        }
+        askedArg?.days = dayCount
         guard let asked = askedArg ?? (change != nil ? plan.asked : nil) ?? change.map({ TripAsked(text: $0) }) else {
             return failure(.invalidFields)
         }
         let before = plan.allStops.map(\.stop.place.name)
         // F-15b §74 item 5 (T-040zza): each known id fixes its entry and venue; an unknown one is dropped.
-        var chosen: [EventIDs.Chosen] = askedArg == nil ? planChosen : []
+        // §76 item 4: a change's `asked` always comes now; `events: []` keeps the plan's chosen events.
+        var chosen: [EventIDs.Chosen] = askedArg?.events.isEmpty != false ? planChosen : []
         for id in askedArg?.events ?? [] {
             if let c = await events?.ids.chosen(id) {
                 // Two venues of one entry chosen: the first said wins (one venue per entry).
@@ -709,7 +731,8 @@ public actor TripPlanner: ToolExecutor {
         } else {
             TripPlannerShape.newRequest(asked, events: stored)
         }
-        var messages = [TripPlannerMessage(role: .user, content: first)]
+        onLine("trip days want=\(dayCount) from=\(daysFrom)")
+        var messages = [TripPlannerMessage(role: .user, content: first + TripPlannerShape.daysLine(dayCount))]
         let model = plannerModel?.model ?? "none"
         var lookups: [String: Lookup] = [:]
         var areas: [String: TripArea?] = [:]
@@ -730,6 +753,14 @@ public actor TripPlanner: ToolExecutor {
                 return Self.plannerFailed()
             }
             guard !Task.isCancelled else { return .failure(.optionsStale) }
+            // §76 item 3: another day count is not a plan: not looked up, not saved; the next round is told.
+            if written.days.count != dayCount {
+                onLine("trip planner days want=\(dayCount) got=\(written.days.count) round=\(round)")
+                if round == TripPlannerShape.maxRounds { return Self.daysChanged(dayCount) }
+                messages.append(TripPlannerMessage(role: .assistant, content: text))
+                messages.append(TripPlannerMessage(role: .user, content: TripPlannerShape.daysWrong(want: dayCount, got: written.days.count)))
+                continue
+            }
             work?.step(WorkProgress.tripCounting(round))
             let built = await buildPlanner(written, asked: asked, events: stored, chosen: chosen, lookups: &lookups, areas: &areas,
                                            linkLines: &linkLines)
@@ -737,7 +768,7 @@ public actor TripPlanner: ToolExecutor {
             if built.keyMissing {
                 return LookupReply.failed(.amapWebKeyMissing, what: "trip", cause: .keyMissing, facts: ["changed": false], mustNot: [.claimDone])
             }
-            let counts = TripPlannerShape.countsText(built.counts)
+            let counts = TripPlannerShape.countsText(built.counts, days: dayCount)
             onLine("trip planner round=\(round) ms=\(ms(since: asking)) done=\(written.done ? "yes" : "no") days=\(written.days.count) stops=\(written.stopCount) model=\(model)")
             // §62 item 9: the planner's JSON and the counts message, in the local record only (names, as stop names).
             onLine("trip planner text plan=" + TripPlanJSON.text(written.json))
@@ -836,6 +867,18 @@ public actor TripPlanner: ToolExecutor {
             }
         }
         return .failure(.json)
+    }
+
+    /// F-15b §76 item 4 (T-040zzc): a new plan whose `days` is 0 (not said).
+    static func daysMissing() -> ToolResult {
+        ToolResult(ok: false, code: .invalidArgument,
+                   data: ["field": "asked.days", "saved": false, "next": .string(TripPlannerShape.daysMissingNext)], advice: nil)
+    }
+
+    /// §76 item 3: the last round still had another day count; nothing saved.
+    static func daysChanged(_ n: Int) -> ToolResult {
+        ToolResult(ok: false, code: .daysChanged,
+                   data: ["saved": false, "days": .int(Int64(n)), "next": .string(TripPlannerShape.daysChangedNext(n))], advice: nil)
     }
 
     /// §62 item 7: `saved=false`, `PLANNER_FAILED`, the cards unchanged, item 7's `next`.

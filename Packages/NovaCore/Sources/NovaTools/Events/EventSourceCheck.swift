@@ -36,8 +36,25 @@ public enum EventSourceCheck {
     // MARK: Item 1a, venue
 
     /// Item 1a: `venue` split at 「；」「;」「、」「/」.
+    /// F-15b §76 item 5 (T-040zzc): also 「&」 and whitespace between two CJK characters; whitespace inside a Latin
+    /// name stays (「Broadway Theatre, Broadway Macau」 is one venue).
     public static func venueParts(_ venue: String) -> [String] {
-        venue.split(whereSeparator: { "；;、/".contains($0) }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        var marked = ""
+        let chars = Array(venue)
+        for (i, c) in chars.enumerated() {
+            if c.isWhitespace, let before = chars[..<i].last(where: { !$0.isWhitespace }),
+               let after = chars[(i + 1)...].first(where: { !$0.isWhitespace }), isCJK(before), isCJK(after) {
+                marked.append("；")
+            } else {
+                marked.append(c)
+            }
+        }
+        return marked.split(whereSeparator: { "；;、/&＆".contains($0) }).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    static func isCJK(_ c: Character) -> Bool {
+        c.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) || (0x3400...0x4DBF).contains($0.value) }
     }
 
     /// Item 1a: the parts the text has right after a place word (then optionally 「广东」/「广东省」 and one of the call's

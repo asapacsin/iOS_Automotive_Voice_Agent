@@ -186,7 +186,9 @@ public enum ToolCatalog {
     /// plan's `asked`, or a change's words) and says nothing: the app says the handoff line (item 12).
     public static let planTripDescription = "做行程或改行程，都用这个：你只把司机的要求转给规划助手，行程由规划助手写。新行程（还没有行程，或司机要一个新的行程）：写 asked（text 司机的原话，must 司机点名的地点，days 天数，city 城市，notes 其他要求；司机说了日期或「这周末」时写 start，第一天的日期 YYYY-MM-DD，按现在的日期算；司机说住哪里时写 stay_city）。改屏幕上这份行程：change 照司机的原话写（比如「第二天去掉沙面」「再加个咖啡馆」）；司机加了要求，同时写新的 asked。" + planTripEventsLine + planTripHandoff + "结果回来后照 next 跟司机说。"
     /// F-15b §74 item 3 (T-040zza): the tested line, before 「调用后不用说话」.
-    public static let planTripEventsLine = "司机说喜欢或问某个活动时只回答，不调用；司机要你做行程时，行程里有 find_events 查到的活动，asked.events 填那个活动的 id；同一个活动有几个场馆时，填司机说的那个场馆的 id，司机没说哪个场馆就先问他。asked.when 照司机说日期的原话写（比如「下个星期周末」「这周六」），没说就不写。"
+    public static let planTripEventsLine = "司机说喜欢或问某个活动时只回答，不调用；司机要你做行程时，行程里有 find_events 查到的活动，asked.events 填那个活动的 id；同一个活动有几个场馆时，填司机说的那个场馆的 id，司机没说哪个场馆就先问他。" + planTripAskedLine
+    /// F-15b §76 item 4 (T-040zzc): replaces §74 item 3's `when` sentence, as tested.
+    public static let planTripAskedLine = "asked 每一项都要填，新行程和改行程都一样：when 照司机说过的日期原话写（比如「下个星期周末」「这周六」），司机没说过日期写「没说」；days 填司机说的天数，没说填 0（改行程时 0 表示天数不变）；events 填 find_events 的 id，没有活动填 []；city 填城市，没说写「没说」。"
     /// §62 item 12: the sentence that replaces her working lines (no double line).
     public static let planTripHandoff = "调用后不用说话，系统会告诉司机已经交给规划助手，等结果。"
     /// §62 item 12: the line the app says itself (guidance voice, with its subtitle) when `plan_trip` is dispatched.
@@ -206,7 +208,8 @@ public enum ToolCatalog {
         "properties": [
             "text": ["type": "string", "minLength": 1, "maxLength": 120],
             "must": ["type": "array", "maxItems": 10, "items": ["type": "string", "minLength": 1, "maxLength": .int(Int64(maxTripName))]],
-            "days": ["type": "integer", "minimum": 1, "maximum": 5],
+            // F-15b §76 item 4 (T-040zzc): 0 = not said (a change keeps the plan's count).
+            "days": ["type": "integer", "minimum": 0, "maximum": 5],
             "city": ["type": "string", "maxLength": 20],
             "notes": ["type": "array", "maxItems": 10, "items": ["type": "string", "minLength": 1, "maxLength": 60]],
             // F-15b §64 item 1 (T-040zq): the first day's date and where to sleep.
@@ -216,7 +219,7 @@ public enum ToolCatalog {
             "events": ["type": "array", "maxItems": 5, "items": ["type": "string", "minLength": 1, "maxLength": 8]],
             "when": ["type": "string", "minLength": 1, "maxLength": 30],
         ],
-        "required": ["text"],
+        "required": ["text", "when", "days", "events", "city"],
     ]
     public static let tripRoles = ["start", "sight", "hotel", "end", "rental_pickup", "rental_return"]
     public static let maxTripStopID = 12

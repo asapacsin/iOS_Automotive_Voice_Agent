@@ -195,8 +195,9 @@ struct TripEventIDTests {
         #expect(result.ok, "\(result)")
         #expect(r.line("trip events").isEmpty && r.line("trip when").isEmpty, "\(r.line("trip events"))")
         #expect(!firstMessage(r).contains(TripPlannerShape.eventsHead))
-        let line = "司机说喜欢或问某个活动时只回答，不调用；司机要你做行程时，行程里有 find_events 查到的活动，asked.events 填那个活动的 id；同一个活动有几个场馆时，填司机说的那个场馆的 id，司机没说哪个场馆就先问他。asked.when 照司机说日期的原话写（比如「下个星期周末」「这周六」），没说就不写。"
-        #expect(ToolCatalog.planTripDescription.contains(line + "调用后不用说话"))
+        let line = "司机说喜欢或问某个活动时只回答，不调用；司机要你做行程时，行程里有 find_events 查到的活动，asked.events 填那个活动的 id；同一个活动有几个场馆时，填司机说的那个场馆的 id，司机没说哪个场馆就先问他。"
+        // §76 item 4 replaced the `when` sentence.
+        #expect(ToolCatalog.planTripDescription.contains(line + ToolCatalog.planTripAskedLine + "调用后不用说话"))
     }
 
     @Test("T-040zza F-15b §74 row 376: Y chosen by id, open 12-03..12-05; when 这周末 (trip 11-28..11-29): EVENT_CLOSED, no planner call, record line")

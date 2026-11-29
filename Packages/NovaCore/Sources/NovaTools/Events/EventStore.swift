@@ -309,8 +309,32 @@ public actor EventStore {
     /// The kept events of `cities` overlapping `from`…`to`, sorted by start.
     /// F-18 §46 items 0, 7: with `verified`, only events every required row passed for (never an older path's).
     public func events(cities: [String], from: String, to: String, verified: Bool = false) -> [EventEntry] {
-        file.events.filter { cities.contains($0.city) && $0.start <= to && $0.end >= from && (!verified || $0.verified) }
+        Self.merged(file.events.filter { cities.contains($0.city) && $0.start <= to && $0.end >= from && (!verified || $0.verified) })
             .sorted { ($0.start, $0.name) < ($1.start, $1.name) }
+    }
+
+    /// F-15b §76 item 6 (T-040zzc): entries with the same confirmed dates and the same venue set (order ignored) are
+    /// one event: the first kept (in list order), a missing picture taken from the others.
+    public static func merged(_ events: [EventEntry]) -> [EventEntry] {
+        func key(_ e: EventEntry) -> String? {
+            guard let d = e.confirmedDates, let v = e.confirmedVenue else { return nil }
+            return d.start + "|" + d.end + "|" + EventSourceCheck.venueParts(v).sorted().joined(separator: "|")
+        }
+        var out: [EventEntry] = []
+        var at: [String: Int] = [:]
+        for e in events {
+            guard let k = key(e) else { out.append(e); continue }
+            if let i = at[k] {
+                if out[i].imageURL == nil, let url = e.imageURL {
+                    out[i].imageURL = url
+                    out[i].imageVia = e.imageVia
+                }
+            } else {
+                at[k] = out.count
+                out.append(e)
+            }
+        }
+        return out
     }
 
     /// F-15b §74 items 6-7 (T-040zza): every city name the store holds an event or a searched window for.
@@ -338,6 +362,7 @@ public actor EventStore {
             file.events.removeAll { $0.city == e.city && $0.name == e.name && $0.start == e.start }
             file.events.append(e)
         }
+        file.events = Self.merged(file.events)
         let at = now()
         for p in searched {
             file.windows.removeAll { $0.city == p.city && $0.kind == p.kind && $0.from >= from && $0.to <= to }

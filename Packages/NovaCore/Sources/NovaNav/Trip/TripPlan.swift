@@ -545,11 +545,15 @@ public struct TripAsked: Sendable, Hashable, Codable {
             guard case .array(let a)? = value[k] else { return [] }
             return a.compactMap { $0.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         }
-        self.init(text: t, must: list("must"), days: value["days"]?.intValue.map { Int($0) },
-                  city: value["city"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }, notes: list("notes"),
+        // F-15b §76 item 4 (T-040zzc): `days` 0 and 「没说」 are not said.
+        func said(_ s: String?) -> String? {
+            s.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty || $0 == Self.notSaid ? nil : $0 }
+        }
+        self.init(text: t, must: list("must"), days: value["days"]?.intValue.map { Int($0) }.flatMap { $0 > 0 ? $0 : nil },
+                  city: said(value["city"]?.stringValue), notes: list("notes"),
                   start: value["start"]?.stringValue, stayCity: value["stay_city"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 },
                   events: Array(list("events").prefix(5)),
-                  when: value["when"]?.stringValue.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 })
+                  when: said(value["when"]?.stringValue))
     }
 
     /// The same shape as written.
@@ -564,6 +568,9 @@ public struct TripAsked: Sendable, Hashable, Codable {
         if let when { o["when"] = .string(when) }
         return .object(o)
     }
+
+    /// §76 item 4: the value of `when` and `city` the driver did not say.
+    public static let notSaid = "没说"
 
     /// §64 item 2: the driver asked for events (in `text` or `notes`).
     public var wantsEvents: Bool {

@@ -269,7 +269,7 @@ struct TripEventLinkTests {
         _ = await r.run(eventCall(start: "2026-11-28"))
         let counts = r.model.calls.withLock { $0 }[1].last?.content ?? ""
         #expect(counts.contains("横琴AI嘉年华16:00开始，到珠海的车程查不到"), "\(counts)")
-        #expect(!TripPlannerShape.adviceWords.contains(where: { counts.replacingOccurrences(of: "开车", with: "").contains($0) }))
+        #expect(!TripPlannerShape.adviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
         let card = cards(await r.planner.currentPlan).first { $0.name == "横琴AI嘉年华" }
         #expect(card?.event == "横琴AI嘉年华 · 2026-11-28～2026-11-29 · 16:00开始", "\(String(describing: card))")
     }
