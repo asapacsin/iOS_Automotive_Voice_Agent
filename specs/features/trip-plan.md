@@ -3607,4 +3607,4 @@ than 「暂停开放」.
 
 | Task | Scope | Status |
 |---|---|---|
-| T-040zzb | §75 items 1–8; rows 378–386 | NOT_RUN |
+| T-040zzb | §75 items 1–8; rows 378–386 | Code PASS (febdfda); row 386 device NOT_VERIFIED |

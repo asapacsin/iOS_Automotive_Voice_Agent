@@ -3104,15 +3104,16 @@
     },
     {
       "id": "T-040zzb",
-      "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-15b §75: split a 高德 status bracket (暂停/停业/歇业/关闭/装修) from the POI name into Place.mapStatus (adapter + saved plans); names everywhere without the tag; stop kept; plan_trip result map_status + next once per plan; card line 高德标注：<status>; trip_next/navigate_to facts.map_status + next, never blocked; TripList.matches accepts the label and 「A（B）」; record place status; rows 378-386.",
       "depends_on": [
         "T-040zza"
       ],
       "notes": "Owner 2026-11-29: 大三巴牌坊(暂停开放) from 高德 kept in the plan, she said she could not navigate although the route started (20261129-102235 47372); trip_next NOT_FOUND on the plan's own label (20261129-101218 243821). Owner decision: keep it, warn me.",
-      "evidence": "Spec at the commit that adds F-15b §75."
+      "evidence": "Code PASS: gates run_all.sh green on febdfda (Swift 6.1.2 Linux, clean checkout; an earlier run failed only on the ComfortTuningTests row 2 timing test, 3/3 green alone, full rerun green); spec-reviewer high FAIL (navigate_to warned on a list over guidance; rows 384-385 tests passed without item 6) -> fixed febdfda -> medium PASS. Rows 378-385 unit (TripMapStatusTests, NearCentreTests.row385); row 386 device NOT_VERIFIED.",
+      "blocked_by": "Phone run only: F-15b row 386 (D) NOT_VERIFIED"
     }
   ]
 }
