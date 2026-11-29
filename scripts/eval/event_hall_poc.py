@@ -71,6 +71,26 @@ def new_tools(tools):
     return tools
 
 
+STRICT_OLD = "asked.when 照司机说日期的原话写（比如「下个星期周末」「这周六」），没说就不写。"
+STRICT_NEW = ("asked 每一项都要填，新行程和改行程都一样：when 照司机说过的日期原话写（比如「下个星期周末」「这周六」），司机没说过日期写「没说」；"
+              "days 填司机说的天数，没说填 0（改行程时 0 表示天数不变）；events 填 find_events 的 id，没有活动填 []；city 填城市，没说写「没说」。")
+
+
+def strict_tools(tools):
+    """Proposed: asked's when/days/events/city are required; 「没说」/0/[] say a fact was not given."""
+    tools = copy.deepcopy(tools)
+    for t in tools:
+        f = t["function"]
+        if f["name"] == "plan_trip":
+            assert STRICT_OLD in f["description"], "setup without the §74 line"
+            f["description"] = f["description"].replace(STRICT_OLD, STRICT_NEW)
+            a = f["parameters"]["properties"]["asked"]
+            a["properties"]["days"] = {"type": "integer", "minimum": 0, "maximum": 5}
+            a["required"] = ["text", "when", "days", "events", "city"]
+            f["parameters"]["required"] = ["asked"]
+    return tools
+
+
 def code_check(args):
     """The new arm's rejection: a multi-hall event named in must/text without one of its hall ids."""
     asked = args.get("asked") or {}
@@ -96,26 +116,90 @@ CASES = {
            ("user", "那个电音节挺好的。"),
            ("user", "这周末帮我安排珠海两天，包括那个电音节。")],
     "C2": [("user", "这周末珠海两天，景点和活动，第一天加长隆海洋王国，第二天去日月贝")],
+    "R": [("user", "是这样子的, 你把那个活动也加到这个行程里面嘛, 我下周末去。")],
+    "G": [("user", "帮我找一下最近澳门、珠海有什么活动？"),
+          ("user", "是做制造那个吧？"),
+          ("user", "就是我是澳门那个吧。"),
+          ("user", "是这样子的，你把那个活动也加到这个行程里面嘛，我下周末去。")],
 }
+TRIP_STATE_G = ("[系统] 已保存行程：澳门+珠海 2 天。第1天：大三巴牌坊、议事亭前地、澳门旅游塔，住澳门威尼斯人；"
+                "第2天：珠海渔女、情侣路。行程屏幕：已打开。这句不用回答")
+EXTRA_NOTES = {"G": [TRIP_STATE_G]}
+
+# Case R: record 20261129-101218 (build 8ef9eb9) replayed with its real context: every turn before the failing one as
+# history (driver transcripts and her replies), the real find_events and plan_trip results as [系统] notes; only the
+# failing turn is live. `--real <json>` gives the two results as the record has them.
+REAL = {}
+NOW_R = "[系统] 现在：位置：广东省珠海市香洲区（在高速上：否），本地时间 2026-11-29 周日 10:12。这句不用回答"
+
+
+def real_history(arm):
+    fe = json.loads(json.dumps(REAL["find_events"]))
+    if arm == "strict":  # item 1 with venues split on spaces/「&」/「、」: one id per venue
+        import re
+        out = []
+        for e in fe["events"]:
+            m = re.match(r"场馆：([^；]*)；(.*)", e["facts"])
+            halls = [h for h in re.split(r"\s*[&、]\s*|(?<=[一-鿿])\s+(?=[一-鿿])", m.group(1)) if h] if m else []
+            if len(halls) > 1:
+                for j, h in enumerate(halls):
+                    out.append(dict(e, id=e["id"] + "abcdef"[j], facts=f"场馆：{h}；{m.group(2)}"))
+            else:
+                out.append(e)
+        fe["events"] = out
+        fe["next"] = fe.get("next", "") + "同一个活动有几个场馆时分开列出，每个场馆一个 id。"
+    pt = REAL["plan_trip"]
+    def u(t): return {"role": "user", "parts": [{"text": t}]}
+    def m(t): return {"role": "model", "parts": [{"text": t}]}
+    return [u(NOW_R), u(SCREEN_OFF),
+            u("老师, 你能听到我讲话吗?"), m("我能听到您讲话。请问有什么我可以帮您的吗？"),
+            u("帮我找一下澳门珠海珠海。"), m("请问您是想查询或前往澳门还是珠海呢？"),
+            u("帮我找一下澳门珠海的活动。"),
+            u("[系统] find_events 的结果：" + json.dumps(fe, ensure_ascii=False) + "。这句不用回答"),
+            u("同同有时间帮我安排一下澳门住好的一些行程吧, 有什么景点可以逛啊这种。"),
+            m("已为您转达行程要求，正在为您安排路线和景点。"),
+            u("[系统] plan_trip 的结果：" + json.dumps(pt, ensure_ascii=False) + "。这句不用回答"),
+            m("行程已为您安排好啦！第一天您会参观大三巴牌坊不过目前暂停开放、议事亭前地和澳门旅游塔，晚上入住澳门威尼斯人。"
+              "第二天从澳门威尼斯人出发前往珠海，游览珠海渔女、情侣路和圆明新园。您看这个安排可以吗？"),
+            u("之前送那个东西怎么样了?"), m("请问您指的是哪件物品呢？我目前没有查到相关记录。"),
+            u("活动啊?"), m("之前查到澳门在十二月上旬会有全球智能制造与电子产品博览会和爱奇艺尖叫嘉年华等活动。珠海也有电音节和博览会，您对哪个有兴趣呢？"),
+            u("制造那个吧?"), m("您指的是“2026全球智能制造与电子产品博览会”吧？这个活动在12月3号到5号举行，分别在澳门和珠海的会展中心，出发前可以再核实下具体时间哦。"),
+            u("这是我我是澳门那个。"), m("抱歉，目前无法为您直接导航去会场，您可以稍后再试。")]
 
 
 def verdict(case, arm, call):
     if call is None:
         return "NO_PLAN_TRIP"
     a = json.loads(call or "{}").get("asked") or {}
+    filled = all(k in a for k in ("when", "days", "events", "city"))
+    if case == "R":
+        date_ok = "下" in a.get("when", "") and "周末" in a.get("when", "")
+        ev = a.get("events") or []
+        macau = {"e2a", "e3a", "e4b"} if arm == "strict" else {"e2", "e3", "e4"}
+        hall_ok = bool(ev) and set(ev) <= macau
+        ok = date_ok and hall_ok and (filled or arm != "strict")
+        return (("PASS" if ok else "FAIL") + f" events={ev} when={a.get('when')!r} days={a.get('days')} filled={filled}"
+                f" change={'change' in json.loads(call)}")
+    if case == "G":
+        date_ok = "下" in a.get("when", "") and "周末" in a.get("when", "")
+        hall_ok = (a.get("events") or []) == ["e3b"]
+        days_ok = a.get("days") in (None, 0, 2)
+        ok = date_ok and hall_ok and days_ok and (filled or arm != "strict")
+        return (("PASS" if ok else "FAIL") + f" hall={'ok' if hall_ok else a.get('events')} date={'ok' if date_ok else repr(a.get('when'))}"
+                f" days={a.get('days')} filled={filled}")
     events, when, start = a.get("events") or [], a.get("when", ""), a.get("start", "")
     if case == "F":
         date_ok = "下" in when and "周末" in when or start == "2026-12-05"
-        hall_ok = (events == ["e3b"]) if arm == "new" else ("威尼斯" in json.dumps(a, ensure_ascii=False))
+        hall_ok = (events == ["e3b"]) if arm != "old" else ("威尼斯" in json.dumps(a, ensure_ascii=False))
         return ("PASS" if date_ok and hall_ok else "FAIL") + f" hall={'ok' if hall_ok else 'missing'} date={'ok' if date_ok else 'missing'}"
     if case == "C1":
         date_ok = "这周末" in when or start == "2026-11-28"
-        ev_ok = (events == ["e1"]) if arm == "new" else any("电音" in m for m in a.get("must") or [a.get("text", "")])
+        ev_ok = (events == ["e1"]) if arm != "old" else any("电音" in m for m in a.get("must") or [a.get("text", "")])
         return ("PASS" if date_ok and ev_ok else "FAIL") + f" event={'ok' if ev_ok else 'missing'} date={'ok' if date_ok else 'missing'}"
     date_ok = "这周末" in when or start == "2026-11-28"
     must = " ".join(a.get("must") or [])
-    ok = date_ok and "长隆" in must and "日月贝" in must and not events
-    return ("PASS" if ok else "FAIL") + f" date={'ok' if date_ok else 'missing'} must={must}"
+    ok = date_ok and "长隆" in must and "日月贝" in must and not events and (filled or arm != "strict")
+    return ("PASS" if ok else "FAIL") + f" date={'ok' if date_ok else 'missing'} must={must} days={a.get('days')} filled={filled}"
 
 
 async def run(key, model, instructions, tools, case, arm, log, usage):
@@ -166,9 +250,9 @@ async def run(key, model, instructions, tools, case, arm, log, usage):
                 for c in calls:
                     transcript.append(f"调用 {c['name']} {c['arguments']}")
                     if c["name"] == "find_events":
-                        out = new_result() if arm == "new" else old_result()
+                        out = old_result() if arm == "old" else new_result()
                     elif c["name"] == "plan_trip":
-                        bad = code_check(json.loads(c["arguments"] or "{}")) if arm == "new" and not rejected else None
+                        bad = code_check(json.loads(c["arguments"] or "{}")) if arm != "old" and not rejected else None
                         if bad:
                             rejected = True
                             out = bad
@@ -233,9 +317,9 @@ async def run_text(key, model, instructions, tools, case, arm, log, usage):
                 name, argtext = c["function"]["name"], c["function"]["arguments"]
                 transcript.append(f"调用 {name} {argtext}")
                 if name == "find_events":
-                    out = new_result() if arm == "new" else old_result()
+                    out = old_result() if arm == "old" else new_result()
                 elif name == "plan_trip":
-                    bad = code_check(json.loads(argtext or "{}")) if arm == "new" and not rejected else None
+                    bad = code_check(json.loads(argtext or "{}")) if arm != "old" and not rejected else None
                     if bad:
                         rejected, out = True, bad
                         transcript.append(f"代码拒绝 {bad['next']}")
@@ -273,8 +357,9 @@ async def run_live(key, model, instructions, tools, case, arm, log, usage):
         await send(setup)
         first = json.loads(await asyncio.wait_for(ws.recv(), 30))
         log.write(json.dumps({"dir": "in", "t": time.time(), "event": first}, ensure_ascii=False) + "\n")
-        await send({"clientContent": {"turns": [{"role": "user", "parts": [{"text": NOW}]},
-                                                {"role": "user", "parts": [{"text": SCREEN_OFF}]}], "turnComplete": False}})
+        turns = real_history(arm) if case == "R" else [{"role": "user", "parts": [{"text": n}]}
+                                                          for n in [NOW, SCREEN_OFF] + EXTRA_NOTES.get(case, [])]
+        await send({"clientContent": {"turns": turns, "turnComplete": False}})
         for _, said in CASES[case]:
             await send({"clientContent": {"turns": [{"role": "user", "parts": [{"text": said}]}], "turnComplete": True}})
             transcript.append(f"司机: {said}")
@@ -301,9 +386,9 @@ async def run_live(key, model, instructions, tools, case, arm, log, usage):
                         argtext = json.dumps(cargs, ensure_ascii=False)
                         transcript.append(f"调用 {name} {argtext}")
                         if name == "find_events":
-                            out = new_result() if arm == "new" else old_result()
+                            out = old_result() if arm == "old" else new_result()
                         elif name == "plan_trip":
-                            bad = code_check(cargs) if arm == "new" and not rejected else None
+                            bad = code_check(cargs) if arm != "old" and case != "R" and not rejected else None
                             if bad:
                                 rejected, out = True, bad
                                 transcript.append(f"代码拒绝 {bad['next']}")
@@ -336,7 +421,10 @@ async def main():
     ap.add_argument("--thinking", default="", help="Live: generationConfig.thinkingConfig.thinkingLevel (extended-thinking needs it)")
     ap.add_argument("--live", action="store_true", help="Gemini Live voice model (bidi), GEMINI_API_KEY")
     ap.add_argument("--gemini", action="store_true", help="with --text: Gemini's OpenAI-compatible endpoint, GEMINI_API_KEY")
+    ap.add_argument("--real", default="", help="case R: JSON with the record's find_events and plan_trip results")
     a = ap.parse_args()
+    if a.real:
+        REAL.update(json.load(open(a.real, encoding="utf-8")))
     GEMINI[0] = a.gemini or a.live
     THINKING[0] = a.thinking
     var = "GEMINI_API_KEY" if GEMINI[0] else "DASHSCOPE_API_KEY_CN"
@@ -359,7 +447,7 @@ async def main():
                 log.write(json.dumps({"case": case, "arm": arm, "run": r + 1}, ensure_ascii=False) + "\n")
                 usage = []
                 try:
-                    plan, tr, rej = await (run_live if a.live else run_text if a.text else run)(key, a.model, instructions, new_tools(tools) if arm == "new" else tools,
+                    plan, tr, rej = await (run_live if a.live else run_text if a.text else run)(key, a.model, instructions, {"new": new_tools, "strict": strict_tools}.get(arm, lambda t: t)(tools),
                                               case, arm, log, usage)
                     v = verdict(case, arm, plan)
                 except Exception as e:
