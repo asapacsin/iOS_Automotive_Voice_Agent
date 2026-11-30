@@ -2981,6 +2981,18 @@
       "blocked_by": "Row 116 Codemagic build; row 118 PC fresh-month check; row 119 device run. OWNER before the build: confirm qwen3.5-omni-flash quota and Stop-on-Exhaust in the 百炼 console"
     },
     {
+      "id": "T-046zj",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 0,
+      "action": "F-18 §47 items 1-8: TavilyWebSearchClient (POST api.tavily.com/search, Bearer Tavily key, body {query, max_results 5, search_depth basic, include_answer advanced}, query only) for web_search and TripIntro when a Tavily key is saved, QwenWebSearchClient otherwise; WebSearchService.search(query, words, attempt) with the Qwen client building the §23 message itself (body unchanged); Tavily 429/434/5xx retried like 5xx; refused search (Tavily 401/432/433, Qwen chain used up) -> LIVE_INFO_UNAVAILABLE with facts cause search_quota|search_key, item 4 next exactly, no advice; QwenFallback treats 403 message 'Free quota exhausted' as quota; record provider= and cause=; rows 122-131.",
+      "depends_on": [
+        "T-046zi"
+      ],
+      "notes": "Owner 2026-11-30: use Tavily for her web search. Phone 584ad6a records 20261130-090733/-093647: 4/4 web_search 403 PERMISSION_DENIED 'Free quota exhausted' on deepseek-v4.1-flash, no fallback, she said 查不到. PC 2026-11-30: Tavily include_answer advanced 8/8 Chinese with the fact (basic 6/8 English); Gemini Live 14.1.0 right fact 7/7 searched runs; failure with cause -> says search is down 5/6 (empty failure: 'not online' 6/6). Raw data D:/ndlogs/search-raw/20261130-*.",
+      "evidence": []
+    },
+    {
       "id": "T-040zt",
       "owner": "EXTERNAL_RESOURCE",
       "status": "BLOCKED_EXTERNAL",
