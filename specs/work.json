@@ -3139,6 +3139,18 @@
       "notes": "Owner 2026-11-29: changes to a 2-day plan came back with 3 days five times (build 8ef9eb9). Owner rule: the planner never chooses the day count; code rejects a plan whose count differs from the input. PoC: planner 6/6 kept 2 days with item 2's lines (as built 4/6); voice model with required fields 3/3 on the real context.",
       "evidence": "Code PASS: gates run_all.sh green on 329466c (Swift 6.1.2 Linux, clean checkout; 1598ac6 failed check_agent_version: bump is minor -> 14.1.0 in 155aa87); spec-reviewer high FAIL (new plan events [] reused the old choice; merge dropped names/sources; merge across cities) -> fixed 329466c -> medium PASS. Rows 387-394 unit (TripDaysTests, TripEventIDTests.notSaidOnChangeAndNewPlan); 395 PC done 2026-11-29; row 396 device NOT_VERIFIED. Open: a change that removes a place still sends the saved must with it (reviewer, non-blocking); not-said change fields keep the saved plan values (start, city, stay_city, days, when, must, notes; events [] keeps the chosen events) - owner to confirm.",
       "blocked_by": "Phone run only: F-15b row 396 (D) NOT_VERIFIED"
+    },
+    {
+      "id": "T-040zzd",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-15b §77: live-info §46 item 6 venue/hour call returns venues[{name,city,quote,source}] (text exactly as §77 item 1), each venue checked alone; store venues[] (old string entries dropped on load); find_events one id per venue from the list; remove venueParts, hallChoice and the trip event hall line; no id keeps the planner's location/query; trip lookups pick the best name-match score (longest shared run / asked core) >= 0.75, replacing §71 item 2 containment and §74 item 9; record lines; rows 397-404.",
+      "depends_on": [
+        "T-040zzc"
+      ],
+      "notes": "Owner 2026-11-30: LLM fills the input, code searches with it; no code venue choice; word-match ranking, no LLM. Record 20261130-090733 (584ad6a): code overwrote the planner's AIE location with the joined venue string, 16 results dropped. PoC: venue call 3/3 two venues with quotes; ranking 13/14 offline; Qwen picker 0/3 on the Macau halls.",
+      "evidence": ""
     }
   ]
 }
