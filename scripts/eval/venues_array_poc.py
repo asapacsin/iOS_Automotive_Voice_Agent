@@ -2,14 +2,22 @@
 Input: the saved Tavily results about AIE电子展 (D:/ndlogs/search-raw/20261126-094923-tavily_recall.jsonl).
 System text: TavilyEventRun.system with `venue`/`city` replaced by `venues: [{name, city}]`. qwen3.8-max-0902 on the
 Beijing key (DASHSCOPE_API_KEY_CN), thinking off, json_object. Raw responses saved to D:/ndlogs/search-raw."""
-import json, os, sys, time, urllib.request
+import argparse, json, os, sys, time, urllib.request
 
 RAW_IN = "D:/ndlogs/search-raw/20261126-094923-tavily_recall.jsonl"
 URL = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
 MODEL = "qwen3.8-max-0902"
 SHAPE = '{"events": [{"name": "", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "start_time": "HH:MM or empty", "venues": [{"name": "", "city": ""}], "ticket": "", "source_url": ""}]}'
 SYSTEM = f"Extract the event information. Answer in JSON.\n{SHAPE}\ntoday: 2026-11-30\nfrom: 2026-11-30\nto: 2026-12-07"
-RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 3
+ap = argparse.ArgumentParser()
+ap.add_argument("runs", nargs="?", type=int, default=3)
+ap.add_argument("--max-calls", type=int, default=3, help="most model calls this run may send (F-18 §32 item 6)")
+ap.add_argument("--yes", action="store_true", help="start without asking")
+args = ap.parse_args()
+RUNS = min(args.runs, args.max_calls)
+print(f"planned calls: {RUNS} to {MODEL} (--max-calls {args.max_calls})")
+if not args.yes and input("send? [y/N] ").strip().lower() != "y":
+    sys.exit("not sent")
 
 seen, results = set(), []
 for line in open(RAW_IN, encoding="utf-8"):

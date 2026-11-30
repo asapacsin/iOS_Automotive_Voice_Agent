@@ -1,7 +1,15 @@
 """PoC 2026-11-30: live-info §46 item 6's venue/hour call with `venue` as an array, each venue with city, quote, source.
 Excerpts: the 8 saved AIE Tavily results as [S1]..[S8]. qwen3.5-omni-flash, Beijing compatible-mode, json_object.
 Raw saved to D:/ndlogs/search-raw."""
-import json, os, re, time, urllib.request
+import argparse, json, os, re, sys, time, urllib.request
+ap = argparse.ArgumentParser()
+ap.add_argument("--max-calls", type=int, default=3, help="most model calls this run may send (F-18 §32 item 6)")
+ap.add_argument("--yes", action="store_true", help="start without asking")
+args = ap.parse_args()
+RUNS = min(3, args.max_calls)
+print(f"planned calls: {RUNS} to qwen3.5-omni-flash (--max-calls {args.max_calls})")
+if not args.yes and input("send? [y/N] ").strip().lower() != "y":
+    sys.exit("not sent")
 RAW_IN = "D:/ndlogs/search-raw/20261126-094923-tavily_recall.jsonl"
 seen, res = set(), []
 for line in open(RAW_IN, encoding="utf-8"):
@@ -19,7 +27,7 @@ out = f"D:/ndlogs/search-raw/{time.strftime('%Y%m%d-%H%M%S')}-venues_quote_poc.j
 norm = lambda s: re.sub(r"[\s\W_]+", "", s)
 srcs = [norm(r["title"] + r["content"]) for r in res[:8]]
 tok = 0
-for run in range(3):
+for run in range(RUNS):
     body = {"model": "qwen3.5-omni-flash", "messages": [{"role": "user", "content": prompt}], "response_format": {"type": "json_object"}, "stream": False}
     req = urllib.request.Request("https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions", json.dumps(body).encode(),
                                  {"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
