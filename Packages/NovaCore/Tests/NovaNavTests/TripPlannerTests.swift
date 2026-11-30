@@ -288,6 +288,9 @@ struct TripLookupTests {
         "天坛": [spot("天坛公园", lat: 39.88, lng: 116.41)],
     ]
 
+    // 北京故宫 → 北京故宫博物院北院区(建设中): with no picker the §77 item 6 score decides. 「北京故宫」 is a run of 4 shared
+    // characters in both 「北京故宫博物院北院区(建设中)」 (4/4 = 1.00) and 「故宫博物院」 (only 「故宫」, 2/4 = 0.50), so
+    // 北院区 wins (the picker used to answer 故宫博物院). Rows 40/45/46 assert that score rule, not a preferred place.
     // §77 owner decision 1 (2026-11-30) changed rows 40, 45, 46, 52 and 260: no picker for trip lookups. The best name
     // match of at least 0.75 is taken alone; below it the name is not found. The picker is never asked.
     @Test("F-15b row 40 with T-040zzd §77 decision 1: the best name match is taken alone; none at 0.75 is not found; no picker")
@@ -326,6 +329,62 @@ struct TripLookupTests {
         _ = await rig.run(planCall(["places": names(["北京故宫", "天坛"])]))
         #expect(picker.calls.withLock { $0 }.isEmpty)
         #expect(await rig.order() == ["北京故宫博物院北院区(建设中)", "天坛公园"])
+    }
+
+    // §77 decision 1 keeps the picker for abroad (Photon/Apple) lookups: rows 45 (2.5 s), 52 and 260 run on an abroad rig.
+    static let sapporo = GeoCoordinate(latitude: 43.06, longitude: 141.35, datum: .gcj02)
+    static let sapporoTable: [String: [Place]] = [
+        "Clock Tower": [jp("Clock Tower Cafe", lat: 43.062, lng: 141.353), jp("Sapporo Clock Tower", lat: 43.063, lng: 141.354)],
+        "Odori Park": [jp("Odori Park", lat: 43.06, lng: 141.35)],
+    ]
+
+    static func abroadRig(picker: FakePicker?, clock: any NovaClock = ManualClock()) async -> TripRig {
+        let area = TripArea(center: sapporo, countryCode: "JP")
+        return await TripRig(search: TripSearch([:]), clock: clock, picker: picker, abroad: FakeApple(sapporoTable),
+                             center: { _ in sapporo }, abroadTimes: TripTimes(service: FakeOsrm(fail: false), clock: ManualClock()),
+                             area: { @Sendable _ in area })
+    }
+
+    static func abroadCall(_ list: [String]) -> ToolCall {
+        planCall(["places": names(list), "abroad": true, "city": "Sapporo, Japan"])
+    }
+
+    @Test("F-15b row 45 abroad (§77 decision 1): the picker never answering within 2.5 s gives the first result; reason=timeout")
+    func row45AbroadTimeout() async {
+        let clock = ManualClock()
+        let picker = FakePicker(hang: true)
+        let rig = await Self.abroadRig(picker: picker, clock: clock)
+        let made = Task { await rig.run(Self.abroadCall(["Clock Tower", "Odori Park"])) }
+        while picker.calls.withLock({ $0.isEmpty }) || clock.pendingSleepers == 0 { await Task.yield() }
+        clock.advance(by: .milliseconds(2500))
+        let r = await made.value
+        #expect(r.ok && r.data["count"] == .int(2), "\(r)")
+        #expect(await rig.order() == ["Clock Tower Cafe", "Odori Park"])
+        #expect(rig.lines.withLock { $0 }.contains { $0.hasPrefix("trip pick names=1 none=0 ok=no reason=timeout") }, "\(rig.lines.withLock { $0 })")
+    }
+
+    @Test("F-15b row 52 abroad (§77 decision 1): a first result taken because the picker failed is not cached; the next list asks again")
+    func row52Abroad() async {
+        let picker = FakePicker(fail: true)
+        let rig = await Self.abroadRig(picker: picker)
+        _ = await rig.run(Self.abroadCall(["Clock Tower"]))
+        _ = await rig.run(Self.abroadCall(["Clock Tower"]))
+        #expect(picker.calls.withLock { $0 }.count == 2)
+    }
+
+    @Test("T-040zl F-15b row 260 abroad (§77 decision 1): the picker fails: one call, the first result, the pick line says ok=no reason=failed model=…")
+    func row260Abroad() async {
+        let picker = FakePicker(fail: true)
+        let rig = await Self.abroadRig(picker: picker)
+        let r = await rig.run(Self.abroadCall(["Clock Tower", "Odori Park"]))
+        #expect(r.ok && r.data["count"] == .int(2), "\(r)")
+        #expect(await rig.order() == ["Clock Tower Cafe", "Odori Park"])
+        #expect(picker.calls.withLock { $0.count } == 1)
+        #expect(rig.lines.withLock { $0 }.contains { $0 == "trip pick names=1 none=0 ok=no reason=failed ms=0 model=qwen3.8-max-0902" }, "\(rig.lines.withLock { $0 })")
+        let ok = await Self.abroadRig(picker: FakePicker(["Clock Tower": 1]))
+        _ = await ok.run(Self.abroadCall(["Clock Tower", "Odori Park"]))
+        #expect(await ok.order() == ["Sapporo Clock Tower", "Odori Park"])
+        #expect(ok.lines.withLock { $0 }.contains { $0.hasPrefix("trip pick names=1 none=0 ok=yes") && $0.hasSuffix(" model=qwen3.8-max-0902") })
     }
 
     @Test("F-15b row 49: trip_next called while a new plan (set_trip_plan) waits on 高德 runs after it, on the new list")

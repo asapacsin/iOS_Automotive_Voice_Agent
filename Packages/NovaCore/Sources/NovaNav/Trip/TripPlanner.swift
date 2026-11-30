@@ -986,10 +986,11 @@ public actor TripPlanner: ToolExecutor {
                 // No id: the planner's `location` and `query` as written; code chooses no venue. An entry with no
                 // confirmed venue is never looked up (§66 item 6).
                 // An event id with no venue picked (several venues) pins nothing: §74 item 8 asks, else the planner's.
+                // Several venues, no pick and no planner `location`: not found (never the event's name).
                 let pick = chosen.first { Self.sameEntry($0.entry, link.entry) && $0.venue != nil }
                 let location: String? = if venues.isEmpty { nil }
                     else if let pick, let v = pick.venue { v }
-                    else { s.location ?? (venues.count == 1 ? venues[0] : s.name) }
+                    else { s.location ?? (venues.count == 1 ? venues[0] : nil) }
                 let line = TripPlannerShape.linkLine(sight: s.name, event: link.entry.name, venue: location, by: link.by)
                 if linkLines.insert(line).inserted { onLine(line) }
                 // §77 item 2: the venue's city (the model's) only steers the lookup of the driver's venue.
@@ -1066,7 +1067,7 @@ public actor TripPlanner: ToolExecutor {
             }
         }
         // F-15b §73 item 2b (T-040zz): a plain sight or stay whose `query` lookup ended not found, with a `name` that differs,
-        // is looked up once more by `name` (same city rules and name check, one more picker call per city).
+        // is looked up once more by `name` (same city rules and name score; §77 decision 1: no picker for 高德 lookups).
         var byName: [String: Lookup] = [:]
         var again: [(city: String?, sights: [(name: String, lookup: String, city: String?)])] = []
         // Sights without an event (§66-linked sights carry one) and stays; abroad keeps its own search (out of §73).

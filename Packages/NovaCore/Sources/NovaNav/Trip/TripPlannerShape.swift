@@ -174,8 +174,14 @@ public enum TripPlannerShape {
         guard !events.isEmpty else { return "" }
         // F-18 §44 item 3 (T-046zg): a venue or dates no source confirmed are given as 「未找到」, never the model's guess.
         let list: JSONValue = .array(events.map {
-            ["name": .string($0.name), "venue": .string($0.confirmedVenue ?? EventEntry.notFound), "city": .string($0.city),
-             "start": .string($0.confirmedDates?.start ?? EventEntry.notFound), "end": .string($0.confirmedDates?.end ?? EventEntry.notFound)]
+            // F-15b §77 item 2: the venues as a list (name and city each), never one joined string.
+            let e = $0
+            let venues: JSONValue = e.confirmedVenue == nil ? .string(EventEntry.notFound)
+                : .array(e.confirmedVenues.map { n in
+                    ["name": .string(n), "city": .string(e.venues.first { $0.name == n }?.city ?? e.city)]
+                })
+            return ["name": .string(e.name), "venues": venues, "city": .string(e.city),
+             "start": .string(e.confirmedDates?.start ?? EventEntry.notFound), "end": .string(e.confirmedDates?.end ?? EventEntry.notFound)]
         })
         return "\n" + eventsHead + TripPlanJSON.text(list)
     }

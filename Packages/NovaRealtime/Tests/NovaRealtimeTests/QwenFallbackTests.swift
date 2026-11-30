@@ -206,6 +206,19 @@ struct QwenFallbackBudgetTests {
         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1017"])
     }
 
+    @Test("T-046zj F-18 §47 item 4: the budget's quota breaker skips the first model and the backup answers used up: the whole chain is used up, BudgetRefused(.quota)")
+    func breakerSkipCountsAsQuota() async throws {
+        let (fake, fallback, budget) = setup([(10, .http(403, quota403)), (10, .http(200, liveAnswer)), (10, .http(403, quota403))])
+        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        _ = try await client.search("q1", attempt: 1)
+        budget.newTurn()
+        let fresh = QwenFallback(clock: ManualClock(), budget: budget)  // knows nothing; only the budget's breaker is open
+        let again = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fresh)
+        await #expect(throws: WebSearchError.budget(.quota)) { try await again.search("q2", attempt: 1) }
+        // The second call skips the first model (breaker) and every other chain model answers used up; never the first.
+        #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1017", "qwen4-max"])
+    }
+
     @Test("T-046u F-18 §32 row 6: a 429 rate limit is retried once on the backup; the breaker stays closed")
     func row6() async throws {
         let (fake, fallback, budget) = setup([(10, .http(429, throttled)), (10, .http(200, liveAnswer))])

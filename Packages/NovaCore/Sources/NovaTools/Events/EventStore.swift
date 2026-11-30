@@ -260,8 +260,18 @@ public actor EventStore {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 2
             // F-15b §77 item 2: an entry that does not read (saved with a venue string) is dropped, the others kept.
-            events = (try c.decodeIfPresent([Lossy].self, forKey: .events) ?? []).compactMap(\.entry)
+            let read = try c.decodeIfPresent([Lossy].self, forKey: .events) ?? []
+            events = read.compactMap(\.entry)
             windows = try c.decodeIfPresent([SearchedWindow].self, forKey: .windows) ?? []
+            // §77 item 2 "dropped and re-searched": the searched windows of a dropped entry's city are cleared (all of
+            // them when its city does not read either), so the next find_events searches again.
+            let dropped = read.filter { $0.entry == nil }
+            if dropped.contains(where: { $0.city == nil }) {
+                windows = []
+            } else if !dropped.isEmpty {
+                let cities = Set(dropped.compactMap(\.city))
+                windows.removeAll { cities.contains($0.city) }
+            }
             sources = try c.decodeIfPresent([EventPoolSource].self, forKey: .sources) ?? []
         }
     }
@@ -269,7 +279,13 @@ public actor EventStore {
     /// One stored entry, or nil when it does not read.
     struct Lossy: Decodable {
         let entry: EventEntry?
-        init(from decoder: any Decoder) throws { entry = try? EventEntry(from: decoder) }
+        /// The city of an entry that does not read, when that field still reads.
+        let city: String?
+        private struct CityOnly: Decodable { let city: String }
+        init(from decoder: any Decoder) throws {
+            entry = try? EventEntry(from: decoder)
+            city = entry?.city ?? (try? CityOnly(from: decoder))?.city
+        }
     }
 
     /// F-18 §46 item 9: source texts are kept this long.
@@ -351,8 +367,7 @@ public actor EventStore {
     /// picture merged into it.
     public static func merged(_ events: [EventEntry]) -> [EventEntry] {
         func key(_ e: EventEntry) -> String? {
-            guard let d = e.confirmedDates, let v = e.confirmedVenue else { return nil }
-            _ = v
+            guard let d = e.confirmedDates, e.confirmedVenue != nil else { return nil }
             // §77 item 2: the venue lists compared as sets of names.
             return e.city + "|" + d.start + "|" + d.end + "|" + Set(e.confirmedVenues).sorted().joined(separator: "|")
         }

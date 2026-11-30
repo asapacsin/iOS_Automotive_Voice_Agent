@@ -501,7 +501,7 @@ public struct TavilyEventRun: EventSearching {
         public var entry: EventEntry?
         public var drop: Drop?
         public var line: String
-        /// F-15b §77 item 7: `trip event venues name=<event> n=<kept> dropped=<n>` (nil without a venue answer).
+        /// F-15b §77 workflow item 1: `trip event venues name=<event> n=<kept> dropped=<n>` (nil without a venue answer).
         public var venuesLine: String? = nil
     }
 

@@ -223,6 +223,40 @@ struct FindEventsTests {
         #expect(FindEventsExecutor.refusal(["cities": ["珠海", "澳门"], "from": "2026-11-25", "to": "2026-11-29"], today: today) == nil)
     }
 
+    @Test("T-040zzd F-15b §77 item 2 review fix: an old saved entry with a venue string is dropped and its city re-searched by find_events (no name), not answered from the store")
+    func oldVenueStringResearched() async throws {
+        let storage = MemoryEventStorage()
+        let store = EventStore(storage: storage, now: { noon }, zone: { shanghai })
+        let e = EventEntry(name: "新展", start: "2026-12-03", end: "2026-12-05", datesText: "", venue: "", city: "珠海",
+                           sourceURL: "https://a.example/s", sourceSite: "a.example", fetchedAt: noon,
+                           venues: [EventVenue(name: "珠海国际会展中心", city: "珠海")])
+        await store.record([e], searched: [SearchedPair(city: "珠海", kind: "展览展会", kept: 1),
+                                           SearchedPair(city: "澳门", kind: "展览展会", kept: 0)],
+                           from: "2026-11-25", to: "2026-12-31")
+        let saved = try #require(storage.saved)
+        // Without an old entry the same file answers from the store.
+        let clean = finder(EventStore(storage: MemoryEventStorage(saved), now: { noon }, zone: { shanghai }), Searches(), Extract(#"{"events": []}"#))
+        guard case .store = await clean.find(request(["珠海"], kinds: "展览展会"), onMiss: { _ in }) else { Issue.record("not a hit"); return }
+        var file = try #require(try JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        var events = try #require(file["events"] as? [[String: Any]])
+        var old = events[0]
+        old["name"] = "AIE电子展"
+        old["venues"] = nil
+        old["venue"] = "澳门威尼斯人金光会展中心,珠海国际会展中心"
+        events.append(old)
+        file["events"] = events
+        let reloaded = EventStore(storage: MemoryEventStorage(try JSONSerialization.data(withJSONObject: file)), now: { noon },
+                                  zone: { shanghai })
+        #expect(await reloaded.all.map(\.name) == ["新展"])
+        // Only the dropped entry's city loses its searched windows.
+        #expect(await !reloaded.covers(cities: ["珠海"], kinds: ["展览展会"], from: "2026-11-25", to: "2026-12-31"))
+        #expect(await reloaded.covers(cities: ["澳门"], kinds: ["展览展会"], from: "2026-11-25", to: "2026-12-31"))
+        let searcher = Searches()
+        let f = finder(reloaded, searcher, Extract(#"{"events": []}"#))
+        guard case .searched = await f.find(request(["珠海"], kinds: "展览展会"), onMiss: { _ in }) else { Issue.record("not searched"); return }
+        #expect(!searcher.queries.isEmpty)
+    }
+
     @Test("T-046zb F-18 §39 items 5, 7: a store file without kinds never answers; the handoff line and spinner texts")
     func storeAndTexts() async throws {
         let old = #"{"version":1,"events":[],"windows":[{"city":"珠海","from":"2026-11-24","to":"2026-12-24","at":"2026-11-24T03:00:00Z"}]}"#

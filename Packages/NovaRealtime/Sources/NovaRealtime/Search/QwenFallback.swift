@@ -130,7 +130,10 @@ public final class QwenFallback: Sendable {
             case .allow: break
             case .refuse(.quota):
                 // §32 item 3: the budget's breaker says the model is used up today; the next entry is tried.
+                // T-046zj: the skip counts as a "used up" answer, so a chain used up partly by the breaker, partly by
+                // replies, still throws BudgetRefused(.quota).
                 moved = (entry.model, .quota)
+                tried += 1
                 continue
             case .refuse(let why): throw BudgetRefused(why)
             }
