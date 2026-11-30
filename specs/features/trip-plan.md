@@ -639,7 +639,7 @@ New error codes (`ToolErrorCode`): `NO_TRIP_LIST`, `TRIP_TOO_LONG`, `TRIP_TOO_SH
 | 42 | Every search refused `quota` | `NO_CANDIDATES`; `trip lookup index=1 ok=no reason=busy` | unit |
 | 43 | The same names again with 高德 refusing everything | Found from the cache; no new search | unit |
 | 44 | Device: 「帮我准备一个澳门两天游」, then 「加上路环的安德鲁」 | Every stop found; 安德鲁饼店 added | D |
-| 45 | Picker fails, has no key, or answers after 2.5 s (manual clock) | Every name takes 高德's first result; `trip pick ... ok=no` **§77 decision 1 (2026-11-30): abroad (Photon/Apple) lookups only; 高德 trip lookups have no picker.** | unit |
+| 45 | Picker fails, has no key, or answers after 2.5 s (manual clock) | Every name takes the first abroad (Photon/Apple) result; `trip pick ... ok=no` **§77 decision 1 (2026-11-30): abroad (Photon/Apple) lookups only; 高德 trip lookups have no picker.** | unit |
 | 46 | A name with one result, and a cached name | No picker call for them **§77 decision 1 (2026-11-30): abroad (Photon/Apple) lookups only; 高德 trip lookups have no picker.** | unit |
 | 47 | `QwenPlacePicker` request and parse (fake send) | Body: `qwen3.8-flash` (§59), `enable_search=false`, the copied EntGPT prompt with the candidates; answer lines parsed, `0` → none, unreadable → error | unit |
 | 48 | `make_trip_list` and `edit_trip_list` declarations and responses | `NON_BLOCKING`; responses carry `WHEN_IDLE` | unit |
@@ -2516,7 +2516,7 @@ answered by the backup after a 429 cooldown (§50 item 10); the record does not 
 | # | Check | Pass | Type |
 |---|---|---|---|
 | 259 | `QwenRoute.picker` and its request body (fake send) | `model` `qwen3.8-flash`, `enable_search=false`, `enable_thinking=false`, not streamed; no backup route | unit |
-| 260 | Picker gets HTTP 429 (fake send) | One call only; every open name takes 高德's first result; `trip pick … ok=no reason=failed model=qwen3.8-flash` **§77 decision 1 (2026-11-30): abroad (Photon/Apple) lookups only; 高德 trip lookups have no picker.** | unit |
+| 260 | Picker gets HTTP 429 (fake send) | One call only; every open name takes the first abroad (Photon/Apple) result; `trip pick … ok=no reason=failed model=qwen3.8-flash` **§77 decision 1 (2026-11-30): abroad (Photon/Apple) lookups only; 高德 trip lookups have no picker.** | unit |
 | 261 | PC: the 2026-11-23 replay (22 names, real 高德 results) on `qwen3.8-flash` | Every name picks the asked place (done 2026-11-23, table above) | PC |
 | 262 | Device: 「带爸妈去厦门玩三天，别太累」 | The plan shows the asked places; `trip pick … none=0 model=qwen3.8-flash` in the record | D |
 
@@ -3728,13 +3728,13 @@ joined string 「澳门威尼斯人金光会展中心,珠海国际会展中心�
 **Owner decisions (2026-11-30, chat).**
 1. No picker for trip lookups (高德, city and SAR): a result scoring ≥ 0.75 is taken alone; below it the lookup is not
    found (「地图没找到」). The old fallback that sent unchecked results to the Qwen picker after the no-city retry is
-   removed; §73 item 2b's name retry stays. Abroad (Photon/Apple) lookups are unchanged: rows 40, 45, 46, 52 and 260
-   (the picker rows) now apply to abroad lookups only.
+   removed; §73 item 2b's name retry stays. Abroad (Photon/Apple) lookups are unchanged.
 2. The near-word rule stays on top of the score: a result whose name has a near word (" near ", 附近, 旁边, 对面, 周边)
    the asked name lacks is never kept, whatever its score.
 
 **Implementation note.** The score is over the whole `location` (no 澳门/香港 prefix or tail removed), as the PoC measured
-   (E馆 10/12 = 0.83). The `trip lookup query=` line names a place: record only, never the log (I-8).
+(E馆 10/12 = 0.83). The `trip lookup query=` line names a place: record only, never the log (I-8).
+Rows 40, 45, 46, 52 and 260 (the picker rows) apply to abroad (Photon/Apple) lookups only.
 
 **PoC (2026-11-30).** The venue call returned both AIE venues with the right cities, 3/3
 (`scripts/eval/venues_quote_poc.py`). The ranking picked the right place in 13 of 14 real 高德 lists, including the
@@ -3751,4 +3751,4 @@ Macau hall (0.83), and rejected the wrong theatre for 珠海大剧院 (0.60).
 
 | Task | Scope | Status |
 |---|---|---|
-| T-040zzd | §77; rows 397–400 | Code done (480ecd2, gates green; review pending); row 400 device NOT_VERIFIED |
+| T-040zzd | §77; rows 397–400 | Code PASS (363f4e1, gates green; review high FAIL -> fixed -> medium PASS); row 400 device NOT_VERIFIED; owner questions open (STATUS.md) |

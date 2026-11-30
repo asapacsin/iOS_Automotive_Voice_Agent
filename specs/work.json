@@ -13,17 +13,7 @@
       "pass_criteria": "Mac can run xcodebuild; iPhone registered for development",
       "expected_return": "Mac/Xcode version, iPhone model + iOS version"
     },
-    {
-      "id": "H-ios-min",
-      "owner": "HUMAN_DECISION",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "H-ios-min", "owner": "HUMAN_DECISION", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "H-keys",
       "owner": "HUMAN_CREDENTIAL",
@@ -36,39 +26,9 @@
       "pass_criteria": "Keys work in the spikes",
       "expected_return": "Confirmation keys are available (not the keys)"
     },
-    {
-      "id": "T-000",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-000c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-000x",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-000", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-000c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-000x", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-001",
       "owner": "HUMAN_PHYSICAL",
@@ -139,314 +99,34 @@
         "threshold": "≥9/10 silent trials without the gate opening"
       }
     },
-    {
-      "id": "T-010",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-011",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-000g",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-012",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-014",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-019",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-017",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-018",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-020",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-020a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-020b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-020c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-032b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-032c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-090",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-032d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-032e",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-032f",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-032g",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-032h",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-032i",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-020d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-024",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-015",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-022",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-023",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-010", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-011", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-000g", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-012", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-014", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-019", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-017", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-018", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-020", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-020a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-020b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-020c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-032b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-032c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-090", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-032d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-032e", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-032f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-032g", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-032h", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-032i", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-020d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-024", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-015", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-022", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-023", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-021",
       "owner": "EXTERNAL_RESOURCE",
@@ -460,17 +140,7 @@
       ],
       "blocked_by": "needs Xcode + device (T-000x, G0)"
     },
-    {
-      "id": "T-025",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-025", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-026",
       "owner": "HUMAN_PHYSICAL",
@@ -485,127 +155,17 @@
       "pass_criteria": "W1-W4 PASS; latency recorded",
       "expected_return": "Device log + video, numbers in STATUS.md"
     },
-    {
-      "id": "T-071a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-071c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-071b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-071d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-070",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-045",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-053a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-021p",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-030",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-043",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-071a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-071c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-071b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-071d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-070", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-045", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-053a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-021p", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-030", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-043", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-050",
       "owner": "EXTERNAL_RESOURCE",
@@ -621,160 +181,20 @@
       ],
       "blocked_by": "off-device part done (logic PASS, Linux gates green 2026-10-26); remaining OQ-IOS-10 fallback voice needs a device run"
     },
-    {
-      "id": "T-051",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-052",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-053",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-042",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-044",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-047",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-032",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-033",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-061",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-062",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-063",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-072",
-      "owner": "HUMAN_DECISION",
-      "status": "NOT_APPLICABLE",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-080",
-      "owner": "HUMAN_DECISION",
-      "status": "NOT_APPLICABLE",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-051", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-052", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-053", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-042", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-044", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-047", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-032", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-033", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-061", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-062", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-063", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-072", "owner": "HUMAN_DECISION", "status": "NOT_APPLICABLE", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-080", "owner": "HUMAN_DECISION", "status": "NOT_APPLICABLE", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-042b",
       "owner": "EXTERNAL_RESOURCE",
@@ -790,72 +210,12 @@
       ],
       "blocked_by": "CoreLocationProvider built (CI xcode); WGS-84 fix and permission flow need a device"
     },
-    {
-      "id": "T-031",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-034",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-041",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-071",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-048",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-060",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-031", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-034", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-041", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-071", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-048", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-060", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-035",
       "owner": "HUMAN_PHYSICAL",
@@ -902,94 +262,14 @@
       "pass_criteria": "F-01/F-23 device rows PASS",
       "expected_return": "Device log in STATUS.md"
     },
-    {
-      "id": "H-evidence",
-      "owner": "HUMAN_DECISION",
-      "status": "NOT_APPLICABLE",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-071e",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-071f",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-071g",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "H-evidence", "owner": "HUMAN_DECISION", "status": "NOT_APPLICABLE", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-071e", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-071f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-071g", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-042a",
       "owner": "AUTONOMOUS",
@@ -1009,50 +289,10 @@
       ],
       "blocked_by": "NovaDriveTests (fake-manager adapter tests) not run: the Codemagic workflow builds but runs no tests"
     },
-    {
-      "id": "T-046a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "H-F16b",
-      "owner": "HUMAN_DECISION",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-044a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-044b",
-      "owner": "EXTERNAL_RESOURCE",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-046a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "H-F16b", "owner": "HUMAN_DECISION", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-044a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-044b", "owner": "EXTERNAL_RESOURCE", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-044c",
       "owner": "EXTERNAL_RESOURCE",
@@ -1073,94 +313,14 @@
       ],
       "blocked_by": "Phone run only: F-16b rows 1, 2, 6-9 (S/D) NOT_VERIFIED"
     },
-    {
-      "id": "H-F05a",
-      "owner": "HUMAN_DECISION",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016b",
-      "owner": "HUMAN_DECISION",
-      "status": "NOT_APPLICABLE",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016c",
-      "owner": "HUMAN_DECISION",
-      "status": "NOT_APPLICABLE",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "H-F15a",
-      "owner": "HUMAN_DECISION",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "H-F05a", "owner": "HUMAN_DECISION", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016b", "owner": "HUMAN_DECISION", "status": "NOT_APPLICABLE", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016c", "owner": "HUMAN_DECISION", "status": "NOT_APPLICABLE", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "H-F15a", "owner": "HUMAN_DECISION", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-040d",
       "owner": "EXTERNAL_RESOURCE",
@@ -1173,83 +333,13 @@
       ],
       "notes": "From the T-040a/b review: pass the trip's NaviMode into SelfPosition.Input (default .emulator hides the marker between car updates); routeChoiceOpen reaches AgentState via the snapshot observer, so a very fast pick could precede it; check on device that a 第一条 said before any transcript arrives is not refused (row 10); App must pass location: deviceLocation (or Switchable) and the clock to AmapRouteEngine, and read NavigationModeSetting at start (NavigationController tuning.mode is fixed .emulator); signal timers use clock.now vs fix timestamps (same SystemClock base on device)"
     },
-    {
-      "id": "T-016d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040e",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016e",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040f",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040g",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040h",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-004i",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-016d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040e", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016e", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040g", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040h", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-004i", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-004j",
       "owner": "AUTONOMOUS",
@@ -1262,655 +352,65 @@
       "notes": "Device run 7565bcf: 9/52 utterances open 7-13 s for short commands.",
       "blocked_by": "needs the T-004i per-utterance log lines from a device run of 25a5cd9 or later"
     },
-    {
-      "id": "T-016f",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-022a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-034a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016g",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016h",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-034b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-022b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-071h",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-022c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-001a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-022d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-022e",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031e",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031f",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031g",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031h",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031i",
-      "owner": "AUTONOMOUS",
-      "status": "NOT_APPLICABLE",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-017a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-034c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-034d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046e",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046f",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046g",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046h",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046i",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046j",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016i",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-060a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016j",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016o",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016l",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016m",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016n",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013e",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013f",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013g",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013h",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013i",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013j",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-042c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046k",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046l",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046m",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046n",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046o",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046q",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046r",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046s",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046t",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013k",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013l",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-013m",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-016f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-022a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-034a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016g", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016h", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-034b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-022b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-071h", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-022c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-001a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-022d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-022e", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031e", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031g", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031h", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031i", "owner": "AUTONOMOUS", "status": "NOT_APPLICABLE", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-017a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-034c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-034d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046e", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046g", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046h", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046i", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046j", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016i", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-060a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016j", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016o", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016l", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016m", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016n", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013e", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013g", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013h", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013i", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013j", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-042c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046k", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046l", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046m", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046n", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046o", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046q", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046r", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046s", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046t", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013k", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013l", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-013m", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-013n",
       "owner": "EXTERNAL_RESOURCE",
@@ -1928,259 +428,29 @@
       ],
       "blocked_by": "Codemagic build of this branch; row 78 device run (Qwen Flash and Gemini Live, 10 long replies each); row 79 echo trial on the owner's iPhone at car volume"
     },
-    {
-      "id": "T-021q",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040i",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040j",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040l",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040m",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040n",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040o",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040p",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040q",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040r",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040s",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040t",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040u",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040v",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040w",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040x",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031j",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031k",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031l",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031m",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031n",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031o",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-016p",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-021q", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040i", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040j", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040l", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040m", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040n", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040o", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040p", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040q", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040r", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040s", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040t", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040u", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040v", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040w", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040x", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031j", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031k", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031l", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031m", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031n", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031o", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-016p", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-016q",
       "owner": "EXTERNAL_RESOURCE",
@@ -2234,94 +504,14 @@
       ],
       "blocked_by": "Row 29 Codemagic build; row 30 device run"
     },
-    {
-      "id": "T-017c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040y",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040z",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040za",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-900a",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-900b",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-900c",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-900d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-017c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040y", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040z", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040za", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-900a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-900b", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-900c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-900d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-900e",
       "owner": "AUTONOMOUS",
@@ -2332,17 +522,7 @@
       "notes": "Owner 2026-11-19: write the token-optimization spec and implement from now.",
       "evidence": []
     },
-    {
-      "id": "T-900f",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-900f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-031p",
       "owner": "AUTONOMOUS",
@@ -2352,7 +532,7 @@
         "T-031o"
       ],
       "action": "F-09b §14 stage A (items 1, 5, 8): [系统] 现在 context note (city/district, highway, local time, navigating, trip shown); AskOrActEval and complaint set; baseline eval on Gemini; rows 1-4.",
-      "notes": "Owner 2026-11-20, ipa b5c0933: 有點困了 got a tool or nonsense; 想带家人玩三天不知道去哪 got a plan with no question. Owner: 'the agent know the current state, the context, the available tools, let her able to decide and give response, not rule base'.",
+      "notes": "PASS; row 4 baseline eval NOT_RUN, device rows NOT_VERIFIED (full text in archive)",
       "evidence": [
         "Gates green at f337210 on Linux Swift 6.1.2 (NovaCore 1027 tests, 1 pre-existing known issue; NovaRealtime 52; NovaServices 110; spec-trace 153 ids, 0 missing)",
         "Independent high-effort review FAIL at cb052c1 (pick question scored askedWhenDecided) -> fixed in f337210 -> medium re-check PASS",
@@ -2408,17 +588,7 @@
       "notes": "Owner 2026-11-20: 'you actually can build some deterministic code here that let llm decide to call'; sources Rasa CALM, Home Assistant, ask_user tools, LangGraph HITL, Anthropic.",
       "evidence": []
     },
-    {
-      "id": "T-031u",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-031u", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-031y",
       "owner": "AUTONOMOUS",
@@ -2428,33 +598,13 @@
         "T-031u"
       ],
       "action": "F-09b §15 items 1-8: AgentSetup (model, base instruction, tool names/descriptions/schemas, note templates, marked Tuning values) -> agentHash; specs/contracts/agent-versions.md registry with major/minor/patch bump rules; gate test + check_agent_version.py; record header agentVersion/agentHash/model/model-served (recordFormat +1) and RuntimeLog line; PC reader columns; rows 1-8.",
-      "notes": "Owner 2026-11-20: her setup gets a version assigned by fixed rules and every record is labelled with it. Sources: Langfuse, MLflow Prompt Registry, OpenTelemetry GenAI conventions.",
+      "notes": "PASS; row 8 device and model-served NOT_VERIFIED (full text in archive)",
       "evidence": [
         "scripts/gates/run_all.sh green on a clean clone of 88723be (Linux Swift 6.1.2; NovaCore 1044 tests; spec-trace 156 ids, 0 missing; check_agent_version OK); spec-reviewer high effort FAIL (note-template branches and fragments not hashed) -> fixed in 2034d5d -> medium re-check PASS; agent-versions 1.0.0 = 6dbbd9c5d47e; rows 1-7 unit/gate; row 8 device NOT_VERIFIED; model-served not written (no served-model name exposed) NOT_VERIFIED"
       ]
     },
-    {
-      "id": "T-046u",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031za",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
+    {"id": "T-046u", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031za", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-031z",
       "owner": "AUTONOMOUS",
@@ -2471,312 +621,33 @@
         "Off-device parts done: items 1-6, 9, 10. scripts/gates/run_all.sh PASS on 364b701 (Linux Swift 6.1.2; NovaCore 1058 tests, 1 known NoiseCorpus issue; spec-trace 158 ids; check_single_types, check_agent_version 2.2.0, check_record_format 3 OK); spec-reviewer high effort FAIL (exit waited on panels it did not close) -> fixed in 364b701 -> medium re-check PASS; rows 1-6 unit/gate; App and NovaAudio files read, not compiled; rows 7-11 device NOT_VERIFIED; item 7 not done"
       ]
     },
-    {
-      "id": "T-042d",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031zb",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zb",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zc",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zd",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040ze",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zf",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zg",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zh",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046v",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zi",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zj",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046w",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zk",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zl",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zm",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-004k",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031zc",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031zd",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zn",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zo",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-040zp",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031ze",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031zf",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-031zg",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "action": "archived",
-      "depends_on": [],
-      "archived": true,
-      "evidence": [
-        "work-archive.json"
-      ]
-    },
-    {
-      "id": "T-046x",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "priority": 1,
-      "depends_on": [
-        "T-046w",
-        "T-040zo"
-      ],
-      "action": "F-18 §35 items 1-10: find_events tool (cities, from, to, kinds; NON_BLOCKING; field checks); event store Application Support/events.json (per city windows, 24 h, today..+30, refresh on app open, local only); browse loop on a miss (qwen3.8-max compatible-mode chat with search(query) via the search route max qwen3.8-flash returning links, and open_page(url) fetched by code; <= 12 tool calls, 180 s; system text copied from a published browsing-agent prompt and cited); page excerpts <= 2,500 chars around date lines, read pages collapsed; code keeps only events whose start/end parse from the opened source page and fall in the window; result/next/EVENTS_FAILED; spinner steps and handoff line; record lines; agent version bump; rows 24-32.",
-      "notes": "Owner 2026-11-24 (35ce0ff, record 20261124-145528): event questions answered wrongly; PoCs on the PC: single forced searches on every qwen3.7/3.8 model and site filters found no events for Nov 25-29; a browse loop (qwen3.8-max, search + open_page) found 2026横琴人工智能大赛AI嘉年华 11月28日-29日 on an opened 本地宝 page in 2/3 runs, ~100K tokens and ~2.5 min per run.",
-      "evidence": [
-        "c3e1f22..457a700: Linux gates green in a clean worktree (NovaCore 1135, NovaRealtime 65 tests; ios_spec_check, spec_trace PASS; secrets gate flags only ignored .claude/worktrees in the main checkout); spec-reviewer high effort PASS 2026-11-24; rows 24-30 unit; agent 11.0.0, record format 12",
-        "row 31 PC eval NOT_RUN (no DashScope key in cloud; scripts/eval/event_browse_poc.py still uses the PoC text, must switch to EventBrowseLoop.system before row 31); row 32 device NOT_VERIFIED; App not compiled"
-      ]
-    },
-    {
-      "id": "T-046y",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "priority": 1,
-      "depends_on": [
-        "T-040zo"
-      ],
-      "action": "F-18 §36 items 1-5: QwenRoute gets an ordered model list per job (live, ground, picker, planner, events loop, events search) with per-entry search options and thinking; move on 429 or quota 403 before any answer, each entry once, within the job's time; a quota 403 marks the model used up for 24 h or until restart; record qwen fallback / qwen exhausted; diagnostics show marked models; an entry is listed only after its job's PC eval passes (row 35); rows 33-36. Amends F-15b §50 item 10, §59 item 2, §62 item 7.",
-      "notes": "Owner 2026-11-24: quotas run out fast (qwen3.8-max 686K/1M, qwen3.8-flash 855K/1M after one day); picker and planner have no backup today.",
-      "evidence": [
-        "a16b7a9: Linux gates green (NovaCore 1115, NovaRealtime 62, NovaServices 118 tests; ios_spec_check, spec_trace PASS; secrets gate flags only untracked .claude/worktrees); spec-reviewer high effort PASS 2026-11-24",
-        "row 35 PC eval NOT_RUN (no DashScope key in cloud); unevaluated entries kept in QwenRoute.awaitingEval"
-      ]
-    },
+    {"id": "T-042d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031zb", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zb", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zc", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zd", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040ze", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zf", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zg", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zh", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046v", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zi", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zj", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046w", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zk", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zl", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zm", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-004k", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031zc", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031zd", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zn", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zo", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-040zp", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031ze", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031zf", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-031zg", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046x", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
+    {"id": "T-046y", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-046z",
       "owner": "AUTONOMOUS",
@@ -2786,7 +657,7 @@
         "T-046x"
       ],
       "action": "F-18 §37 items 1-4: a newer web_search supersedes an older running one (older result held, dropped if the newer is ok, sent if it fails); the 现在 note lists running find_events/plan_trip with seconds; RESULT_PENDING tool=<name> correction generalising TRIP_RESULT_PENDING; a result whose call predates a reconnect is sent as a text turn when idle; results older than 10 min not spoken; rows 37-41.",
-      "notes": "Record 20261124-145528: two overlapping breakfast searches gave contradicting turns 70/71; she said 「选项已过期」 while plan_trip ran.",
+      "notes": "PASS; row 41 device NOT_VERIFIED (full text in archive)",
       "evidence": [
         "41704d3: Linux gates green in a clean worktree (NovaCore 1135 tests; ios_spec_check, spec_trace PASS); spec-reviewer high effort FAIL (carried calls kept RESULT_PENDING; a third overlapping search leaked a held result) -> 457a700, 41704d3 -> medium re-check PASS 2026-11-24; rows 37-40 unit; agent 11.1.0, record format 12",
         "row 41 device NOT_VERIFIED; App not compiled; noteIdle now lets notes go while only background calls run (F-09b §21 item 2 wording not yet amended)"
@@ -2876,22 +747,7 @@
       ],
       "blocked_by": "Row 55 PC recall eval again (event_search_replica.py with the DashScope key on the owner PC; 7 reference events confirmed) before the build"
     },
-    {
-      "id": "T-040zq",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "priority": 1,
-      "depends_on": [
-        "T-040zp",
-        "T-046x"
-      ],
-      "action": "F-15b §64 items 1-6: asked.start and asked.stay_city; dated days on cards and plan_text; events from the F-18 §35 store (browse on a miss inside plan_trip, spinner 正在查活动 first); planner shape gains optional event {title,start,end} on a sight and one system-text line; code counts facts each round (event not in store, day outside open dates, night outside stay_city); unmatched events saved as plain sights and named in note; event cards show dates; rows 297-302.",
-      "notes": "PoC 2026-11-24: planner placed every event on an open day (3 runs) but once invented an end date and once moved a night to 深圳 despite 酒店住珠海.",
-      "evidence": [
-        "457a700: Linux gates green in a clean worktree (NovaCore 1135 tests); spec-reviewer high effort PASS 2026-11-24 (shape() dropping events fixed in 457a700); rows 297-300 unit; agent 12.0.0",
-        "row 301 PC eval NOT_RUN, row 302 device NOT_VERIFIED; App not compiled; stay fact added only with stay_city given"
-      ]
-    },
+    {"id": "T-040zq", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-040zr",
       "owner": "EXTERNAL_RESOURCE",
@@ -2991,10 +847,10 @@
       ],
       "notes": "Owner 2026-11-30: use Tavily for her web search. Phone 584ad6a records 20261130-090733/-093647: 4/4 web_search 403 PERMISSION_DENIED 'Free quota exhausted' on deepseek-v4.1-flash, no fallback, she said 查不到. PC 2026-11-30: Tavily include_answer advanced 8/8 Chinese with the fact (basic 6/8 English); Gemini Live 14.1.0 right fact 7/7 searched runs; failure with cause -> says search is down 5/6 (empty failure: 'not online' 6/6). Raw data D:/ndlogs/search-raw/20261130-*. Owner decision 2026-11-30: skip §33 NETWORK_BLAMED after LIVE_INFO_UNAVAILABLE with cause search_quota/search_key.",
       "evidence": [
-        "Code: gates run_all.sh PASS on 480ecd2. Review: earlier review found whole-chain quota returned last 403 -> fixed (QwenFallback BudgetRefused(.quota); QwenFallbackTests.wholeChainFreeQuota, WebSearchClientTests row 5 updated) and NETWORK_BLAMED owner decision -> NetworkBlameTests.searchRefusedSkipsCheck; record-format row 19 put after 18. Re-check by spec-reviewer still to run. Row 131 device NOT_VERIFIED.",
-        "363f4e1: CallBudget quota-breaker skips (.refuse(.quota)) count as quota, so a chain used up partly by the breaker still throws BudgetRefused(.quota) (QwenFallbackTests.breakerSkipCountsAsQuota); gates PASS on 363f4e1. Re-check still to run."
+        "Code: gates run_all.sh PASS on 480ecd2. Review: earlier review found whole-chain quota returned last 403 -> fixed (QwenFallback BudgetRefused(.quota); QwenFallbackTests.wholeChainFreeQuota, WebSearchClientTests row 5 updated) and NETWORK_BLAMED owner decision -> NetworkBlameTests.searchRefusedSkipsCheck; record-format row 19 put after 18. Row 131 device NOT_VERIFIED.",
+        "363f4e1: CallBudget quota-breaker skips (.refuse(.quota)) count as quota, so a chain used up partly by the breaker still throws BudgetRefused(.quota) (QwenFallbackTests.breakerSkipCountsAsQuota); gates PASS on 363f4e1. spec-reviewer high PASS; re-check (medium) PASS on 363f4e1/2f21cb0."
       ],
-      "blocked_by": "Phone run only: F-18 row 131 (D) NOT_VERIFIED; independent spec-reviewer re-check still to run"
+      "blocked_by": "Phone run only: F-18 row 131 (D) NOT_VERIFIED"
     },
     {
       "id": "T-040zt",
@@ -3154,8 +1010,8 @@
         "T-040zzc"
       ],
       "notes": "Owner 2026-11-30: LLM fills the input, code searches with it; no code venue choice; word-match ranking, no LLM. Record 20261130-090733 (584ad6a): code overwrote the planner's AIE location with the joined venue string, 16 results dropped. PoC: venue call 3/3 two venues with quotes; ranking 13/14 offline; Qwen picker 0/3 on the Macau halls. Owner decisions 2026-11-30 (chat): (1) no picker for trip lookups: score >= 0.75 taken alone, below not found; lookupOnce's unchecked-candidates fallback removed (abroad Photon/Apple paths unchanged); (2) near-word rule kept on top of the score. Implementation choice: score over the whole location (no SAR prefix strip), matching PoC 0.83; `trip lookup query=` line record-only (TripPlanner.isRecordOnly, used by the app log filter).",
-      "evidence": "Code: gates run_all.sh PASS on 363f4e1 (clean worktree, Swift 6.1.2 Linux). Rows 397-399 unit (EventVenueListTests, TripVenueListTests). spec-reviewer high FAIL on 480ecd2 -> fixed in 363f4e1: dropped old venue-string entries clear their city's searched windows (FindEventsTests.oldVenueStringResearched); rows 45 (2.5 s timeout), 52, 260 restored on an abroad rig (TripPlannerTests row45AbroadTimeout/row52Abroad/row260Abroad), rows 40/45/46/52/260 marked abroad-only in trip-plan.md; several venues + no id + no location -> not found; planner events line gives venues[{name,city}]; implementation note split from owner decisions; cite/dead-code/comment fixes. Re-check by spec-reviewer (medium) still to run. Row 400 device NOT_VERIFIED.",
-      "blocked_by": "Phone run only: F-15b row 400 (D) NOT_VERIFIED; spec-reviewer re-check still to run"
+      "evidence": "Code: gates run_all.sh PASS on 363f4e1 (clean worktree, Swift 6.1.2 Linux). Rows 397-399 unit (EventVenueListTests, TripVenueListTests). spec-reviewer high FAIL on 480ecd2 -> fixed in 363f4e1: dropped old venue-string entries clear their city's searched windows (FindEventsTests.oldVenueStringResearched); rows 45 (2.5 s timeout), 52, 260 restored on an abroad rig (TripPlannerTests row45AbroadTimeout/row52Abroad/row260Abroad), rows 40/45/46/52/260 marked abroad-only in trip-plan.md; several venues + no id + no location -> not found; planner events line gives venues[{name,city}]; implementation note split from owner decisions; cite/dead-code/comment fixes. spec-reviewer re-check (medium) PASS on 363f4e1/2f21cb0. Row 400 device NOT_VERIFIED.",
+      "blocked_by": "Phone run only: F-15b row 400 (D) NOT_VERIFIED. Owner questions open: 7号馆 hall-suffix venues score 0.67 (fixture); no-city 高德 picker path (TripPlanner ~2909); joined venue strings on EventSearchRun fallback (EventSourceCheckTests row 91)"
     }
   ]
 }
