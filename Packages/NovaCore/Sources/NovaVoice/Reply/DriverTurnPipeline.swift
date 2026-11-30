@@ -402,6 +402,11 @@ public struct DriverTurnPipeline: Sendable {
     /// F-18 §33 item 7: network wording a reply must not use after `LIVE_INFO_UNAVAILABLE`.
     static let networkWords = ["网络", "连不上网", "联网", "断网", "上不了网", "没有网", "没网"]
     static func blamesNetwork(_ text: String) -> Bool { networkWords.contains(where: text.contains) }
+    /// F-18 §47 item 4: the search provider refused (quota or key): the §33 check is skipped (owner 2026-11-30).
+    static let searchRefusedCauses: Set<String> = ["search_quota", "search_key"]
+    static func searchRefused(_ r: ToolResult) -> Bool {
+        (r.data["facts"]?["cause"]?.stringValue).map(searchRefusedCauses.contains) ?? false
+    }
 
     static let questionWords = ["吗", "多久", "多远", "什么", "哪", "几", "?", "？", "怎么样"]
     static let navigationRequest = ["导航", "带我去", "带我到", "回家", "去公司", "开过去"]
@@ -445,8 +450,12 @@ public struct DriverTurnPipeline: Sendable {
             return .disproven(.clarifyReferent)
         }
         // F-18 §33 item 7 (T-046v): blaming the network after LIVE_INFO_UNAVAILABLE is drift.
+        // F-18 §47 owner decision (2026-11-30, T-046zj): not after a refusal whose cause is `search_quota` or
+        // `search_key`: its own `next` says 「联网搜索现在用不了」, so the network word there is true.
         if Self.blamesNetwork(t.text),
-           (t.results + utteranceResults).contains(where: { !$0.result.ok && $0.result.code == .liveInfoUnavailable }) {
+           (t.results + utteranceResults).contains(where: {
+               !$0.result.ok && $0.result.code == .liveInfoUnavailable && !Self.searchRefused($0.result)
+           }) {
             return .disproven(.networkBlamed)
         }
         // F-15b §52 item 12 (T-040ze): "done" before a trip tool's result is drift, whatever else proved.

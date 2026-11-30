@@ -86,7 +86,8 @@ struct WebSearchClientTests {
         let errorBody = Data(#"{"code":"AllocationQuota.FreeTierOnly","message":"secret words","request_id":"r"}"#.utf8)
         let http = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (403, errorBody) },
                                        fallback: QwenFallback())
-        await #expect(throws: WebSearchError.http(403, code: "AllocationQuota.FreeTierOnly")) { try await http.search("q", attempt: 1) }
+        // F-18 §47 (T-046zj review): every model of the chain answering a quota 403 in one call is the chain used up.
+        await #expect(throws: WebSearchError.budget(.quota)) { try await http.search("q", attempt: 1) }
         let bare = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (503, Data()) })
         await #expect(throws: WebSearchError.http(503, code: nil)) { try await bare.search("q", attempt: 1) }
         let chunk = Data("data:{\"output\":{}}\ndata:{\"code\":\"InternalError\",\"message\":\"m\"}\n".utf8)

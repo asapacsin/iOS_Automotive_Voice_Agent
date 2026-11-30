@@ -2406,6 +2406,11 @@ wording is written here (owner rule 2026-11-05).
 | 130 | PC: `goal_vs_rules_poc.py --only L1,L2,L3,L5 --variants rules --answer advanced` | Right fact in every run where she searched (passed 2026-11-30: 7/7) | PC |
 | 131 | Device: 「AIE 那个活动是什么东西?」; then the same with the Tavily key cleared and the Qwen quota used up | First: what AIE shows, from the search; record `provider=tavily`. Second: she says search is down now, not that it is not online | D |
 
+**Owner decision (2026-11-30, review of T-046zj).** §33 item 7's NETWORK_BLAMED check is skipped after a
+`LIVE_INFO_UNAVAILABLE` result whose facts carry `cause` `search_quota` or `search_key` (item 4's `next` itself says
+「联网搜索现在用不了」); after any other `LIVE_INFO_UNAVAILABLE` it stays. A whole Qwen chain answering 「Free quota
+exhausted」 in one call is the budget refusal `quota` (→ `search_quota`), not the last 403.
+
 **Trace gate.** Add `T-046zj: F-18` to `specs/trace-ids.txt` with the first `@Test` that names T-046zj.
 
 | Task | Scope | Status |

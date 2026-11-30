@@ -17,6 +17,9 @@ struct SearchBudgetTests {
             #expect(r.code == .liveInfoUnavailable)
             #expect(r.data["reason"] == .string(reason.rawValue))
             #expect(r.advice == WebSearchExecutor.budgetAdvice)
+            // §33 item 7: the budget advice has no network word (the §47 quota/key `next` says 「联网搜索」 and the
+            // §33 check is skipped there, owner 2026-11-30).
+            #expect(!(r.advice ?? "").contains("联网") && !(r.advice ?? "").contains("连不上网"))
             #expect(service.calls.withLock { $0 } == 1)
         }
     }
@@ -34,5 +37,6 @@ struct QuotaWordingTests {
         let advice = r.data["next"]?.stringValue ?? ""
         #expect(!advice.contains("连不上网"))
         #expect(!advice.contains("网络"))
+        // 「联网」 stays out of this guard: item 4's `next` names 联网搜索 itself (owner 2026-11-30).
     }
 }

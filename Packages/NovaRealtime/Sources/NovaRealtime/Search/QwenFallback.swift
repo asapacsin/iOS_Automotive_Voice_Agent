@@ -114,6 +114,9 @@ public final class QwenFallback: Sendable {
         guard !order.isEmpty else { throw BudgetRefused(.quota) }
         var last: (status: Int, body: Data)?
         var moved: (from: String, reason: Reason)?
+        // F-18 §47 item 4 (T-046zj): every model of the chain answered "used up" in this call: the chain is used up.
+        var allQuota = true
+        var tried = 0
         for (n, entry) in order.enumerated() {
             let r = route.on(entry)
             var timeout: NovaDuration?
@@ -132,11 +135,14 @@ public final class QwenFallback: Sendable {
             case .refuse(let why): throw BudgetRefused(why)
             }
             let result = try await counted(r, timeout, attempt)
+            tried += 1
             guard let why = Self.reason(status: result.status, body: result.body) else { return result }
+            if why != .quota { allQuota = false }
             mark(entry.model, why)
             last = result
             moved = (entry.model, why)
         }
+        if tried == order.count, allQuota, last != nil { throw BudgetRefused(.quota) }
         if let last { return last }
         if moved?.reason == .quota { throw BudgetRefused(.quota) }
         throw URLError(.timedOut)

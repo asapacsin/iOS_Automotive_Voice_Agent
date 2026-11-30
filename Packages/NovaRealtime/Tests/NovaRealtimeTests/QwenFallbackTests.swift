@@ -84,6 +84,14 @@ private func dropModel(_ v: JSONValue) -> JSONValue {
 
 @Suite("T-040x F-15b §50 item 10 backup Qwen model on 429 or used-up quota")
 struct QwenFallbackTests {
+    @Test("T-046zj F-18 §47 item 4 review fix: every chain model answers 「Free quota exhausted」 in the first call: the executor's result is search_quota, not 查不到")
+    func wholeChainFreeQuota() async throws {
+        let exhausted = #"{"error":{"code":"PERMISSION_DENIED","message":"Free quota exhausted. To continue …"}}"#
+        let (fake, fallback, _, _) = rig([(100, .http(403, exhausted))])
+        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        await #expect(throws: WebSearchError.budget(.quota)) { try await client.search("AIE 那个活动是什么", attempt: 1) }
+    }
+
     @Test("T-046zj F-18 §47 row 127: a Responses 403 「Free quota exhausted…」 on deepseek-v4.1-flash moves to -1017; record reason=quota; the model stays skipped")
     func row127FreeQuota() async throws {
         let exhausted = #"{"error":{"code":"PERMISSION_DENIED","message":"Free quota exhausted. To continue accessing the model on a paid basis, please add funds or disable the …"}}"#

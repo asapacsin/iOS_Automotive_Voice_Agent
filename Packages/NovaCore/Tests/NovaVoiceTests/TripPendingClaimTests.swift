@@ -72,4 +72,26 @@ struct NetworkBlameTests {
         ok.advance(by: .seconds(30))
         #expect(!ok.corrections.contains(.networkBlamed), "\(ok.out)")
     }
+
+    @Test("T-046zj F-18 §47 owner decision 2026-11-30: no NETWORK_BLAMED after LIVE_INFO_UNAVAILABLE with cause search_quota or search_key; still after one without")
+    func searchRefusedSkipsCheck() {
+        for cause in ["search_quota", "search_key"] {
+            var h = PipelineHarness()
+            h.driver("厦门中山路附近有什么景点")
+            let id = h.call("s1", "web_search")
+            h.result(id, "web_search", .failure(.liveInfoUnavailable, data: ["facts": ["cause": .string(cause)]]))
+            h.say("联网搜索现在用不了，额度用完了。")
+            h.close()
+            h.advance(by: .seconds(30))
+            #expect(!h.corrections.contains(.networkBlamed), "\(cause) \(h.out)")
+        }
+        var other = PipelineHarness()
+        other.driver("厦门中山路附近有什么景点")
+        let id = other.call("s1", "web_search")
+        other.result(id, "web_search", .failure(.liveInfoUnavailable, data: ["facts": ["cause": "timeout"]]))
+        other.say("联网搜索现在用不了。")
+        other.close()
+        other.advance(by: .seconds(30))
+        #expect(other.corrections == [.networkBlamed], "\(other.out)")
+    }
 }
