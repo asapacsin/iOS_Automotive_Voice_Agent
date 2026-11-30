@@ -3749,4 +3749,4 @@ Macau hall (0.83), and rejected the wrong theatre for 珠海大剧院 (0.60).
 
 | Task | Scope | Status |
 |---|---|---|
-| T-040zzd | §77; rows 397–400 | NOT_RUN |
+| T-040zzd | §77; rows 397–400 | Code done (480ecd2, gates green; review pending); row 400 device NOT_VERIFIED |

@@ -2416,4 +2416,4 @@ exhausted」 in one call is the budget refusal `quota` (→ `search_quota`), not
 
 | Task | Scope | Status |
 |---|---|---|
-| T-046zj | §47 items 1–8; rows 122–131 (129, 130 passed on the PC) | NOT_RUN |
+| T-046zj | §47 items 1–8; rows 122–131 (129, 130 passed on the PC) | Code done (480ecd2, gates green; review re-check pending); row 131 device NOT_VERIFIED |
