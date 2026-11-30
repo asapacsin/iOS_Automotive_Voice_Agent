@@ -27,8 +27,8 @@ the iOS app, ported from an Android version, and the AI engineering system that 
 - **Mandarin only, short answers.** She always replies in Mandarin and keeps it short: the driver's eyes are on the road.
 - **Private.** Wake word, voiceprint, stop phrase and a local transcript run on the phone. Logs carry no addresses,
   coordinates or transcripts.
-- **Choice of brain.** The voice model is Gemini Live, with Qwen-Audio realtime (Alibaba, Beijing, no VPN) being added
-  as a switch in 设置 so the two can be compared on speed.
+- **Choice of brain.** The voice model is Gemini Live or Qwen-Audio realtime (Alibaba, Beijing, no VPN; Flash or
+  Plus), switched in 设置.
 
 ## How 小诺 works (the in-car agent)
 
@@ -185,29 +185,60 @@ permission. Everything else is in 设置.
 
 ## Future improvements
 
-What a production in-car assistant does that NovaDrive does not yet do, from a comparison with 豆包 (ByteDance) in
-November 2026. The 豆包 column comes from launch coverage and press tests; ByteDance has not published how its agent
-works inside, so anything without a public source is left out.
+What a production in-car assistant does that NovaDrive does not yet do. The comparison is with 豆包 (ByteDance) as of
+November 2026. At the April 2026 Beijing auto show, 火山引擎 described its in-car AI as one 「汽车大脑」 made of three
+engines ([极客公园](https://www.geekpark.net/news/363166), [21经济网](https://www.21jingji.com/article/20260424/herald/5b5c42ac4383e5bfd5e6c3125f0a6fc2.html),
+[知乎](https://zhuanlan.zhihu.com/p/2031012864845149254)), replacing the older 「意图分域 + 多Agent协同」 design
+([投资界](https://news.pedaily.cn/20260424/128466.shtml)). These are vendor statements; ByteDance has not published how the
+engines work inside, so anything without a public source is left out.
+
+### The three engines
+
+| Engine | 豆包 | NovaDrive now |
+|---|---|---|
+| **对话推理引擎** (conversation) | Talks like a person: no wake word, several people in one conversation, interrupt at any time; on-device rejection of speech not meant for it; full-duplex Seeduplex voice model that listens while talking ([Seed](https://zhuanlan.zhihu.com/p/2025601158207521490), [API launch](https://news.10jqka.com.cn/20260618/c677581210.shtml)) | Turn-taking Gemini Live or Qwen-Audio realtime; our own interruption handling; a voiceprint lock (one driver only); wake word and stop phrase on the phone. The reply language can still drift (Russian or Japanese replies seen on Qwen Plus) |
+| **目标驱动引擎** (goals) | Takes a goal, works out the steps, calls any car tool, uses each result and carries a multi-step, cross-scene task to the end (their example: seeing a child cry in the back and choosing to sing, play a cartoon or tell a story) | The voice model calls one tool per request. Only trips have a goal loop: a planner model writes the plan, code checks places and drive times, the planner revises |
+| **学习成长引擎** (learning) | Remembers preferences and topics, learns from finished tasks and keeps what worked as reusable skills | Almost none: the last 6 exchanges (memory only, gone when the app closes), the saved trip, 家/公司 and the speaking style |
+
+### Around the brain
 
 | Area | 豆包 | NovaDrive now |
 |---|---|---|
-| Overall design | One AI brain for car control, navigation and driving, replacing the older 「意图分域 + 多Agent协同」 design ([投资界](https://news.pedaily.cn/20260424/128466.shtml), [新浪财经](https://finance.sina.com.cn/jjxw/2026-04-27/doc-inhvxatq7928204.shtml)) | A chain of models (voice model → planner model → code); facts can be lost between them |
-| Memory | A 「感知—推理—执行—记忆—学习」 loop with a learning engine (same sources) | The last few exchanges and the saved trip; nothing long-term about the driver |
-| Voice model | Seeduplex (实时语音模型3.0): full duplex, listens while talking, calls tools mid-conversation ([Seed](https://zhuanlan.zhihu.com/p/2025601158207521490), [API launch](https://news.10jqka.com.cn/20260618/c677581210.shtml)) | Turn-taking Gemini Live or Qwen realtime, with our own interruption handling |
 | Where the voice runs | ByteDance's model, served in China | Gemini (needs a VPN in China) or Qwen (quota-limited) |
 | Trip planning | Plan mode: an outline first, continues after the user confirms; adds tickets, weather and transport ([测评](https://www.sohu.com/a/1080360250_121345914), [专业版测评](https://m.sohu.com/a/1041236965_122014422/)) | Plans at once; the planner knows map results and drive times only |
 | Lookups | Trains, flights and hotels looked up in parallel ([实测](https://www.sohu.com/a/966760794_122073250)) | 高德 places and drive times; events from web search |
 | Services | 百度地图, 高德 navigation, 曹操出行, 航班管家 / 高铁管家 / 携程, 抖音酒旅, booking in the app ([每经](https://finance.eastmoney.com/a/202609303887982827.html), [虎嗅](https://www.huxiu.com/article/4894480.html)) | 高德 and OSRM, our own navigation screen, no booking |
 | Phone and car | The in-car assistant is linked with the 豆包 phone app | Phone app only |
 
-Planned direction, most useful first:
+### Planned direction, by engine
 
-1. **Confirm before planning:** she reads back the dates, days, cities and chosen event in one line and plans after
-   the driver's yes.
-2. **A voice model that connects in China**, with a connection check and a fallback instead of silence.
-3. **Fewer handoffs between models:** what the driver chose travels as data, never as retold text.
-4. **Place facts for the planner:** opening hours, closing days, tickets and weather next to the map results.
-5. **Long-term memory of the driver:** preferences and past trips, which the driver can see and delete.
+The three engines are built on what exists, not as a rewrite. The product rules stay: only a tool result proves an
+action (I-1), buttons and voice share one executor (I-6), code enforces, not the prompt (I-11).
+
+**Conversation**
+
+1. **A voice model that connects in China**, with a connection check and a fallback instead of silence.
+2. **Reply language enforced in code**, not only asked for in the prompt.
+
+**Goals**
+
+3. **Confirm before planning:** she reads back the dates, days, cities and chosen event in one line and plans after the
+   driver's yes.
+4. **Fewer handoffs between models:** what the driver chose travels as data, never as retold text.
+5. **One goal loop for every task,** not only trips: the voice model hands over a goal, a planner splits it into steps on
+   the same tools, code checks each result and the planner continues. First targets: cross-area routines such as
+   「回家」 (route, air-con, music).
+6. **Place facts for the planner:** opening hours, closing days, tickets and weather next to the map results.
+
+**Learning**
+
+7. **Preferences the driver states** (「我喜欢 24 度」「别放摇滚」), saved by a tool, listed in 设置, deletable.
+8. **Habits worked out by code** from finished tool results (usual destinations, temperatures, times), not from
+   transcripts.
+9. **Skills:** a multi-step task that worked can be kept as a named routine after the driver says yes, and the goal loop
+   reuses it.
+10. **Long-term memory stays on the phone** and the driver can see and delete all of it. This needs a change to the
+    privacy rules first (I-7, I-8 keep the driver's words off disk today).
 
 ## License
 
