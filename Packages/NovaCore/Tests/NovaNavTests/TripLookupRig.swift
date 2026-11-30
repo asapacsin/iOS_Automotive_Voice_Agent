@@ -117,3 +117,8 @@ func plannerAnswer(_ days: [[JSONValue]], done: Bool = true, note: String = "") 
 func planCall(_ text: String = "珠海一天", days: Int = 1, city: String = "珠海", id: String = "plan") -> ToolCall {
     ToolCall(id: CallID(id)!, name: "plan_trip", arguments: ["asked": ["text": .string(text), "days": .int(Int64(days)), "city": .string(city)]])
 }
+
+/// F-15b §77: the source's venue list (「；」 between venues in the fixture text only), each with its city.
+func sourceVenues(_ text: String) -> [EventVenue] {
+    text.split(separator: "；").map { n in EventVenue(name: String(n), city: n.hasPrefix("澳门") ? "澳门" : "珠海") }
+}

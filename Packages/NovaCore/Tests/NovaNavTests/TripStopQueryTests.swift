@@ -80,13 +80,15 @@ struct TripStopQueryTests {
         #expect(TripPlanJSON.text(TripPlannerShape.shape(plan)).contains("\"query\":\"QWORD\""))
     }
 
-    @Test("T-040zz F-15b §73 row 357: a lookup reaching the picker records trip lookup … query=… and trip pick candidates …")
+    @Test("T-040zz F-15b §73 row 357 (§77 decision 1): a missed lookup records trip lookup … query=… and trip lookup query= best=none")
     func row357() async {
         let picker = FakePicker(["珠海大剧院": nil, "日月贝": nil])
         let rig = await LookupRig([plannerAnswer([[riyuebeiSight]]), plannerAnswer([[riyuebeiSight]])],
                                   search: AmapLookupSearch(riyuebei), picker: picker)
         _ = await rig.run(planCall())
-        #expect(rig.line("trip pick candidates query=珠海大剧院 n=2 names=长隆剧院｜华发中演大剧院").count >= 1, "\(rig.lines.withLock { $0 })")
+        // §77 owner decision 1 (T-040zzd): no picker; the lookup records its best match instead of the candidates.
+        #expect(rig.line("trip lookup query=珠海大剧院 best=none score=0.60").count >= 1, "\(rig.lines.withLock { $0 })")
+        #expect(picker.calls.withLock { $0 }.isEmpty)
         #expect(TripPlanner.lookupMissLine(name: "日月贝", query: "珠海大剧院", city: "珠海", reason: "none")
             == "trip lookup name=日月贝 query=珠海大剧院 city=珠海 info=none")
         #expect(rig.line("trip lookup name=日月贝 query=珠海大剧院 city=珠海 info=none").count >= 1)
@@ -105,7 +107,7 @@ struct TripStopQueryTests {
         #expect(s.components(separatedBy: "query").count - 1 == 3)
     }
 
-    @Test("T-040zz F-15b §73 item 2b, row 361: 珠海大剧院 not placed; 日月贝 looked up once more; picker option 2 places it at 珠海日月贝")
+    @Test("T-040zz F-15b §73 item 2b, row 361 (§77 decision 1): 珠海大剧院 not placed; 日月贝 looked up once more; its best match 珠海日月贝 placed")
     func row361() async {
         let picker = FakePicker(["珠海大剧院": nil, "日月贝": 1])
         let rig = await LookupRig([plannerAnswer([[riyuebeiSight]]), plannerAnswer([[riyuebeiSight]])],
@@ -116,14 +118,18 @@ struct TripStopQueryTests {
         #expect(stop?.placed == true && stop?.place.name == "珠海日月贝", "\(String(describing: stop))")
         #expect(stop?.asked == "日月贝" && stop?.location == "珠海大剧院")
         #expect(rig.line("trip lookup fallback=name name=日月贝 query=珠海大剧院 found=yes").count >= 1, "\(rig.lines.withLock { $0 })")
-        #expect(picker.calls.withLock { $0 }.prefix(2) == [["珠海大剧院"], ["日月贝"]])
+        // §77 owner decision 1 (T-040zzd): no picker; 日月贝 scores 1.00 on both results and the closer length wins.
+        #expect(picker.calls.withLock { $0 }.isEmpty)
+        #expect(rig.line("trip lookup query=日月贝 best=珠海日月贝 score=1.00").count >= 1)
     }
 
-    @Test("T-040zz F-15b §73 item 2b, row 362: the picker answers none for 日月贝 too: not_found, 「地图没找到 珠海大剧院（日月贝）」, found=no")
+    @Test("T-040zz F-15b §73 item 2b, row 362 (§77 decision 1): 日月贝 has no match at 0.75 either: not_found, 「地图没找到 珠海大剧院（日月贝）」, found=no")
     func row362() async {
-        let picker = FakePicker(["珠海大剧院": nil, "日月贝": nil])
+        // §77 owner decision 1 (T-040zzd): no picker; 日月贝's only result scores below 0.75 (日月 2/3).
+        var noMatch = riyuebei
+        noMatch["日月贝"] = [mapPlace("日月广场", 22.26, city: "珠海市")]
         let rig = await LookupRig([plannerAnswer([[riyuebeiSight]]), plannerAnswer([[riyuebeiSight]])],
-                                  search: AmapLookupSearch(riyuebei), picker: picker)
+                                  search: AmapLookupSearch(noMatch))
         let r = await rig.run(planCall())
         #expect(await rig.planner.currentPlan.allStops.first?.stop.placed == false)
         let missed: JSONValue? = if case .array(let a)? = r.data["not_placed"] { a.first } else { nil }

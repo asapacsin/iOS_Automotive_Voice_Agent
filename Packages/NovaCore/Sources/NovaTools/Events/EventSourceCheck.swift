@@ -35,33 +35,12 @@ public enum EventSourceCheck {
 
     // MARK: Item 1a, venue
 
-    /// Item 1a: `venue` split at 「；」「;」「、」「/」.
-    /// F-15b §76 item 5 (T-040zzc): also 「&」 and whitespace between two CJK characters; whitespace inside a Latin
-    /// name stays (「Broadway Theatre, Broadway Macau」 is one venue).
-    public static func venueParts(_ venue: String) -> [String] {
-        var marked = ""
-        let chars = Array(venue)
-        for (i, c) in chars.enumerated() {
-            if c.isWhitespace, let before = chars[..<i].last(where: { !$0.isWhitespace }),
-               let after = chars[(i + 1)...].first(where: { !$0.isWhitespace }), isCJK(before), isCJK(after) {
-                marked.append("；")
-            } else {
-                marked.append(c)
-            }
-        }
-        return marked.split(whereSeparator: { "；;、/&＆".contains($0) }).map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-    }
-
-    static func isCJK(_ c: Character) -> Bool {
-        c.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) || (0x3400...0x4DBF).contains($0.value) }
-    }
-
-    /// Item 1a: the parts the text has right after a place word (then optionally 「广东」/「广东省」 and one of the call's
-    /// cities, with or without 「市」); the others dropped.
+    /// Item 1a: the venue when the text has it right after a place word (then optionally 「广东」/「广东省」 and one of the
+    /// call's cities, with or without 「市」); empty otherwise. F-15b §77 item 4 (T-040zzd): checked whole, never split.
     public static func venue(_ venue: String, in texts: [Text], cities: [String]) -> [String] {
         let cityGroup = cities.isEmpty ? "" : "(?:(?:" + cities.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|") + ")市?)?"
-        return venueParts(venue).filter { part in
+        let whole = venue.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (whole.isEmpty ? [] : [whole]).filter { part in
             let pattern = #"(?:地点|地址|场地|场馆|会场|举办地|在|于|at|venue)[\s：:]{0,3}(?:广东省|广东)?"# + cityGroup
                 + NSRegularExpression.escapedPattern(for: part)
             return texts.contains { has(pattern, in: $0.body) }

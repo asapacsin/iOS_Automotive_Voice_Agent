@@ -288,63 +288,44 @@ struct TripLookupTests {
         "天坛": [spot("天坛公园", lat: 39.88, lng: 116.41)],
     ]
 
-    @Test("F-15b row 40 (owner 2026-11-17): Qwen picks among 高德's results in one call; 0 is not found; no check field")
+    // §77 owner decision 1 (2026-11-30) changed rows 40, 45, 46, 52 and 260: no picker for trip lookups. The best name
+    // match of at least 0.75 is taken alone; below it the name is not found. The picker is never asked.
+    @Test("F-15b row 40 with T-040zzd §77 decision 1: the best name match is taken alone; none at 0.75 is not found; no picker")
     func row40() async {
         let picker = FakePicker(["北京故宫": 1, "陈家祠": 1, "路环那家葡挞": nil])
         let rig = await TripRig(search: TripSearch(Self.beijing), picker: picker)
         let r = await rig.run(planCall(["places": names(["北京故宫", "陈家祠", "路环那家葡挞", "天坛"])]))
-        // §55 item 4 (T-040zh): the name the picker found nothing for is kept with placed=false and not_found.
+        // §55 item 4 (T-040zh): the name with no match is kept with placed=false and not_found.
         #expect(r.ok && r.data["count"] == .int(4) && r.data["facts"]?["not_placed"] == names(["路环那家葡挞"]), "\(r)")
-        #expect(await rig.order() == ["故宫博物院", "陈家祠堂", "路环那家葡挞", "天坛公园"])
+        // 陈家祠: both score 1.00; the tie goes to the closer name length (陈家祠堂).
+        #expect(await rig.order() == ["北京故宫博物院北院区(建设中)", "陈家祠堂", "路环那家葡挞", "天坛公园"])
         #expect(r.data["check"] == nil)
-        #expect(picker.calls.withLock { $0 } == [["北京故宫", "陈家祠", "路环那家葡挞"]])
-        #expect(rig.lines.withLock { $0 }.contains { $0.hasPrefix("trip pick names=3 none=1 ok=yes") })
+        #expect(picker.calls.withLock { $0 }.isEmpty)
+        #expect(!rig.lines.withLock { $0 }.contains { $0.hasPrefix("trip pick ") })
     }
 
-    @Test("F-15b row 45: picker fails, has no key, or never answers within 2.5 s: 高德's first result")
+    @Test("F-15b row 45 with T-040zzd §77 decision 1: a failing or missing picker changes nothing; the best match is taken")
     func row45() async {
-        for (picker, reason) in [(FakePicker(fail: true), "failed"), (nil, "nokey")] as [(FakePicker?, String)] {
+        // The 2.5 s picker limit and 「高德's first result」 fallback were removed with the picker (§77 decision 1).
+        for picker in [FakePicker(fail: true), nil] as [FakePicker?] {
             let rig = await TripRig(search: TripSearch(Self.beijing), picker: picker)
             let r = await rig.run(planCall(["places": names(["北京故宫", "陈家祠"])]))
             #expect(r.ok && r.data["count"] == .int(2))
-            #expect(await rig.order() == ["北京故宫博物院北院区(建设中)", "陈家祠(地铁站)"])
-            #expect(rig.lines.withLock { $0 }.contains { $0.hasPrefix("trip pick names=2 none=0 ok=no reason=\(reason)") })
+            #expect(await rig.order() == ["北京故宫博物院北院区(建设中)", "陈家祠堂"])
+            #expect(picker?.calls.withLock { $0 }.isEmpty ?? true)
+            #expect(!rig.lines.withLock { $0 }.contains { $0.hasPrefix("trip pick ") })
         }
-        let clock = ManualClock()
-        let picker = FakePicker(hang: true)
-        let rig = await TripRig(search: TripSearch(Self.beijing), clock: clock, picker: picker)
-        let made = Task { await rig.run(planCall(["places": names(["北京故宫", "天坛"])])) }
-        while picker.calls.withLock({ $0.isEmpty }) || clock.pendingSleepers == 0 { await Task.yield() }
-        clock.advance(by: .milliseconds(2500))
-        let r = await made.value
-        #expect(r.ok && r.data["count"] == .int(2))
-        #expect(await rig.order() == ["北京故宫博物院北院区(建设中)", "天坛公园"])
-        #expect(rig.lines.withLock { $0 }.contains { $0.hasPrefix("trip pick names=1 none=0 ok=no reason=timeout") })
     }
 
-    @Test("T-040zl F-15b row 260: the picker fails (429 with no backup): every open name takes 高德's first result; the pick line says ok=no reason=failed model=qwen3.8-max-0902")
-    func row260() async {
-        let picker = FakePicker(fail: true)
-        let rig = await TripRig(search: TripSearch(Self.beijing), picker: picker)
-        let r = await rig.run(planCall(["places": names(["北京故宫", "陈家祠"])]))
-        #expect(r.ok && r.data["count"] == .int(2))
-        #expect(await rig.order() == ["北京故宫博物院北院区(建设中)", "陈家祠(地铁站)"])
-        #expect(picker.calls.withLock { $0.count } == 1)
-        #expect(rig.lines.withLock { $0 }.contains { $0 == "trip pick names=2 none=0 ok=no reason=failed ms=0 model=qwen3.8-max-0902" }, "\(rig.lines.withLock { $0 })")
-        let ok = await TripRig(search: TripSearch(Self.beijing), picker: FakePicker(["北京故宫": 1, "陈家祠": 1]))
-        _ = await ok.run(planCall(["places": names(["北京故宫", "陈家祠"])]))
-        #expect(ok.lines.withLock { $0 }.contains { $0.hasPrefix("trip pick names=2 none=0 ok=yes") && $0.hasSuffix(" model=qwen3.8-max-0902") })
-    }
-
-    @Test("F-15b row 46: a name with one result and a cached name never go to the picker")
+    @Test("F-15b row 46 with T-040zzd §77 decision 1: a name with one result, several results or a cached name never goes to the picker")
     func row46() async {
         let picker = FakePicker()
         let rig = await TripRig(search: TripSearch(Self.beijing), picker: picker)
         _ = await rig.run(planCall(["places": names(["天坛"])]))
-        #expect(picker.calls.withLock { $0 }.isEmpty)
         _ = await rig.run(planCall(["places": names(["北京故宫"])]))
         _ = await rig.run(planCall(["places": names(["北京故宫", "天坛"])]))
-        #expect(picker.calls.withLock { $0 } == [["北京故宫"]])
+        #expect(picker.calls.withLock { $0 }.isEmpty)
+        #expect(await rig.order() == ["北京故宫博物院北院区(建设中)", "天坛公园"])
     }
 
     @Test("F-15b row 49: trip_next called while a new plan (set_trip_plan) waits on 高德 runs after it, on the new list")
@@ -362,15 +343,6 @@ struct TripLookupTests {
         #expect(r.ok && r.data["count"] == .int(3))
         let firstStop = await rig.order()[0]
         #expect(route.ok && route.data["name"] == .string(firstStop) && route.data["index"] == .int(1))
-    }
-
-    @Test("F-15b row 52: a first result taken because the picker failed is not cached; the next list asks again")
-    func row52() async {
-        let picker = FakePicker(fail: true)
-        let rig = await TripRig(search: TripSearch(Self.beijing), picker: picker)
-        _ = await rig.run(planCall(["places": names(["北京故宫"])]))
-        _ = await rig.run(planCall(["places": names(["北京故宫"])]))
-        #expect(picker.calls.withLock { $0 }.count == 2)
     }
 
     @Test("F-15b row 41: two lookups refused as busy (高德 per-second limit) are tried once more and found; 2 at once")

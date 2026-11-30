@@ -13,7 +13,7 @@ private let nov27 = Date(timeIntervalSince1970: 1_795_752_000)  // Fri 2026-11-2
 private func entry(_ name: String, venue: String, start: String, end: String) -> EventEntry {
     EventEntry(name: name, start: start, end: end, datesText: "", venue: venue, city: "珠海",
                sourceURL: "https://example.org/e", sourceSite: "example.org", fetchedAt: nov27,
-               venueVia: "search", datesVia: "page")
+               venueVia: "search", datesVia: "page", venues: sourceVenues(venue))
 }
 
 /// X: one venue.
@@ -82,10 +82,11 @@ struct TripEventIDTests {
         let result = await FindEventsExecutor(finder: f).execute(findCall)
         #expect(result.ok, "\(result)")
         guard case .array(let items)? = result.data["events"] else { Issue.record("no events"); return }
-        #expect(items.map { $0["id"]?.stringValue ?? "" } == ["e1", "e2a", "e2b"])
+        // F-15b §77: one item per event; its venues listed, one id each.
+        #expect(items.map { $0["id"]?.stringValue ?? "" } == ["e1", "e2"])
         #expect(items[0]["name"]?.stringValue == "横琴AI嘉年华")
-        #expect(items[1]["facts"]?.stringValue?.hasPrefix("场馆：珠海国际会展中心；日期") == true, "\(items[1])")
-        #expect(items[2]["facts"]?.stringValue?.hasPrefix("场馆：澳门威尼斯人金光会展中心；日期") == true, "\(items[2])")
+        #expect(items[1]["venues"] == [["id": "e2a", "name": "珠海国际会展中心", "city": "珠海"],
+                                       ["id": "e2b", "name": "澳门威尼斯人金光会展中心", "city": "澳门"]], "\(items[1])")
         #expect(result.data["next"]?.stringValue?.hasSuffix("同一个活动有几个场馆时分开列出，每个场馆一个 id。") == true)
         // Kept for the conversation: listed again, the same ids; a new conversation starts at e1.
         _ = await FindEventsExecutor(finder: f).execute(findCall)
@@ -108,7 +109,9 @@ struct TripEventIDTests {
         let stop = try #require(await r.planner.currentPlan.days[0].stops.first)
         #expect(stop.location == "澳门威尼斯人金光会展中心" && stop.placed && TripPlannerShape.cityOf(stop.place) == "澳门", "\(stop)")
         #expect(stop.event?.start == "2026-12-03" && stop.event?.end == "2026-12-05")
-        #expect(r.line("trip event hall ").contains("trip event hall sight=AIE电子展 hall=澳门威尼斯人金光会展中心 by=id"), "\(r.line("trip event hall "))")
+        // F-15b §77 item 4 (T-040zzd): the id's venue is the stop's location, its city from the venue list; no hall line.
+        #expect(r.line("trip event hall ").isEmpty)
+        #expect(r.line("trip lookup query=澳门威尼斯人金光会展中心 best=澳门威尼斯人金光会展中心 score=1.00").count == 1, "\(r.lines.withLock { $0 })")
         #expect(r.line("trip events read ").first == "trip events read start=2026-12-05 cities=珠海 entries=1 ids=1", "\(r.line("trip events read "))")
     }
 
@@ -141,7 +144,8 @@ struct TripEventIDTests {
         #expect(second.ok, "\(second)")
         let stop = try #require(await r.planner.currentPlan.days[0].stops.first)
         #expect(stop.location == "珠海国际会展中心", "\(stop)")
-        #expect(r.line("trip event hall ").contains("trip event hall sight=AIE电子展 hall=珠海国际会展中心 by=city"), "\(r.line("trip event hall "))")
+        // F-15b §77 item 4 (T-040zzd): no id → the planner's own location is kept; code never picks a hall.
+        #expect(r.line("trip event hall ").isEmpty)
     }
 
     @Test("T-040zza F-15b §74 row 369: no start and no when, X in must: the store is read (events line has X), the entry's dates on the stop, no day dates")
@@ -169,7 +173,7 @@ struct TripEventIDTests {
         #expect(TripPlanner.tripCities(TripAsked(text: "两天", city: "广州"), planCity: nil, storeCities: store) == ["广州"])
     }
 
-    @Test("T-040zza F-15b §74 row 371: a linked venue is placed at its first hall (6 shared starting characters); the same name as a plain sight still fails §71's check")
+    @Test("T-040zza F-15b §74 row 371 (§77): a linked venue is placed at its best-scoring hall (0.83); the same name as a plain sight is placed the same way")
     func row371() async throws {
         let linked: [[JSONValue]] = [[["name": "AIE电子展", "location": "澳门威尼斯人金光会展中心", "city": "澳门", "minutes": 120]]]
         let (r, _) = await rig([plannerAnswer(linked), plannerAnswer(linked)], table: hallTable)
@@ -177,14 +181,15 @@ struct TripEventIDTests {
         #expect(result.ok, "\(result)")
         let stop = try #require(await r.planner.currentPlan.days[0].stops.first)
         #expect(stop.placed && stop.place.name == "澳门威尼斯人金光会展E馆", "\(stop)")
-        #expect(TripSar.hallMatches(venue: "澳门威尼斯人金光会展中心", found: "澳门威尼斯人金光会展E馆"))
-        #expect(!TripSar.hallMatches(venue: "澳门威尼斯人金光会展中心", found: "金光会展-展馆A(金光大道)"))
+        // F-15b §77: the hall by the best name-match score (0.83 here), not a 6-character rule.
+        #expect(abs(TripSar.score(asked: "澳门威尼斯人金光会展中心", found: "澳门威尼斯人金光会展E馆") - 10.0 / 12) < 0.001)
 
         let plain: [[JSONValue]] = [[["name": "澳门威尼斯人金光会展中心", "city": "澳门", "minutes": 60]]]
         let p = await LookupRig([plannerAnswer(plain), plannerAnswer(plain)], search: AmapLookupSearch(hallTable))
         let r2 = await p.run(call(["text": "澳门一天", "days": 1, "city": "澳门"]))
         #expect(r2.ok, "\(r2)")
-        #expect(await p.planner.currentPlan.days[0].stops.first?.placed == false)
+        // F-15b §77 (T-040zzd): §71's containment check is removed; the plain sight is ranked the same way and placed.
+        #expect(await p.planner.currentPlan.days[0].stops.first?.place.name == "澳门威尼斯人金光会展E馆")
     }
 
     @Test("T-040zza F-15b §74 rows 372-373: a trip with no event and no date words works as before; plan_trip's catalog text has item 3's line before 调用后不用说话")

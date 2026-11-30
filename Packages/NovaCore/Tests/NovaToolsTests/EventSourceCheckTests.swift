@@ -71,8 +71,8 @@ struct EventSourceCheckTests {
     func row88() {
         let t = [text("VAC电音节 ➤活动地点 ：广东珠海横琴长隆度假区(5号停车场)")]
         #expect(EventSourceCheck.venue("横琴长隆度假区", in: t, cities: zm) == ["横琴长隆度假区"])
-        // Not after a place word: dropped; the split keeps each part on its own.
-        #expect(EventSourceCheck.venueParts("A馆；B馆;C馆、D馆/E馆") == ["A馆", "B馆", "C馆", "D馆", "E馆"])
+        // F-15b §77 item 4 (T-040zzd): the venue text is checked whole, never split.
+        #expect(EventSourceCheck.venue("A馆；B馆", in: [text("地点：A馆；B馆")], cities: []) == ["A馆；B馆"])
     }
 
     @Test("T-046zg F-18 §44 row 89: 「第十六届中国航展将于2026年12月7日至13日在广东珠海举办」; venue 「珠海国际航展中心」, 12-07…12-13: no venue, dates kept")
@@ -94,7 +94,7 @@ struct EventSourceCheckTests {
         #expect(EventSourceCheck.dates(start: day("2026-12-27"), end: day("2026-12-27"), in: [text("Race day December 27", title: "Marathon 2026")]))
     }
 
-    @Test("T-046zg F-18 §44 row 91: item 2: result 1's page names no hall, result 2 「…将于12月7日至13日在珠海国际航展中心举办」; venue 「珠海国际航展中心；珠海国际会展中心」: 航展中心 kept, record venue=search, one search, one model call")
+    @Test("T-046zg F-18 §44 row 91: item 2: result 1's page names no hall, result 2 「…将于12月7日至13日在珠海国际航展中心举办」; venue 「珠海国际航展中心」 (§77: checked whole, no venueParts): kept, record venue=search, one search, one model call")
     func row91() async throws {
         let first = EventSearchHit(title: "第十六届中国航展 门票", url: "https://a.example.com/1", site: "", snippet: "中国航展在珠海举办", date: "2026-11-20")
         let second = EventSearchHit(title: "第十六届中国航展", url: "https://b.example.com/2", site: "",
@@ -106,7 +106,7 @@ struct EventSourceCheckTests {
         }
         let extract = Extract([
             #"{"events":[{"name":"第十六届中国航展","start":"2026-12-07","end":"2026-12-13","venue":"珠海国际航展中心","city":"珠海","source_url":"1"}]}"#,
-            #"{"events":[{"name":"第十六届中国航展","start":"2026-12-07","end":"2026-12-13","venue":"珠海国际航展中心；珠海国际会展中心","city":"珠海","source_url":"2"}]}"#,
+            #"{"events":[{"name":"第十六届中国航展","start":"2026-12-07","end":"2026-12-13","venue":"珠海国际航展中心","city":"珠海","source_url":"2"}]}"#,
         ])
         let pages = Pages(["https://a.example.com/1": "<html><title>航展</title><body>第十六届中国航展 在珠海举办</body></html>"])
         let lines = Lines()

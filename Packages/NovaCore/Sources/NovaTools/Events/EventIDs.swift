@@ -28,7 +28,7 @@ public actor EventIDs {
 
     /// The entry's venues in its venue order (live-info §44 item 1a); empty without a confirmed venue.
     public static func venues(_ e: EventEntry) -> [String] {
-        e.confirmedVenue.map(EventSourceCheck.venueParts) ?? []
+        e.confirmedVenues  // F-15b §77 item 3: the list from the source, never split
     }
 
     /// The entry's ids (assigned on first sight), one per venue when it has several.
@@ -40,6 +40,8 @@ public actor EventIDs {
         next += 1
         var out: [String] = []
         if venues.count > 1 {
+            // F-15b §77: the event's own id names the event, no venue (she asks which one).
+            byID[base] = Chosen(entry: e, venue: nil)
             for (i, v) in venues.enumerated() {
                 let id = base + String(UnicodeScalar(UInt8(97 + min(i, 25))))
                 byID[id] = Chosen(entry: e, venue: v)
@@ -57,23 +59,23 @@ public actor EventIDs {
     public func chosen(_ id: String) -> Chosen? { byID[id.trimmingCharacters(in: .whitespaces)] }
 
     /// Item 1: the result's items: one per venue for a multi-venue entry, each with its id and 「场馆：<that venue>」.
+    /// F-15b §77 (T-040zzd): one item per event with its id and `venues` `[{id, name, city}]`, one id per venue
+    /// (`e<n>a`, `e<n>b`, … in list order; one venue: the event's own id).
     public func items(_ events: [EventEntry]) -> [JSONValue] {
         var out: [JSONValue] = []
         for e in events {
             let ids = ids(for: e)
-            let venues = Self.venues(e)
-            guard case .object(var base) = e.json else { continue }
-            if ids.count > 1 {
-                for (id, v) in zip(ids, venues) {
-                    var o = base
-                    o["id"] = .string(id)
-                    o["facts"] = .string(e.factsText(venue: v))
-                    out.append(.object(o))
-                }
-            } else {
-                base["id"] = .string(ids[0])
-                out.append(.object(base))
+            guard case .object(var o) = e.json else { continue }
+            let id = ids.count > 1 ? String(ids[0].dropLast()) : ids[0]
+            o["id"] = .string(id)
+            let cities = Dictionary(e.venues.map { ($0.name, $0.city) }, uniquingKeysWith: { a, _ in a })
+            let names = Self.venues(e)
+            if !names.isEmpty {
+                o["venues"] = .array(zip(ids, names).map { vid, name in
+                    ["id": .string(vid), "name": .string(name), "city": .string(cities[name] ?? e.city)]
+                })
             }
+            out.append(.object(o))
         }
         return out
     }

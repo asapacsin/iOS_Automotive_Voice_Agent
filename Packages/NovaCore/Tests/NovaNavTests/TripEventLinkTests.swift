@@ -14,7 +14,7 @@ private func entry(_ name: String, venue: String, start: String, end: String, ve
                    datesVia: String = "page", time: String = "") -> EventEntry {
     EventEntry(name: name, start: start, end: end, datesText: "", venue: venue, city: "珠海",
                sourceURL: "https://example.org/e", sourceSite: "example.org", fetchedAt: nov24,
-               venueVia: venueVia, datesVia: datesVia, time: time)
+               venueVia: venueVia, datesVia: datesVia, time: time, venues: sourceVenues(venue))
 }
 
 /// 横琴AI嘉年华 (venue 珠海国际会展中心7-8号馆, 11-28…29), the PoC's confirmed entry.
@@ -51,7 +51,9 @@ private func eventCall(start: String, days: Int = 1) -> ToolCall {
 }
 
 private let table: [String: [Place]] = [
-    "珠海国际会展中心7-8号馆": [mapPlace("珠海国际会展中心", 22.10, city: "珠海市", adcode: "440402")],
+    // F-15b §77 item 6 (T-040zzd): the centre alone scores 8/12 (not found); its hall 7号馆 scores 9/12 = 0.75, kept.
+    "珠海国际会展中心7-8号馆": [mapPlace("珠海国际会展中心", 22.10, city: "珠海市", adcode: "440402"),
+                         mapPlace("珠海国际会展中心7号馆", 22.10, city: "珠海市", adcode: "440402")],
     "珠海国际会展中心": [mapPlace("珠海国际会展中心", 22.10, city: "珠海市", adcode: "440402")],
     "澳门威尼斯人金光会展中心": [mapPlace("澳门威尼斯人金光会展中心", 22.14, city: "澳门特别行政区", adcode: "820007")],
     "珠海香山文化艺术中心": [mapPlace("珠海香山文化艺术中心", 22.25, city: "珠海市", adcode: "440402")],
@@ -103,7 +105,7 @@ struct TripEventLinkTests {
         let result = await r.run(eventCall(start: "2026-11-27", days: 2))
         #expect(result.ok, "\(result)")
         let text = result.data["plan_text"]?.stringValue ?? ""
-        #expect(text.hasPrefix("第1天 · 11月27日 周五：珠海国际会展中心7-8号馆（珠海国际会展中心）"), "\(text)")
+        #expect(text.hasPrefix("第1天 · 11月27日 周五：珠海国际会展中心7-8号馆（珠海国际会展中心7号馆）"), "\(text)")
         #expect(!text.contains("横琴AI嘉年华"), "\(text)")
         #expect(result.data["note"]?.stringValue?.contains("横琴AI嘉年华的日期对不上，没排成活动") == true, "\(result)")
         let plan = await r.planner.currentPlan
@@ -182,7 +184,7 @@ struct TripEventLinkTests {
         let plan = await r.planner.currentPlan
         #expect(TripPlanJSON.noteLine(plan)?.contains("\"name\":\"\(want)\"") == true)
         let card = try #require(cards(plan).first)
-        #expect(card.name == "横琴AI嘉年华" && card.place == "珠海国际会展中心" && card.event == "横琴AI嘉年华 · 2026-11-28～2026-11-29")
+        #expect(card.name == "横琴AI嘉年华" && card.place == "珠海国际会展中心7号馆" && card.event == "横琴AI嘉年华 · 2026-11-28～2026-11-29")
         // Saved and reopened, the stop is still linked.
         let again = TripPlanFile.decode(TripPlanFile.encode(plan))
         #expect(again.allStops.first?.stop.label == want)
@@ -224,7 +226,7 @@ struct TripEventLinkTests {
         #expect(noDates.shortDates == "日期未找到" && TripPlannerShape.eventFact(noDates, date: EventDay("2026-12-20")) == nil)
     }
 
-    @Test("T-040zs F-15b §66 row 313b: AIE with both halls; a 澳门 stop with location 珠海国际会展中心 gets 澳门威尼斯人金光会展中心; a 珠海 stop with location 横琴 gets 珠海国际会展中心")
+    @Test("T-040zs F-15b §66 row 313b (§77 item 4): AIE with both halls and no id: each stop keeps the planner's location (珠海国际会展中心, 横琴)")
     func row313b() async throws {
         let days: [[JSONValue]] = [
             [["name": "AIE", "location": "珠海国际会展中心", "city": "澳门", "minutes": 120]],
@@ -235,14 +237,10 @@ struct TripEventLinkTests {
         #expect(result.ok, "\(result)")
         let plan = await r.planner.currentPlan
         let d1 = try #require(plan.days[0].stops.first), d2 = try #require(plan.days[1].stops.first)
-        #expect(d1.location == "澳门威尼斯人金光会展中心" && d1.placed && d1.place.adcode == "820007", "\(d1)")
-        #expect(d2.location == "珠海国际会展中心" && d2.placed, "\(d2)")
-        // The pure rule: the planner's location when it is a hall in the stop's city; else the hall there; else the first.
-        let cities = ["珠海国际会展中心": "珠海市", "澳门威尼斯人金光会展中心": "澳门"]
-        #expect(TripPlannerShape.hall(for: aie, location: "澳门威尼斯人金光会展中心", city: "澳门", hallCity: cities) == "澳门威尼斯人金光会展中心")
-        #expect(TripPlannerShape.hall(for: aie, location: nil, city: "珠海", hallCity: cities) == "珠海国际会展中心")
-        #expect(TripPlannerShape.hall(for: aie, location: nil, city: "深圳", hallCity: cities) == "珠海国际会展中心")
-        #expect(TripPlannerShape.hall(for: aie, location: nil, city: "澳门", hallCity: [:]) == "珠海国际会展中心")
+        // F-15b §77 item 4 (T-040zzd): with no id, the planner's own location is kept; code never picks a hall.
+        #expect(d1.location == "珠海国际会展中心", "\(d1)")
+        #expect(d2.location == "横琴", "\(d2)")
+        #expect(r.line("trip event hall ").isEmpty)
     }
 
     @Test("T-040zs F-15b §66 row 313c: day from 09:00: 150-min stop, 23-min drive, event at 16:00: no line; six 90-min stops before it: 「…16:00开始，按行程…才到」; a leg into 澳门 with no drive time: 「…16:00开始，到澳门的车程查不到」")

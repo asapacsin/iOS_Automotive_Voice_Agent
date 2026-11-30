@@ -95,7 +95,8 @@ struct TripPlanTests {
         _ = await rig.run("trip_next", [:])
         _ = await rig.run("trip_plans", ["action": "save", "name": "天津一日游"])
         _ = await rig.planner.tap(.remove(index: 1), moving: false)
-        let lines = rig.lines.withLock { $0 }
+        // The log gets every line but the record-only ones (I-8; §77 item 6's `trip lookup query=` is record-only).
+        let lines = rig.lines.withLock { $0 }.filter { !TripPlanner.isRecordOnly($0) }
         #expect(!lines.isEmpty)
         for name in ["古文化街", "五大道", "盘山", "天津", "瓷房子"] {
             #expect(lines.allSatisfy { !$0.contains(name) }, "\(name) in \(lines)")

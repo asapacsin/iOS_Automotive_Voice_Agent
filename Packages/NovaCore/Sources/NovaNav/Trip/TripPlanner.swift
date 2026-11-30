@@ -34,6 +34,8 @@ public struct TripTuning: Sendable, Hashable {
     /// §4 item 4: lookups at once, and the limit of a whole `set_trip_plan` lookup batch.
     /// Device 2026-11-17: 2 of 5 lookups failed with 4 at once (高德's per-second limit); now 2 at once, and a busy,
     /// timed-out or failed lookup is tried up to twice more (`retryDelay`, then twice that).
+    /// F-15b §77 item 6 (T-040zzd): the lowest name-match score a 高德 result is kept with.
+    public var matchScore = 0.75
     public var parallelLookups = 2
     /// §52 item 11 (T-040zd): each name has its own limit (12 s), counted from when its lookup starts; there is no
     /// budget for the whole batch. A lookup still running then is `timeout` (said as `search_slow` by set_trip_plan).
@@ -248,8 +250,8 @@ public actor TripPlanner: ToolExecutor {
     private var foundCache: [String: Place] = [:]
     /// F-15b §71 item 3 (T-040zx): the cities of the plan being built (asked city and its stops' cities).
     private var lookupCities: [String] = []
-    /// F-15b §74 item 9 (T-040zza): the venues of the linked stops of the plan being built.
-    private var linkedVenues: Set<String> = []
+    /// F-15b §77 item 6 (T-040zzd): the name each looked-up text is compared with (the stop's `location`, else its name).
+    private var lookupCompare: [String: String] = [:]
     /// §74 item 8: multi-venue entries already turned back once in this driver request (cleared when a plan is saved).
     private var turnedBack: Set<String> = []
     /// §74 item 8: the driver turn `turnedBack` belongs to (a new driver request gets its own turn-back).
@@ -721,7 +723,7 @@ public actor TripPlanner: ToolExecutor {
         }
         if change == nil, let events {
             for e in stored where EventIDs.venues(e).count > 1 && TripPlannerShape.names(asked, e)
-                && !chosen.contains(where: { Self.sameEntry($0.entry, e) }) {
+                && !chosen.contains(where: { Self.sameEntry($0.entry, e) && $0.venue != nil }) {
                 let key = e.city + "|" + e.name
                 guard turnedBack.insert(key).inserted else { continue }
                 let ids = await events.ids.ids(for: e)
@@ -975,41 +977,26 @@ public actor TripPlanner: ToolExecutor {
         // event (title, dates, start time, picture) comes from the entry, the map looks up only the entry's venue (the
         // hall in the stop's city), never the event's name; an entry with no confirmed venue is not looked up at all.
         let linkOf = days.map { $0.sights.map { TripPlannerShape.link($0, events: events) } }
-        var hallCity: [String: String] = [:]
-        var halls: [String] = []
-        for link in linkOf.joined().compactMap({ $0 }) {
-            let parts = link.entry.confirmedVenue.map(EventSourceCheck.venueParts) ?? []
-            if parts.count > 1 { for h in parts where !halls.contains(h) { halls.append(h) } }
-        }
-        if !halls.isEmpty {
-            // §66 item 7: each hall's city from its own map lookup (高德 nationwide; 82 澳门, 81 香港 by adcode, §68).
-            for (h, found) in zip(halls, await resolve(halls, city: nil)) {
-                if case .found(let p) = found, let c = TripPlannerShape.cityOf(p) { hallCity[h] = c }
-            }
-        }
         for d in days.indices {
             for i in days[d].sights.indices {
                 guard let link = linkOf[d][i] else { continue }
                 let s = days[d].sights[i]
-                // F-15b §74 item 5 (T-040zza): an entry chosen by id is looked up at that venue, in that venue's city,
-                // whatever the planner wrote (its `query` is not used: the venue is the driver's).
-                let pick = chosen.first { Self.sameEntry($0.entry, link.entry) }
-                let (hall, by): (String?, String) = if let pick {
-                    (pick.venue, "id")
-                } else {
-                    TripPlannerShape.hallChoice(for: link.entry, location: s.location, city: cityOf(s.city), hallCity: hallCity)
-                }
-                let line = TripPlannerShape.linkLine(sight: s.name, event: link.entry.name, venue: hall, by: link.by)
+                let venues = link.entry.confirmedVenues
+                // F-15b §77 item 5 (T-040zzd): an id the driver chose: that venue (as §74 item 5), its `query` not used.
+                // No id: the planner's `location` and `query` as written; code chooses no venue. An entry with no
+                // confirmed venue is never looked up (§66 item 6).
+                // An event id with no venue picked (several venues) pins nothing: §74 item 8 asks, else the planner's.
+                let pick = chosen.first { Self.sameEntry($0.entry, link.entry) && $0.venue != nil }
+                let location: String? = if venues.isEmpty { nil }
+                    else if let pick, let v = pick.venue { v }
+                    else { s.location ?? (venues.count == 1 ? venues[0] : s.name) }
+                let line = TripPlannerShape.linkLine(sight: s.name, event: link.entry.name, venue: location, by: link.by)
                 if linkLines.insert(line).inserted { onLine(line) }
-                let hallLine = TripPlannerShape.hallLine(sight: s.name, hall: hall, by: by)
-                if linkLines.insert(hallLine).inserted { onLine(hallLine) }
-                let city = pick != nil ? hall.flatMap { hallCity[$0] ?? Self.venueCity($0) } ?? link.entry.city
-                    : hall.flatMap { hallCity[$0] } ?? s.city
-                if let hall { linkedVenues.insert(hall) }
-                // F-15b §73 item 2 (T-040zz): the sight's own `query` when the planner wrote one, else the venue.
-                days[d].sights[i] = TripPlannerShape.Sight(name: link.entry.name, location: hall, city: city, minutes: s.minutes,
-                                                           event: TripPlannerShape.linkedEvent(link.entry, hall: hall),
-                                                           query: hall == nil || pick != nil ? nil : s.query)
+                // §77 item 2: the venue's city (the model's) only steers the lookup of the driver's venue.
+                let city = pick.flatMap { p in link.entry.venues.first { $0.name == p.venue }?.city } ?? s.city
+                days[d].sights[i] = TripPlannerShape.Sight(name: link.entry.name, location: location, city: city, minutes: s.minutes,
+                                                           event: TripPlannerShape.linkedEvent(link.entry, hall: location),
+                                                           query: location == nil || pick != nil ? nil : s.query)
             }
         }
         /// §66 item 6: the text a sight is looked up by; nil: a linked event with no venue (never looked up).
@@ -1028,10 +1015,17 @@ public actor TripPlanner: ToolExecutor {
         var byCity: [(city: String?, names: [String])] = []
         /// §73 item 7: the driver's name of each looked-up text (for the record line).
         var nameOf: [String: String] = [:]
+        // §77 item 6: the compared name of each looked-up text: the stop's `location`, else its name.
+        var compared: [String: String] = [:]
+        for day in days {
+            for s in day.sights { if let l = lookupOf(s), compared[l] == nil { compared[l] = s.location ?? s.name } }
+            if let st = day.stay, compared[st.lookup] == nil { compared[st.lookup] = st.location ?? st.name }
+        }
         for day in days {
             for (name, city, asked) in day.sights.compactMap({ s in lookupOf(s).map { ($0, cityOf(s.city), s.name) } })
                 + (day.stay.map { [($0.lookup, cityOf($0.city), $0.name)] } ?? []) {
                 if nameOf[key(name, city)] == nil { nameOf[key(name, city)] = asked }
+                if lookupCompare[name] == nil { lookupCompare[name] = compared[name] ?? asked }
                 guard lookups[key(name, city)] == nil else { continue }
                 if let i = byCity.firstIndex(where: { $0.city == city }) {
                     if !byCity[i].names.contains(name) { byCity[i].names.append(name) }
@@ -1046,7 +1040,7 @@ public actor TripPlanner: ToolExecutor {
         }
         defer {
             lookupCities = []
-            linkedVenues = []
+            lookupCompare = [:]
         }
         var anyAbroad = false
         func isAbroad(_ a: TripArea??) -> Bool {
@@ -2682,7 +2676,7 @@ public actor TripPlanner: ToolExecutor {
         let inside: AreaCheck? = guardCountry ? area.map { AreaCheck(area: $0, km: tuning.areaKm, limit: tuning.areaLimit) } : nil
         // F-15b §71 item 3 (T-040zx): the trip's cities a no-city retry keeps results in; its record line.
         let context = LookupContext(trip: lookupCities.isEmpty ? [plan.city, city].compactMap { $0 } : lookupCities, log: onLine,
-                                    linked: linkedVenues)
+                                    compare: lookupCompare, threshold: tuning.matchScore)
         let (stream, feed) = AsyncStream.makeStream(of: (Int, Lookup, Int)?.self)
         let work = Task {
             await withTaskGroup(of: Void.self) { group in
@@ -2798,6 +2792,12 @@ public actor TripPlanner: ToolExecutor {
 
     /// F-15b §68 (T-040zu): a lookup answered `CUQPS_HAS_EXCEEDED_THE_LIMIT` (tried once more).
     static let qpsReason = "qps"
+
+    /// I-8: the trip lines that name a place, for the local record only, never the log: the planner's JSON and counts
+    /// (§62 item 9), `trip lookup name=` (§68 item 3), `trip event link ` (§66 item 5) and §77 item 6's
+    /// `trip lookup query=` (T-040zzd).
+    public static let recordOnlyPrefixes = ["trip planner text ", "trip lookup name=", "trip event link ", "trip lookup query="]
+    public static func isRecordOnly(_ line: String) -> Bool { recordOnlyPrefixes.contains { line.hasPrefix($0) } }
     /// §68 items 3-4: a lookup refused by any other `…LIMIT` of 高德: 「limit|<info>」.
     static func limitReason(_ info: String) -> String { "limit|" + info }
     static func limitInfo(_ reason: String) -> String? { reason.hasPrefix("limit|") ? String(reason.dropFirst(6)) : nil }
@@ -2826,15 +2826,20 @@ public actor TripPlanner: ToolExecutor {
     struct LookupContext: Sendable {
         var trip: [String] = []
         var log: @Sendable (String) -> Void = { _ in }
-        /// F-15b §74 item 9 (T-040zza): the venues of linked event stops (their halls pass `TripSar.hallMatches`).
-        var linked: Set<String> = []
+        /// F-15b §77 item 6 (T-040zzd): the name each looked-up text is compared with; the text itself when absent.
+        var compare: [String: String] = [:]
+        var threshold = 0.75
 
-        /// §71 item 2's name check; for a linked venue with no result passing it, the first hall (§74 item 9).
+        /// §77 item 6 (replaces §71 item 2's containment and §74 item 9): the best name match of at least `threshold`,
+        /// alone; none below it. Record `trip lookup query=<text> best=<name|none> score=<0.00>`.
         func named(_ name: String, _ places: [Place]) -> [Place] {
-            let strict = places.filter { TripSar.nameMatches(asked: name, found: $0.name) }
-            guard strict.isEmpty, linked.contains(name),
-                  let hall = places.first(where: { TripSar.hallMatches(venue: name, found: $0.name) }) else { return strict }
-            return [hall]
+            let asked = compare[name] ?? name
+            // §77 owner decision 2 (2026-11-30): a near-word result (「…附近」) is never kept, whatever its score.
+            let places = places.filter { TripSar.nearOK(asked: asked, found: $0.name) }
+            let best = TripSar.best(asked: asked, among: places.map(\.name))
+            let kept = best.flatMap { $0.score >= threshold ? places[$0.index] : nil }
+            log("trip lookup query=\(name) best=\(kept?.name ?? "none") score=" + String(format: "%.2f", best?.score ?? 0))
+            return kept.map { [$0] } ?? []
         }
     }
 
@@ -2873,11 +2878,8 @@ public actor TripPlanner: ToolExecutor {
                 } catch let failure as AmapWebFailure where failure.isLimit && failure.info != AmapWebFailure.qpsInfo {
                     refusal = failure
                 }
-                if refusal == nil, first.contains(where: { TripSar.nameMatches(asked: name, found: $0.name) }) {
-                    return (.candidates(Array(first.prefix(max(kept, 1)))), 0)
-                }
-                // §74 item 9: a linked venue's first hall.
-                if refusal == nil, let hall = context.named(name, first).first { return (.candidates([hall]), 0) }
+                // F-15b §77 item 6 (T-040zzd): the best name match, alone.
+                if refusal == nil, let best = context.named(name, first).first { return (.candidates([best]), 0) }
                 guard !Task.isCancelled else { return (.missing("timeout"), 0) }
                 await pace()
                 let trip = context.trip.isEmpty ? [city] : context.trip
@@ -2886,8 +2888,8 @@ public actor TripPlanner: ToolExecutor {
                 context.log("trip lookup retry=nocity kept=\(kept2.count)")
                 if !kept2.isEmpty { return (.candidates(Array(kept2.prefix(max(kept, 1)))), 0) }
                 if let refusal { throw refusal }
-                guard !first.isEmpty else { return (.missing("nomatch"), 0) }
-                return (.candidates(Array(first.prefix(max(kept, 1)))), 0)
+                // F-15b §77 owner decision 1 (2026-11-30): no picker for trip lookups; nothing at 0.75 → not found.
+                return (.missing("nomatch"), 0)
             }
             if let area {
                 // §50 item 3: Photon's `bbox` restricts the search; the country and 50 km checks cover the rest.

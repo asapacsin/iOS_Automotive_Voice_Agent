@@ -221,30 +221,6 @@ public enum TripPlannerShape {
         return best
     }
 
-    /// §66 item 7 (live-info §44 item 1a): the hall a linked stop is looked up by. One hall: it. Several: the planner's
-    /// `location` when it is one of the halls in the stop's city; else the hall in the stop's city; else the first hall.
-    /// `hallCity` is each hall's city from its map lookup (nil: not found). nil: no confirmed venue (§66 item 6).
-    public static func hall(for entry: EventEntry, location: String?, city: String?, hallCity: [String: String]) -> String? {
-        hallChoice(for: entry, location: location, city: city, hallCity: hallCity).hall
-    }
-
-    /// F-15b §74 item 11 (T-040zza): the hall and how it was chosen: `city` (a hall in the stop's city) or `first`.
-    public static func hallChoice(for entry: EventEntry, location: String?, city: String?,
-                                  hallCity: [String: String]) -> (hall: String?, by: String) {
-        guard let venue = entry.confirmedVenue else { return (nil, "first") }
-        let halls = EventSourceCheck.venueParts(venue)
-        guard halls.count > 1 else { return (halls.first ?? venue, "first") }
-        let inCity = halls.filter { h in hallCity[h].map { sameCity($0, city) } == true }
-        if let location, let h = inCity.first(where: { linkKey($0) == linkKey(location) }) { return (h, "city") }
-        if let h = inCity.first { return (h, "city") }
-        return (halls.first, "first")
-    }
-
-    /// §74 item 11: `trip event hall sight=<name> hall=<venue> by=<id|city|first>` (local record only, I-8).
-    public static func hallLine(sight: String, hall: String?, by: String) -> String {
-        "trip event hall sight=\(sight) hall=\(hall ?? "none") by=\(by)"
-    }
-
     /// §74 item 8: a new-plan call naming a multi-venue entry (§66 item 1's comparison) in `must` or `text`.
     public static func names(_ asked: TripAsked, _ entry: EventEntry) -> Bool {
         let e = linkKey(entry.name)

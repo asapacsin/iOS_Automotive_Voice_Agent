@@ -272,15 +272,27 @@ public enum EventFacts {
         return out
     }
 
-    /// §46 item 6: the venue/hour prompt, exactly.
+    /// §46 item 6: the venue/hour prompt, exactly. F-15b §77 item 1 (T-040zzd): the venues as a list.
     public static func prompt(name: String, start: String, end: String, excerpts: [Excerpt]) -> String {
-        "Event: \(name) (\(start) to \(end)).\nBelow are excerpts from several web sources, each marked [S<number>]. Using only them, give this event's venue and its start time of day. For an exhibition or fair with daily opening hours, give the opening time and set time_kind to \"opening\"; for a show or race, the start time and time_kind \"start\". Each answer needs the exact text of the source that states it for THIS event, copied word for word, and that source's number. Empty when no source states it for this event. Answer in JSON only: {\"venue\": \"\", \"venue_quote\": \"\", \"venue_source\": 0, \"start_time\": \"HH:MM\", \"time_kind\": \"start\", \"time_quote\": \"\", \"time_source\": 0}\n\n"
+        "Event: \(name) (\(start) to \(end)).\nBelow are excerpts from several web sources, each marked [S<number>]. Using only them, give this event's venues and its start time of day. When the event is held at more than one venue, list each venue separately with its city. For an exhibition or fair with daily opening hours, give the opening time and set time_kind to \"opening\"; for a show or race, the start time and time_kind \"start\". Each answer needs the exact text of the source that states it for THIS event, copied word for word, and that source's number. Empty when no source states it for this event. Answer in JSON only: {\"venues\": [{\"name\": \"\", \"city\": \"\", \"quote\": \"\", \"source\": 0}], \"start_time\": \"HH:MM\", \"time_kind\": \"start\", \"time_quote\": \"\", \"time_source\": 0}\n\n"
             + excerpts.map { "[S\($0.source)] \($0.text)" }.joined(separator: "\n\n")
     }
 
     public struct Answer: Sendable, Hashable {
-        public var venue = "", venueQuote = "", startTime = "", timeKind = "start", timeQuote = ""
-        public var venueSource = 0, timeSource = 0
+        /// F-15b §77 item 1 (T-040zzd): each venue with its city, quote and source number.
+        public struct Venue: Sendable, Hashable {
+            public var name = "", city = "", quote = ""
+            public var source = 0
+            public init(name: String = "", city: String = "", quote: String = "", source: Int = 0) {
+                self.name = name
+                self.city = city
+                self.quote = quote
+                self.source = source
+            }
+        }
+        public var venues: [Venue] = []
+        public var startTime = "", timeKind = "start", timeQuote = ""
+        public var timeSource = 0
         public init() {}
 
         public static func parse(_ content: String) -> Answer? {
@@ -292,9 +304,14 @@ public enum EventFacts {
                 return Int(s(k).trimmingCharacters(in: CharacterSet(charactersIn: "Ss[] "))) ?? 0
             }
             var a = Answer()
-            a.venue = s("venue")
-            a.venueQuote = s("venue_quote")
-            a.venueSource = n("venue_source")
+            if case .array(let list)? = v["venues"] {
+                for item in list {
+                    func t(_ k: String) -> String { (item[k]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+                    let src = item["source"]?.intValue.map(Int.init)
+                        ?? Int(t("source").trimmingCharacters(in: CharacterSet(charactersIn: "Ss[] "))) ?? 0
+                    a.venues.append(Venue(name: t("name"), city: t("city"), quote: t("quote"), source: src))
+                }
+            }
             a.startTime = s("start_time")
             a.timeKind = s("time_kind") == "opening" ? "opening" : "start"
             a.timeQuote = s("time_quote")
@@ -312,11 +329,16 @@ public enum EventFacts {
         return EventText.squash(e).contains(q)
     }
 
-    /// §46 item 6 / item 0 row 5: the venue is sure.
-    public static func venueSure(_ a: Answer, excerpts: [Excerpt]) -> Bool {
-        let v = EventText.squash(a.venue), q = EventText.squash(a.venueQuote)
-        guard !v.isEmpty, quoted(a.venueQuote, source: a.venueSource, in: excerpts) else { return false }
+    /// §46 item 6 / item 0 row 5: a venue is sure (F-15b §77 item 1: each venue of the list on its own).
+    public static func venueSure(_ venue: Answer.Venue, excerpts: [Excerpt]) -> Bool {
+        let v = EventText.squash(venue.name), q = EventText.squash(venue.quote)
+        guard !v.isEmpty, quoted(venue.quote, source: venue.source, in: excerpts) else { return false }
         return q.contains(String(v.prefix(4))) || v.contains(q)
+    }
+
+    /// §77 item 1: the venues that pass, in the answer's order.
+    public static func sureVenues(_ a: Answer, excerpts: [Excerpt]) -> [Answer.Venue] {
+        a.venues.filter { venueSure($0, excerpts: excerpts) }
     }
 
     /// Item 0 row 6: `HH:MM`, HH 00–23, MM 00–59.
@@ -479,6 +501,8 @@ public struct TavilyEventRun: EventSearching {
         public var entry: EventEntry?
         public var drop: Drop?
         public var line: String
+        /// F-15b §77 item 7: `trip event venues name=<event> n=<kept> dropped=<n>` (nil without a venue answer).
+        public var venuesLine: String? = nil
     }
 
     /// Rows 4-6 (dates confirmed, venue, hour) and row 7 (poster), in item 0's order.
@@ -488,10 +512,13 @@ public struct TavilyEventRun: EventSearching {
         var e = e
         let datesOK = excerpts.contains { x in x.windows.contains { EventDates.confirmed(start: start, end: end, in: $0) } }
         var venueVia = "none", timeVia = "none"
-        if let a = answer, EventFacts.venueSure(a, excerpts: excerpts) {
-            venueVia = "S\(a.venueSource)"
-            e.venue = a.venue
-            e.venueURL = pool.indices.contains(a.venueSource - 1) ? pool[a.venueSource - 1].url : ""
+        // F-15b §77 item 1 (T-040zzd): each venue checked on its own; the row passes with at least one.
+        let sure = answer.map { EventFacts.sureVenues($0, excerpts: excerpts) } ?? []
+        let venuesLine = answer.map { "trip event venues name=\(e.name) n=\(sure.count) dropped=\($0.venues.count - sure.count)" }
+        if let first = sure.first {
+            venueVia = "S\(first.source)"
+            e.venues = sure.map { EventVenue(name: $0.name, city: $0.city.isEmpty ? e.city : $0.city) }
+            e.venueURL = pool.indices.contains(first.source - 1) ? pool[first.source - 1].url : ""
         } else if let p = poster, !p.venue.isEmpty {
             venueVia = "poster"
             e.venue = p.venue
@@ -511,12 +538,12 @@ public struct TavilyEventRun: EventSearching {
         let drop: Drop? = !datesOK ? .datesNotSure : venueVia == "none" ? .venueNotSure : timeVia == "none" ? .timeNotSure : nil
         let line = "events verify name=\(e.name) venue=\(venueVia) time=\(timeVia) kind=\(e.timeKind) "
             + "poster=\(posterURL == nil ? "none" : posterVia) pictures=\(pictures) kept=\(drop == nil ? "yes" : "no")"
-        guard drop == nil else { return Verdict(entry: nil, drop: drop, line: line) }
+        guard drop == nil else { return Verdict(entry: nil, drop: drop, line: line, venuesLine: venuesLine) }
         e.venueVia = venueVia
         e.datesVia = "source"
         e.imageURL = posterURL
         e.imageVia = posterURL == nil ? "none" : posterVia
-        return Verdict(entry: e, drop: nil, line: line)
+        return Verdict(entry: e, drop: nil, line: line, venuesLine: venuesLine)
     }
 
     private let web: any EventWebSource
@@ -689,6 +716,7 @@ public struct TavilyEventRun: EventSearching {
         for i in pres.indices {
             guard let v = verdicts[i] else { continue }
             onLine(v.line)
+            if let l = v.venuesLine { onLine(l) }
             if let e = v.entry { kept.append(e) } else if let d = v.drop { drops.append((pres[i].candidate.name, d)) }
         }
         for d in drops { onLine("events drop name=\(d.name) reason=\(d.reason.rawValue)") }

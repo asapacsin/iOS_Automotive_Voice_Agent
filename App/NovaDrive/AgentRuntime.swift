@@ -1804,7 +1804,8 @@ final class AgentRuntime {
             // only, never the log (as stop names today, I-8).
             // F-15b §68 item 3 (T-040zu): `trip lookup name=` names a place too: the record only.
             // F-15b §66 item 5 (T-040zs): `trip event link ` names the event and its venue: the record only.
-            if !line.hasPrefix("trip planner text "), !line.hasPrefix("trip lookup name="), !line.hasPrefix("trip event link ") {
+            // F-15b §77 item 6 (T-040zzd): `trip lookup query=` names the place too; one list in NovaCore.
+            if !TripPlanner.isRecordOnly(line) {
                 RuntimeLog.agent.notice("\(line, privacy: .public)")
             }
             tripSession.record()?.submit(.trip(line))

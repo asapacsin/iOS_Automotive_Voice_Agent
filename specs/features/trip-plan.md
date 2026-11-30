@@ -3725,6 +3725,15 @@ joined string 「澳门威尼斯人金光会展中心,珠海国际会展中心�
 **Removed.** `venueParts` (splitting venue text), `hallChoice` (code choosing a venue), the 6-character hall rule
 (§74 item 9) and the containment check (§71 item 2). Old saved events with a venue string are dropped and re-searched.
 
+**Owner decisions (2026-11-30, chat).**
+1. No picker for trip lookups (高德, city and SAR): a result scoring ≥ 0.75 is taken alone; below it the lookup is not
+   found (「地图没找到」). The old fallback that sent unchecked results to the Qwen picker after the no-city retry is
+   removed; §73 item 2b's name retry stays. Abroad (Photon/Apple) lookups are unchanged.
+2. The near-word rule stays on top of the score: a result whose name has a near word (" near ", 附近, 旁边, 对面, 周边)
+   the asked name lacks is never kept, whatever its score.
+3. (Implementation) The score is over the whole `location` (no 澳门/香港 prefix or tail removed), as the PoC measured
+   (E馆 10/12 = 0.83). The `trip lookup query=` line names a place: record only, never the log (I-8).
+
 **PoC (2026-11-30).** The venue call returned both AIE venues with the right cities, 3/3
 (`scripts/eval/venues_quote_poc.py`). The ranking picked the right place in 13 of 14 real 高德 lists, including the
 Macau hall (0.83), and rejected the wrong theatre for 珠海大剧院 (0.60).

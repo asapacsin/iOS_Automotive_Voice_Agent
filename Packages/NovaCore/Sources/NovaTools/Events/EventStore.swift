@@ -8,12 +8,28 @@ import Synchronization
 /// F-18 §44 item 5 (T-046zg): `venue` holds the confirmed parts only (「；」 between them); how the venue and the dates
 /// were confirmed (`page`/`search`/`none`; with `none` the dates are the model's, used only to keep or drop the event);
 /// the confirmed start time and ticket notes; the day and time the checks (and item 2's search) ran.
+/// F-15b §77 item 2 (T-040zzd): one venue of an event, as its source states it; `city` is the model's (only listed).
+public struct EventVenue: Sendable, Hashable, Codable {
+    public let name: String
+    public let city: String
+    public init(name: String, city: String) {
+        self.name = name
+        self.city = city
+    }
+}
+
 public struct EventEntry: Sendable, Hashable, Codable {
     public let name: String
     public var start: String
     public var end: String
     public let datesText: String
-    public var venue: String
+    /// F-15b §77 item 2 (T-040zzd): the venues, a list from the source (replaces the venue string; never split).
+    public var venues: [EventVenue]
+    /// The venue names joined for display; setting it makes one venue of the whole text (never split).
+    public var venue: String {
+        get { venues.map(\.name).joined(separator: "；") }
+        set { venues = newValue.isEmpty ? [] : [EventVenue(name: newValue, city: city)] }
+    }
     public let city: String
     public let sourceURL: String
     public let sourceSite: String
@@ -43,12 +59,12 @@ public struct EventEntry: Sendable, Hashable, Codable {
                 sourceURL: String, sourceSite: String, fetchedAt: Date,
                 imageURL: String? = nil, imageVia: String = "none", imageOn: String? = nil,
                 venueVia: String = "none", datesVia: String = "none", time: String = "", ticket: [String] = [],
-                checkedOn: String? = nil, checkedAt: Date? = nil) {
+                checkedOn: String? = nil, checkedAt: Date? = nil, venues: [EventVenue]? = nil) {
         self.name = name
         self.start = start
         self.end = end
         self.datesText = datesText
-        self.venue = venue
+        self.venues = venues ?? (venue.isEmpty ? [] : [EventVenue(name: venue, city: city)])
         self.city = city
         self.sourceURL = sourceURL
         self.sourceSite = sourceSite
@@ -65,7 +81,7 @@ public struct EventEntry: Sendable, Hashable, Codable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, start, end, venue, city
+        case name, start, end, venues, city
         case datesText = "dates_text"
         case sourceURL = "source_url"
         case sourceSite = "source_site"
@@ -93,7 +109,8 @@ public struct EventEntry: Sendable, Hashable, Codable {
         start = try c.decode(String.self, forKey: .start)
         end = try c.decode(String.self, forKey: .end)
         datesText = try c.decodeIfPresent(String.self, forKey: .datesText) ?? ""
-        venue = try c.decodeIfPresent(String.self, forKey: .venue) ?? ""
+        // §77 item 2: an entry saved with a venue string (no `venues`) is not read; the store drops it.
+        venues = try c.decode([EventVenue].self, forKey: .venues)
         city = try c.decode(String.self, forKey: .city)
         sourceURL = try c.decodeIfPresent(String.self, forKey: .sourceURL) ?? ""
         sourceSite = try c.decodeIfPresent(String.self, forKey: .sourceSite) ?? ""
@@ -121,6 +138,8 @@ public struct EventEntry: Sendable, Hashable, Codable {
     public var verified: Bool { datesVia == "source" }
 
     public var confirmedVenue: String? { venueVia == "none" || venue.isEmpty ? nil : venue }
+    /// §77 items 3, 5: the confirmed venue names in list order; empty when none is confirmed.
+    public var confirmedVenues: [String] { venueVia == "none" ? [] : venues.map(\.name).filter { !$0.isEmpty } }
     public var confirmedDates: (start: String, end: String)? { datesVia == "none" ? nil : (start, end) }
 
     /// §44 item 3: 「场馆：<venue>」 or 「场馆：未找到」, 「日期：<start>–<end>」 or 「日期：未找到」 (always both), then
@@ -147,7 +166,7 @@ public struct EventEntry: Sendable, Hashable, Codable {
     /// §43 item 4c / §44 item 3: in the picture's place when there is none.
     public var imageCardText: String? { imageURL == nil ? "未找到图片" : nil }
     /// §44 item 4: only a confirmed venue is looked up on the map or offers navigation; never the event's name.
-    public var mapQuery: String? { confirmedVenue.flatMap { EventSourceCheck.venueParts($0).first } }
+    public var mapQuery: String? { confirmedVenues.first }
 
     /// §43 item 4: 「网络图片」 under a picture from the image search.
     public static let searchImageLabel = "网络图片"
@@ -240,10 +259,17 @@ public actor EventStore {
         init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 2
-            events = try c.decodeIfPresent([EventEntry].self, forKey: .events) ?? []
+            // F-15b §77 item 2: an entry that does not read (saved with a venue string) is dropped, the others kept.
+            events = (try c.decodeIfPresent([Lossy].self, forKey: .events) ?? []).compactMap(\.entry)
             windows = try c.decodeIfPresent([SearchedWindow].self, forKey: .windows) ?? []
             sources = try c.decodeIfPresent([EventPoolSource].self, forKey: .sources) ?? []
         }
+    }
+
+    /// One stored entry, or nil when it does not read.
+    struct Lossy: Decodable {
+        let entry: EventEntry?
+        init(from decoder: any Decoder) throws { entry = try? EventEntry(from: decoder) }
     }
 
     /// F-18 §46 item 9: source texts are kept this long.
@@ -326,7 +352,9 @@ public actor EventStore {
     public static func merged(_ events: [EventEntry]) -> [EventEntry] {
         func key(_ e: EventEntry) -> String? {
             guard let d = e.confirmedDates, let v = e.confirmedVenue else { return nil }
-            return e.city + "|" + d.start + "|" + d.end + "|" + EventSourceCheck.venueParts(v).sorted().joined(separator: "|")
+            _ = v
+            // §77 item 2: the venue lists compared as sets of names.
+            return e.city + "|" + d.start + "|" + d.end + "|" + Set(e.confirmedVenues).sorted().joined(separator: "|")
         }
         var out: [EventEntry] = []
         var at: [String: Int] = [:]

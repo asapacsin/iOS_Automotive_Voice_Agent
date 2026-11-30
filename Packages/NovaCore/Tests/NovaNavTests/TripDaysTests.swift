@@ -103,27 +103,21 @@ struct TripDaysTests {
         #expect(a?.when == nil && a?.days == nil && a?.city == nil && a?.events == [])
     }
 
-    @Test("T-040zzc F-15b §76 row 393: venues joined by a CJK space or 「&」 are split; a Latin name with spaces is one venue")
-    func row393() {
-        #expect(EventSourceCheck.venueParts("澳门威尼斯人金光会展中心 珠海国际会展中心") == ["澳门威尼斯人金光会展中心", "珠海国际会展中心"])
-        #expect(EventSourceCheck.venueParts("珠海国际会展中心 & 澳门威尼斯人金光会展中心") == ["珠海国际会展中心", "澳门威尼斯人金光会展中心"])
-        #expect(EventSourceCheck.venueParts("Broadway Theatre, Broadway Macau") == ["Broadway Theatre, Broadway Macau"])
-    }
-
     @Test("T-040zzc F-15b §76 row 394: three entries of one event (same dates, the two venues in any order) are one; find_events lists it once with two venue ids")
     func row394() async {
         let zone = TimeZone(identifier: "Asia/Shanghai")!
         let now = Date(timeIntervalSince1970: 1_795_752_000)
+        // F-15b §77: the venues are the source's list (no code splitting); the same set in any order is one event.
         func e(_ name: String, _ venue: String) -> EventEntry {
             EventEntry(name: name, start: "2026-12-03", end: "2026-12-05", datesText: "", venue: venue, city: "珠海",
                        sourceURL: "https://example.org/" + name, sourceSite: "example.org", fetchedAt: now,
-                       venueVia: "search", datesVia: "page")
+                       venueVia: "search", datesVia: "page", venues: sourceVenues(venue))
         }
         let base = "2026全球智能制造与电子产品博览会"
         let store = EventStore(storage: MemoryEventStorage(), now: { now }, zone: { zone })
-        await store.record([e(base + " (AIE Expo 2026)", "澳门威尼斯人金光会展中心 珠海国际会展中心"),
+        await store.record([e(base + " (AIE Expo 2026)", "澳门威尼斯人金光会展中心；珠海国际会展中心"),
                             e(base + "（AIE电子展）", "珠海国际会展中心；澳门威尼斯人金光会展中心"),
-                            e(base + "（AIE）", "珠海国际会展中心 & 澳门威尼斯人金光会展中心")],
+                            e(base + "（AIE）", "珠海国际会展中心；澳门威尼斯人金光会展中心")],
                            searched: EventSearchRun.defaultKinds.map { SearchedPair(city: "珠海", kind: $0, kept: 3) },
                            from: "2026-11-27", to: "2026-12-27")
         let all = await store.all
@@ -135,7 +129,8 @@ struct TripDaysTests {
         await store.record([EventEntry(name: base + "（AIE）", start: "2026-12-03", end: "2026-12-05", datesText: "",
                                        venue: "珠海国际会展中心；澳门威尼斯人金光会展中心", city: "澳门",
                                        sourceURL: "https://example.org/mo", sourceSite: "example.org", fetchedAt: now,
-                                       venueVia: "search", datesVia: "page")],
+                                       venueVia: "search", datesVia: "page",
+                                       venues: sourceVenues("珠海国际会展中心；澳门威尼斯人金光会展中心"))],
                            searched: [], from: "2026-11-27", to: "2026-12-27")
         #expect(await store.events(cities: ["澳门"], from: "2026-11-27", to: "2026-12-27").count == 1)
         #expect(await store.events(cities: ["珠海"], from: "2026-11-27", to: "2026-12-27").count == 1)
@@ -143,6 +138,8 @@ struct TripDaysTests {
         let r = await FindEventsExecutor(finder: finder).execute(ToolCall(id: CallID("f")!, name: "find_events",
             arguments: ["cities": ["珠海"], "from": "2026-11-27", "to": "2026-12-10"]))
         guard case .array(let items)? = r.data["events"] else { Issue.record("\(r)"); return }
-        #expect(items.map { $0["id"]?.stringValue ?? "" } == ["e1a", "e1b"], "\(items)")
+        var ids: [String] = []
+        if case .array(let vs)? = items.first?["venues"] { ids = vs.compactMap { $0["id"]?.stringValue } }
+        #expect(items.count == 1 && ids == ["e1a", "e1b"], "\(items)")
     }
 }

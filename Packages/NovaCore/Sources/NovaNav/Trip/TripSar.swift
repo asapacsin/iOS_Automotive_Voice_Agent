@@ -101,13 +101,49 @@ public enum TripSar {
         return !nearWords.contains { name.contains($0) && !askedText.contains($0) }
     }
 
-    /// F-15b §74 item 9 (T-040zza): a linked venue's hall: the result's name and the venue's core (SAR prefix removed,
-    /// as item 2) start with the same 6 or more characters.
-    public static let hallStart = 6
-    public static func hallMatches(venue: String, found: String) -> Bool {
-        let a = Array(core(venue)), b = Array(core(found))
-        guard a.count >= hallStart, b.count >= hallStart else { return false }
-        return a.prefix(hallStart) == b.prefix(hallStart)
+    /// F-15b §77 owner decision 2: the result does not name a near word (「附近」…) the asked name lacks.
+    public static func nearOK(asked: String, found: String) -> Bool {
+        let name = simplified(found), askedText = simplified(asked)
+        return !nearWords.contains { name.contains($0) && !askedText.contains($0) }
+    }
+
+    /// F-15b §77 item 6 (T-040zzd): the name itself (simplified, lower case) with no spaces or punctuation; no
+    /// prefix or tail removed (the score is over the length of `location`, as the PoC measured it).
+    static func matchCore(_ name: String) -> String {
+        String(simplified(name).unicodeScalars.filter {
+            !CharacterSet.whitespacesAndNewlines.contains($0) && !CharacterSet.punctuationCharacters.contains($0)
+                && !CharacterSet.symbols.contains($0)
+        }.map(Character.init))
+    }
+
+    /// §77 item 6: the longest run of characters the two cores share, over the asked core's length (0 when empty).
+    public static func score(asked: String, found: String) -> Double {
+        let a = Array(matchCore(asked)), b = Array(matchCore(found))
+        guard !a.isEmpty, !b.isEmpty else { return 0 }
+        var best = 0
+        var row = [Int](repeating: 0, count: b.count + 1)
+        for i in 1...a.count {
+            var prev = 0
+            for j in 1...b.count {
+                let keep = row[j]
+                row[j] = a[i - 1] == b[j - 1] ? prev + 1 : 0
+                best = max(best, row[j])
+                prev = keep
+            }
+        }
+        return Double(best) / Double(a.count)
+    }
+
+    /// §77 item 6: the highest score; on a tie the core length closest to the asked core's, then the list's order.
+    public static func best(asked: String, among names: [String]) -> (index: Int, score: Double)? {
+        let n = matchCore(asked).count
+        var out: (index: Int, score: Double, gap: Int)?
+        for (i, name) in names.enumerated() {
+            let s = score(asked: asked, found: name), gap = abs(matchCore(name).count - n)
+            if let o = out, s < o.score || (s == o.score && gap >= o.gap) { continue }
+            out = (i, s, gap)
+        }
+        return out.map { ($0.index, $0.score) }
     }
 
     /// §71 item 2: compared in simplified form (Foundation's Hant-Hans transform; works on Linux too); Latin letters

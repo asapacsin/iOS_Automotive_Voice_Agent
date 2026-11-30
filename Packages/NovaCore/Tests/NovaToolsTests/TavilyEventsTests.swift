@@ -140,10 +140,9 @@ struct TavilyEventsTests {
                     EventPoolSource(url: "u2", title: "韦礼安", text: "韦礼安 地点：银河综艺馆", cities: [], at: noon)]
         let ex = EventFacts.excerpts(pool, keys: EventText.keys("张敬轩 x 澳门中乐团"))
         var a = EventFacts.Answer()
-        a.venue = "银河综艺馆"; a.venueQuote = "地点：银河综艺馆"; a.venueSource = 1
-        #expect(!EventFacts.venueSure(a, excerpts: ex))
-        a.venue = "澳门威尼斯人综艺馆"; a.venueQuote = "地点：澳门威尼斯人综艺馆"
-        #expect(EventFacts.venueSure(a, excerpts: ex))
+        // F-15b §77 item 1: each venue of the list on its own.
+        #expect(!EventFacts.venueSure(.init(name: "银河综艺馆", quote: "地点：银河综艺馆", source: 1), excerpts: ex))
+        #expect(EventFacts.venueSure(.init(name: "澳门威尼斯人综艺馆", quote: "地点：澳门威尼斯人综艺馆", source: 1), excerpts: ex))
     }
 
     @Test("T-046zi F-18 §46 row 113: 「晚上6時正」 with 18:00 sure; 「13:30–17:30」 with 13:30 from another event's excerpt not sure")
@@ -196,7 +195,7 @@ struct TavilyEventsTests {
                         EventPoolSource(url: "u2", title: "韦礼安", text: "韦礼安 12月24日 银河综艺馆 晚上8時", cities: [], at: noon)]
             let ex = EventFacts.excerpts(pool, keys: keys)
             var a = EventFacts.Answer()
-            a.venue = venue; a.venueQuote = vq; a.venueSource = 1; a.startTime = time; a.timeQuote = tq; a.timeSource = 1
+            a.venues = [.init(name: venue, quote: vq, source: 1)]; a.startTime = time; a.timeQuote = tq; a.timeSource = 1
             return TavilyEventRun.decide(e, keys: keys, start: day("2026-12-24"), end: day("2026-12-24"), excerpts: ex, pool: pool,
                                          answer: a, poster: nil, posterURL: nil, posterVia: "none", pictures: 0).drop
         }
@@ -228,12 +227,12 @@ struct TavilyEventsTests {
             "p/hins.png": reading("张敬轩 × 澳门中乐团 盛乐", dates: ["12-24"], times: ["21:30"]),
         ]) { prompt in
             if prompt.hasPrefix("Event: 张敬轩") {
-                return #"{"venue": "澳门威尼斯人综艺馆", "venue_quote": "澳门威尼斯人综艺馆", "venue_source": 1, "start_time": "21:30", "time_kind": "start", "time_quote": "晚上9:30", "time_source": 1}"#
+                return #"{"venues": [{"name": "澳门威尼斯人综艺馆", "city": "", "quote": "澳门威尼斯人综艺馆", "source": 1}], "start_time": "21:30", "time_kind": "start", "time_quote": "晚上9:30", "time_source": 1}"#
             }
             if prompt.hasPrefix("Event: 2026横琴马拉松") {
-                return #"{"venue": "横琴口岸", "venue_quote": "起点：横琴口岸", "venue_source": 2, "start_time": "07:30", "time_kind": "start", "time_quote": "比赛时间：2026年12月27日（星期日）07:30", "time_source": 2}"#
+                return #"{"venues": [{"name": "横琴口岸", "city": "", "quote": "起点：横琴口岸", "source": 2}], "start_time": "07:30", "time_kind": "start", "time_quote": "比赛时间：2026年12月27日（星期日）07:30", "time_source": 2}"#
             }
-            return #"{"venue": "澳门威尼斯人", "venue_quote": "澳门威尼斯人", "venue_source": 3, "start_time": "", "time_kind": "opening", "time_quote": "", "time_source": 0}"#
+            return #"{"venues": [{"name": "澳门威尼斯人", "city": "", "quote": "澳门威尼斯人", "source": 3}], "start_time": "", "time_kind": "opening", "time_quote": "", "time_source": 0}"#
         }
         web = w
         reader = r
