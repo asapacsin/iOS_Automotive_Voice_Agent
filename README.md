@@ -244,6 +244,36 @@ What is missing:
 The same rules would apply as for trips: only a tool result proves a step happened (I-1), voice and buttons use one
 executor (I-6), and code checks every step, not the prompt (I-11).
 
+## Missing: agent and tool coordination
+
+How her words are kept true to what the tools did is the weakest part of the design today, and it will be rebuilt.
+
+How it works now:
+
+| Step | What happens |
+|---|---|
+| She replies | The voice model speaks freely; nothing makes it read the tool state |
+| Code spots a claim | Her transcript is matched against word lists (「已打开」「开好了」「导航已开始」…) |
+| Code finds the topic | More word lists map the claim to windows, climate, fan or music |
+| Code holds or drops | Her voice and subtitles wait until that tool's ok result; a claim with no proof is dropped and she is told why once |
+
+What is wrong with it:
+
+1. **It is a word gate.** A claim in words not on the lists goes out unchecked.
+2. **It can check the wrong thing.** There are only four topics. 「座椅加热开好了」 after an ok air-con call passes, because
+   seats are not a topic and any ok result counts. Values are not compared either: the tool read back 24 度, she says 22 度.
+3. **It holds whole replies.** One claim holds every sentence of the reply, which adds seconds when a tool is slow.
+4. **What it does catch matters.** Most corrections in the phone records (33 of 43) were 「done」 with no tool called at
+   all (「音乐放起来了」, 「已经退出导航」, 「行程已经规划好了」), so dropping the check is not the answer.
+
+Direction:
+
+1. **Confirmations come from the tool's read-back state, not from her free text.** The result carries what was set
+   (seat heat, level 2; air-con, 24 度); code builds the confirmation from it, and she relays it.
+2. **The hold follows the tool call.** It starts with the call and ends with its result, ok or failed, with no word lists.
+3. **Only the claiming sentence waits.** Other sentences play at once.
+4. **A narrow check stays for 「done」 with no tool call.**
+
 ## License
 
 Released under the [MIT License](LICENSE). You may use, copy, modify and publish this software, provided the
