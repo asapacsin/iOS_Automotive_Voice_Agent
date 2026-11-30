@@ -2991,7 +2991,8 @@
       ],
       "notes": "Owner 2026-11-30: use Tavily for her web search. Phone 584ad6a records 20261130-090733/-093647: 4/4 web_search 403 PERMISSION_DENIED 'Free quota exhausted' on deepseek-v4.1-flash, no fallback, she said 查不到. PC 2026-11-30: Tavily include_answer advanced 8/8 Chinese with the fact (basic 6/8 English); Gemini Live 14.1.0 right fact 7/7 searched runs; failure with cause -> says search is down 5/6 (empty failure: 'not online' 6/6). Raw data D:/ndlogs/search-raw/20261130-*. Owner decision 2026-11-30: skip §33 NETWORK_BLAMED after LIVE_INFO_UNAVAILABLE with cause search_quota/search_key.",
       "evidence": [
-        "Code: gates run_all.sh PASS on 480ecd2. Review: earlier review found whole-chain quota returned last 403 -> fixed (QwenFallback BudgetRefused(.quota); QwenFallbackTests.wholeChainFreeQuota, WebSearchClientTests row 5 updated) and NETWORK_BLAMED owner decision -> NetworkBlameTests.searchRefusedSkipsCheck; record-format row 19 put after 18. Re-check by spec-reviewer still to run. Row 131 device NOT_VERIFIED."
+        "Code: gates run_all.sh PASS on 480ecd2. Review: earlier review found whole-chain quota returned last 403 -> fixed (QwenFallback BudgetRefused(.quota); QwenFallbackTests.wholeChainFreeQuota, WebSearchClientTests row 5 updated) and NETWORK_BLAMED owner decision -> NetworkBlameTests.searchRefusedSkipsCheck; record-format row 19 put after 18. Re-check by spec-reviewer still to run. Row 131 device NOT_VERIFIED.",
+        "363f4e1: CallBudget quota-breaker skips (.refuse(.quota)) count as quota, so a chain used up partly by the breaker still throws BudgetRefused(.quota) (QwenFallbackTests.breakerSkipCountsAsQuota); gates PASS on 363f4e1. Re-check still to run."
       ],
       "blocked_by": "Phone run only: F-18 row 131 (D) NOT_VERIFIED; independent spec-reviewer re-check still to run"
     },
@@ -3153,8 +3154,8 @@
         "T-040zzc"
       ],
       "notes": "Owner 2026-11-30: LLM fills the input, code searches with it; no code venue choice; word-match ranking, no LLM. Record 20261130-090733 (584ad6a): code overwrote the planner's AIE location with the joined venue string, 16 results dropped. PoC: venue call 3/3 two venues with quotes; ranking 13/14 offline; Qwen picker 0/3 on the Macau halls. Owner decisions 2026-11-30 (chat): (1) no picker for trip lookups: score >= 0.75 taken alone, below not found; lookupOnce's unchecked-candidates fallback removed (abroad Photon/Apple paths unchanged); (2) near-word rule kept on top of the score. Implementation choice: score over the whole location (no SAR prefix strip), matching PoC 0.83; `trip lookup query=` line record-only (TripPlanner.isRecordOnly, used by the app log filter).",
-      "evidence": "Code: gates run_all.sh PASS on 480ecd2 (clean worktree, Swift 6.1.2 Linux). Rows 397-399 unit (EventVenueListTests, TripVenueListTests); picker tests rewritten for decision 1 (TripLookupTests rows 40/45/46; 52 and 260 removed; TripStopQueryTests 357/361/362). Review history: spec-reviewer not yet run (subagent unavailable in the implementing session). Row 400 device NOT_VERIFIED.",
-      "blocked_by": "Phone run only: F-15b row 400 (D) NOT_VERIFIED; independent spec-reviewer (high) still to run"
+      "evidence": "Code: gates run_all.sh PASS on 363f4e1 (clean worktree, Swift 6.1.2 Linux). Rows 397-399 unit (EventVenueListTests, TripVenueListTests). spec-reviewer high FAIL on 480ecd2 -> fixed in 363f4e1: dropped old venue-string entries clear their city's searched windows (FindEventsTests.oldVenueStringResearched); rows 45 (2.5 s timeout), 52, 260 restored on an abroad rig (TripPlannerTests row45AbroadTimeout/row52Abroad/row260Abroad), rows 40/45/46/52/260 marked abroad-only in trip-plan.md; several venues + no id + no location -> not found; planner events line gives venues[{name,city}]; implementation note split from owner decisions; cite/dead-code/comment fixes. Re-check by spec-reviewer (medium) still to run. Row 400 device NOT_VERIFIED.",
+      "blocked_by": "Phone run only: F-15b row 400 (D) NOT_VERIFIED; spec-reviewer re-check still to run"
     }
   ]
 }
