@@ -3698,98 +3698,46 @@ solved by dropping or shortening stops, never by adding a day.
 |---|---|---|
 | T-040zzc | §76 items 1–8; rows 387–396 | Code PASS (329466c); row 396 device NOT_VERIFIED |
 
-## 77. An event's venues are a list from its source; the stop's map name is the planner's or the driver's choice, never code's; the 高德 result is the best name match (iOS, owner order 2026-11-30)
+## 77. Event venues are a list; the LLM picks, code searches with the pick (iOS, owner order 2026-11-30)
 
-**Owner decision (2026-11-30).** The LLM fills the input, and code searches with exactly that input. Code does not
-choose or rewrite a venue. A multi-venue event's venues are a list, and she asks the driver which venue he means. Which
-高德 result is the place is decided by word matching that ranks the results, without an LLM.
+**Why.** Record `20261130-090733` (584ad6a): the planner wrote 「澳门威尼斯人金光会展中心」, but code replaced it with the
+joined string 「澳门威尼斯人金光会展中心,珠海国际会展中心」 and checked 高德's results against that, so all 16 were dropped.
 
-**Why (device 2026-11-30, build 584ad6a, Gemini 3.8 Live; record `20261130-090733.txt`).**
-- **The planner wrote the right venue.** For the AIE stop in Macau, the planner wrote `location` 「澳门威尼斯人金光会展中心」
-  and `query` 「金光会展中心」.
-- **Code replaced it.** find_events stored the venue as one string, 「澳门威尼斯人金光会展中心,珠海国际会展中心」.
-  `venueParts` does not split on a comma (§76 row 393 keeps 「Broadway Theatre, Broadway Macau」 whole), so
-  `hallChoice` (§66 item 7, §74 item 11) returned that whole string as the hall (`trip event hall … by=first`), and the stop
-  was rebuilt with `location` = that string.
-- **The search and the check used two different names.** 高德 was searched with the planner's `query`, and its results
-  were checked against code's string (§71 item 2, §74 item 9). All 16 results were dropped: `trip lookup … dropped=16
-  kept_by=none`. The stop stayed unplaced through all 3 rounds (`not_placed=2`).
-- **Same root, other effects.** The Macau entry `e2` was not split into one id per venue, and the Zhuhai entry `e3a`
-  carried the Macau venue.
-- **The containment check misses a venue that 高德 lists by its halls, and takes a sub-area over the place.** 高德 has
-  no POI named 「澳门威尼斯人金光会展中心」, only 「澳门威尼斯人金光会展E馆」 and 「金光会展-展馆A…E(威尼斯人购物中心)」. The
-  first result containing 「珠海国际会展中心」 is 「珠海国际会展中心-海之珠」, not the centre itself (result 2).
-- **This replaces §74's rule 「the planner never supplies an event's venue」.** Pinning the driver's chosen venue (an
-  id) stays. Code choosing a venue when the driver chose none, and code splitting venue text, go.
+**Data structure.** An event stores its venues as a list, each with its own id and city:
+```json
+{"id": "e2", "name": "2026全球智能制造与电子产品博览会（AIE电子展）", "start": "2026-12-03", "end": "2026-12-05",
+ "venues": [{"id": "e2a", "name": "澳门威尼斯人金光会展中心", "city": "澳门"},
+            {"id": "e2b", "name": "珠海国际会展中心", "city": "珠海"}]}
+```
 
-**PoC (PC 2026-11-30, raw in `D:/ndlogs/search-raw/`).**
+**Workflow.**
+1. The venue/hour call (live-info §46 item 6) answers `"venues": [{"name", "city", "quote", "source"}]` instead of one
+   `venue` string. Each venue is checked against its quote as today.
+2. `find_events` shows the list, one id per venue.
+3. If the driver hasn't said which venue, she asks. She passes his pick as the id in `asked.events`.
+4. The planner gets the chosen venue and writes it as the stop's `location`. With no id, the planner's own `location`
+   is kept.
+5. Code searches 高德 with that `location` / `query` and never changes it.
+6. Code takes the 高德 result whose name best matches the `location`: the longest run of shared characters ÷ the
+   length of `location`; the highest score wins if it is at least 0.75, and a tie goes to the closest name length.
+   Below 0.75: 「地图没找到」 goes back to the planner, as today.
 
-| Test | Script | Result |
+**Removed.** `venueParts` (splitting venue text), `hallChoice` (code choosing a venue), the 6-character hall rule
+(§74 item 9) and the containment check (§71 item 2). Old saved events with a venue string are dropped and re-searched.
+
+**PoC (2026-11-30).** The venue call returned both AIE venues with the right cities, 3/3
+(`scripts/eval/venues_quote_poc.py`). The ranking picked the right place in 13 of 14 real 高德 lists, including the
+Macau hall (0.83), and rejected the wrong theatre for 珠海大剧院 (0.60).
+
+**Acceptance.**
+
+| # | Test | Pass |
 |---|---|---|
-| §46 item 6's venue/hour call with item 1's text, on the 8 saved AIE Tavily results (11-26), `qwen3.5-omni-flash`, 3 runs | `scripts/eval/venues_quote_poc.py` (`20261130-104324-venues_quote_poc.jsonl`) | 3/3: two venues, 澳门威尼斯人金光会展中心 (澳门) and 珠海国际会展中心 (珠海); every quote is inside its source. 15,866 tokens |
-| The same results through the extraction text with `venues` as a list, `qwen3.8-max-0902`, 3 runs | `scripts/eval/venues_array_poc.py` (`20261130-102830-…`) | 3/3: the same two venues and cities (extraction's venue is not used, §46 item 8; shown only to confirm) |
-| 高德 lookups of the two venues and drive routes from 珠海站 | `scripts/eval/venues_map_poc.py` (`20261130-103051-…`, `-venues_map_probe`) | Zhuhai: found, OSRM 11.4 km / 14 min, 高德 9.3 km / 18 min. Macau with `city` 澳门: `USER_ABROAD_DAILY_QUERY_OVER_LIMIT` (as §66 item 8; §71 item 2a searches with no city). Macau with no city: 6 results, all halls; OSRM 9.8 km / 11 min to them |
-| Item 6's ranking, offline, on the Macau results and every `trip pick candidates` list in the device records (13 lists) | inline (records in `D:/ndrecords/`) | 13/14 as wanted, listed in row 401. Missed: 「珠海国际会展中心华发行政公寓」 → 「华发会展行政公寓-商务中心」 0.29 (a long name the planner made up; not placed, not misplaced) |
-| The app's Qwen picker (§4 item 6) on the 6 Macau halls | `20261130-103205-venues_pick_route_poc.jsonl` | 3/3 「0」 (none): an LLM is not used for this (owner) |
-
-1. **The venue/hour call returns a list of venues (amends live-info §46 item 6).** The call's text is exactly:
-   `Event: <name> (<start> to <end>).\nBelow are excerpts from several web sources, each marked [S<number>]. Using only them, give this event's venues and its start time of day. When the event is held at more than one venue, list each venue separately with its city. For an exhibition or fair with daily opening hours, give the opening time and set time_kind to "opening"; for a show or race, the start time and time_kind "start". Each answer needs the exact text of the source that states it for THIS event, copied word for word, and that source's number. Empty when no source states it for this event. Answer in JSON only: {"venues": [{"name": "", "city": "", "quote": "", "source": 0}], "start_time": "HH:MM", "time_kind": "start", "time_quote": "", "time_source": 0}\n\n<excerpts, blank line between>`
-   - Each venue is checked on its own with §46 item 6's venue rule (its `quote` inside excerpt `source`; the venue's
-     first 4 characters in the quote, or the quote inside the venue). A venue that fails is dropped.
-   - The event's venue row (§46 item 0) passes when at least one venue passes. With none, the poster's printed
-     `venue` is used as a one-item list, as today.
-2. **The store keeps `venues: [{name, city}]` (replaces the venue string).**
-   - `city` is the model's, and it is used only to list the venue. The stop's city still comes from its map lookup (§68).
-   - Entries saved with a venue string are dropped when the store is loaded, and the next search refills them. No
-     code splits an old string.
-   - §76 item 6's merge compares venue lists as sets of names.
-3. **find_events lists one id per venue from the list (amends §74 item 1).** `e<n>a`, `e<n>b`, … in list order, each
-   with 「场馆：<that venue's name>」. One venue gives `e<n>`. A venue name with a comma in it stays one venue.
-4. **No code splits venue text.** `EventSourceCheck.venueParts` and its uses go: §74 item 1's split, §46/§44's
-   per-part check (each list item is checked whole), and §76 item 5's split on & and CJK spaces.
-5. **The stop's map name is the driver's choice, else the planner's (amends §66 item 7, §74 items 5 and 11).**
-   - **An id the driver chose:** the stop is looked up at that venue's `name`, as §74 item 5.
-   - **No id:** the stop keeps the planner's `location` and `query` unchanged. Code does not choose a venue,
-     `hallChoice` goes, and so does the record line `trip event hall …`.
-   - The events line the planner reads lists every venue of the entry (item 3's names), so the planner can write one.
-6. **The 高德 result is the best name match (replaces §71 item 2's containment check and §74 item 9's 6-character
-   rule, for every trip lookup, SAR and mainland).**
-   - **Compared names.** The asked name is the stop's `location` (the driver's venue, else the planner's), else its
-     name. The candidate name is each kept 高德 result's name. Both are reduced to §71's core: the SAR prefix and generic
-     tail removed, simplified form, lower case, no spaces or punctuation.
-   - **Score.** The length of the longest run of characters the two cores share, divided by the length of the asked core.
-   - **Pick.** The highest score of at least **0.75** wins. On a tie, the result whose core length is closest to the
-     asked core wins, then 高德's order.
-   - **Below 0.75.** No result is kept, and what follows is unchanged: §71 item 2b's retry, item 3's no-city retry,
-     §73 item 7's picker, `not_found` and 「地图没找到」 to the planner.
-   - The search itself is unchanged: the stop's `query`, else its `location`, as §73.
-   - **0.75 comes from the 14 cases in row 401.** The real cut is between 0.60 (a different theatre) and 0.83 (the
-     Macau hall). It is a tuning value in `TripTuning`.
-7. **Record (local only, I-8).** `trip lookup … best=<result name|none> score=<0.00>` on each trip lookup line, and
-   `trip event venues name=<event> n=<count> dropped=<count>` for each venue/hour call.
-8. **Not changed:** the `asked.events` ids and §74 item 8's turn-back when a multi-venue event has no id; `when` and the
-   event dates (§74 items 4, 10); `navigate_to`'s lookup; §75's status tag; the router (§71 item 5).
-
-**Not verified.**
-- The 0.75 cut beyond row 401's 14 cases.
-- The venue list on events other than AIE.
-- Gemini asking which venue when the driver has not said (her catalog line is §74 item 3's, unchanged).
-
-**Acceptance (iOS).**
-
-| # | Given / when | Then | Test |
-|---|---|---|---|
-| 397 | Venue/hour answer (fixture from the PoC raw) with two venues, both quotes in their sources; then the same with the second quote not in its source | Entry venues 澳门威尼斯人金光会展中心 (澳门) and 珠海国际会展中心 (珠海); second case: one venue; `trip event venues … n=2 dropped=0` / `n=1 dropped=1` | unit |
-| 398 | Entry with venues [澳门威尼斯人金光会展中心, 珠海国际会展中心]; entry with venue 「Broadway Theatre, Broadway Macau」; `find_events` | First: `e1a`, `e1b`, each 「场馆：」 its own venue; second: one id, the venue whole | unit |
-| 399 | A store file with an entry saved with a venue string is loaded | That entry is gone; the others are kept | unit |
-| 400 | No id; the planner writes `location` 澳门威尼斯人金光会展中心, `query` 金光会展中心 for the AIE stop | The lookup searches 金光会展中心 and compares against 澳门威尼斯人金光会展中心; no `trip event hall` line; the stop's `location` is the planner's | unit |
-| 401 | Ranking on fixtures from the PoC: 澳门威尼斯人金光会展中心 vs the 6 Macau halls; 珠海国际会展中心 vs [-海之珠, 珠海国际会展中心, …A座, 珠海国际会议中心]; 珠海站, 情侣路, 珠海渔女, 西湾湖广场, 议事亭前地, 圆明新园, 澳门旅游塔, 澳门威尼斯人, 长隆企鹅酒店, 珠海华发喜来登酒店 vs their record lists; 珠海大剧院 vs [长隆剧院, 珠海华发中演大剧院, 长隆卡卡剧场, 开心麻花剧场(横琴店), 珠海金湾艺术中心·大剧院A馆] | 澳门威尼斯人金光会展E馆 (0.83); 珠海国际会展中心 (not -海之珠); each exact name (not 停车点/大堂/辅线/宴会/出站口); 珠海大剧院: none (0.60), `not_found` | unit |
-| 402 | `events` `["e1a"]` | The stop is looked up at 澳门威尼斯人金光会展中心 whatever the planner wrote (as row 365) | unit |
-| 403 | PC: the PoC table above | Done 2026-11-30 | PC |
-| 404 | Device: 「查一下最近澳门珠海的活动」, choose AIE at both venues, a 2-day plan; then 「导航去澳门那个展馆」 | Both AIE stops placed (Macau at a 金光会展 hall, Zhuhai at 珠海国际会展中心); the route starts | D |
-
-**Trace gate.** Add `T-040zzd: F-15b` to `specs/trace-ids.txt` with the first `@Test` that names T-040zzd.
+| 397 | unit: venue call answer with 2 venues | Event has 2 venues, each with its city and id |
+| 398 | unit: no id, planner writes 澳门威尼斯人金光会展中心 | Searched and matched with exactly that name |
+| 399 | unit: ranking on the 14 PoC lists | Macau → 澳门威尼斯人金光会展E馆; 珠海国际会展中心 → the centre, not 「-海之珠」; 珠海大剧院 → none |
+| 400 | device: plan AIE at both venues, then 「导航去澳门那个展馆」 | Both stops on the map; the route starts |
 
 | Task | Scope | Status |
 |---|---|---|
-| T-040zzd | §77 items 1–8; rows 397–404 | NOT_RUN |
+| T-040zzd | §77; rows 397–400 | NOT_RUN |

@@ -3145,7 +3145,7 @@
       "owner": "AUTONOMOUS",
       "status": "NOT_RUN",
       "priority": 1,
-      "action": "F-15b §77: live-info §46 item 6 venue/hour call returns venues[{name,city,quote,source}] (text exactly as §77 item 1), each venue checked alone; store venues[] (old string entries dropped on load); find_events one id per venue from the list; remove venueParts, hallChoice and the trip event hall line; no id keeps the planner's location/query; trip lookups pick the best name-match score (longest shared run / asked core) >= 0.75, replacing §71 item 2 containment and §74 item 9; record lines; rows 397-404.",
+      "action": "F-15b §77: live-info §46 item 6 venue/hour call returns venues[{name,city,quote,source}] (text exactly as §77 item 1), each venue checked alone; store venues[] (old string entries dropped on load); find_events one id per venue from the list; remove venueParts, hallChoice and the trip event hall line; no id keeps the planner's location/query; trip lookups pick the best name-match score (longest shared run / asked core) >= 0.75, replacing §71 item 2 containment and §74 item 9; record lines; rows 397-400.",
       "depends_on": [
         "T-040zzc"
       ],
