@@ -9,7 +9,8 @@ import Testing
 struct SearchBudgetTests {
     @Test("T-046u F-18 §32 row 7: a budget refusal is LIVE_INFO_UNAVAILABLE reason=…, one request, no retry")
     func row7() async {
-        for reason in [BudgetReason.budget, .repeat, .quota] {
+        // F-18 §47 item 4 (T-046zj): `quota` (the Qwen chain used up) is now a refused search with its cause.
+        for reason in [BudgetReason.budget, .repeat] {
             let service = ScriptedSearch([.fail(.budget(reason)), .reply(grounded)])
             let ex = WebSearchExecutor(service: service, clock: ManualClock())
             let r = await ex.execute(searchCall())
@@ -27,10 +28,11 @@ struct QuotaWordingTests {
     func row16() async {
         let service = ScriptedSearch([.fail(.budget(.quota))])
         let r = await WebSearchExecutor(service: service, clock: ManualClock()).execute(searchCall())
-        #expect(r.code == .liveInfoUnavailable && r.data["reason"] == .string("quota"))
-        let advice = r.advice ?? ""
-        #expect(advice.hasPrefix("现在查不了网上的信息"))
-        #expect(!advice.contains("联网") && !advice.contains("连不上网"))
+        // F-18 §47 item 4 (T-046zj) replaces this advice: cause search_quota, item 4's next, no advice.
+        #expect(r.code == .liveInfoUnavailable && r.advice == nil && r.data["facts"]?["cause"] == "search_quota")
+        #expect(r.data["next"]?.stringValue == WebSearchExecutor.quotaNext)
+        let advice = r.data["next"]?.stringValue ?? ""
+        #expect(!advice.contains("连不上网"))
         #expect(!advice.contains("网络"))
     }
 }

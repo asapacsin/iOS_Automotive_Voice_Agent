@@ -1254,8 +1254,11 @@ final class AgentRuntime {
             let destinationName = currentDestination
             let lastWords = driverWords
             executors[WebSearchExecutor.tool] = WebSearchExecutor(
-                // F-18 §46 item 12 (T-046zi): her answers go back to §41 (Qwen `web_search`); the Qiniu path is withdrawn.
-                service: QwenWebSearchClient(key: qwenKey, onExchange: onExchange),
+                // F-18 §47 item 1 (T-046zj): Tavily with a Tavily key saved, else §41 (Qwen `web_search`).
+                service: LiveWebSearch(tavilyKey: { try? KeychainCredentialStore().value(for: .tavilyAPIKey) },
+                                       tavily: TavilyWebSearchClient(key: { try? KeychainCredentialStore().value(for: .tavilyAPIKey) },
+                                                                     onExchange: onExchange),
+                                       qwen: QwenWebSearchClient(key: qwenKey, onExchange: onExchange)),
                 clock: SystemClock(),
                 onOutcome: { outcome in
                 // F-18 §18 items 3, 8: the whole outcome goes to the local record; the log gets no words (I-8).
@@ -1264,7 +1267,7 @@ final class AgentRuntime {
                 case .used(let ms, let attempts, let query, _, _):
                     RuntimeLog.agent.notice("webSearchUsed ms=\(ms, privacy: .public) attempts=\(attempts, privacy: .public)")
                     record?.submit(.search(query))
-                case .failed(let reason, let ms, let code):
+                case .failed(let reason, let ms, let code, _):
                     // I-7, I-8: the cleaned provider code only; never its message, the query, the answer or the key.
                     if let code { RuntimeLog.agent.notice("webSearchError code=\(code, privacy: .public)") }
                     RuntimeLog.agent.notice("webSearchFailed reason=\(reason, privacy: .public) ms=\(ms, privacy: .public)")
@@ -1899,7 +1902,10 @@ final class AgentRuntime {
         await navigation.setExploreLine(tripLine)
         await planner.connectCards()
         // F-15b §21: the card introduction through the Qwen web search (its system text unchanged).
-        let intro = TripIntro(search: QwenWebSearchClient(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) }),
+        // F-18 §47 item 1 (T-046zj): Tavily with a Tavily key saved, else Qwen.
+        let tavilyKey: @Sendable () -> String? = { try? KeychainCredentialStore().value(for: .tavilyAPIKey) }
+        let intro = TripIntro(search: LiveWebSearch(tavilyKey: tavilyKey, tavily: TavilyWebSearchClient(key: tavilyKey),
+                                                    qwen: QwenWebSearchClient(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })),
                               clock: navigationClock, onLine: tripLine)
         // F-15b §11 item 4: moving at ≥ 8 km/h or while 真实导航 runs; still after 3 s below 3 km/h; a stale fix's
         // speed is unknown. `trip strip moving=<yes|no>` on each change.

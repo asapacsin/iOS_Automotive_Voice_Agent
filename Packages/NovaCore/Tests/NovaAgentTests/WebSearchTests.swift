@@ -15,9 +15,10 @@ final class ScriptedSearch: WebSearchService, @unchecked Sendable {
     let calls = Mutex(0)
     let queries = Mutex<[String]>([])
     init(_ steps: [Step]) { self.steps = Mutex(steps) }
-    func search(_ query: String, attempt: Int) async throws -> WebSearchReply {
+    /// Records what a Qwen client would send as the user turn (F-18 §47 item 2: it builds §23's message itself).
+    func search(_ query: String, words: String?, attempt: Int) async throws -> WebSearchReply {
         calls.withLock { $0 += 1 }
-        queries.withLock { $0.append(query) }
+        queries.withLock { $0.append(WebSearchMessage.qwen(query: query, words: words)) }
         let step = steps.withLock { $0.isEmpty ? Step.hang : $0.removeFirst() }
         switch step {
         case .reply(let r): return r
@@ -133,7 +134,7 @@ struct WebSearchTests {
             #expect(!result.ok && result.code == .liveInfoUnavailable)
             #expect(service.calls.withLock { $0 } == 2)
             #expect(!"\(result)".contains("凭记忆"))
-            guard case .failed(let reason, _, _)? = ends(outcomes) else { Issue.record("no outcome"); continue }
+            guard case .failed(let reason, _, _, _)? = ends(outcomes) else { Issue.record("no outcome"); continue }
             #expect(reason == "no_sources")
         }
         // A retry that searches is ok, with attempts=2.
@@ -161,7 +162,7 @@ struct WebSearchTests {
                 .execute(searchCall())
             #expect(!result.ok && result.code == .liveInfoUnavailable)
             #expect(service.calls.withLock { $0 } == 1, "\(reason)")
-            guard case .failed(let r, _, let c)? = ends(outcomes) else { Issue.record("no outcome"); continue }
+            guard case .failed(let r, _, let c, _)? = ends(outcomes) else { Issue.record("no outcome"); continue }
             #expect(r == reason && c == code, "\(reason)")
         }
         // 5xx retries once: 503 twice fails after two requests; 503 then a searched reply is ok.
@@ -170,7 +171,7 @@ struct WebSearchTests {
         let failed = await WebSearchExecutor(service: twice, clock: SystemClock()) { o in outcomes5.withLock { $0.append(o) } }
             .execute(searchCall())
         #expect(!failed.ok && failed.code == .liveInfoUnavailable && twice.calls.withLock { $0 } == 2)
-        if case .failed(let r, _, _)? = ends(outcomes5) { #expect(r == "http_503") } else { Issue.record("no outcome") }
+        if case .failed(let r, _, _, _)? = ends(outcomes5) { #expect(r == "http_503") } else { Issue.record("no outcome") }
         let recovers = ScriptedSearch([.fail(.http(503)), .reply(grounded)])
         #expect(await WebSearchExecutor(service: recovers, clock: SystemClock()).execute(searchCall()).ok)
         #expect(recovers.calls.withLock { $0 } == 2)
@@ -237,7 +238,7 @@ struct WebSearchTests {
             .execute(searchCall())
         #expect(outcomes.withLock { $0 }.filter(isEnd).count == 1)
         #expect(!"\(outcomes.withLock { $0 }.filter(isEnd))".contains("上海"))
-        if case .failed(_, _, let c)? = ends(outcomes) { #expect(c == "Quota") }
+        if case .failed(_, _, let c, _)? = ends(outcomes) { #expect(c == "Quota") }
         // Validator.
         #expect(ToolCatalog.validate(searchCall("  ")) == .blankQuestion)
         #expect(ToolCatalog.validate(searchCall(String(repeating: "天", count: 201))) == .questionTooLong)

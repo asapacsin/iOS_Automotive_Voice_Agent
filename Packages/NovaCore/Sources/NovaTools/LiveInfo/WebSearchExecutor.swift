@@ -8,7 +8,8 @@ import NovaPorts
 public enum WebSearchOutcome: Sendable, Hashable {
     /// `query` is what she sent; `answer` and `sources` are what went back to her.
     case used(ms: Int, attempts: Int, query: String, answer: String, sources: [String])
-    case failed(reason: String, ms: Int, code: String? = nil)
+    /// F-18 §47 item 6 (T-046zj): `cause` `search_quota` or `search_key` when the provider refused.
+    case failed(reason: String, ms: Int, code: String? = nil, cause: String? = nil)
     /// Once per attempt (§19 item 6). `target` is `yyyy-MM-dd`.
     case date(query: String, target: String?, added: Bool, check: SearchDate.Check)
     /// Once per call (§21 item 7). `sent` is the query after item 3.
@@ -75,7 +76,39 @@ public struct WebSearchExecutor: ToolExecutor {
 
     private enum Attempted: Sendable {
         case ok(WebSearchReply, attempts: Int)
-        case failed(String, code: String?)
+        case failed(String, code: String?, cause: String? = nil)
+    }
+
+    /// F-18 §47 item 4 (T-046zj): a search that cannot run says why, never that the information is not online.
+    public static let quotaNext = "联网搜索现在用不了（额度用完），不是没有这个信息。用自己的话简短地说。"
+    public static let keyNext = "联网搜索现在用不了（key 无效），不是没有这个信息。用自己的话简短地说。"
+
+    /// §47 item 4: `LIVE_INFO_UNAVAILABLE` with the cause as a fact, no `advice`.
+    static func refused(_ cause: String) -> ToolResult {
+        let r = ToolReply.failure(.liveInfoUnavailable, facts: ["cause": .string(cause), "what": "web_search"],
+                                  may: cause == "search_quota" ? [.tryLater] : [], mustNot: [.invent]).result
+        var data = r.data
+        data["next"] = .string(cause == "search_key" ? keyNext : quotaNext)
+        return ToolResult(ok: false, code: r.code, data: data, advice: nil)
+    }
+
+    /// §47 item 4: Tavily 401 is the key; 432 and 433 the plan's limits.
+    static func refusal(_ error: WebSearchError) -> String? {
+        guard case .tavily(let status, _) = error else { return nil }
+        switch status {
+        case 401: return "search_key"
+        case 432, 433: return "search_quota"
+        default: return nil
+        }
+    }
+
+    /// §17 item 5, §47 item 3: HTTP 5xx; Tavily 429, 434 and 5xx.
+    static func retried(_ error: WebSearchError) -> Bool {
+        switch error {
+        case .http(let s, _): (500...599).contains(s)
+        case .tavily(let s, _): s == 429 || s == 434 || (500...599).contains(s)
+        default: false
+        }
     }
 
     public func execute(_ call: ToolCall) async -> ToolResult {
@@ -102,7 +135,8 @@ public struct WebSearchExecutor: ToolExecutor {
         let resolved = SearchDate.resolve(substituted.query, now: now(), zone: zone())
         let hint = SearchPlace.hint(resolved.query, destination: place)
         // §23 item 5: the driver's words are only content in the message; every decision above used her query.
-        let message = Self.userMessage(query: resolved.query, words: driverWords(call.id))
+        // §47 item 2: the query and the words go apart; the service builds its own request.
+        let words = driverWords(call.id) ?? ""
         onOutcome(.place(query: query, sent: substituted.query, added: substituted.added, hint: hint))
         let service = service
         let deadline = start + limit
@@ -110,7 +144,7 @@ public struct WebSearchExecutor: ToolExecutor {
         let zone = zone()
         let report = onOutcome
         let attempted: Attempted? = await withTaskGroup(of: Attempted?.self) { group in
-            group.addTask { await Self.attempt(query, message, resolved, zone: zone, service, report) }
+            group.addTask { await Self.attempt(query, words, resolved, zone: zone, service, report) }
             group.addTask {
                 do { try await clock.sleep(until: deadline) } catch { return nil }
                 return .failed("timeout", code: nil)
@@ -143,12 +177,16 @@ public struct WebSearchExecutor: ToolExecutor {
             if showPlaces { next += Self.placesNext }
             data["next"] = .string(next)
             return .success(data)
-        case .failed(let reason, let code)? where reason.hasPrefix("budget_"):
+        case .failed(let reason, let code, let cause?)?:
+            // §47 item 4: the provider refused (Tavily 401/432/433, the Qwen chain used up).
+            onOutcome(.failed(reason: reason, ms: ms, code: code, cause: cause))
+            return Self.refused(cause)
+        case .failed(let reason, let code, _)? where reason.hasPrefix("budget_"):
             // §32 item 4: `reason=budget|repeat|quota`; the turn makes no further paid call (CallBudget).
             onOutcome(.failed(reason: reason, ms: ms, code: code))
             return .failure(.liveInfoUnavailable, advice: Self.budgetAdvice,
                             data: ["reason": .string(String(reason.dropFirst("budget_".count)))])
-        case .failed(let reason, let code)?:
+        case .failed(let reason, let code, _)?:
             onOutcome(.failed(reason: reason, ms: ms, code: code))
             return .failure(.liveInfoUnavailable, advice: failureAdvice)
         case nil:
@@ -163,7 +201,7 @@ public struct WebSearchExecutor: ToolExecutor {
         !r.answer.allSatisfy(\.isWhitespace) && !r.sources.isEmpty
     }
 
-    private static func attempt(_ query: String, _ message: String, _ resolved: SearchDate.Resolved, zone: TimeZone,
+    private static func attempt(_ query: String, _ words: String, _ resolved: SearchDate.Resolved, zone: TimeZone,
                                 _ service: any WebSearchService,
                                 _ report: @Sendable (WebSearchOutcome) -> Void) async -> Attempted {
         var last: Attempted = .failed("no_sources", code: nil)
@@ -172,7 +210,7 @@ public struct WebSearchExecutor: ToolExecutor {
             var check = SearchDate.Check.skipped
             defer { report(.date(query: query, target: target, added: resolved.added, check: check)) }
             do {
-                let reply = try await service.search(message, attempt: attempt)
+                let reply = try await service.search(resolved.query, words: words, attempt: attempt)
                 if grounded(reply) {
                     check = SearchDate.check(reply.answer, resolved, zone: zone)
                     if check != .mismatch { return .ok(reply, attempts: attempt) }
@@ -181,9 +219,11 @@ public struct WebSearchExecutor: ToolExecutor {
                     last = .failed("no_sources", code: nil)
                 }
             } catch let error as WebSearchError {
-                last = .failed(reason(error), code: code(error))
-                // Only HTTP 5xx retries; 4xx, API codes, no key, timeout and network send one request.
-                guard case .http(let status, _) = error, (500...599).contains(status) else { return last }
+                // §47 item 4: the Qwen chain used up is `search_quota` too.
+                let cause: String? = if case .budget(.quota) = error { "search_quota" } else { refusal(error) }
+                last = .failed(reason(error), code: code(error), cause: cause)
+                // Only HTTP 5xx (and Tavily 429/434) retries; 4xx, API codes, no key, timeout and network send one request.
+                guard retried(error) else { return last }
             } catch {
                 return .failed(Task.isCancelled ? "cancelled" : "network", code: nil)
             }
@@ -192,15 +232,9 @@ public struct WebSearchExecutor: ToolExecutor {
         return last
     }
 
-    /// §23 item 5: the driver's words are cut to this many characters.
-    public static let maxDriverWords = 200
-
-    /// §23 item 5, FreshPrompt's labels: `query: {her query}\n\nquestion: {the driver's words}\nanswer: `, or with no
-    /// words `question: {her query}\nanswer: `. `query` is after the §19 and §21 rewrites.
-    public static func userMessage(query: String, words: String?) -> String {
-        let said = String((words ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxDriverWords))
-        return said.isEmpty ? "question: \(query)\nanswer: " : "query: \(query)\n\nquestion: \(said)\nanswer: "
-    }
+    /// §23 item 5 (moved to `WebSearchMessage`, F-18 §47 item 2).
+    public static let maxDriverWords = WebSearchMessage.maxDriverWords
+    public static func userMessage(query: String, words: String?) -> String { WebSearchMessage.user(query: query, words: words) }
 
     static func reason(_ error: WebSearchError) -> String {
         switch error {
@@ -208,14 +242,14 @@ public struct WebSearchExecutor: ToolExecutor {
         case .network: "network"
         case .notConfigured: "no_key"
         case .budget(let r): "budget_\(r.rawValue)"
-        case .http(let status, _): "http_\(status)"
+        case .http(let status, _), .tavily(let status, _): "http_\(status)"
         case .api(let code): "api_\(clean(code) ?? "unknown")"
         }
     }
 
     static func code(_ error: WebSearchError) -> String? {
         switch error {
-        case .http(_, let code?), .api(let code): clean(code)
+        case .http(_, let code?), .tavily(_, let code?), .api(let code): clean(code)
         default: nil
         }
     }

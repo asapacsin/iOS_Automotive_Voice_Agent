@@ -383,11 +383,13 @@ public struct ConversationRecorder: Sendable {
     }
 
     static func searchLines(_ x: WebSearchExchange) -> [(kind: String, content: String)] {
-        var out = [("search-request", "attempt=\(x.attempt) body=\(escapeBody(x.requestBody))")]
+        // F-18 §47 item 6 (T-046zj): which provider answered.
+        let p = "provider=\(x.provider) "
+        var out = [("search-request", p + "attempt=\(x.attempt) body=\(escapeBody(x.requestBody))")]
         if let error = x.error {
-            out.append(("search-response", "attempt=\(x.attempt) error=\(error) ms=\(x.ms) urlError=\(x.urlError.map(String.init) ?? "none")"))
+            out.append(("search-response", p + "attempt=\(x.attempt) error=\(error) ms=\(x.ms) urlError=\(x.urlError.map(String.init) ?? "none")"))
         } else {
-            out.append(("search-response", "attempt=\(x.attempt) status=\(x.status.map(String.init) ?? "none") ms=\(x.ms) bytes=\(x.bytes) "
+            out.append(("search-response", p + "attempt=\(x.attempt) status=\(x.status.map(String.init) ?? "none") ms=\(x.ms) bytes=\(x.bytes) "
                         + "chunks=\(x.chunks) answerChars=\(x.answerChars) sources=\(x.sources) "
                         + "searchCount=\(x.searchCount.map(String.init) ?? "none") body=\(escapeBody(cut(x.responseBody ?? "")))"))
         }
@@ -398,8 +400,8 @@ public struct ConversationRecorder: Sendable {
         switch o {
         case .used(let ms, let attempts, _, let answer, let sources):
             return ("search-result", "ok ms=\(ms) attempts=\(attempts) answer=\(answer) sources=\(sources.joined(separator: ","))")
-        case .failed(let reason, let ms, let code):
-            return ("search-result", "failed reason=\(reason) ms=\(ms) code=\(code ?? "none")")
+        case .failed(let reason, let ms, let code, let cause):
+            return ("search-result", "failed reason=\(reason) ms=\(ms) code=\(code ?? "none")" + (cause.map { " cause=\($0)" } ?? ""))
         case .date(let query, let target, let added, let check):
             return ("search-date", "query=\(query) target=\(target ?? "none") added=\(added ? "yes" : "no") check=\(check.rawValue)")
         case .place(let query, let sent, let added, let hint):
@@ -454,7 +456,7 @@ public final class ConversationRecord: Sendable {
     public static let capacity = 2000
     /// F-12 §21 item 1 (T-031u): the record's line format. Any change to a line's text, or an event kind added or
     /// removed, needs this +1, a new `record-format-<n>.txt` fixture and a line in specs/contracts/record-format.md.
-    public static let formatVersion = 18
+    public static let formatVersion = 19
     /// §21 item 1: the first line of every new file. A file without it is format 0.
     public static var formatLine: String { "recordFormat \(formatVersion)" }
 

@@ -58,6 +58,20 @@ public final class QwenFallback: Sendable {
         if quotaError(status: status, body: body) { return .quota }
         if status == 429 { return .rateLimit }
         if status == 403, let code = QwenWebSearchClient.errorCode(body), code.contains("Quota") { return .quota }
+        // F-18 §47 item 5 (T-046zj): the Responses API's 403 `PERMISSION_DENIED` 「Free quota exhausted…」.
+        if status == 403, errorMessage(body)?.hasPrefix(freeQuotaMessage) == true { return .quota }
+        return nil
+    }
+
+    /// §47 item 5: the start of the Responses API's message when the free quota is used up.
+    public static let freeQuotaMessage = "Free quota exhausted"
+
+    /// The error `message` of a reply (`{"message"}` or `{"error": {"message"}}`); read only to compare its start.
+    static func errorMessage(_ body: Data) -> String? {
+        for o in QwenWebSearchClient.objects(body) {
+            if let m = o["error"]?["message"]?.stringValue, !m.isEmpty { return m }
+            if let m = o["message"]?.stringValue, !m.isEmpty { return m }
+        }
         return nil
     }
 

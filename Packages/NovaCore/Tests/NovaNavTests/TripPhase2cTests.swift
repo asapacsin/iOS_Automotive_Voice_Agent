@@ -11,7 +11,7 @@ final class IntroSearch: WebSearchService, @unchecked Sendable {
     let answers: Mutex<[String?]>
     let queries = Mutex<[String]>([])
     init(_ answers: [String?]) { self.answers = Mutex(answers) }
-    func search(_ query: String, attempt: Int) async throws -> WebSearchReply {
+    func search(_ query: String, words: String?, attempt: Int) async throws -> WebSearchReply {
         queries.withLock { $0.append(query) }
         let next = answers.withLock { $0.isEmpty ? nil : $0.removeFirst() }
         guard let next else { throw WebSearchError.timeout }

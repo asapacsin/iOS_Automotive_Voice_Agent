@@ -82,7 +82,10 @@ public struct QwenWebSearchClient: WebSearchService {
         ], key: key)
     }
 
-    public func search(_ query: String, attempt: Int) async throws -> WebSearchReply {
+    /// F-18 §47 item 2 (T-046zj): the §23 item 5 message is built here from the query and the driver's words, so the
+    /// request body is the same as before.
+    public func search(_ raw: String, words: String?, attempt: Int) async throws -> WebSearchReply {
+        let query = WebSearchMessage.qwen(query: raw, words: words)
         guard let key = key(), !key.isEmpty else { throw WebSearchError.notConfigured }
         // The body of the last request sent (the backup's after a §50 item 10 switch).
         let sentBody = Mutex(request(query, key: key).httpBody)

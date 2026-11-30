@@ -135,8 +135,8 @@ struct RecordFormatTests {
         let w = MemoryWriter()
         record.drain(to: w)
         let lines = w.lines.withLock { $0 }
-        #expect(ConversationRecord.formatVersion == 18)
-        #expect(Array(lines.prefix(2)) == ["recordFormat 18", "app 0.1.0(1) abcdef0"])
+        #expect(ConversationRecord.formatVersion == 19)
+        #expect(Array(lines.prefix(2)) == ["recordFormat 19", "app 0.1.0(1) abcdef0"])
     }
 
     @Test("T-031u F-12 §21 rows 2-3: the fixed session encodes exactly to record-format-<formatVersion>.txt")
@@ -211,7 +211,7 @@ struct RecordOneLineTests {
         #expect(request.contains("\n"))
         let lines = encode(WebSearchExchange(attempt: 2, requestBody: request, status: nil, ms: 5, bytes: 0,
                                              responseBody: nil, error: "timeout", urlError: nil))
-        let line = try #require(lines.first { $0.hasPrefix("1200 search-request attempt=2 body=") })
+        let line = try #require(lines.first { $0.hasPrefix("1200 search-request provider=qwen attempt=2 body=") })
         #expect(!line.contains("\n"))
         #expect(unescape(try #require(body(of: line))) == request)
     }
@@ -225,7 +225,7 @@ struct RecordOneLineTests {
         #expect(r.add(.toolResult(name: "web_search", ok: true, code: nil, data: ["answer": "x"], elapsedMs: nil), atMs: 4)
                     .allSatisfy { !$0.contains("\n") })
         let all = RecordFormatSession.encoded().split(separator: "\n", omittingEmptySubsequences: false).dropLast()
-        let header = Set(["recordFormat 18", "app 0.1.0(1) abcdef0"])
+        let header = Set(["recordFormat 19", "app 0.1.0(1) abcdef0"])
         #expect(all.allSatisfy { !$0.contains("\r") })
         // Every line after the header starts with its time (row 23's check, on the fixed session).
         let events = all.drop { !($0.first?.isNumber ?? false) || header.contains(String($0)) }
@@ -239,7 +239,7 @@ struct RecordOneLineTests {
         let fixture = try String(contentsOf: RecordFormatSession.fixture(5), encoding: .utf8)
         #expect(fixture.hasPrefix("recordFormat 5\n"))
         let now = RecordFormatSession.encoded()
-        #expect(now.contains("search-response attempt=1 status=200") && now.contains("\\tC:\\\\\\\\path"))
+        #expect(now.contains("search-response provider=qwen attempt=1 status=200") && now.contains("\\tC:\\\\\\\\path"))
         #expect(fixture.contains("search-response attempt=1 status=200") && fixture.contains("\\tC:\\\\\\\\path"))
     }
 }
