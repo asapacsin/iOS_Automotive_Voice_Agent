@@ -107,7 +107,8 @@ struct EventNamePictureTests {
         #expect(searcher.queries.isEmpty)
         let found = await finder.find(request(name: "AI 展"), onMiss: { _ in })
         guard case .searched = found else { Issue.record("searches expected"); return }
-        #expect(searcher.queries.first == "AI 展 珠海 澳门 2026年11月")
+        // The searches run in parallel: the name query is among them, in any order (flaky as `first`).
+        #expect(searcher.queries.contains("AI 展 珠海 澳门 2026年11月"), "\(searcher.queries)")
         #expect(lines.all.contains { $0.hasPrefix("events store miss") && $0.hasSuffix("name=yes") })
         // A stored name containing the asked name (or contained in it) is a hit.
         #expect(EventFinder.names([entry("2026横琴AI嘉年华")], "AI嘉年华") && EventFinder.names([entry("AIE")], "AIE 电子展"))
