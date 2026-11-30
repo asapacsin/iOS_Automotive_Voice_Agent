@@ -216,6 +216,34 @@ What is missing:
    - Code decides what is stored, not the prompt (I-11), and only from tool results, never guessed from a transcript.
    - This needs a change to the privacy rules first: I-7 and I-8 keep the driver's words off disk today.
 
+## Missing: goal-driven tasks
+
+A production in-car assistant takes a goal, works out the steps, calls any car tool, uses each result and carries a
+multi-step task to the end. 豆包's 「目标驱动引擎」 example: seeing a child cry in the back and choosing to sing, play a
+cartoon or tell a story ([极客公园](https://www.geekpark.net/news/363166),
+[21经济网](https://www.21jingji.com/article/20260424/herald/5b5c42ac4383e5bfd5e6c3125f0a6fc2.html)).
+
+What works today:
+
+| Task | How |
+|---|---|
+| Trips (「帮我规划两天珠海澳门」) | The voice model hands the request to a planner model. Code finds every place on 高德 and times every drive; the planner sees those numbers and revises, then the plan is saved |
+| Events (「最近有什么活动」) | Handed to a background job; code checks what it found before she says it |
+| Everything else | One tool per request, chosen by the voice model |
+
+What is missing:
+
+1. **One goal, many steps, outside trips.** 「我要回家，开冷一点，放点歌」 works only if the voice model happens to call
+   three tools. Nothing holds the goal, checks that every step was done, or goes back for a step that failed.
+2. **Acting on what happens in the car.** Nothing watches the car's state and picks the next action by itself (a child
+   crying, the driver sounding tired).
+3. **Trying another way.** A failed step is reported honestly, but she does not try an alternative. Only the trip
+   planner revises after a result.
+4. **Learning from goals.** A goal that worked is not kept for next time (see memory and skill evolution above).
+
+The same rules would apply as for trips: only a tool result proves a step happened (I-1), voice and buttons use one
+executor (I-6), and code checks every step, not the prompt (I-11).
+
 ## License
 
 Released under the [MIT License](LICENSE). You may use, copy, modify and publish this software, provided the
