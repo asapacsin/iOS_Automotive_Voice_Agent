@@ -183,6 +183,29 @@ permission. Everything else is in 设置.
   `maas.aliyuncs.com` DIRECT (`DOMAIN-SUFFIX,maas.aliyuncs.com,DIRECT`): TUN mode catches the name lookup even when
   no proxy is set.
 
+## Future improvements: the order
+
+The sections below say what is missing. This is the order to build it in, and why.
+
+| Track | Step | Why this order |
+|---|---|---|
+| A | **Memory and skill evolution** | Needs no change to the voice model or the tools, only a privacy-rule change (I-7, I-8) and a 设置 page to view and delete. It can start now |
+| B1 | **Agent and tool coordination** | Every step must have a result code can check (the read-back state), not a word list. This is the ground goal-driven tasks stand on: without it, nothing can tell whether a step really worked |
+| B2 | **Goal-driven tasks** | Takes the trip planner's loop (the model plans, code checks the numbers, the model revises) to every task: 「回家」 runs route, air-con and music, checks each result, and tries another way when one fails |
+
+The thinking behind it: a production agent is not made goal-driven by its prompt. A PC test on 2026-11-30 gave the
+voice model goal-style instructions instead of rules, and its tool use did not change. What makes multi-step work reliable is engineering: steps whose results code
+can check, and a loop that hands those results back to the model.
+
+## Missing: smaller gaps found in phone tests
+
+| Gap | What happens now | Direction |
+|---|---|---|
+| A refused Tavily search does not fall back | Tavily quota or key refused (432, 433, 401): she says search is down, even when the 千问 search chain would work | On a refusal, move to the 千问 chain, as its models already fall back to each other; say search is down only when both are used up |
+| Navigating to Macau outside a trip | 高德 counts Macau as abroad. Trips route those legs on OSRM, but 「导航去澳门威尼斯人」 on its own still goes to 高德 and fails | Use the trip planner's split (OSRM for legs touching Macau or Hong Kong, 高德 on the mainland) for every navigation |
+| One place, several names | A venue keeps one name (日月贝 is also 珠海大剧院); a name 高德 does not know is not found | Keep a list of names per place and try them in turn |
+| Event posters matched on a logo | A poster counts when a key name and a date are printed on it, so a side event with the AIE logo got AIE's poster | Require the full event name, not a logo word |
+
 ## Missing: memory and skill evolution
 
 小诺 does not learn yet. Every conversation starts almost from zero: what the driver likes, and what worked last time,
