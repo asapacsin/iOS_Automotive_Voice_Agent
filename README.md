@@ -4,6 +4,12 @@ A Mandarin voice assistant for the car. The phone sits on the dashboard; the dri
 wheel, and 小诺 navigates, answers live questions, plans trips and controls the cabin (simulated). This repository is
 the iOS app, ported from an Android version, and the AI engineering system that builds and tests it.
 
+
+
+https://github.com/user-attachments/assets/533853cf-27c5-4f5d-8d60-0044a4d7f64d
+
+
+
 ## What it does for the driver
 
 | Say | What happens |
