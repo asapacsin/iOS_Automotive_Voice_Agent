@@ -1012,6 +1012,87 @@
       "notes": "Owner 2026-11-30: LLM fills the input, code searches with it; no code venue choice; word-match ranking, no LLM. Record 20261130-090733 (584ad6a): code overwrote the planner's AIE location with the joined venue string, 16 results dropped. PoC: venue call 3/3 two venues with quotes; ranking 13/14 offline; Qwen picker 0/3 on the Macau halls. Owner decisions 2026-11-30 (chat): (1) no picker for trip lookups: score >= 0.75 taken alone, below not found; lookupOnce's unchecked-candidates fallback removed (abroad Photon/Apple paths unchanged); (2) near-word rule kept on top of the score. Implementation choice: score over the whole location (no SAR prefix strip), matching PoC 0.83; `trip lookup query=` line record-only (TripPlanner.isRecordOnly, used by the app log filter).",
       "evidence": "Code: gates run_all.sh PASS on 363f4e1 (clean worktree, Swift 6.1.2 Linux). Rows 397-399 unit (EventVenueListTests, TripVenueListTests). spec-reviewer high FAIL on 480ecd2 -> fixed in 363f4e1: dropped old venue-string entries clear their city's searched windows (FindEventsTests.oldVenueStringResearched); rows 45 (2.5 s timeout), 52, 260 restored on an abroad rig (TripPlannerTests row45AbroadTimeout/row52Abroad/row260Abroad), rows 40/45/46/52/260 marked abroad-only in trip-plan.md; several venues + no id + no location -> not found; planner events line gives venues[{name,city}]; implementation note split from owner decisions; cite/dead-code/comment fixes. spec-reviewer re-check (medium) PASS on 363f4e1/2f21cb0. Row 400 device NOT_VERIFIED.",
       "blocked_by": "Phone run only: F-15b row 400 (D) NOT_VERIFIED. Owner questions open: 7号馆 hall-suffix venues score 0.67 (fixture); no-city 高德 picker path (TripPlanner ~2909); joined venue strings on EventSearchRun fallback (EventSourceCheckTests row 91)"
+    },
+    {
+      "id": "T-095a",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-26 §5 items 1-2: AppLanguage (zh, en) from Bundle.main.preferredLocalizations at launch, passed in (no global); localizations zh-Hans (development) + en; 设置 first row 「语言 / Language」 opening UIApplication.openSettingsURLString with the hint line; record header appLanguage zh|en (record format bump, read.py); App text in Localizable.xcstrings (zh-Hans, en); NovaKit Phrasebook keyed by AppLanguage for NovaCore screen text; gate check_app_language.py in run_static.sh; rows 1-3, 13, 15.",
+      "depends_on": [
+        "H-f26-approval"
+      ],
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "evidence": "Spec at the commit that adds F-26.",
+      "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
+    },
+    {
+      "id": "T-095b",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-26 §5 items 3-4: AgentSetup 15.0.0 with an English set (base per tone with the item 3 language sentence, [System] notes, corrections, Nova), tool descriptions unchanged plus the Chinese-names sentence on navigate_to/show_place/show_on_map in English mode; announce/next/instruction/advice/corrections and code-table words from the Phrasebook; app fallback lines and the English WRONG_LANGUAGE re-ask; rows 4, 16, 19.",
+      "depends_on": [
+        "T-095a"
+      ],
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "evidence": "Spec at the commit that adds F-26.",
+      "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
+    },
+    {
+      "id": "T-095c",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-26 §5 item 5: English ClaimLexicon tables (same kinds and topics, case-insensitive whole words, the §3 claims plus the plain forms); both tables checked in either app language; rows 5-8.",
+      "depends_on": [
+        "T-095a"
+      ],
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "evidence": "Spec at the commit that adds F-26.",
+      "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
+    },
+    {
+      "id": "T-095d",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-26 §5 items 6-7: bundle sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01 (kws-en) and streaming-zipformer-en-20M-2023-02-17 (asr-en) via fetch_sherpa_models.sh + models.sha256; 「Hey Nova」 and English stop phrases with bpe tokens, check_kws_tokens.py on kws-en-tokens.txt; only the app language's models loaded; per-language Tuning; rows 9, 14, 17.",
+      "depends_on": [
+        "T-095a"
+      ],
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "evidence": "Spec at the commit that adds F-26.",
+      "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
+    },
+    {
+      "id": "T-095e",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-26 §5 items 8-9: English 高德 guidance from action/assistant_action table + distance + pinyin road (unmapped -> continue on {road} + guidance-unmapped record line), OSRM en.json 0.15.0 copied with licence, HUD text, en-US fallback voice, pinyin under Chinese place names; rows 10-12, 18, 20.",
+      "depends_on": [
+        "T-095a"
+      ],
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "evidence": "Spec at the commit that adds F-26.",
+      "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
+    },
+    {
+      "id": "H-f26-approval",
+      "owner": "HUMAN_DECISION",
+      "status": "HUMAN_REQUIRED",
+      "priority": 1,
+      "action": "Owner approves F-26 (specs/features/app-language.md, DRAFT 2026-12-01): language chosen in iOS Settings, English wake phrase 「Hey Nova」 and name Nova, English claim tables until README B1, trip planner/events/search left for phase 2",
+      "depends_on": [],
+      "automation_blocker": "owner_decision",
+      "procedure": "Read F-26 §4-§5 and §7; answer the open choices",
+      "pass_criteria": "F-26 marked APPROVED in specs/features/README.md",
+      "expected_return": "APPROVED, or the changes wanted",
+      "quantified": {
+        "evidence": "PC 2026-12-01: English after a tool 0/13 today, 12/12 with English base + English result texts; Chinese place names 12/12 with one sentence",
+        "cost": "about 60 MB more app size (English KWS + streaming model); 5 tasks T-095a-e"
+      }
     }
   ]
 }
