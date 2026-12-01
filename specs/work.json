@@ -1022,7 +1022,7 @@
       "depends_on": [
         "H-f26-approval"
       ],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
       "evidence": "Spec at the commit that adds F-26.",
       "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
     },
@@ -1035,7 +1035,7 @@
       "depends_on": [
         "T-095a"
       ],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
       "evidence": "Spec at the commit that adds F-26.",
       "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
     },
@@ -1048,7 +1048,7 @@
       "depends_on": [
         "T-095a"
       ],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
       "evidence": "Spec at the commit that adds F-26.",
       "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
     },
@@ -1061,7 +1061,7 @@
       "depends_on": [
         "T-095a"
       ],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
       "evidence": "Spec at the commit that adds F-26.",
       "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
     },
@@ -1070,11 +1070,11 @@
       "owner": "AUTONOMOUS",
       "status": "NOT_RUN",
       "priority": 1,
-      "action": "F-26 §5 items 8-9: English 高德 guidance from action/assistant_action table + distance + pinyin road (unmapped -> continue on {road} + guidance-unmapped record line), OSRM en.json 0.15.0 copied with licence, HUD text, en-US fallback voice, pinyin under Chinese place names; rows 10-12, 18, 20.",
+      "action": "F-26 §5 items 8-9: English mode routes on 高德 /v5/direction/driving language=en show_fields=cost,navi,polyline (Chinese keeps v3); sentence by code from navi.action/assistant_action + road_name + step_distance (Han left -> pinyin road / continue + guidance-han record line); OSRM en.json 0.15.0 copied with licence; HUD from the same fields; en-US fallback voice; language=en on 高德 place text/around/polygon/regeo and lang=en on Photon (keyword unchanged); shown English names map to their place id for the session; pinyin only for names still in Han; rows 10-12, 11a-11c, 18, 20.",
       "depends_on": [
         "T-095a"
       ],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22*. Spec DRAFT: waits for owner approval.",
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
       "evidence": "Spec at the commit that adds F-26.",
       "blocked_by": "Owner approval of F-26 (DRAFT 2026-12-01)"
     },

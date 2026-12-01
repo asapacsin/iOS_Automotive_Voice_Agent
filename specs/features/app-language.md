@@ -23,7 +23,8 @@ when the driver speaks it. Everything else is Chinese:
 | Claim check (I-1) | `ClaimLexicon` (164 phrases) | Chinese phrases only: an English 「done」 is never checked |
 | Wake word, stop phrase | `WakePhrase`, `StopPhrases` on the bundled `kws-zipformer-wenetspeech-3.3M` | 你好小诺, 别说了… in pinyin tokens |
 | Local streaming recognizer | `zipformer-small-ctc-zh-int8-2025-04-01` (F-05a §16 item 4: stop backup, echo filter, `driverUtterance`) | Chinese only; English speech comes out as Chinese nonsense (F-05a §14 Why) |
-| Turn-by-turn sentences | 高德 Web `instruction` (China), OSRM `zh-Hans` templates (abroad) | Chinese |
+| Turn-by-turn sentences | 高德 Web `/v3/direction/driving` `instruction` (China), OSRM `zh-Hans` templates (abroad) | Chinese |
+| Place names and addresses | 高德 `/v3/place/*`, `/v3/geocode/regeo`; Photon | As the source gives them: Chinese in China |
 | Fallback guidance voice | `SystemSpeechGuidanceVoice` | `AVSpeechSynthesisVoice(language: "zh-CN")` |
 | Her voice | Gemini `voiceName` `Aoede` (`RealtimeConfig`); Qwen-Audio `voice` `longanqian_v3.1` (`QwenRealtimeCodec.defaultVoice`) | Aoede speaks any language; `longanqian_v3.1` is a Chinese voice |
 | iOS permission prompts | `INFOPLIST_KEY_NS…UsageDescription` in `App/project.yml` | Mixed: microphone English; camera, contacts and location Chinese |
@@ -59,13 +60,26 @@ when the driver speaks it. Everything else is Chinese:
 - **English turn-by-turn sentences abroad.** osrm-text-instructions 0.15.0 ships `languages/translations/en.json`
   next to the `zh-Hans.json` the app already copies (F-15b §47 item 4); English is the library's source language
   ([osrm-text-instructions](https://github.com/Project-OSRM/osrm-text-instructions)).
-- **高德 steps carry a fixed action.** Each step of `/v3/direction/driving` has `action` and `assistant_action` beside
-  `instruction` and `road`. A real route in 珠海 (2026-12-01, raw response
-  `D:/ndlogs/search-raw/20261201-222259-amap_driving_fields.json`) had actions 右转, 左转, 靠左, 直行, 向右前方行驶,
-  向左前方行驶 and assistant actions 进入隧道, 进入辅路, 进入右转专用道, 到达目的地. Third-party write-ups list the same
-  fields ([CSDN](https://blog.csdn.net/2301_76736094/article/details/138587897)).
-- **Road names in pinyin.** The app already has `FoundationPinyinConverter` (NovaServices), built on Apple's
-  `CFStringTransform` Mandarin-Latin transform.
+- **高德 answers in English when asked.** Its web services take `language=en` (not found in the documentation
+  pages searched; tested with the app's key on 2026-12-01, raw `D:/ndlogs/search-raw/20261201-2337*-amap_language_probe*.jsonl`
+  and `…-amap_v5_photon_probe.jsonl`). The keyword stays Chinese; names and addresses come back in English:
+  - `/v3/place/text` 珠海站 → 「Zhuhai Railway Station」, 「Changsheng Road No.5」; 华发商都 → 「Zhuhai Huafa Shopping
+    Center」; 长隆海洋王国 → 「Chimelong Oceankingdom」; 加油站 → 「Sinopec Xincun Filling Station」; 海底捞 →
+    「Haidilao Hot Pot (…)」. Places with no English name come back in pinyin (圆明新园 → 「Yuanming Xinyuan」,
+    情侣路 → 「Qinglv Road」).
+  - `/v3/geocode/regeo` → 「NO. Building No.2-7 Renmin East Road … Guangdong Zhuhai Xiangzhou」 (English, odd order).
+  - `/v3/direction/driving` ignores `language`: instructions stay Chinese.
+  - `/v5/direction/driving` with `show_fields=cost,navi,polyline`: each step has `road_name` (「Renmin East Road」,
+    「Banzhangshan Tunnel」), `step_distance`, `cost.duration`, `polyline` and `navi.action` / `navi.assistant_action` in
+    English (「Turn right」, 「Keep left」, 「Continue straight」 / 「Enter the tunnel」, 「Enter the auxiliary road」,
+    「Arrival at destination」). Its own `instruction` reads badly (「Drive WestSouth along for 25 Meters, Turn right」)
+    and some steps have no road name. Path fields: `distance`, `cost.duration`, `cost.tolls`, `cost.traffic_lights`.
+  - Side note: 大三巴牌坊 in 澳门 on `/v3/place/text` returned `USER_ABROAD_DAILY_QUERY_OVER_LIMIT` that day (高德 counts
+    Macau as abroad).
+- **Photon answers in English too.** `photon.komoot.io/api/?lang=en` (Photon's documented `lang` parameter):
+  大三巴牌坊 → 「Ruins of St. Paul」, Macau, China; without it 「大三巴牌坊 Ruínas de São Paulo」.
+- **Pinyin as the last resort.** The app already has `FoundationPinyinConverter` (NovaServices), built on Apple's
+  `CFStringTransform` Mandarin-Latin transform, for a shown name that still has Chinese characters.
 - **Her voice in English.** Gemini's native-audio models pick the language from the conversation and keep the
   chosen voice (F-05a §14 Sources, [configure language and voice](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/live-api/configure-language-voice)),
   so Aoede speaks English as it speaks Chinese. Alibaba publishes per-language voices for its 3.1 speech models, for
@@ -227,26 +241,33 @@ everything the app shows or says by itself.
      `driverUtterance`); none of them shows its text.
    - App size grows by about 60 MB (both English models). No download after install (F-05a §16 removed that path).
 8. **Turn-by-turn sentences.**
-   - **高德 (China).** In English, the sentence is built by code from the step, not from `instruction`:
-     「In {distance}, {action}{ onto {road}}{, then {assistant}}.」 `action` and `assistant_action` map through a
-     table (右转 → turn right, 左转 → turn left, 靠左 → keep left, 靠右 → keep right, 直行 → continue straight,
-     向左前方行驶 → bear left, 向右前方行驶 → bear right, 左转调头 → make a U-turn, 进入隧道 → enter the tunnel,
-     进入辅路 → take the side road, 进入主路 → take the main road, 进入右转专用道 → take the right-turn lane,
-     到达目的地 → arrive at your destination …; the full list is every value in 高德's documentation, gathered by
-     the task with its source). An unknown value gives 「In {distance}, continue on {road}.」 and writes
-     `guidance-unmapped action=<value>` to the record. The road is in pinyin with tone marks removed
-     (人民东路 → Renmin Donglu). Distances: 「300 metres」, 「1.4 kilometres」.
+   - **高德 (China).** English mode asks `/v5/direction/driving` with `language=en` and
+     `show_fields=cost,navi,polyline` (§2). Chinese mode keeps `/v3/direction/driving` as today. The route summary
+     comes from the path's `distance` and `cost` (`duration`, `tolls`, `traffic_lights`); the line from the steps'
+     `polyline`, as today.
+   - **The English sentence is built by code** from the step, never from 高德's `instruction`:
+     「In {distance}, {action}{ onto {road_name}}{, then {assistant_action}}.」 `action` and `assistant_action` are 高德's
+     English words with the first letter lower-cased (「turn right」, 「enter the tunnel」). Special cases: an empty
+     `action` gives 「In {distance}, continue{ on {road_name}}.」; assistant 「Arrival at destination」 gives 「In
+     {distance}, you arrive at your destination.」 Distances: 「300 metres」, 「1.4 kilometres」.
+   - **A Chinese word left in a step** (road or action with a Han character) is never spoken as it is: the road is
+     replaced by its pinyin, an action by 「continue」, and the record gets `guidance-han field=<road|action>`.
    - **OSRM (abroad).** `OsrmInstructions` uses the copied `en.json` (same version 0.15.0, SHA-256 in the file
      header, BSD-2-Clause notice kept) when the app language is `en`.
-   - The HUD's road and turn text follow the same rules.
+   - The HUD's road and turn text come from the same step fields.
    - **Fallback voice.** `SystemSpeechGuidanceVoice` uses `en-US` in English (the reading is English text).
    - The guidance relay (F-14) is unchanged: she reads the sentence as given and is judged against it; both are
      English.
 9. **Places.**
-   - Place search stays 高德 in China and Photon/OSM abroad. In English mode the tool descriptions say: places in
-     mainland China, Hong Kong and Macau go to the place tools by their Chinese name (item 3, §3 en_names).
-   - Cards and lists show the name as the source gives it. In English mode a Chinese name gets its pinyin under it
-     (same converter as item 8).
+   - Place search stays 高德 in China and Photon/OSM abroad. The keyword the model sends is Chinese for places in
+     mainland China, Hong Kong and Macau (item 3's sentence; English keywords find the wrong place, §3).
+   - English mode adds `language=en` to every 高德 request that returns names or addresses (`/v3/place/text`,
+     `/v3/place/around`, `/v3/place/polygon`, `/v3/geocode/regeo`) and `lang=en` to Photon. What the model and the
+     screen get is the English name and address the source gives (§2).
+   - **What is shown can be sent back** (read shape = write shape). English mode keeps, for the session, each shown
+     name with its place id. A `navigate_to`, `show_place` or `show_on_map` name equal to a shown name (ignoring case,
+     spaces and punctuation) goes to that place with no new search. Any other English name is searched as given.
+   - A shown name that still has Chinese characters (a source without English) gets its pinyin under it.
 10. **Trip planning in English.** Waits for the §3b PC test (not run yet; it needs the owner's OK for the Qwen quota).
     - **Code labels** on the trip screen, the plans list and the progress line come from the catalog and the
       `Phrasebook` (item 2): 「2 days · 7 places」, 「12 min drive」, 「Visited」, 「Skipped」, 「About」,
@@ -257,8 +278,8 @@ everything the app shows or says by itself.
     - **Lookups never use an English name.** In English mode a sight or stay is looked up by its `query`, then its
       `location`; with neither it stays unlocated (marked as today), never searched by the English `name`. Event
       linking (F-15b §66) compares `event.title`, which stays as the events list wrote it.
-    - **The card** shows the planner's English `name` as its title, and the map's Chinese name under it with its pinyin
-      (item 9).
+    - **The card** shows the planner's English `name` as its title, and the map's name under it as the source gives it
+      in English (item 9).
     - **The card intro** asks 「Tell me about <name>, <city>」 (city left out as today) instead of
       「介绍一下<城市><名字>」, so Tavily's answer comes back in English. With the Qwen search only this query changes;
       its system text is under the owner rule of 2026-11-05 and is not touched.
@@ -281,24 +302,27 @@ everything the app shows or says by itself.
 | 7 | English mode, reply 「我已经打开空调了」 with no tool call | Caught by the Chinese table (driver spoke Chinese) | unit |
 | 8 | Each §3 claim she made (「I've lowered the temperature」, 「I've opened the … window」, 「I am playing」, 「Now playing」, 「I've shown … on the map」) | Caught by the English tables | unit |
 | 9 | `WakePhrase`/`StopPhrases` English lines | Every token is in `kws-en-tokens.txt` | gate |
-| 10 | 高德 step 右转, road 人民东路, 300 m | 「In 300 metres, turn right onto Renmin Donglu.」 | unit |
-| 11 | 高德 step with an unmapped action | 「In {d}, continue on {road}.」 and `guidance-unmapped` | unit |
+| 10 | English, v5 step `navi.action` 「Turn right」, `road_name` 「Renmin East Road」, `step_distance` 300; and one with assistant 「Enter the tunnel」 | 「In 300 metres, turn right onto Renmin East Road.」; 「…, then enter the tunnel.」 | unit |
+| 11 | English, a step with empty `action`; one with no `road_name`; one with road 人民东路 | 「In {d}, continue on {road}.」; 「In {d}, continue.」; pinyin road and `guidance-han field=road` | unit |
+| 11a | Route request | English: `/v5/direction/driving` with `language=en` and `show_fields=cost,navi,polyline`; Chinese: `/v3/direction/driving` unchanged | unit |
+| 11b | Place requests | English: `language=en` on place text, around, polygon and regeo, keyword unchanged; Photon `lang=en`; Chinese: unchanged | unit |
+| 11c | English, `navigate_to` 「zhuhai huafa shopping center」 after 「Zhuhai Huafa Shopping Center」 was shown | Goes to the shown place id; no search request | unit |
 | 12 | OSRM step `turn`/`left` onto 「Rua do Campo」, English | The `en.json` sentence for it | unit |
 | 13 | Record of an English run | Header `appLanguage en`; `read.py` reads it | unit |
 | 14 | App build | Builds on Codemagic with the catalog and both model sets | build |
 | 15 | Device: iOS 设置 → NovaDrive → 语言 → English | The app restarts in English: 驾驶 and 设置 screens, cards, the idle hint 「Say “Hey Nova” to wake me」 | D |
 | 16 | Device, English: 「Hey Nova」, then 「It's a bit warm」 | Wakes; she lowers the air-con and says so in English, from the read-back | D |
 | 17 | Device, English: 「stop」 while she talks | She stops at once; noise and the radio do not stop her | D |
-| 18 | Device, English: 「Take me to Zhuhai railway station」 and drive the first turns | Destination found; turn-by-turn sentences in English with pinyin road names, read once each | D |
+| 18 | Device, English: 「Take me to Zhuhai railway station」 and drive the first turns | Destination found; turn-by-turn sentences in English with English road names, read once each | D |
 | 19 | Device, English: 「现在几点」 | She answers in Mandarin (F-05a §14) | D |
 | 20 | Device: back to 中文 | Everything as before this spec; 你好小诺 and 别说了 work | D |
 | 21 | Source tree | `InfoPlist.xcstrings` has `zh-Hans` and `en` for the four usage descriptions; `project.yml` has none | gate |
 | 22 | PC, before the build: `qwen-audio-3.1-realtime-flash` with the chosen English voice | Connects; an English text turn is answered in English speech | PC |
-| 23 | English mode, a planner sight `{"name": "Ruins of St. Paul's", "query": "大三巴牌坊"}` | Looked up as 大三巴牌坊; card title 「Ruins of St. Paul's」, map name 「大三巴牌坊 · Dasanba Paifang」 | unit |
+| 23 | English mode, a planner sight `{"name": "Ruins of St. Paul's", "query": "大三巴牌坊"}` | Looked up as 大三巴牌坊; card title 「Ruins of St. Paul's」, map name as the source gives it in English (「Ruins of St. Paul」 from Photon) | unit |
 | 24 | English mode, a planner sight with an English `name` and no `location` or `query` | Not searched; stays unlocated | unit |
 | 25 | English mode, card intro for 「Ruins of St. Paul's」 in 澳门 | Query 「Tell me about Ruins of St. Paul's, Macau」 | unit |
 | 26 | Device, English, with Gemini and with Qwen-Audio: 「How long until we arrive?」 | Answered in natural English speech by each voice model | D |
-| 27 | Device, English: 「Plan a one-day trip in Macau」 | Cards with English titles, Chinese map names with pinyin, English labels and intros; navigating to the first stop works | D |
+| 27 | Device, English: 「Plan a one-day trip in Macau」 | Cards with English titles, English map names, English labels and intros; navigating to the first stop works | D |
 
 ## 7. Tasks
 
@@ -308,7 +332,7 @@ everything the app shows or says by itself.
 | T-095b | Items 3–4a (English setup 15.0.0, results and app lines in the `Phrasebook`, her voice); rows 4, 16, 19, 22, 26 | unit, gate, PC, D |
 | T-095c | Item 5 (English claim tables); rows 5–8 | unit |
 | T-095d | Items 6–7 (English KWS and streaming models, phrases, tokens); rows 9, 14, 17 | gate, build, D |
-| T-095e | Items 8–9 (turn-by-turn in English, fallback voice, places); rows 10–12, 18, 20 | unit, D |
+| T-095e | Items 8–9 (高德 v5 English route and sentences, OSRM `en.json`, fallback voice, `language=en`/`lang=en` places, shown names sent back); rows 10–12, 11a–11c, 18, 20 | unit, D |
 | T-095f | Item 10 (trip planning in English), after §3b passes; rows 23–25, 27 | unit, PC, D |
 
 Order: T-095a first (it brings `AppLanguage` and the `Phrasebook`); then T-095b–e in parallel (separate files:
