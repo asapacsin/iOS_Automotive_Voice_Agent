@@ -1018,7 +1018,7 @@
       "owner": "AUTONOMOUS",
       "status": "NOT_RUN",
       "priority": 1,
-      "action": "F-26 §5 items 1-2: AppLanguage (zh, en) from Bundle.main.preferredLocalizations at launch, passed in (no global); localizations zh-Hans (development) + en; 设置 first row 「语言 / Language」 opening UIApplication.openSettingsURLString with the hint line; record header appLanguage zh|en (record format bump, read.py); App text in Localizable.xcstrings (zh-Hans, en); NovaKit Phrasebook keyed by AppLanguage for NovaCore screen text; gate check_app_language.py in run_static.sh; rows 1-3, 13, 15.",
+      "action": "F-26 §5 items 1-2: AppLanguage (zh, en) from Bundle.main.preferredLocalizations at launch, passed in (no global); localizations zh-Hans (development) + en; 设置 first row 「语言 / Language」 opening UIApplication.openSettingsURLString with the hint line; record header appLanguage zh|en (record format bump, read.py); App text in Localizable.xcstrings (zh-Hans, en): every button, tab, title, alert, empty state; iOS permission prompts in InfoPlist.xcstrings; NovaKit Phrasebook keyed by AppLanguage for NovaCore screen text; gate check_app_language.py in run_static.sh; rows 1-3, 13, 15, 21.",
       "depends_on": [
         "H-f26-approval"
       ],
@@ -1031,7 +1031,7 @@
       "owner": "AUTONOMOUS",
       "status": "NOT_RUN",
       "priority": 1,
-      "action": "F-26 §5 items 3-4: AgentSetup 15.0.0 with an English set (base per tone with the item 3 language sentence, [System] notes, corrections, Nova), tool descriptions unchanged plus the Chinese-names sentence on navigate_to/show_place/show_on_map in English mode; announce/next/instruction/advice/corrections and code-table words from the Phrasebook; app fallback lines and the English WRONG_LANGUAGE re-ask; rows 4, 16, 19.",
+      "action": "F-26 §5 items 3-4: AgentSetup 15.0.0 with an English set (base per tone with the item 3 language sentence, [System] notes, corrections, Nova), tool descriptions unchanged plus the Chinese-names sentence on navigate_to/show_place/show_on_map in English mode; announce/next/instruction/advice/corrections and code-table words from the Phrasebook; app fallback lines and the English WRONG_LANGUAGE re-ask; item 4a her voice (Gemini Aoede kept; Qwen-Audio English voice from Alibaba's realtime voice list, PC connect first; record voice=); rows 4, 16, 19, 22, 26.",
       "depends_on": [
         "T-095a"
       ],
@@ -1083,7 +1083,7 @@
       "owner": "HUMAN_DECISION",
       "status": "HUMAN_REQUIRED",
       "priority": 1,
-      "action": "Owner approves F-26 (specs/features/app-language.md, DRAFT 2026-12-01): language chosen in iOS Settings, English wake phrase 「Hey Nova」 and name Nova, English claim tables until README B1, trip planner/events/search left for phase 2",
+      "action": "Owner approves F-26 (specs/features/app-language.md, DRAFT 2026-12-01): language chosen in iOS Settings, English wake phrase 「Hey Nova」 and name Nova, English claim tables until README B1, Qwen-Audio English voice, trip planning in English after the §3b planner PC test (needs OK for ~25K Qwen tokens), events/search prompts left for phase 2",
       "depends_on": [],
       "automation_blocker": "owner_decision",
       "procedure": "Read F-26 §4-§5 and §7; answer the open choices",
@@ -1093,6 +1093,19 @@
         "evidence": "PC 2026-12-01: English after a tool 0/13 today, 12/12 with English base + English result texts; Chinese place names 12/12 with one sentence",
         "cost": "about 60 MB more app size (English KWS + streaming model); 5 tasks T-095a-e"
       }
+    },
+    {
+      "id": "T-095f",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-26 §5 item 10: trip screen labels from the catalog/Phrasebook; planner English line in TripPlannerShape.system (name, stay name, note in English; location always written; location/query Chinese map names; event.title as listed); lookups by query then location, never the English name; card title English with Chinese map name + pinyin; card intro query 'Tell me about <name>, <city>'; rows 23-25, 27. Only after F-26 §3b passes.",
+      "depends_on": [
+        "T-095e"
+      ],
+      "notes": "Owner 2026-12-01: the text shown in trip planning should also be English. §3b planner PC test (planner_english_poc.py, deepseek-v4.1-flash, ~25K tokens) not run yet: waits for the owner's OK.",
+      "evidence": "Spec at the commit that adds F-26 §5 item 10.",
+      "blocked_by": "F-26 §3b planner PC test and owner approval"
     }
   ]
 }
