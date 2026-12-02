@@ -1,6 +1,6 @@
 # NovaDrive (小诺) for iPhone
 
-A Mandarin voice assistant for the car. The phone sits on the dashboard; the driver talks, keeps both hands on the
+A voice assistant for the car, in Mandarin or English. The phone sits on the dashboard; the driver talks, keeps both hands on the
 wheel, and 小诺 navigates, answers live questions, plans trips and controls the cabin (simulated). This repository is
 the iOS app, ported from an Android version, and the AI engineering system that builds and tests it.
 
@@ -10,89 +10,137 @@ https://github.com/user-attachments/assets/533853cf-27c5-4f5d-8d60-0044a4d7f64d
 
 
 
-## What it does for the driver
+## What NovaDrive can do
+
+Everything is done by voice, hands on the wheel; the screen shows what she did.
+
+```mermaid
+mindmap
+  root((NovaDrive 小诺))
+    Talk to her
+      Offline wake word 你好小诺
+      Stop phrase 别说了
+      Voiceprint lock, only the driver
+      Interrupt by speaking
+      Speaking style and volume
+      中文 or English app language
+    Navigation 高德
+      Find a place by name or description
+      Pick by voice 第二个
+      Real turn-by-turn guidance
+      HUD and overspeed alert
+      Show places on the map
+      Saved places, home and work
+      Where am I now
+    Trips and events
+      Plan one or more days
+      Mainland, Macau, Hong Kong
+      Stop cards with introductions
+      Edit by voice, check the times
+      Drive it stop by stop, 下一站
+      Saved trips
+      Find events and add them
+    Live information
+      Weather now, by day, by hour
+      Traffic on the route
+      Places along the route
+      Web search for anything else
+    Car and phone
+      Air-con, windows, seat, simulated
+      Comfort scenes, 有点热
+      Undo the last change
+      Music by song or singer
+      Phone call with confirmation
+      Camera, front and rear
+```
+
+| Area | What she does | Her tools |
+|---|---|---|
+| **Talk to her** | Wakes offline on 「你好小诺」; answers only the enrolled driver's voice (声纹锁定); stops at once on 「别说了」 and keeps listening, back on 「继续说」; can be interrupted by speaking (noise never interrupts); speaking style and volume by voice; ends the conversation by voice. App language 中文 or English, chosen in iOS Settings (new, being tested on the phone). | `set_speaking_style` `set_volume` `set_speech_output` `end_conversation` |
+| **Navigation** | Finds a place on 高德 (Amap) by name or description, nearby or in another city; you pick from the list by voice; route choice; real turn-by-turn guidance read in her voice; HUD with speed and overspeed alert; shows places on the map without navigating; saves home, work and other places; tells you where you are. A simulation mode for testing at home. | `navigate_to` `choose_navigation_option` `exit_navigation_mode` `show_place` `show_places` `show_on_map` `save_place` `open_app` |
+| **Trips and events** | Plans a trip of one or more days (mainland China, Macau, Hong Kong) with stops, hotel and drive times, shown as cards with an introduction each; edits it by voice and checks the times still fit; drives it stop by stop with 「下一站」; keeps saved trips; finds concerts, exhibitions and markets for a place and date and adds them to the trip. | `plan_trip` `check_trip_plan` `trip_next` `trip_plans` `find_events` |
+| **Live information** | Weather now, by day or by hour, here or anywhere (和风天气, Open-Meteo as backup); traffic on the route; places along the route; place details; anything else from the web. If she cannot find it she says so, never guesses. | `query_live_info` `web_search` |
+| **Car and phone** | Air-con, windows and seat (simulated, no real car bus yet) and comfort scenes like 「有点热」; undoes the last change; plays music by song or singer; calls a contact after a spoken confirmation; looks through the front or rear camera and answers 「前面那是什么车？」. | `control_climate` `control_window` `control_seat` `get_vehicle_state` `undo_last_change` `play_music` `control_music` `place_call` `describe_camera_view` |
+
+### Try saying
 
 | Say | What happens |
 |---|---|
 | 「你好小诺」 | Wakes her up offline, no account needed |
-| 「导航去珠海站」 | Finds the place on 高德 (Amap), offers routes, starts real turn-by-turn guidance |
+| 「导航去珠海站」 | Finds the place on 高德, offers routes, starts real turn-by-turn guidance |
 | 「还要多久？」「附近有加油站吗？」 | Answers during navigation without losing the route |
-| 「帮我规划一天澳门行程」 | Builds a multi-stop trip (mainland, Macau, Hong Kong), times each leg, then navigates stop by stop |
+| 「帮我规划一天澳门行程」 | Builds a multi-stop trip, times each leg, then navigates stop by stop |
+| 「这周末有什么活动？」 | Finds events and puts the one you pick into the trip |
 | 「现在天气怎么样？」 | Looks it up from a real source, or says it cannot; never invents |
 | 「有点热」「再凉一点」 | Changes the (simulated) air-con and says what it actually did |
 | 「放周杰伦的歌」 | Plays music, and only says so if it really plays |
 | 「前面那是什么车？」 | Looks through the camera and answers |
 | 「别说了」 | Stops her at once; other noise never does |
 
-## Everything the app can do
-
-All by voice; the screen shows what she did. Her 28 tools are listed in brackets.
-
-**Talking to her**
-- Offline wake word 「你好小诺」, and a stop phrase 「别说了」 that cuts her off at once.
-- Voiceprint lock (声纹锁定): only the enrolled driver's voice is answered; passengers, the radio and road noise are not.
-- Interrupt her any time by speaking; only a human voice interrupts, not noise.
-- Speaking style (gentle, brief and others) and her volume, by voice (`set_speaking_style`, `set_volume`); 「别说了」
-  silences her but she keeps listening, 「继续说」 brings her back (`set_speech_output`); end the conversation by voice
-  (`end_conversation`).
-- App language 中文 or English, chosen in iOS Settings: buttons, her replies, wake and stop phrases, route guidance
-  and map names follow it (new, F-26; being tested on the phone).
-
-**Navigation (高德 / Amap, real turn-by-turn)**
-- Find a place by name or description, nearby or in another city; pick from the list by voice 「第二个」
-  (`navigate_to`, `choose_navigation_option`).
-- Route choice, real guidance with her voice reading the turns, a HUD with speed and overspeed alert, stop navigation
-  (`exit_navigation_mode`). A separate simulation mode for testing at home.
-- Show places on the map without navigating (`show_place`, `show_places`, `show_on_map`); save places like home or
-  work (`save_place`).
-- Your real position on the map and 「我现在在哪？」.
-
-**Trips and events**
-- Plan a one- or multi-day trip (mainland China, Macau, Hong Kong): stops, hotel, drive times, shown as cards with an
-  introduction for each stop (`plan_trip`, `check_trip_plan`).
-- Change it by voice: add, move, remove a stop; then drive it stop by stop with 「下一站」 (`trip_next`).
-- Saved trips: list, open and continue them later (`trip_plans`).
-- Find events (concerts, exhibitions, markets) for a place and date, and add them to the trip (`find_events`).
-
-**Live information**
-- Weather now, by day or by hour, here or anywhere (和风天气, Open-Meteo as backup), traffic on the route, places
-  along the route, place details (`query_live_info`).
-- Anything else from the web: prices, opening hours, news (`web_search`). If she can't find it, she says so instead
-  of guessing.
-
-**Car and phone**
-- Air-con, windows, seat (simulated; no real car bus yet) and comfort scenes like 「有点热」 (`control_climate`,
-  `control_window`, `control_seat`, `get_vehicle_state`); undo the last change (`undo_last_change`).
-- Music: play by song or singer, and stop (`play_music`, `control_music`).
-- Phone call with a spoken confirmation first (`place_call`); open the map or settings screen (`open_app`).
-- Camera: front or rear view in a window; ask 「前面那是什么车？」 (`describe_camera_view`).
-
 ## Traditional navigation vs. an agent
 
-A traditional car navigation system (or a phone map app) is a set of fixed menus: it does exactly what is tapped,
-one function at a time. NovaDrive puts a voice model in front of the same map and car functions: it works out what the
+A traditional car navigation system (or a phone map app) is a set of fixed menus: it does exactly what is tapped, one
+function at a time. NovaDrive puts a voice model in front of the same map and car functions: it works out what the
 driver means, calls the tools, and code checks the result before she speaks.
+
+**Use case 1: a day out, 「帮我规划一天澳门行程，九点出发，六点前回来」**
+
+```mermaid
+flowchart LR
+  subgraph T["Traditional navigation: the driver does the planning"]
+    direction TB
+    t1["Look up sights in another app"] --> t2["Type the first place"] --> t3["Scroll the list, pick"]
+    t3 --> t4["Add as waypoint"] --> t5["Repeat for every stop"] --> t6["Guess visit times"]
+    t6 --> t7["Find a lunch place"] --> t8["Start the route"]
+  end
+  subgraph A["NovaDrive: one sentence"]
+    direction TB
+    a1["Driver says it once"] --> a2["plan_trip: stops, lunch, drive times"]
+    a2 --> a3["check_trip_plan: does it fit 9 to 6?"] --> a4["Cards on screen, she reads the plan"]
+    a4 --> a5["「下一站」 at each stop: trip_next"]
+  end
+  T ~~~ A
+```
+
+**Use case 2: a question while driving, 「前面有加油站吗？还要多久？」**
+
+```mermaid
+sequenceDiagram
+  actor D as Driver
+  participant N as 小诺 (voice model)
+  participant T as Tools (高德, live info)
+  participant C as Code checks
+  D->>N: 「前面有加油站吗？还要多久？」
+  Note over D,N: Route guidance keeps running
+  N->>T: query_live_info: along the route, time left
+  T-->>N: 2 stations, 18 min left
+  N->>C: reply text
+  C-->>N: every number comes from a tool result
+  N->>D: 「前面 3 公里有中石化，还有 18 分钟到」
+```
+
+With a traditional system the same question means taking the eyes off the road: open the search, type, compare,
+then go back to the route.
 
 | Situation | Traditional navigation | NovaDrive (agent) |
 |---|---|---|
-| Going somewhere you only describe: "a quiet café near the hotel with parking" | Type a keyword, scroll a list, compare entries yourself | Says it once; she searches, reads out the best few, you answer 「第二个」 |
-| A question while driving: "how long still?", "a petrol station on the way?" | Tap through menus while the car moves, or stop | Asks out loud; she answers and the route stays on |
-| A day out: "plan a day in Macau, start at 9, back by 6" | Search each place, add waypoints one by one, guess the times | One sentence: a timed plan with cards, then 「下一站」 at each stop |
-| Changing the plan: "skip the museum, add lunch somewhere" | Delete and re-add waypoints by hand | Says it; she edits the plan and checks the times still fit |
+| Going somewhere you only describe: "a quiet café near the hotel with parking" | Type a keyword, scroll a list, compare entries yourself | Say it once; she searches, reads out the best few, you answer 「第二个」 |
+| A question while driving: "how long still?", "a petrol station on the way?" | Tap through menus while the car moves, or stop | Ask out loud; she answers and the route stays on |
+| A day out | Search each place, add waypoints one by one, guess the times | One sentence: a timed plan with cards, then 「下一站」 at each stop |
+| Changing the plan: "skip the museum, add lunch somewhere" | Delete and re-add waypoints by hand | Say it; she edits the plan and checks the times still fit |
 | "Anything on this weekend?" | Not a navigation function; another app | Searches events and puts the one you pick into the trip |
-| Weather or opening hours at the destination | Another app, on the phone, while driving | Asks; she answers from a real source or says she can't |
+| Weather or opening hours at the destination | Another app, on the phone, while driving | Ask; she answers from a real source or says she can't |
 | Cabin: "I'm a bit hot" | Find the right knob or screen | She turns the air-con down and says what she actually changed |
 | Something went wrong | Read an error code or menu | She says what failed in one sentence and what you can do |
 | Who can control it | Anyone who can reach the screen | Only the enrolled driver's voice |
 
 Where the traditional system still wins, and how NovaDrive handles it:
-- **It never makes things up.** A language model can. Here every claim (「已经开始导航」, 「空调开到 22 度」) is checked
-  in code against a tool result before it is spoken; a claim with no proof is cut (I-1 to I-14).
-- **It works offline and answers instantly.** NovaDrive needs the network for the voice model and search, and a reply
-  takes about a second or two. The wake word, voiceprint and stop phrase run on the phone; guidance comes from 高德's
-  SDK, not from the model, so turns are read on time.
-- **It is predictable.** Car actions go through narrow fixed tools with checked arguments; only information requests
-  are open-ended.
+
+| Traditional strength | The agent's risk | How NovaDrive handles it |
+|---|---|---|
+| Never makes things up | A language model can claim what did not happen | Every claim (「已经开始导航」, 「空调开到 22 度」) is checked in code against a tool result before it is spoken; a claim with no proof is cut (I-1 to I-14) |
+| Works offline, answers at once | Needs the network; a reply takes a second or two | Wake word, voiceprint and stop phrase run on the phone; turn-by-turn comes from 高德's SDK, not the model, so turns are read on time |
+| Predictable | The model may pick the wrong action | Car actions go through narrow fixed tools with checked arguments; only information requests are open-ended |
 
 ## Why it is different
 
@@ -109,17 +157,17 @@ Where the traditional system still wins, and how NovaDrive handles it:
 
 ## How 小诺 works (the in-car agent)
 
-```
- microphone ─▶ on-phone gate ─────────▶ voice model ─────────▶ checks ─────────▶ speaker + screen
-               speech? (Apple            Gemini Live or         Mandarin?         her own voice,
-               SoundAnalysis)            Qwen-Audio realtime    claim proven       map, cards
-               your voice? (CAM++)       understands, talks,    by a tool result?
-               finished? (1.2 s quiet)   calls tools
-                                              │
-                                              ▼
-                                  tools: navigation, places, trip plan,
-                                  weather / traffic, web search, music,
-                                  volume, climate, camera, phone call
+```mermaid
+flowchart LR
+  mic(["Microphone"]) --> gate
+  subgraph gate["On the phone, offline"]
+    g1["Speech? Apple SoundAnalysis"] --> g2["Your voice? CAM++ voiceprint"] --> g3["Finished? 1.2 s quiet"]
+  end
+  gate --> model["Voice model: Gemini Live or Qwen-Audio realtime. Understands, talks, calls tools"]
+  model <--> tools["28 tools: navigation, places, trip plan, events, weather and traffic, web search, music, volume, climate, camera, phone call"]
+  model --> checks{"Code checks: right language? every claim proven by a tool result?"}
+  checks -- yes --> out(["Speaker and screen: her voice, map, cards"])
+  checks -- no --> fix["Reply cut, she says it again correctly"] --> model
 ```
 
 - **The model understands; code checks.** The model decides what you meant and which tool to call. Narrow, fixed
@@ -135,11 +183,15 @@ Where the traditional system still wins, and how NovaDrive handles it:
 
 The owner writes what the product should do; AI agents do the rest, and nothing counts as done without evidence.
 
-```
- owner request ─▶ spec ─▶ work registry ─▶ build agent ─▶ gates ─▶ independent ─▶ cloud ─▶ phone test ─▶ records
-                  specs/   specs/work.json  (Claude,       green?   reviewer      build    on the       and speed
-                  features                  cloud or PC)            (read-only)   (Code-   owner's      sheet
-                                                                                  magic)   iPhone
+```mermaid
+flowchart LR
+  o(["Owner request"]) --> s["Spec: specs/features"] --> w["Work registry: specs/work.json"]
+  w --> b["Build agent: Claude, cloud or PC"] --> g{"Gates green?"}
+  g -- no --> b
+  g -- yes --> r{"Independent read-only reviewer: PASS?"}
+  r -- no --> b
+  r -- yes --> c["Cloud build: Codemagic"] --> p["Phone test on the owner's iPhone"] --> rec["Records and speed sheet"]
+  rec -- "a failure traced to a cause" --> s
 ```
 
 1. **Specs first.** Every feature has a file in `specs/features/` (about 40 features, F-01 to F-25 with sub-features):
