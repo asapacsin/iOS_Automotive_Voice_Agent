@@ -31,17 +31,20 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
     /// §52 item 11: the connection the last warm-up opened; the next lookup's first try uses it (later tries open
     /// new connections).
     private let warm = PhotonWarmConnection()
+    /// F-26 §5 item 9 (T-095e): `lang=en` in English (Photon's documented `lang` parameter); nothing in Chinese.
+    private let language: AppLanguage
 
     /// One transport for every try (tests, existing callers).
     public convenience init(transport: any HTTPTransport, timing: PhotonTiming = PhotonTiming(),
-                            log: @escaping @Sendable (String) -> Void = { _ in }) {
-        self.init(connect: { transport }, timing: timing, log: log)
+                            language: AppLanguage = .zh, log: @escaping @Sendable (String) -> Void = { _ in }) {
+        self.init(connect: { transport }, timing: timing, language: language, log: log)
     }
 
     /// §52 item 11: `connect` gives a new connection per try; the default is a fresh ephemeral URLSession each time.
     public init(connect: @escaping @Sendable () -> any HTTPTransport = { PhotonSessionTransport() },
                 timing: PhotonTiming = PhotonTiming(), now: @escaping @Sendable () -> Date = { Date() },
-                log: @escaping @Sendable (String) -> Void = { _ in }) {
+                language: AppLanguage = .zh, log: @escaping @Sendable (String) -> Void = { _ in }) {
+        self.language = language
         self.connect = connect
         self.timing = timing
         self.log = log
@@ -155,6 +158,7 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
             let v = [box.minLongitude, box.minLatitude, box.maxLongitude, box.maxLatitude].map { String(format: "%.5f", $0) }
             items.append(URLQueryItem(name: "bbox", value: v.joined(separator: ",")))
         }
+        if language == .en { items.append(URLQueryItem(name: "lang", value: "en")) }
         var components = URLComponents(string: Self.host)!
         components.queryItems = items
         var request = URLRequest(url: components.url!)

@@ -1160,6 +1160,7 @@ final class AgentRuntime {
                 return await self.showPlaceCard(card)
             },
             clock: SystemClock(),
+            shownPlaces: trip.shownPlaces,
             onLine: { line in
                 RuntimeLog.agent.notice("\(line, privacy: .public)")
                 voiceLines.record?.submit(.trip(line))
@@ -1172,6 +1173,7 @@ final class AgentRuntime {
             car: { [location] in await location.latestFix()?.coordinate },
             pin: { [weak self] pin in await self?.showMapPin(pin) ?? false },
             clock: SystemClock(),
+            shownPlaces: trip.shownPlaces,
             onLine: { line in
                 RuntimeLog.agent.notice("\(line, privacy: .public)")
                 voiceLines.record?.submit(.trip(line))
@@ -1332,7 +1334,7 @@ final class AgentRuntime {
         let manual = config.activityDetection.manual
         let ended = CoreRelay()
         let sink = RuntimeSink(realtime: provider, record: record, config: config, direct: direct, audio: audio, model: model,
-                               speechOutput: speechOutput, fallbackVoice: SystemSpeechGuidanceVoice(), gate: gate,
+                               speechOutput: speechOutput, fallbackVoice: SystemSpeechGuidanceVoice(language: trip.language), gate: gate,
                                guidanceEnded: { id in await ended.send(.playback(.guidanceEnded(id))) },
                                offlineEnded: { [weak self] in await self?.endedOffline() }, wakeWatch: wakeWatch,
                                keepHandle: { [weak self, session] handle in await self?.keepResumption(handle, session: session) },
@@ -1446,6 +1448,8 @@ final class AgentRuntime {
         })
         // F-16 §14 items 5, 9 (T-042c): the trip reads this session's driver-turn count and writes its record.
         trip.session.attach(core: core, record: record)
+        // F-26 §5 item 9 (T-095e): the shown names are kept per session.
+        trip.shownPlaces?.clear()
         // A new session's turn count starts again: no yes-needed list or no-state carries over.
         await navigation.forgetConfirmations()
         // F-24 §14 item 1: the network path, only while this session exists.
@@ -1766,7 +1770,11 @@ final class AgentRuntime {
         let model = model
         let navigationClock = self.navigationClock
         let amapKey: @Sendable () -> String? = { try? KeychainCredentialStore().value(for: .amapWebKey) }
-        let web = AmapWebClient(key: amapKey)
+        // F-26 §5 items 8-9 (T-095e): the app language, read once (iOS restarts the app when it changes). English:
+        // 高德 names and routes in English, OSRM's en.json, Photon lang=en, and the shown names kept for the session.
+        let language = AppLanguage.resolve(preferredLocalizations: Bundle.main.preferredLocalizations)
+        let shownPlaces: ShownPlaces? = language == .en ? ShownPlaces() : nil
+        let web = AmapWebClient(key: amapKey, language: language)
         // Only a usable fix (F-16 §3) starts a route; the demo origin otherwise, but never in 真实导航
         // (F-15a OQ-NAVM-2: no route rather than a fake start). F-15b §5.3: the trip list orders from the same origin.
         let routeOrigin: @Sendable () async -> GeoCoordinate? = {
@@ -1784,7 +1792,8 @@ final class AgentRuntime {
         let simulatedCar = SimulatedCarBox()
         let engine = AmapRouteEngine(key: amapKey, origin: routeOrigin,
                                      location: location, clock: navigationClock,
-                                     abroadSource: OsrmRouteSource(throttle: osrmThrottle),
+                                     abroadSource: OsrmRouteSource(throttle: osrmThrottle, language: language),
+                                     language: language,
                                      onLine: { line in
                                          RuntimeLog.agent.notice("\(line, privacy: .public)")
                                          tripSession.record()?.submit(.trip(line))
@@ -1833,6 +1842,7 @@ final class AgentRuntime {
         }
         await navigation.start()
         await navigation.setSimulatedCar { simulatedCar.get() }
+        await navigation.setShownPlaces(shownPlaces)
         // F-15b (T-040i): the app's one trip list, next to the navigation controller; it outlives voice sessions.
         // F-15b §14 (T-040l): the plan and the saved plans live in Application Support/trip/.
         // F-15b §4 item 6: Qwen picks among 高德's results with the search model's key; no key → 高德's first result.
@@ -1844,7 +1854,7 @@ final class AgentRuntime {
         QwenFallback.shared.setBudget(.shared)
         let picker = QwenPlacePicker(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })
         // §52 item 11 (T-040zd): `photon try=` lines (try number, reason, ms; no place text, I-8) to the log and record.
-        let photon = PhotonPlaceSearch(log: tripLine)
+        let photon = PhotonPlaceSearch(language: language, log: tripLine)
         let planner = TripPlanner(search: web, navigation: navigation, origin: routeOrigin, clock: navigationClock, picker: picker,
                                   files: AppTripFiles(), onLine: tripLine,
                                   onChange: { list in Task { @MainActor in model.tripList = list } },
@@ -1931,7 +1941,8 @@ final class AgentRuntime {
             }
         }
         let trip = AppTrip(navigation: navigation, web: web, savedPlaces: savedPlaces, listeners: listeners, photon: photon,
-                           session: tripSession, planner: planner, intro: intro)
+                           session: tripSession, planner: planner, intro: intro, language: language,
+                           shownPlaces: shownPlaces)
         self.trip = trip
         return trip
     }
@@ -2544,6 +2555,9 @@ struct AppTrip {
     let session: TripSession
     let planner: TripPlanner
     let intro: TripIntro
+    /// F-26 §5 items 8-9 (T-095e): the app language read at launch; English mode's shown names (nil in Chinese).
+    let language: AppLanguage
+    let shownPlaces: ShownPlaces?
 }
 
 /// F-16 §14 (T-042c): the running session's core (its driver-turn count) and record, for the trip's search.

@@ -219,6 +219,9 @@ public actor NavigationController: ToolExecutor {
     /// F-16 §15: `show places n= located= ms=` (codes and counts only, I-8).
     private var onExploreLine: @Sendable (String) -> Void = { _ in }
     public func setExploreLine(_ line: @escaping @Sendable (String) -> Void) { onExploreLine = line }
+    /// F-26 §5 item 9 (T-095e): English mode only; every place this controller shows is remembered by its shown name.
+    private var shownPlaces: ShownPlaces?
+    public func setShownPlaces(_ shown: ShownPlaces?) { shownPlaces = shown }
 
     public init(search: any PlaceSearch, engine: any NaviEngine, location: any LocationProvider,
                 clock: any NovaClock, tuning: NavigationTuning = NavigationTuning(), saved: SavedPlaces? = nil,
@@ -256,6 +259,10 @@ public actor NavigationController: ToolExecutor {
             // §51 item 8: the model's calls carry `near` (the validator requires it); an in-app call (a tap) has none
             // and is the home search.
             let before = routeMark
+            // F-26 §5 item 9 (T-095e): a shown name goes to that place with no new search.
+            if let entry = shownPlaces?.match(destination), !snapshot.unlocated(entry.place) {
+                return withMapStatus(await routeShown(entry), before: before)
+            }
             guard let near = call.arguments["near"] else { return withMapStatus(await navigate(destination), before: before) }
             return withMapStatus(await navigateNear(destination, near: near, call.arguments), before: before)
         case "choose_navigation_option": return await choose(call.arguments, fromTap: call.id.rawValue.hasPrefix("ui"))
@@ -1739,7 +1746,28 @@ public actor NavigationController: ToolExecutor {
         publish()
     }
 
-    private func publish() { onChange(snapshot) }
+    private func publish() {
+        if let shownPlaces {
+            shownPlaces.remember(snapshot.places, abroad: routeAbroad, sar: routeSar)
+            if let destination = snapshot.destination {
+                shownPlaces.remember([destination], abroad: routeAbroad, sar: routeSar)
+            }
+        }
+        onChange(snapshot)
+    }
+
+    /// F-26 §5 item 9: a shown place routed as when it was shown (the same `abroad`/`sar` marking), as the saved-slot
+    /// path routes a saved place: the trip stop guidance ends, the old routes go.
+    private func routeShown(_ entry: ShownPlaces.Entry) async -> ToolResult {
+        confirm = nil
+        asked = nil
+        endTripStop()
+        routeAbroad = entry.abroad
+        routeSar = entry.sar
+        snapshot.routes = []
+        snapshot.info = nil
+        return await route(to: entry.place)
+    }
 
     private func staleList() -> ToolResult? {
         guard let listedAt, clock.now - listedAt > tuning.choiceLifetime else { return nil }
