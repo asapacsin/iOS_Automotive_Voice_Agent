@@ -519,7 +519,10 @@ struct LookingUpExecutor: ToolExecutor {
 final class AgentRuntime {
     let model = DriveModel()
     /// F-15b §50 item 6 (T-040w): the steps shown while a trip is planned or a live-info search runs (DriveView).
-    let work = WorkProgressBoard(clock: SystemClock(), onLog: { line in RuntimeLog.agent.notice("\(line, privacy: .public)") })
+    let work: WorkProgressBoard
+    /// F-26 §5 item 1 (T-095a): the app language, resolved once at launch (`RuntimeHolder`) and passed to every part
+    /// that shows text built in NovaCore (no global).
+    let language: AppLanguage
     /// F-04 §15 (T-004k): the running tool calls; `DriveView` shows the background-work caption from it.
     let background = BackgroundWorkBoard()
     /// F-18 §35 item 5, §39 (T-046x, T-046zb): the event store (Application Support/events.json, local only, I-8) and
@@ -572,7 +575,12 @@ final class AgentRuntime {
     }
 
     /// F-05a §12 item 7: the bundled speech models start loading when the app starts, off the main actor.
-    init() { LocalSpeechModels.shared.load() }
+    init(language: AppLanguage) {
+        self.language = language
+        work = WorkProgressBoard(clock: SystemClock(), language: language,
+                                 onLog: { line in RuntimeLog.agent.notice("\(line, privacy: .public)") })
+        LocalSpeechModels.shared.load()
+    }
 
     /// T-061: 你好小诺 while idle starts a session (off in the simulator drive test).
     /// F-01 §14: the armed state drives the idle hint; a wake that could not start a session listens again.
@@ -645,9 +653,9 @@ final class AgentRuntime {
             return true
         } catch CameraError.permissionDenied {
             model.cameraDenied = true
-            model.notice = "摄像头没有权限，请在 设置 > Nova Drive 里允许相机。"
+            model.notice = String(localized: "摄像头没有权限，请在 设置 > Nova Drive 里允许相机。")
         } catch {
-            model.notice = "摄像头现在用不了。"
+            model.notice = String(localized: "摄像头现在用不了。")
         }
         return false
     }
@@ -975,10 +983,10 @@ final class AgentRuntime {
         let store = KeychainCredentialStore()
         switch SettingsReadiness(credentials: store, settings: DefaultsSettingsStore()).sessionBlocker {
         case .geminiConsentMissing?:
-            model.notice = "请先在设置里同意 Gemini 使用条款"
+            model.notice = String(localized: "请先在设置里同意 Gemini 使用条款")
             return
         case .some:
-            model.notice = "请先在设置里保存 Gemini key"
+            model.notice = String(localized: "请先在设置里保存 Gemini key")
             return
         case nil:
             break
@@ -1238,7 +1246,8 @@ final class AgentRuntime {
             speakingStyle: SpeakingStyle.saved(in: settings).rawValue, webSearch: webSearch,
             searchKey: webSearch ? searchKeySaved : nil, startedBy: origin.startedBy,
             declaredTools: ToolCatalog.declarations(webSearch: webSearch).map(\.name),
-            agentLines: agentSetup.headerLines(model: voiceModel.modelID), voiceModel: voiceModel.modelID))
+            agentLines: agentSetup.headerLines(model: voiceModel.modelID), voiceModel: voiceModel.modelID,
+            appLanguage: language))
         if let record, let recordFile { tasks.append(ConversationRecordFile.drainLoop(record, to: recordFile)) }
         voiceLines.record = record
         sessionRecord = record
@@ -1747,7 +1756,7 @@ final class AgentRuntime {
                 stopPhrases.frame(frame, inWindow: gate.stopPhraseWindow)
             }
         } catch {
-            model.notice = "麦克风启动失败"
+            model.notice = String(localized: "麦克风启动失败")
             stop()
             return
         }

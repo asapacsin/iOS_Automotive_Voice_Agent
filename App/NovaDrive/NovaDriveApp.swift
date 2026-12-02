@@ -55,7 +55,7 @@ struct NovaDriveApp: App {
             TabView(selection: $navigation.tab) {
                 DriveView().tabItem { Label("驾驶", systemImage: "steeringwheel") }.tag(AppTab.drive)
                 ContentView().tabItem { Label("车辆", systemImage: "car") }.tag(AppTab.vehicle)
-                SettingsView().screenPanel(.settings).tabItem { Label("设置", systemImage: "key") }.tag(AppTab.settings)
+                SettingsView(language: RuntimeHolder.shared.runtime.language).screenPanel(.settings).tabItem { Label("设置", systemImage: "key") }.tag(AppTab.settings)
             }
         }
     }
@@ -100,7 +100,7 @@ struct ContentView: View {
                 Section("模拟车辆") {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]) {
                         ForEach(actions, id: \.0) { title, tool, args in
-                            Button(title) { Task { await model.run(tool, args) } }
+                            Button(LocalizedStringKey(title)) { Task { await model.run(tool, args) } }
                                 .buttonStyle(.bordered)
                                 .frame(maxWidth: .infinity)
                         }
