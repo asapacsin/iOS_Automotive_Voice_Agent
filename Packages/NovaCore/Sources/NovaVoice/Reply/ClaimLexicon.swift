@@ -81,15 +81,56 @@ public enum ClaimLexicon {
     /// Negations that turn a phrase into the opposite (「没能打开」, 「无法播放」).
     static let negations = ["没有", "没能", "未能", "无法", "不能", "失败", "没法", "暂时不", "还没"]
 
+    // MARK: English (F-26 §5 item 5, T-095c)
+
+    /// F-26 §5 item 5 (T-095c): the English tables, for the same kinds and topics. Both tables are checked in either
+    /// app language: her reply follows the driver's language. Case-insensitive, whole words; 「…」 in the spec's
+    /// starting phrases is any words after the phrase.
+    static let navigationEn = ["started navigation", "navigation has started", "navigation started", "started the navigation"]
+    static let musicEn = ["now playing", "i am playing", "i'm playing"]
+    static let actionEn = ["i've lowered", "i have lowered", "i've raised", "i have raised", "i've opened", "i have opened",
+                           "i've closed", "i have closed", "i've shown", "i have shown", "i've turned", "i have turned",
+                           "i've set", "i have set",
+                           "is on", "is off", "turned on", "turned off", "opened", "closed", "set to"]
+    static let negationsEn = ["not", "cannot", "unable", "failed", "never", "no longer"]
+    static let topicWordsEn: [Topic: [String]] = [
+        .windows: ["window", "windows"],
+        .climate: ["air-con", "air con", "aircon", "air conditioning", "air conditioner", "a/c", "ac", "temperature",
+                   "heating", "heater", "cooling"],
+        .fan: ["fan", "fan speed", "airflow"],
+        .music: ["music", "song", "songs"],
+    ]
+
+    /// Lowercased with straight apostrophes, so 「I’ve」 and 「I've」 match alike.
+    static func folded(_ text: String) -> String { text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'") }
+
+    /// Whole-word match of `phrase` in folded `text` (letters, digits and apostrophes are word characters).
+    static func hasWord(_ text: String, _ phrase: String) -> Bool {
+        let escaped = NSRegularExpression.escapedPattern(for: phrase)
+        return text.range(of: "(?<![a-z0-9'])" + escaped + "(?![a-z0-9'])", options: .regularExpression) != nil
+    }
+
+    static func hasAny(_ text: String, _ phrases: [String]) -> Bool { phrases.contains { hasWord(text, $0) } }
+
+    static func negatedEn(_ clause: String) -> Bool { hasAny(clause, negationsEn) || clause.contains("n't") }
+
+    /// Clauses of a reply: the Chinese marks, and an English full stop before a space or the end (「22.5度」 stays whole).
+    static func clauses(_ text: String) -> [String] {
+        let marked = text.replacingOccurrences(of: "\\.(\\s|$)", with: "\n", options: .regularExpression)
+        return marked.split(whereSeparator: { "。！？!?；;\n，,、：:".contains($0) }).map(String.init)
+    }
+
+    static func negated(_ clause: String) -> Bool { negations.contains(where: clause.contains) || negatedEn(folded(clause)) }
+
     /// Every kind of claim in `text`, judged per clause. Negated clauses claim nothing.
     public static func claims(in text: String) -> Set<ClaimKind> {
         // Negation is judged per clause: 「已为您打开空调，如果还没凉下来请告诉我」 still claims.
-        let clauses = text.split(whereSeparator: { "。！？!?；;\n，,、：:".contains($0) })
         var found: Set<ClaimKind> = []
-        for clause in clauses.map(String.init) where !negations.contains(where: clause.contains) {
-            if navigation.contains(where: clause.contains) { found.insert(.navigationStarted) }
-            else if music.contains(where: clause.contains) { found.insert(.musicPlaying) }
-            else if action.contains(where: clause.contains) { found.insert(.action) }
+        for clause in clauses(text) where !negated(clause) {
+            let en = folded(clause)
+            if navigation.contains(where: clause.contains) || hasAny(en, navigationEn) { found.insert(.navigationStarted) }
+            else if music.contains(where: clause.contains) || hasAny(en, musicEn) { found.insert(.musicPlaying) }
+            else if action.contains(where: clause.contains) || hasAny(en, actionEn) { found.insert(.action) }
         }
         return found
     }
@@ -117,7 +158,12 @@ public enum ClaimLexicon {
     ]
 
     static func topics(of clause: String) -> Set<Topic> {
-        var found = Set(Topic.allCases.filter { topic in topicWords[topic]!.contains(where: clause.contains) })
+        let en = folded(clause)
+        var found = Set(Topic.allCases.filter { topic in
+            topicWords[topic]!.contains(where: clause.contains) || hasAny(en, topicWordsEn[topic]!)
+        })
+        // F-26 §5 item 5: 「set to 22 degrees」 is a temperature.
+        if en.range(of: "[0-9]+(\\.[0-9]+)? ?(degrees|°c|°)", options: .regularExpression) != nil { found.insert(.climate) }
         // 「调到了22度」: a number of degrees is a temperature.
         if clause.range(of: "[0-9０-９一二三四五六七八九十两]+度", options: .regularExpression) != nil { found.insert(.climate) }
         return found
@@ -125,10 +171,11 @@ public enum ClaimLexicon {
 
     /// The topics named by the claiming clauses of `text` (negated clauses claim nothing).
     public static func claimedTopics(in text: String) -> Set<Topic> {
-        let clauses = text.split(whereSeparator: { "。！？!?；;\n，,、：:".contains($0) })
         var found: Set<Topic> = []
-        for clause in clauses.map(String.init) where !negations.contains(where: clause.contains) {
-            if music.contains(where: clause.contains) || action.contains(where: clause.contains) {
+        for clause in clauses(text) where !negated(clause) {
+            let en = folded(clause)
+            if music.contains(where: clause.contains) || action.contains(where: clause.contains)
+                || hasAny(en, musicEn) || hasAny(en, actionEn) {
                 found.formUnion(topics(of: clause))
             }
         }
