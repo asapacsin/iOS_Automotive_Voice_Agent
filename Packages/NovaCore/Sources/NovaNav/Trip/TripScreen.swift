@@ -80,7 +80,7 @@ public struct TripCard: Sendable, Hashable, Identifiable {
     public var border: String? = nil
     /// F-15b §75 item 4 (T-040zzb): 「高德标注：<status>」 under the name for a stop 高德 tags; nil otherwise.
     public var mapStatus: String? = nil
-    public static func mapStatusText(_ status: String) -> Phrase { Phrasebook.mapStatus(status) }
+    public static func mapStatusText(_ status: String) -> Phrase { Phrasebook.mapStatus(status: status) }
 
     static func tag(_ stop: TripStop, _ language: AppLanguage = .zh) -> String? {
         switch stop.role {

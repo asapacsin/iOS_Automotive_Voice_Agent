@@ -53,7 +53,7 @@ public struct HUDPanelModel: Sendable, Hashable {
     /// F-26 §5 item 2 (T-095a review): every text in the app language; the road and destination as the source gives them.
     public init(destinationName: String, naviInfo: NaviInfo?, lastGuidance: String? = nil, speedLimitKmh: Int = 0,
                 language: AppLanguage = .zh) {
-        title = Phrasebook.hudTitle(destinationName).text(language)
+        title = Phrasebook.hudTitle(destination: destinationName).text(language)
         self.lastGuidance = lastGuidance
         speedLimitText = speedLimitKmh > 0 ? Phrasebook.hudSpeedLimit(speedLimitKmh).text(language) : nil
         guard let info = naviInfo else {
@@ -68,7 +68,7 @@ public struct HUDPanelModel: Sendable, Hashable {
         turn = TurnIndicator.forIconType(info.iconType, language: language)
         stepDistanceText = Self.stepDistance(info.stepDistanceMeters, language: language)
         if let road = info.nextRoadName?.trimmingSpaces, !road.isEmpty {
-            nextRoadText = Phrasebook.hudEnterRoad(road).text(language)
+            nextRoadText = Phrasebook.hudEnterRoad(road: road).text(language)
         } else {
             nextRoadText = nil
         }
@@ -77,7 +77,7 @@ public struct HUDPanelModel: Sendable, Hashable {
 
     /// ≥ 1 000 m → 「x.x 公里」, else 「N 米」.
     static func stepDistance(_ meters: Int, language: AppLanguage = .zh) -> String {
-        (meters >= 1_000 ? Phrasebook.hudKilometres(kilometres(meters)) : Phrasebook.hudMetres(max(meters, 0))).text(language)
+        (meters >= 1_000 ? Phrasebook.hudKilometres(km: kilometres(meters)) : Phrasebook.hudMetres(max(meters, 0))).text(language)
     }
 
     /// One decimal, rounded half up, locale-free.

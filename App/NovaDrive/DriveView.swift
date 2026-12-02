@@ -73,12 +73,12 @@ private struct CameraWindow: View {
                     }
                     .padding(4)
                     .accessibilityIdentifier("camera-close")
-                    Text(model.cameraLens == .rearView ? String(localized: "后方", bundle: .app) : String(localized: "前方", bundle: .app)).font(.caption2.weight(.semibold)).padding(.horizontal, 6)
+                    Text(model.cameraLens == .rearView ? String(localized: "drive.rear", bundle: .app) : String(localized: "drive.front", bundle: .app)).font(.caption2.weight(.semibold)).padding(.horizontal, 6)
                         .padding(.vertical, 2).background(.black.opacity(0.6), in: Capsule()).foregroundStyle(.white)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(6)
                         .accessibilityIdentifier("camera-lens")
                     if model.cameraAsking {
-                        Text("看画面中…", bundle: .app).font(.caption2).padding(4)
+                        Text("drive.looking", bundle: .app).font(.caption2).padding(4)
                             .background(.black.opacity(0.6), in: Capsule()).foregroundStyle(.white)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(4)
                     }
@@ -91,9 +91,9 @@ private struct CameraWindow: View {
                     }
                     .font(.caption.weight(.semibold)).buttonStyle(.bordered)
                     .disabled(!canSwitch || model.cameraSwitching)
-                    .accessibilityLabel(model.cameraLens == .rearView ? String(localized: "切换到前方", bundle: .app) : String(localized: "切换到后方", bundle: .app))
+                    .accessibilityLabel(model.cameraLens == .rearView ? String(localized: "drive.switchToFrontCamera", bundle: .app) : String(localized: "drive.switchToRearCamera", bundle: .app))
                     .accessibilityIdentifier("camera-switch")
-                    Button("问一下", bundle: .app) { Task { await runtime.tapAsk() } }
+                    Button("drive.ask", bundle: .app) { Task { await runtime.tapAsk() } }
                         .font(.caption.weight(.semibold)).buttonStyle(.bordered)
                         .disabled(model.cameraAsking)
                         .accessibilityIdentifier("camera-ask")
@@ -175,7 +175,7 @@ private struct PreviewCardView: View {
             }
             Spacer(minLength: 4)
             if let store = card.storeURL {
-                Button("在 Apple Music 中打开", bundle: .app) { openURL(store) }.font(.caption.weight(.semibold)).buttonStyle(.bordered)
+                Button("drive.openInAppleMusic", bundle: .app) { openURL(store) }.font(.caption.weight(.semibold)).buttonStyle(.bordered)
             }
         }
         .padding(10)
@@ -361,7 +361,7 @@ private struct DriveContent: View {
             Button { runtime.closePanel(.mapPin) } label: {
                 Image(systemName: "xmark").font(.subheadline.weight(.bold)).padding(6)
             }
-            .accessibilityLabel(Text("关掉地图标记", bundle: .app))
+            .accessibilityLabel(Text("drive.closeMapPin", bundle: .app))
             .accessibilityIdentifier("map-pin-close")
         }
         .padding(10)
@@ -407,7 +407,7 @@ private struct DriveContent: View {
     private var locateRow: some View {
         HStack {
             if position.locate.showsPermissionPill {
-                Button("定位未开启", bundle: .app) { position.openSettings() }
+                Button("drive.locationOff", bundle: .app) { position.openSettings() }
                     .font(.caption).padding(.horizontal, 10).padding(.vertical, 5)
                     .background(.regularMaterial, in: Capsule())
                     .accessibilityIdentifier("location-off")
@@ -418,7 +418,7 @@ private struct DriveContent: View {
                     .font(.title3).frame(width: 44, height: 44)
                     .background(.regularMaterial, in: Circle())
             }
-            .accessibilityLabel(Text("回到我的位置", bundle: .app))
+            .accessibilityLabel(Text("drive.showMyLocation", bundle: .app))
             .accessibilityIdentifier("locate-me")
         }
     }
@@ -427,7 +427,7 @@ private struct DriveContent: View {
 
     private var header: some View {
         HStack {
-            Text("小诺", bundle: .app).font(.headline)
+            Text("drive.nova", bundle: .app).font(.headline)
             chip
             Button { Task { await runtime.toggleCamera() } } label: {
                 Image(systemName: model.cameraDenied ? "camera.slash.fill" : "camera.fill")
@@ -437,12 +437,12 @@ private struct DriveContent: View {
             Spacer()
             if !useDeviceLocation {
                 // F-16a: a viewer is never misled about where the car is.
-                Text("演示位置", bundle: .app)
+                Text("drive.demoLocation", bundle: .app)
                     .font(.caption2).padding(.horizontal, 6).padding(.vertical, 3)
                     .background(.orange.opacity(0.85), in: Capsule())
                     .accessibilityIdentifier("demo-location")
             }
-            Text(model.nav.navigating && model.nav.mode == .emulator ? String(localized: "模拟行驶", bundle: .app) : String(localized: "模拟车辆", bundle: .app))
+            Text(model.nav.navigating && model.nav.mode == .emulator ? String(localized: "drive.simulatedDrive", bundle: .app) : String(localized: "drive.simulatedCar", bundle: .app))
                 .font(.caption2).padding(.horizontal, 6).padding(.vertical, 3)
                 .background(.yellow.opacity(0.85), in: Capsule())
         }
@@ -453,18 +453,18 @@ private struct DriveContent: View {
     private var chip: some View {
         // F-04 §14 item 4: while she talks the microphone is ignored; when she stops it is the driver's turn.
         let state: (String, Color) = switch model.view.chip {
-        case .idle: (model.running ? String(localized: "待命", bundle: .app) : String(localized: "未开始", bundle: .app), .gray)
-        case .processing: (String(localized: "思考中", bundle: .app), .orange)
-        case .listening: (String(localized: "请说", bundle: .app), .green)
-        case .speaking: (String(localized: "说话中", bundle: .app), .blue)
-        case .error: (String(localized: "出错 \(model.view.configError?.rawValue ?? "")", bundle: .app), .red)
+        case .idle: (model.running ? String(localized: "drive.standingBy", bundle: .app) : String(localized: "drive.notStarted", bundle: .app), .gray)
+        case .processing: (String(localized: "drive.thinking", bundle: .app), .orange)
+        case .listening: (String(localized: "drive.goAhead", bundle: .app), .green)
+        case .speaking: (String(localized: "drive.speaking", bundle: .app), .blue)
+        case .error: (String(localized: "drive.error \(model.view.configError?.rawValue ?? "")", bundle: .app), .red)
         }
         // F-24 §14 items 3–4: no network is not an error.
         let network: (String, Color)? = if model.networkEnded && !model.running {
             // F-24 §15 item 6 (T-016j): after giving up or the offline cap.
             (ScreenText.localized(SessionEndedChip.text(wakeArmed: model.wakeArmed)), .red)
         } else if model.view.waitingForNetwork && model.running {
-            (String(localized: "等待网络…", bundle: .app), .orange)
+            (String(localized: "drive.waitingForNetwork", bundle: .app), .orange)
         } else if model.running, model.connectionShow == .reconnecting {
             // F-24 §17 item 2 (T-016o): a retryable drop, after 1 s.
             (ConnectionNotice.reconnectingText(model.appLanguage), .orange)
@@ -477,13 +477,13 @@ private struct DriveContent: View {
             ? (ScreenText.localized(SpeakerLockPolicy.unavailableChip), .red) : nil
         // F-04b §14 item 8 (T-013h): a dropped sentence (session) or wake word (idle), 3 s; the item 11 chip wins.
         let dropped: (String, Color)? = speaker == nil ? model.speakerNotice.map { (ScreenText.localized($0), Color.orange) } : nil
-        let (text, color) = network ?? speaker ?? dropped ?? (model.sheTalks && model.running ? (String(localized: "她在说话", bundle: .app), Color.blue) : state)
+        let (text, color) = network ?? speaker ?? dropped ?? (model.sheTalks && model.running ? (String(localized: "drive.novaIsSpeaking", bundle: .app), Color.blue) : state)
         return HStack(spacing: 5) {
             Circle().fill(color).frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 0) {
                 Text(text).font(.subheadline.weight(.semibold))
                 if model.sheTalks && model.stopHint && model.running {
-                    Text("说「别说了」可打断", bundle: .app).font(.caption2).foregroundStyle(.secondary)
+                    Text("drive.sayStopToInterrupt", bundle: .app).font(.caption2).foregroundStyle(.secondary)
                         .accessibilityIdentifier("stop-hint")
                 }
                 // F-01 §14 item 8: only while the wake listener is armed and no session runs.
@@ -514,8 +514,8 @@ private struct DriveContent: View {
             HStack(spacing: 6) {
                 Text(panel.title).font(.headline)
                 // F-15a §2.3: a simulation is never mistaken for guidance; §5: rerouting keeps navigating.
-                if model.nav.mode == .emulator { badge("模拟导航", .yellow).accessibilityIdentifier("hud-simulated") }
-                if model.nav.rerouting { badge("重新规划中", .orange).accessibilityIdentifier("hud-rerouting") }
+                if model.nav.mode == .emulator { badge("drive.simulatedNavigation", .yellow).accessibilityIdentifier("hud-simulated") }
+                if model.nav.rerouting { badge("drive.rerouting", .orange).accessibilityIdentifier("hud-rerouting") }
                 Spacer()
                 // F-15b §57 item 1 (T-040zj): the stop button in the guidance panel's top row.
                 stopNavigationButton
@@ -545,7 +545,7 @@ private struct DriveContent: View {
             if !model.nav.routeTapTargets.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(model.nav.routeTapTargets, id: \.row) { alternative in
-                        Button(String(localized: "换 \(alternative.text)", bundle: .app)) { Task { await runtime.tapChoice(row: alternative.row) } }
+                        Button(String(localized: "drive.switchTo \(alternative.text)", bundle: .app)) { Task { await runtime.tapChoice(row: alternative.row) } }
                             .font(.caption).buttonStyle(.bordered)
                             .accessibilityIdentifier("hud-alternative-\(alternative.row)")
                     }
@@ -569,7 +569,7 @@ private struct DriveContent: View {
     /// `exit_navigation_mode`, while moving too, with no confirmation.
     private var stopNavigationButton: some View {
         Button { Task { await runtime.stopNavigationTap() } } label: {
-            Label("结束导航", bundle: .app, systemImage: "xmark.circle").font(.subheadline.weight(.semibold))
+            Label("drive.endNavigation", bundle: .app, systemImage: "xmark.circle").font(.subheadline.weight(.semibold))
                 .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.bordered)
@@ -579,7 +579,7 @@ private struct DriveContent: View {
     }
 
     static func distance(_ meters: Int) -> String {
-        meters >= 1000 ? String(format: String(localized: "%.1f 公里", bundle: .app), Double(meters) / 1000) : String(localized: "\(meters) 米", bundle: .app)
+        meters >= 1000 ? String(localized: "drive.km \(String(format: "%.1f", Double(meters) / 1000))", bundle: .app) : String(localized: "drive.metres \(String(meters))", bundle: .app)
     }
 
     // MARK: Choices
@@ -593,7 +593,7 @@ private struct DriveContent: View {
             switch model.nav.phase {
             // A place list: the destination list, or the along-route list over the running guidance.
             case _ where presentation.list == .places:
-                Text(model.nav.alongRouteList ? String(localized: "沿途结果：说第几个改去那里，或点一下", bundle: .app) : String(localized: "请说第几个，或点一下", bundle: .app))
+                Text(model.nav.alongRouteList ? String(localized: "drive.alongTheRouteSay", bundle: .app) : String(localized: "drive.sayNumberOrTap", bundle: .app))
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .panelClose(.destinationList, runtime)
@@ -619,7 +619,7 @@ private struct DriveContent: View {
                         // F-16 §15 item 2: a name 高德 could not find has no real place to add.
                         if !model.tripPlan.isEmpty && !model.tripMoving && !model.tripCardsHidden
                             && !model.nav.unlocated(place) {
-                            Button("加入清单", bundle: .app) { Task { await runtime.tripTap(.add(place)) } }
+                            Button("drive.addToTrip", bundle: .app) { Task { await runtime.tripTap(.add(place)) } }
                                 .font(.caption).buttonStyle(.bordered)
                                 .accessibilityIdentifier("trip-add-\(index)")
                         }
@@ -631,22 +631,22 @@ private struct DriveContent: View {
                     .accessibilityIdentifier("place-row-\(index)")
                 }
             case .resolvingDestination:
-                Label("正在搜索地点…", bundle: .app, systemImage: "magnifyingglass").screenPanel(.routeCalculating)
+                Label("drive.searchingForPlaces", bundle: .app, systemImage: "magnifyingglass").screenPanel(.routeCalculating)
             case .calculatingRoute:
-                Label("正在计算路线…", bundle: .app, systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                Label("drive.calculatingRoutes", bundle: .app, systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                     .screenPanel(.routeCalculating)
             case .awaitingRouteSelection:
-                Text("说第几条，或者「开始导航」", bundle: .app).font(.caption).foregroundStyle(.secondary)
+                Text("drive.sayNumberOrStart", bundle: .app).font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .panelClose(.routePicking, runtime)
                     .screenPanel(.routePicking)
                 ForEach(Array(model.nav.routes.enumerated()), id: \.offset) { index, route in
                     HStack {
                         Text("\(index + 1)", bundle: .app).font(.headline).frame(width: 22)
-                        Text("\(max(1, route.durationSeconds / 60)) 分钟", bundle: .app).font(.subheadline.weight(.semibold))
+                        Text("drive.minutes \(String(max(1, route.durationSeconds / 60)))", bundle: .app).font(.subheadline.weight(.semibold))
                         Text(Self.distance(route.lengthMeters)).font(.caption)
                         Spacer()
-                        Text("红绿灯 \(route.trafficLights) · ¥\(route.tollYuan)", bundle: .app).font(.caption2)
+                        Text("drive.trafficLights \(String(route.trafficLights)) \(String(route.tollYuan))", bundle: .app).font(.caption2)
                     }
                     .padding(4)
                     .background(route.id == model.nav.selectedRoute ? Color.blue.opacity(0.15) : .clear,
@@ -788,9 +788,9 @@ private struct DriveContent: View {
         HStack(spacing: 14) {
             Label("\(ClimateToolHandler.formatTemperature(model.climate.targetTemperatureCelsius))°C", bundle: .app,
                   systemImage: model.climate.powerOn ? "snowflake" : "thermometer.medium")
-            Label("风量 \(model.climate.fanLevel)", bundle: .app, systemImage: "fan")
-            Label("座椅 \(model.cabin.seatHeights[.driver] ?? 0)", bundle: .app, systemImage: "carseat.left")
-            Label("车窗 \(model.cabin.windows[.frontLeft] ?? 0)%", bundle: .app, systemImage: "window.vertical.closed")
+            Label("drive.fan \(String(model.climate.fanLevel))", bundle: .app, systemImage: "fan")
+            Label("drive.seat \(String(model.cabin.seatHeights[.driver] ?? 0))", bundle: .app, systemImage: "carseat.left")
+            Label("drive.window \(String(model.cabin.windows[.frontLeft] ?? 0))", bundle: .app, systemImage: "window.vertical.closed")
         }
         .font(.caption)
         .labelStyle(.titleAndIcon)
@@ -813,7 +813,7 @@ private struct DriveContent: View {
 
     private var voiceButton: some View {
         Button(action: toggle) {
-            Label(model.running ? String(localized: "结束对话", bundle: .app) : String(localized: "开始对话", bundle: .app), systemImage: model.running ? "stop.circle.fill" : "mic.circle.fill")
+            Label(model.running ? String(localized: "drive.endConversation", bundle: .app) : String(localized: "drive.startConversation", bundle: .app), systemImage: model.running ? "stop.circle.fill" : "mic.circle.fill")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
