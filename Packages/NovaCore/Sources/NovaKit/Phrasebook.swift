@@ -1,140 +1,84 @@
-/// F-26 §5 item 2 (T-095a): one text in both app languages. Both are required by the initializer, so a missing
-/// English text is a compile error, never a fallback (row 3).
+/// F-26 §5 item 2 (T-095a): one text in every app language. A hand-written `Phrase(zh:en:)` needs both (a missing
+/// English text is a compile error, never a fallback, row 3); F-27 (T-096e): a generated `Phrase(id:)` takes its text
+/// from every language pack (`Phrasebook+Generated.swift`, from the packs' `core.*` screen ids).
 public struct Phrase: Sendable, Hashable {
-    public let zh: String
-    public let en: String
+    /// The text per pack code (`LanguagePack.code`).
+    let texts: [String: String]
 
     public init(zh: String, en: String) {
-        self.zh = zh
-        self.en = en
+        texts = ["zh": zh, "en": en]
     }
 
-    public func text(_ language: AppLanguage) -> String {
-        switch language {
-        case .zh: zh
-        case .en: en
-        }
+    /// F-27 (T-096e): the pack text of `id` with its `{name}` placeholders filled, in every pack.
+    init(id: String, _ values: [String: String] = [:]) {
+        self.init(byPack: { $0.text(id, values) })
     }
+
+    /// F-27 (T-096e): a text built per pack (e.g. a list joined with the pack's separator).
+    public init(byPack build: (LanguagePack) -> String) {
+        texts = Dictionary(uniqueKeysWithValues: LanguagePack.all.map { ($0.code, build($0)) })
+    }
+
+    public var zh: String { texts["zh"] ?? en }
+    public var en: String { texts["en"] ?? "" }
+
+    /// The text in `pack`; the reference (`en`) text for a hand-written phrase with no text in that pack.
+    public func text(in pack: LanguagePack) -> String { texts[pack.code] ?? en }
+
+    public func text(_ language: AppLanguage) -> String { text(in: LanguagePack.of(language)) }
 }
 
 /// F-26 §5 item 2 (T-095a): the text NovaCore builds for the screen, keyed by `AppLanguage`. Pure Swift (NovaCore
 /// builds on Linux). Text built from values is a function returning a `Phrase`. Names from a source (places, events)
-/// are passed in as they are.
+/// are passed in as they are. F-27 §6 (T-096e): the screen texts (trip cards and strip, work progress, background
+/// caption, 车辆 chips, HUD, driver line, attribution, connection notices) are generated from the packs' `core.*`
+/// ids into `Phrasebook+Generated.swift`; only the code that picks or joins them is here.
 public enum Phrasebook {
-    // MARK: Trip cards and strip (F-15b §11, §37, §52, §64, §66, §71, §75)
+    // MARK: Screen texts built from values (F-27 §6, T-096e; the words are in Phrasebook+Generated.swift)
 
-    public static let unplaced = Phrase(zh: "位置待确认", en: "Location to confirm")
-    public static func mapStatus(_ status: String) -> Phrase { Phrase(zh: "高德标注：\(status)", en: "Amap says: \(status)") }
-    public static let tagHotel = Phrase(zh: "住", en: "Stay")
-    public static let tagAirport = Phrase(zh: "机场", en: "Airport")
-    public static let tagRental = Phrase(zh: "租", en: "Rental")
-    public static let emptyDay = Phrase(zh: "这一天还没有安排", en: "Nothing planned for this day yet")
-    public static let borderCard = Phrase(zh: "过关时间未计入", en: "Border crossing time not included")
-    public static let venueMissing = Phrase(zh: "场馆未找到", en: "Venue not found")
-    public static let datesMissing = Phrase(zh: "日期未找到", en: "Dates not found")
-    public static func startsAt(_ time: String) -> Phrase { Phrase(zh: "\(time)开始", en: "starts \(time)") }
-    public static let imageNotFound = Phrase(zh: "未找到图片", en: "No picture found")
-    public static let webImage = Phrase(zh: "网络图片", en: "Web picture")
-
-    // MARK: Work progress (F-15b §50 item 6, §58, §62 item 12; F-18)
-
-    public static let tripFind = Phrase(zh: "查找景点和酒店", en: "Finding sights and hotels")
-    public static let tripCheck = Phrase(zh: "检查地点位置", en: "Checking places")
-    public static let tripTimes = Phrase(zh: "计算开车时间", en: "Working out drive times")
     public static func outOfArea(_ n: Int) -> Phrase {
-        Phrase(zh: "\(n) 个地方在范围外，正在换", en: "\(n) \(n == 1 ? "place is" : "places are") out of range, replacing")
+        n == 1 ? outOfAreaOne(count: String(n)) : outOfAreaMany(count: String(n))
     }
-    public static let tripEdit = Phrase(zh: "正在改行程", en: "Changing the trip")
-    public static func tripFinding(_ name: String) -> Phrase { Phrase(zh: "正在找\(name)", en: "Finding \(name)") }
     public static func tripAdded(_ names: [String]) -> Phrase {
-        Phrase(zh: "已加入" + names.joined(separator: "、"), en: "Added " + names.joined(separator: ", "))
+        Phrase(byPack: { tripAddedList(names: names.joined(separator: listSeparator.text(in: $0))).text(in: $0) })
     }
-    public static let tripUpdated = Phrase(zh: "行程已更新", en: "Trip updated")
-    public static func tripNotSaved(_ line: String) -> Phrase { Phrase(zh: "没保存：\(line)", en: "Not saved: \(line)") }
-    public static let tripChecking = Phrase(zh: "正在核对行程", en: "Checking the trip")
-    public static let handedOver = Phrase(zh: "已交给规划助手", en: "Handed to the trip planner")
-    public static let tripPlanning = Phrase(zh: "正在规划行程", en: "Planning the trip")
-    public static func tripCounting(_ round: Int) -> Phrase {
-        Phrase(zh: "正在核对路线（第\(round)轮）", en: "Checking the route (round \(round))")
-    }
-    public static func tripRevising(_ round: Int) -> Phrase {
-        Phrase(zh: "正在修改行程（第\(round)轮）", en: "Revising the trip (round \(round))")
-    }
-    public static func lookingUp(_ what: String) -> Phrase { Phrase(zh: "正在查：\(what)", en: "Looking up: \(what)") }
-    public static let searching = Phrase(zh: "正在搜索…", en: "Searching…")
-    public static let checkingWeather = Phrase(zh: "正在查天气…", en: "Checking the weather…")
-    public static let checking = Phrase(zh: "正在查…", en: "Looking it up…")
-
-    // MARK: Background-work caption (F-04 §15; T-095a review)
-
-    public static let workSearching = Phrase(zh: "正在搜索…", en: "Searching…")
-    public static let workPlanning = Phrase(zh: "正在规划行程…", en: "Planning the trip…")
-    public static let workEvents = Phrase(zh: "正在查活动", en: "Looking up events")
-    public static let workOther = Phrase(zh: "正在处理…", en: "Working…")
-    public static func workMore(_ text: String, count: Int) -> Phrase {
-        Phrase(zh: "\(text) 等 \(count) 项", en: "\(text) (\(count) tasks)")
-    }
-
-    // MARK: 车辆 tab chips (F-12; T-095a review)
-
+    public static func tripCounting(_ round: Int) -> Phrase { tripCounting(round: String(round)) }
+    public static func tripRevising(_ round: Int) -> Phrase { tripRevising(round: String(round)) }
+    public static func workMore(_ text: String, count: Int) -> Phrase { workMore(count: String(count), text: text) }
     public static func climateChip(on: Bool, temperature: String, fan: Int) -> Phrase {
-        Phrase(zh: "✓ 空调\(on ? "开" : "关") · \(temperature)°C · 风\(fan)", en: "✓ A/C \(on ? "on" : "off") · \(temperature)°C · fan \(fan)")
+        on ? climateChipOn(fan: String(fan), temperature: temperature) : climateChipOff(fan: String(fan), temperature: temperature)
     }
     public static func seatChip(driver: Bool, level: Int) -> Phrase {
-        driver ? Phrase(zh: "✓ 座椅 \(level)档", en: "✓ Seat level \(level)")
-            : Phrase(zh: "✓ 副驾座椅 \(level)档", en: "✓ Passenger seat level \(level)")
+        driver ? seatChipDriver(level: String(level)) : seatChipPassenger(level: String(level))
     }
-    public static func windowsChipAll(_ p: Int) -> Phrase { Phrase(zh: "✓ 车窗 \(p)%", en: "✓ Windows \(p)%") }
+    public static func windowsChipAll(_ p: Int) -> Phrase { windowsChipAll(percent: String(p)) }
     public static func windowsChipRows(front: Int, rear: Int) -> Phrase {
-        Phrase(zh: "✓ 车窗 前\(front)% 后\(rear)%", en: "✓ Windows front \(front)% rear \(rear)%")
+        windowsChipRows(front: String(front), rear: String(rear))
     }
     public static func windowsChipEach(_ fl: Int, _ fr: Int, _ rl: Int, _ rr: Int) -> Phrase {
-        Phrase(zh: "✓ 车窗 左前\(fl)% 右前\(fr)% 左后\(rl)% 右后\(rr)%",
-               en: "✓ Windows front left \(fl)% front right \(fr)% rear left \(rl)% rear right \(rr)%")
+        windowsChipEach(frontLeft: String(fl), frontRight: String(fr), rearLeft: String(rl), rearRight: String(rr))
     }
-
-    // MARK: HUD panel (F-17; T-095a review)
-
-    public static let hudWaiting = Phrase(zh: "等待导航数据…", en: "Waiting for navigation data…")
-    public static func hudTitle(_ destination: String) -> Phrase { Phrase(zh: "导航中 → \(destination)", en: "Navigating → \(destination)") }
-    public static func hudSpeedLimit(_ kmh: Int) -> Phrase { Phrase(zh: "限速 \(kmh) km/h", en: "Limit \(kmh) km/h") }
-    public static func hudEnterRoad(_ road: String) -> Phrase { Phrase(zh: "进入 \(road)", en: "Onto \(road)") }
-    public static func hudRemaining(km: String, minutes: Int) -> Phrase {
-        Phrase(zh: "剩余 \(km) km · \(minutes) 分钟", en: "\(km) km · \(minutes) min left")
-    }
-    public static func hudKilometres(_ km: String) -> Phrase { Phrase(zh: "\(km) 公里", en: "\(km) km") }
-    public static func hudMetres(_ m: Int) -> Phrase { Phrase(zh: "\(m) 米", en: "\(m) m") }
+    public static func hudSpeedLimit(_ kmh: Int) -> Phrase { hudSpeedLimit(kmh: String(kmh)) }
+    public static func hudRemaining(km: String, minutes: Int) -> Phrase { hudRemaining(km: km, minutes: String(minutes)) }
+    public static func hudMetres(_ m: Int) -> Phrase { hudMetres(metres: String(m)) }
     /// The `AMapNaviIconType` words, types 2–16.
     public static let turnWords: [Int: Phrase] = [
-        2: Phrase(zh: "左转", en: "Turn left"), 3: Phrase(zh: "右转", en: "Turn right"), 4: Phrase(zh: "靠左", en: "Keep left"),
-        5: Phrase(zh: "靠右", en: "Keep right"), 6: Phrase(zh: "左后转", en: "Sharp left"), 7: Phrase(zh: "右后转", en: "Sharp right"),
-        8: Phrase(zh: "掉头", en: "U-turn"), 9: Phrase(zh: "直行", en: "Straight on"), 10: Phrase(zh: "到达途经点", en: "Waypoint"),
-        11: Phrase(zh: "进入环岛", en: "Enter the roundabout"), 12: Phrase(zh: "驶出环岛", en: "Exit the roundabout"),
-        13: Phrase(zh: "到达服务区", en: "Service area"), 14: Phrase(zh: "到达收费站", en: "Toll station"),
-        15: Phrase(zh: "到达目的地", en: "Destination"), 16: Phrase(zh: "进入隧道", en: "Enter the tunnel"),
+        2: turnLeft, 3: turnRight, 4: turnKeepLeft, 5: turnKeepRight, 6: turnSharpLeft, 7: turnSharpRight, 8: turnUTurn,
+        9: turnStraight, 10: turnWaypoint, 11: turnEnterRoundabout, 12: turnExitRoundabout, 13: turnServiceArea,
+        14: turnTollStation, 15: turnDestination, 16: turnEnterTunnel,
     ]
-
-    // MARK: Driver line (F-05a §16)
-
-    public static let unclearDriverLine = Phrase(zh: "（没听清）", en: "(didn't catch that)")
 
     // MARK: Guidance (F-26 §5 item 8, T-095e)
 
-    /// The route engine's own spoken lines (F-15a §8) and the OSRM attribution (F-15b §47 item 8).
+    /// The route engine's own spoken lines (F-15a §8).
     public static let offRoute = Phrase(zh: "已偏离路线，正在重新规划。", en: "You are off the route. Recalculating.")
     public static let signalWeak = Phrase(zh: "定位信号弱，导航暂停更新。",
                                           en: "The location signal is weak. Guidance is paused.")
     public static let rerouteFailed = Phrase(zh: "重新规划失败，继续按原路线。",
                                              en: "Recalculating failed. Continuing on the current route.")
-    public static let osrmAttribution = Phrase(zh: "路线 © OSRM · 地图数据 © OpenStreetMap",
-                                               en: "Route © OSRM · Map data © OpenStreetMap")
     // MARK: App's own lines (F-26 §5 item 4; F-05a §15 item 5, F-01 §14 item 8, F-24 §17)
 
     public static let fallbackLine = Phrase(zh: "没听清，请再说一遍", en: "Sorry, I didn't catch that. Please say it again.")
-    public static let wakeHint = Phrase(zh: "说“你好小诺”唤醒", en: "Say “Hey Nova” to wake me")
-    public static let reconnecting = Phrase(zh: "重新连接中…", en: "Reconnecting…")
-    public static let reconnected = Phrase(zh: "已重新连接", en: "Reconnected")
-    public static let connectionFailed = Phrase(zh: "连接失败，点按重试", en: "Connection failed, tap to retry")
     public static let reask = Phrase(zh: "请回应我刚才说的话。", en: "Please answer what I just said.")
     public static func reaskNewest(_ words: String) -> Phrase {
         Phrase(zh: "请回答我最新的这句话：「\(words)」", en: "Please answer my latest words: “\(words)”")

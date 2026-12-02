@@ -43,12 +43,12 @@ public struct WorkProgress: Sendable, Equatable {
     public static func outOfArea(_ n: Int) -> Phrase { Phrasebook.outOfArea(n) }
     /// F-15b §58 item 5 (T-040zk): the steps of a trip edit (a `set_trip_plan` that keeps the plan's ids).
     public static let tripEdit = Phrasebook.tripEdit
-    public static func tripFinding(_ name: String) -> Phrase { Phrasebook.tripFinding(name) }
+    public static func tripFinding(_ name: String) -> Phrase { Phrasebook.tripFinding(name: name) }
     public static func tripAdded(_ names: [String]) -> Phrase { Phrasebook.tripAdded(names) }
     /// F-15b §61 item 5 (T-040zn): a saved edit (was 「已改好」), a refused write (was 「没改成：…」), and the panel while
     /// `check_trip_plan` runs. The words say what happened (stored, not stored), never that the trip is done.
     public static let tripUpdated = Phrasebook.tripUpdated
-    public static func tripNotSaved(_ line: String) -> Phrase { Phrasebook.tripNotSaved(line) }
+    public static func tripNotSaved(_ line: String) -> Phrase { Phrasebook.tripNotSaved(line: line) }
     public static let tripChecking = Phrasebook.tripChecking
     /// F-15b §62 items 9, 12 (T-040zo): `plan_trip`'s steps on the spinner row, exactly as §62 gives them.
     public static let handedOver = Phrasebook.handedOver
@@ -56,7 +56,7 @@ public struct WorkProgress: Sendable, Equatable {
     public static func tripCounting(_ round: Int) -> Phrase { Phrasebook.tripCounting(round) }
     public static func tripRevising(_ round: Int) -> Phrase { Phrasebook.tripRevising(round) }
     /// §62 item 12: `web_search`, `query_live_info` and `show_place` on the same row while they run.
-    public static func lookingUp(_ what: String) -> Phrase { Phrasebook.lookingUp(what) }
+    public static func lookingUp(_ what: String) -> Phrase { Phrasebook.lookingUp(what: what) }
     /// §58 item 5: an edit's ok line stays 3 s; its refusal line until the next step or 5 s.
     public static let editDoneKeep = NovaDuration.seconds(3)
     public static let editFailedKeep = NovaDuration.seconds(5)

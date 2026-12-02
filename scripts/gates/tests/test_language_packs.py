@@ -137,6 +137,35 @@ class LanguagePackGeneratorTests(unittest.TestCase):
         """The repository's packs pass the check and LanguagePack+Generated.swift is current."""
         self.assertEqual(gen.load(gen.ROOT)[1], [])
         self.assertEqual((gen.ROOT / gen.OUT).read_text(encoding="utf-8"), gen.render(gen.load(gen.ROOT)[0]))
+        for rel, text in gen.outputs(gen.load(gen.ROOT)[0]).items():
+            self.assertEqual((gen.ROOT / rel).read_text(encoding="utf-8"), text, rel)
+
+    def test_t096e_screen_outputs(self):
+        """T-096e: screen.json → String Catalogs (id keys, ` %@` per placeholder, positional values, `%` escaped only
+        in formats), InfoPlist keys, generated Phrasebook members, and the zh text → id table."""
+        self.tree.write("en", "screen.json", {"trip.summary": "{stops} stops, {days} days · 100%", "trip.done": "Done",
+                                              "infoPlist.camera": "Uses the camera.", "core.hudTitle": "Navigating → {destination}"})
+        self.tree.write("zh", "screen.json", {"trip.summary": "{days}天 · {stops}个地点 · 100%", "trip.done": "完成",
+                                              "infoPlist.camera": "用摄像头。", "core.hudTitle": "导航中 → {destination}"})
+        root = str(self.tree.root)
+        self.assertEqual(gen.main(["--root", root]), 0)
+        self.assertEqual(gen.main(["--root", root, "--check"]), 0)
+        cat = json.loads((self.tree.root / gen.LOCALIZABLE).read_text(encoding="utf-8"))
+        self.assertEqual(cat["sourceLanguage"], "en")
+        self.assertEqual(set(cat["strings"]), {"trip.done", "trip.summary %@ %@"})
+        loc = cat["strings"]["trip.summary %@ %@"]["localizations"]
+        self.assertEqual(loc["en"]["stringUnit"]["value"], "%2$@ stops, %1$@ days · 100%%")
+        self.assertEqual(loc["zh-Hans"]["stringUnit"]["value"], "%1$@天 · %2$@个地点 · 100%%")
+        self.assertEqual(cat["strings"]["trip.done"]["localizations"]["zh-Hans"]["stringUnit"]["value"], "完成")
+        plist = json.loads((self.tree.root / gen.INFOPLIST).read_text(encoding="utf-8"))
+        self.assertEqual(list(plist["strings"]), ["NSCameraUsageDescription"])
+        book = (self.tree.root / gen.PHRASEBOOK).read_text(encoding="utf-8")
+        self.assertIn('public static func hudTitle(destination: String) -> Phrase { Phrase(id: "core.hudTitle"', book)
+        table = (self.tree.root / gen.SCREEN_TEXT).read_text(encoding="utf-8")
+        self.assertIn('("完成", "trip.done"),', table)
+        self.assertNotIn("core.", table)
+        (self.tree.root / gen.LOCALIZABLE).write_text("{}", encoding="utf-8")
+        self.assertEqual(gen.main(["--root", root, "--check"]), 1)
 
 
 class NoWordsInCodeTests(unittest.TestCase):

@@ -28,6 +28,83 @@ public struct LanguagePack: Sendable, Hashable {
         "agent.toneRule": [],
         "agent.toneSweet": ["rule"],
         "agent.toneTsundere": ["rule"],
+        "connection.connectionFailedTapTo": [],
+        "connection.disconnectedSayHeyNova": [],
+        "connection.disconnectedTapToReconnect": [],
+        "connection.reconnected": [],
+        "connection.reconnecting": [],
+        "core.borderCard": [],
+        "core.checking": [],
+        "core.checkingWeather": [],
+        "core.climateChipOff": ["fan", "temperature"],
+        "core.climateChipOn": ["fan", "temperature"],
+        "core.connectionFailed": [],
+        "core.datesMissing": [],
+        "core.emptyDay": [],
+        "core.handedOver": [],
+        "core.hudEnterRoad": ["road"],
+        "core.hudKilometres": ["km"],
+        "core.hudMetres": ["metres"],
+        "core.hudRemaining": ["km", "minutes"],
+        "core.hudSpeedLimit": ["kmh"],
+        "core.hudTitle": ["destination"],
+        "core.hudWaiting": [],
+        "core.imageNotFound": [],
+        "core.listSeparator": [],
+        "core.lookingUp": ["what"],
+        "core.mapStatus": ["status"],
+        "core.osrmAttribution": [],
+        "core.outOfAreaMany": ["count"],
+        "core.outOfAreaOne": ["count"],
+        "core.reconnected": [],
+        "core.reconnecting": [],
+        "core.searching": [],
+        "core.seatChipDriver": ["level"],
+        "core.seatChipPassenger": ["level"],
+        "core.startsAt": ["time"],
+        "core.tagAirport": [],
+        "core.tagHotel": [],
+        "core.tagRental": [],
+        "core.tripAddedList": ["names"],
+        "core.tripCheck": [],
+        "core.tripChecking": [],
+        "core.tripCounting": ["round"],
+        "core.tripEdit": [],
+        "core.tripFind": [],
+        "core.tripFinding": ["name"],
+        "core.tripNotSaved": ["line"],
+        "core.tripPlanning": [],
+        "core.tripRevising": ["round"],
+        "core.tripTimes": [],
+        "core.tripUpdated": [],
+        "core.turnDestination": [],
+        "core.turnEnterRoundabout": [],
+        "core.turnEnterTunnel": [],
+        "core.turnExitRoundabout": [],
+        "core.turnKeepLeft": [],
+        "core.turnKeepRight": [],
+        "core.turnLeft": [],
+        "core.turnRight": [],
+        "core.turnServiceArea": [],
+        "core.turnSharpLeft": [],
+        "core.turnSharpRight": [],
+        "core.turnStraight": [],
+        "core.turnTollStation": [],
+        "core.turnUTurn": [],
+        "core.turnWaypoint": [],
+        "core.unclearDriverLine": [],
+        "core.unplaced": [],
+        "core.venueMissing": [],
+        "core.wakeHint": [],
+        "core.webImage": [],
+        "core.windowsChipAll": ["percent"],
+        "core.windowsChipEach": ["frontLeft", "frontRight", "rearLeft", "rearRight"],
+        "core.windowsChipRows": ["front", "rear"],
+        "core.workEvents": [],
+        "core.workMore": ["count", "text"],
+        "core.workOther": [],
+        "core.workPlanning": [],
+        "core.workSearching": [],
         "correction.actionAskedNoToolCall": [],
         "correction.claimAfterFailure": [],
         "correction.clarifyReferent": [],
@@ -42,10 +119,57 @@ public struct LanguagePack: Sendable, Hashable {
         "correction.unverifiedClaim": [],
         "correction.wrongLanguage": [],
         "correction.wrongLanguageHeard": ["words"],
+        "drive.addToTrip": [],
+        "drive.alongTheRouteSay": [],
+        "drive.ask": [],
+        "drive.calculatingRoutes": [],
+        "drive.closeMapPin": [],
+        "drive.demoLocation": [],
+        "drive.endConversation": [],
+        "drive.endNavigation": [],
+        "drive.error": ["code"],
+        "drive.fan": ["level"],
+        "drive.front": [],
+        "drive.goAhead": [],
+        "drive.km": ["km"],
+        "drive.locationOff": [],
+        "drive.looking": [],
+        "drive.metres": ["metres"],
+        "drive.minutes": ["minutes"],
+        "drive.notStarted": [],
+        "drive.nova": [],
+        "drive.novaIsSpeaking": [],
+        "drive.openInAppleMusic": [],
+        "drive.rear": [],
+        "drive.rerouting": [],
+        "drive.sayHeyNovaTo": [],
+        "drive.sayNumberOrStart": [],
+        "drive.sayNumberOrTap": [],
+        "drive.sayStopToInterrupt": [],
+        "drive.searchingForPlaces": [],
+        "drive.seat": ["level"],
+        "drive.showMyLocation": [],
+        "drive.simulatedCar": [],
+        "drive.simulatedDrive": [],
+        "drive.simulatedNavigation": [],
+        "drive.speaking": [],
+        "drive.standingBy": [],
+        "drive.startConversation": [],
+        "drive.switchTo": ["name"],
+        "drive.switchToFrontCamera": [],
+        "drive.switchToRearCamera": [],
+        "drive.thinking": [],
+        "drive.trafficLights": ["lights", "toll"],
+        "drive.waitingForNetwork": [],
+        "drive.window": ["percent"],
         "fact.what.address": [],
         "fact.what.alongRoute": ["keywords"],
         "fact.what.placeDetail": ["name"],
         "fact.what.weather": [],
+        "infoPlist.camera": [],
+        "infoPlist.contacts": [],
+        "infoPlist.locationWhenInUse": [],
+        "infoPlist.microphone": [],
         "may.answerFromLast": [],
         "may.answerTurn": [],
         "may.askAddress": [],
@@ -111,6 +235,11 @@ public struct LanguagePack: Sendable, Hashable {
         "note.tripStateHotel": ["hotel"],
         "note.tripStateListSeparator": [],
         "note.tripStateStart": ["day", "month"],
+        "notice.firstAcceptTheGemini": [],
+        "notice.firstSaveAGemini": [],
+        "notice.noCameraAccessAllow": [],
+        "notice.theCameraIsNot": [],
+        "notice.theMicrophoneCouldNot": [],
         "prompt.cardIntro": ["city", "name"],
         "prompt.cardIntroNoCity": ["name"],
         "prompt.tripPlanner": [],
@@ -171,9 +300,138 @@ public struct LanguagePack: Sendable, Hashable {
         "result.webSearchPlaceAdvice": ["destination"],
         "result.webSearchPlaceNext": ["destination"],
         "result.webSearchPlacesNext": [],
+        "settings.aSongAskedFor": [],
+        "settings.acceptTheGeminiTerms": [],
+        "settings.alibabaBailianKeyWeb": [],
+        "settings.allKeysCleared": [],
+        "settings.allowed": [],
+        "settings.amapIosSdkKey": [],
+        "settings.amapWebKey": [],
+        "settings.amapWebServiceKey": [],
+        "settings.appliesNextConnection": [],
+        "settings.appliesNextConversation": [],
+        "settings.audioTest": [],
+        "settings.cancel": [],
+        "settings.changesOnlyThisApp": [],
+        "settings.chinese": [],
+        "settings.clearAllKeys": [],
+        "settings.clearAllKeysConfirm": [],
+        "settings.comfort": [],
+        "settings.comfortTest": [],
+        "settings.couldNotDelete": ["error"],
+        "settings.couldNotSave": ["error"],
+        "settings.dangerZone": [],
+        "settings.delete": [],
+        "settings.deleteAllConversationRecords": [],
+        "settings.deleteAllConversationRecordsConfirm": [],
+        "settings.deleted": [],
+        "settings.demoStart": [],
+        "settings.development": [],
+        "settings.everySavedKeyThe": [],
+        "settings.firstEnterABailian": [],
+        "settings.geminiConsent": [],
+        "settings.geminiTerms": [],
+        "settings.gentle": [],
+        "settings.hongKong": [],
+        "settings.iflytekApikey": [],
+        "settings.iflytekApisecret": [],
+        "settings.iflytekAppidWakeWord": [],
+        "settings.japan": [],
         "settings.language": [],
         "settings.languageNextLaunch": [],
+        "settings.letMeInterruptHer": [],
+        "settings.lively": [],
+        "settings.locationPermission": [],
+        "settings.locationSource": [],
+        "settings.music": [],
+        "settings.musicStoreRegion": [],
+        "settings.musicVolume": [],
+        "settings.navigationMode": [],
+        "settings.nearbySearchWeatherAnd": [],
+        "settings.needsAnAlibabaBailian": [],
+        "settings.noiseFilter": [],
+        "settings.normal": [],
+        "settings.notAllowed": [],
+        "settings.notAsked": [],
+        "settings.notSet": [],
+        "settings.novaVoiceVolume": [],
         "settings.ok": [],
+        "settings.onEachConversationS": [],
+        "settings.onIfYouSay": [],
+        "settings.onOnlyAHuman": [],
+        "settings.onSheLooksUp": [],
+        "settings.onTheAudioReceived": [],
+        "settings.onWhileTheApp": [],
+        "settings.onceAConversationStarts": [],
+        "settings.openIosSettings": [],
+        "settings.phoneLocation": [],
+        "settings.qianfanKeyOptionalBackup": [],
+        "settings.qweather": [],
+        "settings.qweatherApiHost": [],
+        "settings.qweatherApiKey": [],
+        "settings.qwen": ["status"],
+        "settings.qwenQuotaOk": [],
+        "settings.qwenQuotaUsedUp": ["models"],
+        "settings.real": [],
+        "settings.realFollowsTheRoute": [],
+        "settings.recording": [],
+        "settings.save": [],
+        "settings.saveConversationRecordsTesting": [],
+        "settings.saveHerOriginalAudio": [],
+        "settings.saved": [],
+        "settings.savedTypeToReplace": [],
+        "settings.simulatedDemoScreenRecording": [],
+        "settings.sound": [],
+        "settings.speakingStyle": [],
+        "settings.status": [],
+        "settings.style": [],
+        "settings.sweet": [],
+        "settings.taiwan": [],
+        "settings.testing": [],
+        "settings.theDemoStartAllows": [],
+        "settings.theseKeysCouldNot": ["keys"],
+        "settings.tsundere": [],
+        "settings.unitedStates": [],
+        "settings.usesAFixedDemo": [],
+        "settings.version": ["version"],
+        "settings.visionKey": [],
+        "settings.voiceModel": [],
+        "settings.wakeWord": [],
+        "settings.weatherDataQweatherBackup": [],
+        "settings.web": [],
+        "settings.webSearchExperimental": [],
+        "settings.withATavilyKey": [],
+        "settings.zhipuKeyVisionRecommended": [],
+        "speaker.aConversationIsRunning": [],
+        "speaker.all3SentencesAre": [],
+        "speaker.couldNotExtractA": [],
+        "speaker.deleteVoiceId": [],
+        "speaker.deleteVoiceIdConfirm": [],
+        "speaker.doneReading": [],
+        "speaker.enrolledComparedWithPublic": ["count"],
+        "speaker.lessThan8Seconds": [],
+        "speaker.notEnrolledNoWake": [],
+        "speaker.notEnrolledNotSent": [],
+        "speaker.notSamePerson": [],
+        "speaker.notSetUp": [],
+        "speaker.onOnlyTheEnrolled": [],
+        "speaker.oneMoment": [],
+        "speaker.parkCloseTheWindows": [],
+        "speaker.retry": [],
+        "speaker.sentenceOf": ["index", "total"],
+        "speaker.setUpAgain": [],
+        "speaker.setUpVoiceId": [],
+        "speaker.setUpYouCan": [],
+        "speaker.startReading": [],
+        "speaker.theVoiceIdModel": [],
+        "speaker.thisIsOnlyA": [],
+        "speaker.tooLoudTheSound": [],
+        "speaker.tooNoisyTryAgain": [],
+        "speaker.voiceComparisonDataMissing": [],
+        "speaker.voiceId": [],
+        "speaker.voiceIdLock": [],
+        "speaker.voiceIdModelUnavailable": [],
+        "speaker.voiceIdUnavailableYou": [],
         "spoken.permission.camera": [],
         "spoken.permission.contacts": [],
         "spoken.permission.location": [],
@@ -192,6 +450,20 @@ public struct LanguagePack: Sendable, Hashable {
         "spoken.wait.toolQuery": [],
         "spoken.wait.toolRoute": [],
         "spoken.wait.verifying": [],
+        "tab.acOff": [],
+        "tab.acOn": [],
+        "tab.car": [],
+        "tab.closeWindow": [],
+        "tab.drive": [],
+        "tab.fanDown": [],
+        "tab.fanUp": [],
+        "tab.openWindow": [],
+        "tab.results": [],
+        "tab.seatDown": [],
+        "tab.seatUp": [],
+        "tab.settings": [],
+        "tab.tempDown": [],
+        "tab.tempUp": [],
         "tool.checkTripPlan.description": [],
         "tool.chooseNavigationOption.description": [],
         "tool.controlClimate.description": [],
@@ -239,6 +511,22 @@ public struct LanguagePack: Sendable, Hashable {
         "tool.tripPlans.description": [],
         "tool.undoLastChange.description": [],
         "tool.webSearch.description": [],
+        "trip.about": [],
+        "trip.dayTripStops": ["days", "stops"],
+        "trip.delete": ["name"],
+        "trip.deleteThisTrip": [],
+        "trip.done": [],
+        "trip.lookingUpADescription": [],
+        "trip.minDrive": ["minutes"],
+        "trip.myTrips": [],
+        "trip.nextStop": ["name"],
+        "trip.noDescriptionFound": [],
+        "trip.noDetailsFound": [],
+        "trip.noSavedTripsYet": [],
+        "trip.removeStop": ["number"],
+        "trip.skipped": [],
+        "trip.title": [],
+        "trip.visited": [],
     ]
     public static let listIds: [String] = []
 
@@ -258,6 +546,83 @@ public struct LanguagePack: Sendable, Hashable {
             "agent.toneRule": "Tone changes only how you say things, never what you do: tool rules always come first; call tools for car and travel matters and answer only from their results.",
             "agent.toneSweet": "Tone: a little sweet and cute, with a playful, coaxing touch. {rule}",
             "agent.toneTsundere": "Tone: tsundere, a little reluctant in words, but always gets things done properly. {rule}",
+            "connection.connectionFailedTapTo": "Connection failed. Tap to retry",
+            "connection.disconnectedSayHeyNova": "Disconnected. Say “Hey Nova” to reconnect",
+            "connection.disconnectedTapToReconnect": "Disconnected. Tap to reconnect",
+            "connection.reconnected": "Reconnected",
+            "connection.reconnecting": "Reconnecting…",
+            "core.borderCard": "Border crossing time not included",
+            "core.checking": "Looking it up…",
+            "core.checkingWeather": "Checking the weather…",
+            "core.climateChipOff": "✓ A/C off · {temperature}°C · fan {fan}",
+            "core.climateChipOn": "✓ A/C on · {temperature}°C · fan {fan}",
+            "core.connectionFailed": "Connection failed, tap to retry",
+            "core.datesMissing": "Dates not found",
+            "core.emptyDay": "Nothing planned for this day yet",
+            "core.handedOver": "Handed to the trip planner",
+            "core.hudEnterRoad": "Onto {road}",
+            "core.hudKilometres": "{km} km",
+            "core.hudMetres": "{metres} m",
+            "core.hudRemaining": "{km} km · {minutes} min left",
+            "core.hudSpeedLimit": "Limit {kmh} km/h",
+            "core.hudTitle": "Navigating → {destination}",
+            "core.hudWaiting": "Waiting for navigation data…",
+            "core.imageNotFound": "No picture found",
+            "core.listSeparator": ", ",
+            "core.lookingUp": "Looking up: {what}",
+            "core.mapStatus": "Amap says: {status}",
+            "core.osrmAttribution": "Route © OSRM · Map data © OpenStreetMap",
+            "core.outOfAreaMany": "{count} places are out of range, replacing",
+            "core.outOfAreaOne": "{count} place is out of range, replacing",
+            "core.reconnected": "Reconnected",
+            "core.reconnecting": "Reconnecting…",
+            "core.searching": "Searching…",
+            "core.seatChipDriver": "✓ Seat level {level}",
+            "core.seatChipPassenger": "✓ Passenger seat level {level}",
+            "core.startsAt": "starts {time}",
+            "core.tagAirport": "Airport",
+            "core.tagHotel": "Stay",
+            "core.tagRental": "Rental",
+            "core.tripAddedList": "Added {names}",
+            "core.tripCheck": "Checking places",
+            "core.tripChecking": "Checking the trip",
+            "core.tripCounting": "Checking the route (round {round})",
+            "core.tripEdit": "Changing the trip",
+            "core.tripFind": "Finding sights and hotels",
+            "core.tripFinding": "Finding {name}",
+            "core.tripNotSaved": "Not saved: {line}",
+            "core.tripPlanning": "Planning the trip",
+            "core.tripRevising": "Revising the trip (round {round})",
+            "core.tripTimes": "Working out drive times",
+            "core.tripUpdated": "Trip updated",
+            "core.turnDestination": "Destination",
+            "core.turnEnterRoundabout": "Enter the roundabout",
+            "core.turnEnterTunnel": "Enter the tunnel",
+            "core.turnExitRoundabout": "Exit the roundabout",
+            "core.turnKeepLeft": "Keep left",
+            "core.turnKeepRight": "Keep right",
+            "core.turnLeft": "Turn left",
+            "core.turnRight": "Turn right",
+            "core.turnServiceArea": "Service area",
+            "core.turnSharpLeft": "Sharp left",
+            "core.turnSharpRight": "Sharp right",
+            "core.turnStraight": "Straight on",
+            "core.turnTollStation": "Toll station",
+            "core.turnUTurn": "U-turn",
+            "core.turnWaypoint": "Waypoint",
+            "core.unclearDriverLine": "(didn't catch that)",
+            "core.unplaced": "Location to confirm",
+            "core.venueMissing": "Venue not found",
+            "core.wakeHint": "Say “Hey Nova” to wake me",
+            "core.webImage": "Web picture",
+            "core.windowsChipAll": "✓ Windows {percent}%",
+            "core.windowsChipEach": "✓ Windows front left {frontLeft}% front right {frontRight}% rear left {rearLeft}% rear right {rearRight}%",
+            "core.windowsChipRows": "✓ Windows front {front}% rear {rear}%",
+            "core.workEvents": "Looking up events",
+            "core.workMore": "{text} ({count} tasks)",
+            "core.workOther": "Working…",
+            "core.workPlanning": "Planning the trip…",
+            "core.workSearching": "Searching…",
             "correction.actionAskedNoToolCall": "[System] The driver asked for an action, but you called no tool. Call the right tool, or say honestly that it cannot be done.",
             "correction.claimAfterFailure": "[System] The tool failed and the action was not done. Tell the driver honestly why; do not say it is done.",
             "correction.clarifyReferent": "[System] It is unclear what the driver means. Ask in one short sentence which one.",
@@ -272,10 +637,57 @@ public struct LanguagePack: Sendable, Hashable {
             "correction.unverifiedClaim": "[System] You said an action was done, but there is no successful tool result. Call the tool first, or say so honestly.",
             "correction.wrongLanguage": "[System] WRONG_LANGUAGE: your last reply was not Chinese, English or Japanese and was dropped. Briefly ask the driver, in English, to say it again.",
             "correction.wrongLanguageHeard": "[System] WRONG_LANGUAGE: your last reply was not Chinese, English or Japanese and was dropped. The driver said “{words}”. Answer it in English.",
+            "drive.addToTrip": "Add to trip",
+            "drive.alongTheRouteSay": "Along the route: say a number to go there, or tap one",
+            "drive.ask": "Ask",
+            "drive.calculatingRoutes": "Calculating routes…",
+            "drive.closeMapPin": "Close map pin",
+            "drive.demoLocation": "Demo location",
+            "drive.endConversation": "End conversation",
+            "drive.endNavigation": "End navigation",
+            "drive.error": "Error {code}",
+            "drive.fan": "Fan {level}",
+            "drive.front": "Front",
+            "drive.goAhead": "Go ahead",
+            "drive.km": "{km} km",
+            "drive.locationOff": "Location off",
+            "drive.looking": "Looking…",
+            "drive.metres": "{metres} m",
+            "drive.minutes": "{minutes} min",
+            "drive.notStarted": "Not started",
+            "drive.nova": "Nova",
+            "drive.novaIsSpeaking": "Nova is speaking",
+            "drive.openInAppleMusic": "Open in Apple Music",
+            "drive.rear": "Rear",
+            "drive.rerouting": "Rerouting",
+            "drive.sayHeyNovaTo": "Say “Hey Nova” to wake me",
+            "drive.sayNumberOrStart": "Say a number, or “start navigation”",
+            "drive.sayNumberOrTap": "Say a number, or tap one",
+            "drive.sayStopToInterrupt": "Say “stop” to interrupt",
+            "drive.searchingForPlaces": "Searching for places…",
+            "drive.seat": "Seat {level}",
+            "drive.showMyLocation": "Show my location",
+            "drive.simulatedCar": "Simulated car",
+            "drive.simulatedDrive": "Simulated drive",
+            "drive.simulatedNavigation": "Simulated navigation",
+            "drive.speaking": "Speaking",
+            "drive.standingBy": "Standing by",
+            "drive.startConversation": "Start conversation",
+            "drive.switchTo": "Switch to {name}",
+            "drive.switchToFrontCamera": "Switch to front camera",
+            "drive.switchToRearCamera": "Switch to rear camera",
+            "drive.thinking": "Thinking",
+            "drive.trafficLights": "{lights} traffic lights · ¥{toll}",
+            "drive.waitingForNetwork": "Waiting for network…",
+            "drive.window": "Window {percent}%",
             "fact.what.address": "address",
             "fact.what.alongRoute": "{keywords} along the route",
             "fact.what.placeDetail": "details of {name}",
             "fact.what.weather": "weather",
+            "infoPlist.camera": "Nova Drive uses the camera to answer your questions about what it sees.",
+            "infoPlist.contacts": "Nova Drive reads your contacts to call people by name.",
+            "infoPlist.locationWhenInUse": "Nova Drive uses your location to find nearby places, plan routes and check the local weather.",
+            "infoPlist.microphone": "Nova Drive listens to your voice commands.",
             "may.answerFromLast": "answer from the last result",
             "may.answerTurn": "answer this sentence itself briefly; if unclear, ask the driver to say it again",
             "may.askAddress": "ask the driver to say the address",
@@ -341,6 +753,11 @@ public struct LanguagePack: Sendable, Hashable {
             "note.tripStateHotel": ", staying at {hotel}",
             "note.tripStateListSeparator": ", ",
             "note.tripStateStart": ", from {month}/{day}",
+            "notice.firstAcceptTheGemini": "First accept the Gemini terms in Settings",
+            "notice.firstSaveAGemini": "First save a Gemini key in Settings",
+            "notice.noCameraAccessAllow": "No camera access. Allow the camera in Settings > Nova Drive.",
+            "notice.theCameraIsNot": "The camera is not available right now.",
+            "notice.theMicrophoneCouldNot": "The microphone could not start",
             "prompt.cardIntro": "Tell me about {name}, {city}",
             "prompt.cardIntroNoCity": "Tell me about {name}",
             "prompt.tripPlanner": "你是行程规划师。司机的要求由语音助手转给你，你只输出 JSON，不要其他文字。JSON 格式：{\"days\": [ {\"sights\": [{\"name\": \"司机怎么叫它\", \"location\": \"地图上要搜的地点全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"所在城市\", \"minutes\": 停留分钟, \"event\": {\"title\": \"活动名\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\"} 只有活动才写}], \"stay\": {\"name\": \"当晚住的地方全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"城市\"} 或 null } ], \"done\": true/false, \"note\": \"给司机的一句话：没做到的要说\"}\n要求：\n- 天数照给你的写，不能加减天。司机点名的地点必须放进去。\n- 每天一般 3 到 4 个景点，景点时间加开车时间一天 6 到 8 小时；整天的地方（主题乐园、度假村玩一整天）可以单独一天。\n- 每晚写 stay；度假村、酒店式景区本身能住，就直接住那里，不要再加别的酒店。最后一天 stay 写 null。\n- name 写司机怎么叫它；location 写能在地图上搜到的地点全名（活动、演出这类不是地点的，写它的场馆）；name 本身就是地点时 location 可以不写。city 写它真正所在的城市。\n- query 写人在地图App里搜这个地方会输入的词：最短的常用名，不带城市、括号和说明，城市写在 city；它只用来搜地图，不给司机看。\n- 澳门、香港的地方用地图上常用的简体中文名（如大三巴牌坊、澳门旅游塔、澳门威尼斯人），不要用英文名或别名。\n- 每次你会收到程序核对的数字（地图找到的地点、开车时间、每天总时间）。按这些数字自己判断合不合理，不合理就改好整份再输出，done=false；都合理了输出最终行程，done=true。\n- 司机点名的地点没找到，不要换掉或去掉，留着，在 note 里说没找到。\n- 只在某几天开放的活动，name 写活动名，location 写场馆全名，event 写活动名和开放日期，照给你的活动表写；只能排在开放的那天。\n- 应用语言是英文：name、stay 的 name 和 note 用英文写（司机看的）；location 每个都要写，location 和 query 照旧用地图上的简体中文名（只用来搜地图）；event 的 title 照活动表原样写。",
@@ -401,9 +818,138 @@ public struct LanguagePack: Sendable, Hashable {
             "result.webSearchPlaceAdvice": "The navigation destination is {destination}. If the driver may mean it, only ask: do you mean {destination}? Do not read out the misheard name. ",
             "result.webSearchPlaceNext": "The navigation destination is {destination}. If the place searched looks misheard, do not say this result; only ask: do you mean {destination}? ",
             "result.webSearchPlacesNext": "When answer names places, list them on the screen with show_places (each is a card with a photo), then say briefly which ones you found. ",
+            "settings.aSongAskedFor": "A song asked for by name plays a 30-second iTunes preview, found in this region.",
+            "settings.acceptTheGeminiTerms": "Accept the Gemini terms",
+            "settings.alibabaBailianKeyWeb": "Alibaba Bailian key (web search, Qwen voice models)",
+            "settings.allKeysCleared": "All keys cleared",
+            "settings.allowed": "Allowed",
+            "settings.amapIosSdkKey": "Amap iOS SDK key",
+            "settings.amapWebKey": "Amap Web key",
+            "settings.amapWebServiceKey": "Amap Web service key",
+            "settings.appliesNextConnection": "Applies from the next connection",
+            "settings.appliesNextConversation": "Applies from the next conversation.",
+            "settings.audioTest": "Audio test",
+            "settings.cancel": "Cancel",
+            "settings.changesOnlyThisApp": "Changes only this app's sound, at once. The phone's volume buttons set the maximum.",
+            "settings.chinese": "中文",
+            "settings.clearAllKeys": "Clear all keys",
+            "settings.clearAllKeysConfirm": "Clear all keys?",
+            "settings.comfort": "Comfort",
+            "settings.comfortTest": "Comfort test",
+            "settings.couldNotDelete": "Could not delete: {error}",
+            "settings.couldNotSave": "Could not save: {error}",
+            "settings.dangerZone": "Danger zone",
+            "settings.delete": "Delete",
+            "settings.deleteAllConversationRecords": "Delete all conversation records",
+            "settings.deleteAllConversationRecordsConfirm": "Delete all conversation records?",
+            "settings.deleted": "Deleted",
+            "settings.demoStart": "Demo start",
+            "settings.development": "Development",
+            "settings.everySavedKeyThe": "Every saved key, the Gemini consent and the voice ID will be deleted.",
+            "settings.firstEnterABailian": "First enter a Bailian key in Settings",
+            "settings.geminiConsent": "Gemini consent",
+            "settings.geminiTerms": "Gemini terms",
+            "settings.gentle": "Gentle",
+            "settings.hongKong": "Hong Kong",
+            "settings.iflytekApikey": "iFlytek APIKey",
+            "settings.iflytekApisecret": "iFlytek APISecret",
+            "settings.iflytekAppidWakeWord": "iFlytek APPID (wake word)",
+            "settings.japan": "Japan",
             "settings.language": "Language / 语言",
             "settings.languageNextLaunch": "NovaDrive switches to English the next time it opens. Close it from the app switcher and open it again.",
+            "settings.letMeInterruptHer": "Let me interrupt her (experimental)",
+            "settings.lively": "Lively",
+            "settings.locationPermission": "Location permission",
+            "settings.locationSource": "Location source",
+            "settings.music": "Music",
+            "settings.musicStoreRegion": "Music store region",
+            "settings.musicVolume": "Music volume",
+            "settings.navigationMode": "Navigation mode",
+            "settings.nearbySearchWeatherAnd": "Nearby search, weather and route starts use the phone's real location.",
+            "settings.needsAnAlibabaBailian": "Needs an Alibaba Bailian key. Questions are sent to Alibaba Cloud Beijing.",
+            "settings.noiseFilter": "Noise filter",
+            "settings.normal": "Normal",
+            "settings.notAllowed": "Not allowed",
+            "settings.notAsked": "Not asked",
+            "settings.notSet": "Not set",
+            "settings.novaVoiceVolume": "Nova's voice volume",
             "settings.ok": "OK",
+            "settings.onEachConversationS": "On: each conversation's heard words, her replies and her actions are saved on the phone as one file (in the Files app or on a computer); only the latest 50 are kept. They may contain addresses, so turn this on only for testing. Applies from the next conversation.",
+            "settings.onIfYouSay": "On: if you say something new while she talks, she turns down first, and stops to answer once it is clear you asked something new. Off: only “stop” stops her. Navigation prompts are never interrupted.",
+            "settings.onOnlyAHuman": "On: only a human voice opens the microphone or interrupts Nova; horns, music and road noise do not. Applies at once.",
+            "settings.onSheLooksUp": "On: she looks up things like weather, news and opening hours on the web; answers may be wrong. Car controls still go only through the car tools. Off: as before. Applies from the next conversation.",
+            "settings.onTheAudioReceived": "On: the audio received for each of her replies (24 kHz) is saved on the phone as a WAV file next to the conversation records, to compare her voice. Applies from the next conversation.",
+            "settings.onWhileTheApp": "On: while the app is open, the phone's microphone listens for “Hey Nova”. The sound stays on the phone.",
+            "settings.onceAConversationStarts": "Once a conversation starts, your voice is sent to Google Gemini.",
+            "settings.openIosSettings": "Open iOS Settings",
+            "settings.phoneLocation": "Phone location",
+            "settings.qianfanKeyOptionalBackup": "Qianfan key (optional, backup vision)",
+            "settings.qweather": "QWeather",
+            "settings.qweatherApiHost": "QWeather API host",
+            "settings.qweatherApiKey": "QWeather API key",
+            "settings.qwen": "Qwen: {status}",
+            "settings.qwenQuotaOk": "Qwen quota: OK",
+            "settings.qwenQuotaUsedUp": "Qwen quota used up: {models}",
+            "settings.real": "Real",
+            "settings.realFollowsTheRoute": "Real: follows the route by the phone's location and reroutes when you leave it. Cannot start without location. Applies from the next navigation.",
+            "settings.recording": "Recording",
+            "settings.save": "Save",
+            "settings.saveConversationRecordsTesting": "Save conversation records (testing)",
+            "settings.saveHerOriginalAudio": "Save her original audio",
+            "settings.saved": "Saved",
+            "settings.savedTypeToReplace": "Saved. Type to replace",
+            "settings.simulatedDemoScreenRecording": "Simulated (demo / screen recording): a simulated car drives the route and the screen shows “Simulated navigation”. Applies from the next navigation.",
+            "settings.sound": "Sound",
+            "settings.speakingStyle": "Speaking style",
+            "settings.status": "Status",
+            "settings.style": "Style",
+            "settings.sweet": "Sweet",
+            "settings.taiwan": "Taiwan",
+            "settings.testing": "Testing",
+            "settings.theDemoStartAllows": "The demo start allows simulated navigation only.",
+            "settings.theseKeysCouldNot": "These keys could not be cleared: {keys}",
+            "settings.tsundere": "Tsundere",
+            "settings.unitedStates": "United States",
+            "settings.usesAFixedDemo": "Uses a fixed demo start (for screen recordings); the screen shows “Demo location”.",
+            "settings.version": "Version {version}",
+            "settings.visionKey": "Vision key",
+            "settings.voiceModel": "Voice model",
+            "settings.wakeWord": "Wake word",
+            "settings.weatherDataQweatherBackup": "Weather data: QWeather; backup: Open-Meteo.com (CC BY 4.0)",
+            "settings.web": "Web",
+            "settings.webSearchExperimental": "Web search (experimental)",
+            "settings.withATavilyKey": "With a Tavily key: events are looked up with Tavily, and the search words are sent to Tavily. Without one: as before.",
+            "settings.zhipuKeyVisionRecommended": "Zhipu key (vision, recommended)",
+            "speaker.aConversationIsRunning": "A conversation is running or the microphone is unavailable. End the conversation, then try again.",
+            "speaker.all3SentencesAre": "All 3 sentences are needed. Please try again.",
+            "speaker.couldNotExtractA": "Could not extract a voice ID. Please try again.",
+            "speaker.deleteVoiceId": "Delete voice ID",
+            "speaker.deleteVoiceIdConfirm": "Delete voice ID?",
+            "speaker.doneReading": "Done reading",
+            "speaker.enrolledComparedWithPublic": "Enrolled · compared with {count} public voices, told apart automatically",
+            "speaker.lessThan8Seconds": "Less than 8 seconds of speech. Read slower and in full, then try again.",
+            "speaker.notEnrolledNoWake": "That didn't sound like the enrolled voice, so I didn't wake",
+            "speaker.notEnrolledNotSent": "That didn't sound like the enrolled voice, so it wasn't sent",
+            "speaker.notSamePerson": "The 3 sentences do not sound like the same person; someone else may have spoken or one take failed. Please try again.",
+            "speaker.notSetUp": "Not set up",
+            "speaker.onOnlyTheEnrolled": "On: only the enrolled voice can wake and use Nova. Overlapping speech may be misheard.",
+            "speaker.oneMoment": "One moment…",
+            "speaker.parkCloseTheWindows": "Park, close the windows and turn off music, with only you speaking. Read the sentence below in your normal voice.",
+            "speaker.retry": "Retry",
+            "speaker.sentenceOf": "Sentence {index} of {total}",
+            "speaker.setUpAgain": "Set up again",
+            "speaker.setUpVoiceId": "Set up voice ID",
+            "speaker.setUpYouCan": "Set up. You can now turn on the voice ID lock.",
+            "speaker.startReading": "Start reading",
+            "speaker.theVoiceIdModel": "The voice ID model changed. Please set it up again",
+            "speaker.thisIsOnlyA": "This is only a basic voice check. It can be wrong and a recording may pass. It is not a security feature.",
+            "speaker.tooLoudTheSound": "Too loud, the sound clipped. Move further from the phone and try again.",
+            "speaker.tooNoisyTryAgain": "Too noisy. Try again in a quiet car (parked, windows closed, music off).",
+            "speaker.voiceComparisonDataMissing": "Voice comparison data missing",
+            "speaker.voiceId": "Voice ID",
+            "speaker.voiceIdLock": "Voice ID lock",
+            "speaker.voiceIdModelUnavailable": "Voice ID model unavailable",
+            "speaker.voiceIdUnavailableYou": "Voice ID unavailable. You can turn it off in Settings",
             "spoken.permission.camera": "No camera access, so Nova can't see the view. Turn on Camera in Settings > Nova Drive.",
             "spoken.permission.contacts": "No contacts access, so calls by name can't be made. Turn on Contacts in Settings > Nova Drive.",
             "spoken.permission.location": "No location access, so places are found by name only, not nearby. Set Settings > Nova Drive > Location to While Using the App.",
@@ -422,6 +968,20 @@ public struct LanguagePack: Sendable, Hashable {
             "spoken.wait.toolQuery": "Looking it up, one moment.",
             "spoken.wait.toolRoute": "Looking for a route, one moment.",
             "spoken.wait.verifying": "Let me check that; I'll answer right away.",
+            "tab.acOff": "A/C off",
+            "tab.acOn": "A/C on",
+            "tab.car": "Car",
+            "tab.closeWindow": "Close window",
+            "tab.drive": "Drive",
+            "tab.fanDown": "Fan −1",
+            "tab.fanUp": "Fan +1",
+            "tab.openWindow": "Open window",
+            "tab.results": "Results",
+            "tab.seatDown": "Seat down",
+            "tab.seatUp": "Seat up",
+            "tab.settings": "Settings",
+            "tab.tempDown": "Temp −1",
+            "tab.tempUp": "Temp +1",
             "tool.checkTripPlan.description": "Check a trip: works out each day's sight time, driving time, totals and budget, and lists the places not found and the nights with no hotel. With no arguments it checks the current trip; with days (written as for set_trip_plan) it checks a draft without saving it. It gives numbers only, no advice; you decide what to change.",
             "tool.chooseNavigationOption.description": "Pick a candidate place on screen (the same as tapping it), or change the route while navigating; fill only one of the three arguments. With a place list: \"the first one\", \"the second one\" → index; \"the nearest one\" → nearest; \"the Wanda Plaza one\" → name; once a place is picked, navigation starts. While navigating: \"take the fastest\" → preference=fastest; \"the shortest\" → shortest; \"avoid highways\", \"no tolls\" → no_toll; \"fewer traffic lights\" → fewest_lights; \"the recommended one\" → recommended; \"take the second route\" → index; after you asked \"Shall I switch?\" and the driver says \"yes\" or \"switch\" → preference=the last result's offer_preference. Answer from the result: navigation_started: say navigation has started; route_changed: say from next which route it is now and about how many minutes; route_unchanged: say this is already the route; ok=false by error: OUT_OF_RANGE=there is no such item, NO_OPTIONS_ON_SCREEN=no list to pick from or no other route, OPTIONS_NOT_READY=still calculating, AMBIGUOUS=several match, ask which number, OPTIONS_STALE=the list is out of date, ask again, CONFIRM_CANDIDATE=ask whether it is the item at candidate_position.",
             "tool.controlClimate.description": "Control the air-con (simulated). The air-con mainly sets the temperature; the fan moves air around the car. \"Turn the air-con on/off\" power_on/power_off; \"set it to 22 degrees\" set_temperature,value=22; \"a bit warmer/cooler\", \"turn the temperature up/down\" adjust_temperature,value=±1; \"fan to 3\" set_fan,value=3; \"fan up/down\" adjust_fan,value=±1; \"what's the temperature now\" get_state. Use adjust_* for relative changes; do not work out the temperature yourself. Confirm only from the returned temperature_c/fan_level/power_on; ok=false: say truthfully it did not work.",
@@ -469,11 +1029,27 @@ public struct LanguagePack: Sendable, Hashable {
             "tool.tripPlans.description": "When the driver wants to see the current trip (\"where's the trip\", \"show me the trip\", \"open the trip\") → show, without name; save, open, list, delete or rename trips: \"save this trip as Tianjin day trip\" → save name=Tianjin day trip; \"open Tianjin day trip\" → open; \"which trips have I saved\" → list; \"delete the Tianjin trip\" → delete; \"rename it Weekend outing\" → rename. After opening, to navigate call trip_next. Answer from the result: say in one sentence what was done; for list say only how many and their names; ok=false by error: NO_TRIP_LIST=there is no list yet, PLAN_NOT_FOUND=there is no such trip, PLANS_FULL=at most 20 can be saved, AMBIGUOUS=several match, ask for the full name.",
             "tool.undoLastChange.description": "Undo the last car adjustment: \"no need\", \"change it back\", \"not that\", \"it was better before\". Answer from the result: say in one sentence what it is back to; NOTHING_TO_UNDO: say there is nothing to undo.",
             "tool.webSearch.description": "Look up information on the web: news, opening hours, prices, fuel prices, exchange rates, scores and other things that change. Write query as a complete question, with the place and the date. Not for controlling the car. State facts only from the returned answer; what answer says about its own abilities (for example that it cannot show pictures) is not about you; what you can do is in your tools. Not for the time, date or weekday now (use query_live_info's current_time). Not for the current temperature or forecasts within 10 days (use query_live_info's weather).",
+            "trip.about": "About",
+            "trip.dayTripStops": "{days}-day trip · {stops} stops",
+            "trip.delete": "Delete “{name}”",
+            "trip.deleteThisTrip": "Delete this trip?",
+            "trip.done": "Done",
+            "trip.lookingUpADescription": "Looking up a description…",
+            "trip.minDrive": "{minutes} min drive",
+            "trip.myTrips": "My trips",
+            "trip.nextStop": "Next stop: {name}",
+            "trip.noDescriptionFound": "No description found",
+            "trip.noDetailsFound": "No details found",
+            "trip.noSavedTripsYet": "No saved trips yet",
+            "trip.removeStop": "Remove stop {number}",
+            "trip.skipped": "Skipped",
+            "trip.title": "Trip",
+            "trip.visited": "Visited",
         ],
         lists: [
             :
         ],
-        hanIds: ["prompt.tripPlanner", "prompt.tripPlannerChange", "prompt.tripPlannerCountsClose", "prompt.tripPlannerCountsDay", "prompt.tripPlannerDays", "prompt.tripPlannerDaysFixed", "prompt.tripPlannerDaysWrong", "prompt.tripPlannerEvents", "prompt.tripPlannerNotFound", "prompt.tripPlannerRequest", "settings.language", "tool.navigateTo.description", "tool.showOnMap.description", "tool.showPlace.description"]
+        hanIds: ["prompt.tripPlanner", "prompt.tripPlannerChange", "prompt.tripPlannerCountsClose", "prompt.tripPlannerCountsDay", "prompt.tripPlannerDays", "prompt.tripPlannerDaysFixed", "prompt.tripPlannerDaysWrong", "prompt.tripPlannerEvents", "prompt.tripPlannerNotFound", "prompt.tripPlannerRequest", "settings.chinese", "settings.language", "tool.navigateTo.description", "tool.showOnMap.description", "tool.showPlace.description"]
     )
 
     public static let zh = LanguagePack(
@@ -492,6 +1068,83 @@ public struct LanguagePack: Sendable, Hashable {
             "agent.toneRule": "语气只影响说法，绝不影响做事：工具规则永远优先，车辆与出行的事该调用工具就调用，只按工具结果回答。",
             "agent.toneSweet": "语气：说话嗲一点、甜一点，可以带点撒娇的语气词。{rule}",
             "agent.toneTsundere": "语气：傲娇，嘴上有点不情愿，但事情一定认真办好。{rule}",
+            "connection.connectionFailedTapTo": "连接失败，点按重试",
+            "connection.disconnectedSayHeyNova": "连接断开，说“你好小诺”重连",
+            "connection.disconnectedTapToReconnect": "连接断开，点按重连",
+            "connection.reconnected": "已重新连接",
+            "connection.reconnecting": "重新连接中…",
+            "core.borderCard": "过关时间未计入",
+            "core.checking": "正在查…",
+            "core.checkingWeather": "正在查天气…",
+            "core.climateChipOff": "✓ 空调关 · {temperature}°C · 风{fan}",
+            "core.climateChipOn": "✓ 空调开 · {temperature}°C · 风{fan}",
+            "core.connectionFailed": "连接失败，点按重试",
+            "core.datesMissing": "日期未找到",
+            "core.emptyDay": "这一天还没有安排",
+            "core.handedOver": "已交给规划助手",
+            "core.hudEnterRoad": "进入 {road}",
+            "core.hudKilometres": "{km} 公里",
+            "core.hudMetres": "{metres} 米",
+            "core.hudRemaining": "剩余 {km} km · {minutes} 分钟",
+            "core.hudSpeedLimit": "限速 {kmh} km/h",
+            "core.hudTitle": "导航中 → {destination}",
+            "core.hudWaiting": "等待导航数据…",
+            "core.imageNotFound": "未找到图片",
+            "core.listSeparator": "、",
+            "core.lookingUp": "正在查：{what}",
+            "core.mapStatus": "高德标注：{status}",
+            "core.osrmAttribution": "路线 © OSRM · 地图数据 © OpenStreetMap",
+            "core.outOfAreaMany": "{count} 个地方在范围外，正在换",
+            "core.outOfAreaOne": "{count} 个地方在范围外，正在换",
+            "core.reconnected": "已重新连接",
+            "core.reconnecting": "重新连接中…",
+            "core.searching": "正在搜索…",
+            "core.seatChipDriver": "✓ 座椅 {level}档",
+            "core.seatChipPassenger": "✓ 副驾座椅 {level}档",
+            "core.startsAt": "{time}开始",
+            "core.tagAirport": "机场",
+            "core.tagHotel": "住",
+            "core.tagRental": "租",
+            "core.tripAddedList": "已加入{names}",
+            "core.tripCheck": "检查地点位置",
+            "core.tripChecking": "正在核对行程",
+            "core.tripCounting": "正在核对路线（第{round}轮）",
+            "core.tripEdit": "正在改行程",
+            "core.tripFind": "查找景点和酒店",
+            "core.tripFinding": "正在找{name}",
+            "core.tripNotSaved": "没保存：{line}",
+            "core.tripPlanning": "正在规划行程",
+            "core.tripRevising": "正在修改行程（第{round}轮）",
+            "core.tripTimes": "计算开车时间",
+            "core.tripUpdated": "行程已更新",
+            "core.turnDestination": "到达目的地",
+            "core.turnEnterRoundabout": "进入环岛",
+            "core.turnEnterTunnel": "进入隧道",
+            "core.turnExitRoundabout": "驶出环岛",
+            "core.turnKeepLeft": "靠左",
+            "core.turnKeepRight": "靠右",
+            "core.turnLeft": "左转",
+            "core.turnRight": "右转",
+            "core.turnServiceArea": "到达服务区",
+            "core.turnSharpLeft": "左后转",
+            "core.turnSharpRight": "右后转",
+            "core.turnStraight": "直行",
+            "core.turnTollStation": "到达收费站",
+            "core.turnUTurn": "掉头",
+            "core.turnWaypoint": "到达途经点",
+            "core.unclearDriverLine": "（没听清）",
+            "core.unplaced": "位置待确认",
+            "core.venueMissing": "场馆未找到",
+            "core.wakeHint": "说“你好小诺”唤醒",
+            "core.webImage": "网络图片",
+            "core.windowsChipAll": "✓ 车窗 {percent}%",
+            "core.windowsChipEach": "✓ 车窗 左前{frontLeft}% 右前{frontRight}% 左后{rearLeft}% 右后{rearRight}%",
+            "core.windowsChipRows": "✓ 车窗 前{front}% 后{rear}%",
+            "core.workEvents": "正在查活动",
+            "core.workMore": "{text} 等 {count} 项",
+            "core.workOther": "正在处理…",
+            "core.workPlanning": "正在规划行程…",
+            "core.workSearching": "正在搜索…",
             "correction.actionAskedNoToolCall": "[系统] 司机要求执行操作，但你没有调用工具。请调用对应工具，或如实说明无法执行。",
             "correction.claimAfterFailure": "[系统] 工具返回失败，操作没有完成。请如实告诉司机失败原因，不要说已完成。",
             "correction.clarifyReferent": "[系统] 指代不明确。请用一句简短的话问司机具体指哪一项。",
@@ -506,10 +1159,57 @@ public struct LanguagePack: Sendable, Hashable {
             "correction.unverifiedClaim": "[系统] 你声称已完成操作，但没有成功的工具结果。请先调用工具，或如实说明。",
             "correction.wrongLanguage": "[系统] WRONG_LANGUAGE：刚才的回答不是中文、英文或日语，已作废。请用中文简短地请司机再说一遍。",
             "correction.wrongLanguageHeard": "[系统] WRONG_LANGUAGE：刚才的回答不是中文、英文或日语，已作废。司机刚才说的是「{words}」。请用中文回答这句话。",
+            "drive.addToTrip": "加入清单",
+            "drive.alongTheRouteSay": "沿途结果：说第几个改去那里，或点一下",
+            "drive.ask": "问一下",
+            "drive.calculatingRoutes": "正在计算路线…",
+            "drive.closeMapPin": "关掉地图标记",
+            "drive.demoLocation": "演示位置",
+            "drive.endConversation": "结束对话",
+            "drive.endNavigation": "结束导航",
+            "drive.error": "出错 {code}",
+            "drive.fan": "风量 {level}",
+            "drive.front": "前方",
+            "drive.goAhead": "请说",
+            "drive.km": "{km} 公里",
+            "drive.locationOff": "定位未开启",
+            "drive.looking": "看画面中…",
+            "drive.metres": "{metres} 米",
+            "drive.minutes": "{minutes} 分钟",
+            "drive.notStarted": "未开始",
+            "drive.nova": "小诺",
+            "drive.novaIsSpeaking": "她在说话",
+            "drive.openInAppleMusic": "在 Apple Music 中打开",
+            "drive.rear": "后方",
+            "drive.rerouting": "重新规划中",
+            "drive.sayHeyNovaTo": "说“你好小诺”唤醒",
+            "drive.sayNumberOrStart": "说第几条，或者「开始导航」",
+            "drive.sayNumberOrTap": "请说第几个，或点一下",
+            "drive.sayStopToInterrupt": "说「别说了」可打断",
+            "drive.searchingForPlaces": "正在搜索地点…",
+            "drive.seat": "座椅 {level}",
+            "drive.showMyLocation": "回到我的位置",
+            "drive.simulatedCar": "模拟车辆",
+            "drive.simulatedDrive": "模拟行驶",
+            "drive.simulatedNavigation": "模拟导航",
+            "drive.speaking": "说话中",
+            "drive.standingBy": "待命",
+            "drive.startConversation": "开始对话",
+            "drive.switchTo": "换 {name}",
+            "drive.switchToFrontCamera": "切换到前方",
+            "drive.switchToRearCamera": "切换到后方",
+            "drive.thinking": "思考中",
+            "drive.trafficLights": "红绿灯 {lights} · ¥{toll}",
+            "drive.waitingForNetwork": "等待网络…",
+            "drive.window": "车窗 {percent}%",
             "fact.what.address": "地址",
             "fact.what.alongRoute": "沿途的{keywords}",
             "fact.what.placeDetail": "{name}的详情",
             "fact.what.weather": "天气",
+            "infoPlist.camera": "Nova Drive 需要用摄像头回答你关于画面的问题。",
+            "infoPlist.contacts": "Nova Drive 需要读取通讯录，才能按名字帮你打电话。",
+            "infoPlist.locationWhenInUse": "Nova Drive 用你的位置搜索附近的地点、规划路线和查询当地天气。",
+            "infoPlist.microphone": "Nova Drive 需要用麦克风听你的语音指令。",
             "may.answerFromLast": "按上一次的结果回答",
             "may.answerTurn": "简短回应这句话本身，没听清就请司机再说一遍",
             "may.askAddress": "可以请司机直接说出地址",
@@ -575,6 +1275,11 @@ public struct LanguagePack: Sendable, Hashable {
             "note.tripStateHotel": "，住{hotel}",
             "note.tripStateListSeparator": "、",
             "note.tripStateStart": "，{month}月{day}日 起",
+            "notice.firstAcceptTheGemini": "请先在设置里同意 Gemini 使用条款",
+            "notice.firstSaveAGemini": "请先在设置里保存 Gemini key",
+            "notice.noCameraAccessAllow": "摄像头没有权限，请在 设置 > Nova Drive 里允许相机。",
+            "notice.theCameraIsNot": "摄像头现在用不了。",
+            "notice.theMicrophoneCouldNot": "麦克风启动失败",
             "prompt.cardIntro": "介绍一下{city}{name}",
             "prompt.cardIntroNoCity": "介绍一下{name}",
             "prompt.tripPlanner": "你是行程规划师。司机的要求由语音助手转给你，你只输出 JSON，不要其他文字。JSON 格式：{\"days\": [ {\"sights\": [{\"name\": \"司机怎么叫它\", \"location\": \"地图上要搜的地点全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"所在城市\", \"minutes\": 停留分钟, \"event\": {\"title\": \"活动名\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\"} 只有活动才写}], \"stay\": {\"name\": \"当晚住的地方全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"城市\"} 或 null } ], \"done\": true/false, \"note\": \"给司机的一句话：没做到的要说\"}\n要求：\n- 天数照给你的写，不能加减天。司机点名的地点必须放进去。\n- 每天一般 3 到 4 个景点，景点时间加开车时间一天 6 到 8 小时；整天的地方（主题乐园、度假村玩一整天）可以单独一天。\n- 每晚写 stay；度假村、酒店式景区本身能住，就直接住那里，不要再加别的酒店。最后一天 stay 写 null。\n- name 写司机怎么叫它；location 写能在地图上搜到的地点全名（活动、演出这类不是地点的，写它的场馆）；name 本身就是地点时 location 可以不写。city 写它真正所在的城市。\n- query 写人在地图App里搜这个地方会输入的词：最短的常用名，不带城市、括号和说明，城市写在 city；它只用来搜地图，不给司机看。\n- 澳门、香港的地方用地图上常用的简体中文名（如大三巴牌坊、澳门旅游塔、澳门威尼斯人），不要用英文名或别名。\n- 每次你会收到程序核对的数字（地图找到的地点、开车时间、每天总时间）。按这些数字自己判断合不合理，不合理就改好整份再输出，done=false；都合理了输出最终行程，done=true。\n- 司机点名的地点没找到，不要换掉或去掉，留着，在 note 里说没找到。\n- 只在某几天开放的活动，name 写活动名，location 写场馆全名，event 写活动名和开放日期，照给你的活动表写；只能排在开放的那天。",
@@ -635,9 +1340,138 @@ public struct LanguagePack: Sendable, Hashable {
             "result.webSearchPlaceAdvice": "现在的导航目的地是{destination}。如果司机问的可能是这里，只问一句：是问{destination}吗？不要念听错的名字。",
             "result.webSearchPlaceNext": "现在的导航目的地是{destination}。如果这次查的地名像是听错了，不要说这个结果，只问一句：是问{destination}吗？",
             "result.webSearchPlacesNext": "answer 里有地点时，用 show_places 把它们列在屏幕上（每个是带照片的卡片），再简短说找到了哪些。",
+            "settings.aSongAskedFor": "点名放歌时从 iTunes 播放 30 秒试听，按这里的地区找歌。",
+            "settings.acceptTheGeminiTerms": "同意 Gemini 使用条款",
+            "settings.alibabaBailianKeyWeb": "阿里云百炼 key（联网搜索、Qwen 语音模型）",
+            "settings.allKeysCleared": "已清除所有密钥",
+            "settings.allowed": "已允许",
+            "settings.amapIosSdkKey": "高德 iOS SDK key",
+            "settings.amapWebKey": "高德 Web key",
+            "settings.amapWebServiceKey": "高德 Web 服务 key",
+            "settings.appliesNextConnection": "下次连接时生效",
+            "settings.appliesNextConversation": "下次对话开始生效。",
+            "settings.audioTest": "音频测试",
+            "settings.cancel": "取消",
+            "settings.changesOnlyThisApp": "只调这个 app 自己的声音，马上生效；手机侧面的音量键决定最大能有多响。",
+            "settings.chinese": "中文",
+            "settings.clearAllKeys": "清除所有密钥",
+            "settings.clearAllKeysConfirm": "清除所有密钥？",
+            "settings.comfort": "舒适场景",
+            "settings.comfortTest": "舒适场景测试",
+            "settings.couldNotDelete": "删除失败：{error}",
+            "settings.couldNotSave": "保存失败：{error}",
+            "settings.dangerZone": "危险操作",
+            "settings.delete": "删除",
+            "settings.deleteAllConversationRecords": "删除全部对话记录",
+            "settings.deleteAllConversationRecordsConfirm": "删除全部对话记录？",
+            "settings.deleted": "已删除",
+            "settings.demoStart": "演示起点",
+            "settings.development": "开发",
+            "settings.everySavedKeyThe": "所有已保存的 key、Gemini 同意状态和声纹都会被删除。",
+            "settings.firstEnterABailian": "先在设置里填百炼 key",
+            "settings.geminiConsent": "Gemini 同意",
+            "settings.geminiTerms": "Gemini 使用条款",
+            "settings.gentle": "温柔",
+            "settings.hongKong": "香港",
+            "settings.iflytekApikey": "讯飞 APIKey",
+            "settings.iflytekApisecret": "讯飞 APISecret",
+            "settings.iflytekAppidWakeWord": "讯飞 APPID（唤醒词）",
+            "settings.japan": "日本",
             "settings.language": "Language / 语言",
             "settings.languageNextLaunch": "下次打开 NovaDrive 时切换为中文。请从多任务界面关闭后重新打开。",
+            "settings.letMeInterruptHer": "可以打断她（实验）",
+            "settings.lively": "元气",
+            "settings.locationPermission": "定位权限",
+            "settings.locationSource": "位置来源",
+            "settings.music": "音乐",
+            "settings.musicStoreRegion": "曲库地区",
+            "settings.musicVolume": "音乐音量",
+            "settings.navigationMode": "导航方式",
+            "settings.nearbySearchWeatherAnd": "搜索附近、天气和路线起点用手机的真实位置。",
+            "settings.needsAnAlibabaBailian": "需要阿里云百炼 key。问题会发到阿里云北京。",
+            "settings.noiseFilter": "抗噪",
+            "settings.normal": "正常",
+            "settings.notAllowed": "未允许",
+            "settings.notAsked": "未询问",
+            "settings.notSet": "未设置",
+            "settings.novaVoiceVolume": "小诺说话音量",
             "settings.ok": "好",
+            "settings.onEachConversationS": "开：每次对话把听到的话、她说的话和做的操作存成手机上的一个文件（文件 App 或电脑上可取），只保留最新 50 个。可能含有地址，只在测试时打开。下次开始对话时生效。",
+            "settings.onIfYouSay": "开：她说话时你说出新的内容，她会先变小声，确认是你在说新问题后停下来回答你。关：只有「别说了」能让她停。导航播报不会被打断。",
+            "settings.onOnlyAHuman": "开：只有人声才会打开麦克风或打断小诺，喇叭、音乐、路噪不会。切换后立即生效。",
+            "settings.onSheLooksUp": "开：天气、新闻、营业时间这类信息由她联网查，答案可能不准。车辆操作不变，仍只通过车辆工具。关：和现在一样。下次开始对话时生效。",
+            "settings.onTheAudioReceived": "开：她每句回答收到的原始声音（24 kHz）存成手机上的 WAV 文件，和对话记录放在一起，用来对比她的声音。下次开始对话时生效。",
+            "settings.onWhileTheApp": "开：应用在前台时用手机麦克风等「你好小诺」，声音只在手机上处理。",
+            "settings.onceAConversationStarts": "开始对话后，你的语音会发送到 Google Gemini 处理。",
+            "settings.openIosSettings": "打开系统设置",
+            "settings.phoneLocation": "手机定位",
+            "settings.qianfanKeyOptionalBackup": "千帆 key（可选，视觉备用）",
+            "settings.qweather": "和风天气",
+            "settings.qweatherApiHost": "和风天气 API Host",
+            "settings.qweatherApiKey": "和风天气 API KEY",
+            "settings.qwen": "Qwen：{status}",
+            "settings.qwenQuotaOk": "千问额度：正常",
+            "settings.qwenQuotaUsedUp": "千问额度用完：{models}",
+            "settings.real": "真实导航",
+            "settings.realFollowsTheRoute": "真实导航：按手机定位走路线，偏离路线会重新规划。没有定位时不能开始。下次导航生效。",
+            "settings.recording": "录制",
+            "settings.save": "保存",
+            "settings.saveConversationRecordsTesting": "保存对话记录（测试用）",
+            "settings.saveHerOriginalAudio": "保存她的原声",
+            "settings.saved": "已保存",
+            "settings.savedTypeToReplace": "已保存，输入可替换",
+            "settings.simulatedDemoScreenRecording": "模拟导航（演示 / 录屏）：一辆模拟车沿路线行驶，屏幕显示「模拟导航」。下次导航生效。",
+            "settings.sound": "声音",
+            "settings.speakingStyle": "说话语气",
+            "settings.status": "状态",
+            "settings.style": "语气",
+            "settings.sweet": "嗲",
+            "settings.taiwan": "台湾",
+            "settings.testing": "测试",
+            "settings.theDemoStartAllows": "演示起点只能模拟导航。",
+            "settings.theseKeysCouldNot": "以下 key 清除失败：{keys}",
+            "settings.tsundere": "傲娇",
+            "settings.unitedStates": "美国",
+            "settings.usesAFixedDemo": "用固定的演示起点（录屏用），屏幕上显示「演示位置」。",
+            "settings.version": "版本 {version}",
+            "settings.visionKey": "视觉 key",
+            "settings.voiceModel": "语音模型",
+            "settings.wakeWord": "唤醒词",
+            "settings.weatherDataQweatherBackup": "天气数据：和风天气；备用：Open-Meteo.com（CC BY 4.0）",
+            "settings.web": "联网",
+            "settings.webSearchExperimental": "联网搜索（实验）",
+            "settings.withATavilyKey": "填了 Tavily key：查活动走 Tavily，搜索词会发到 Tavily。不填：和现在一样。",
+            "settings.zhipuKeyVisionRecommended": "智谱 key（视觉，推荐）",
+            "speaker.aConversationIsRunning": "对话进行中或麦克风不可用，结束对话后再录入。",
+            "speaker.all3SentencesAre": "需要读完 3 句，请重试。",
+            "speaker.couldNotExtractA": "没能提取声纹，请重试。",
+            "speaker.deleteVoiceId": "删除声纹",
+            "speaker.deleteVoiceIdConfirm": "删除声纹？",
+            "speaker.doneReading": "读完了",
+            "speaker.enrolledComparedWithPublic": "已录入 · 和 {count} 个公开声音比较，自动区分",
+            "speaker.lessThan8Seconds": "说话时间不够 8 秒，请慢一点、完整地读，再试一次。",
+            "speaker.notEnrolledNoWake": "没听出是录入的声音，没有唤醒",
+            "speaker.notEnrolledNotSent": "没听出是录入的声音，这句没有发送",
+            "speaker.notSamePerson": "3 句听起来不像同一个人，可能有别人说话或有一句没录好。请重试。",
+            "speaker.notSetUp": "未录入",
+            "speaker.onOnlyTheEnrolled": "开：只有录入的声音能唤醒和使用小诺。说话重叠时可能听不准。",
+            "speaker.oneMoment": "请稍等…",
+            "speaker.parkCloseTheWindows": "请停车，关窗、关音乐，只有你一个人说话。用平常的声音读下面的句子。",
+            "speaker.retry": "重试",
+            "speaker.sentenceOf": "第 {index} / {total} 句",
+            "speaker.setUpAgain": "重新录入",
+            "speaker.setUpVoiceId": "录入声纹",
+            "speaker.setUpYouCan": "已录入。现在可以打开声纹锁定。",
+            "speaker.startReading": "开始读",
+            "speaker.theVoiceIdModel": "声纹模型已更换，请重新录入",
+            "speaker.thisIsOnlyA": "这只是基本的声纹确认，可能认错，录音也可能通过，不是安全功能。",
+            "speaker.tooLoudTheSound": "声音太大，有破音。请离手机远一点再试。",
+            "speaker.tooNoisyTryAgain": "周围太吵。请在安静的车里（停车、关窗、关音乐）再试。",
+            "speaker.voiceComparisonDataMissing": "声纹对比数据缺失",
+            "speaker.voiceId": "声纹",
+            "speaker.voiceIdLock": "声纹锁定",
+            "speaker.voiceIdModelUnavailable": "声纹模型不可用",
+            "speaker.voiceIdUnavailableYou": "声纹不可用，可在设置关闭",
             "spoken.permission.camera": "没有相机权限，看不到画面。请到「设置 > Nova Drive」打开相机。",
             "spoken.permission.contacts": "没有通讯录权限，不能按名字打电话。请到「设置 > Nova Drive」打开通讯录。",
             "spoken.permission.location": "没有定位权限，只能按名称搜索，不能找附近。请到「设置 > Nova Drive > 位置」允许使用期间访问。",
@@ -656,6 +1490,20 @@ public struct LanguagePack: Sendable, Hashable {
             "spoken.wait.toolQuery": "正在查询，稍等一下。",
             "spoken.wait.toolRoute": "正在搜索路线，稍等一下。",
             "spoken.wait.verifying": "我确认一下，马上回答你。",
+            "tab.acOff": "空调关",
+            "tab.acOn": "空调开",
+            "tab.car": "车辆",
+            "tab.closeWindow": "关车窗",
+            "tab.drive": "驾驶",
+            "tab.fanDown": "风量 -1",
+            "tab.fanUp": "风量 +1",
+            "tab.openWindow": "开车窗",
+            "tab.results": "结果",
+            "tab.seatDown": "座椅降低",
+            "tab.seatUp": "座椅升高",
+            "tab.settings": "设置",
+            "tab.tempDown": "温度 -1",
+            "tab.tempUp": "温度 +1",
             "tool.checkTripPlan.description": "核对行程：算每天景点时间、开车时间、合计和预算，列出没找到的地点和没有酒店的晚上。不传参数就核对当前行程；传 days（和 set_trip_plan 一样的写法）就核对草稿，不保存。只给数字，不给建议，怎么改你自己决定。",
             "tool.chooseNavigationOption.description": "选屏幕上的候选地点（等同点选），或导航中换路线，三个参数只填一个。地点列表时：「第一个」「第二个」→index；「最近的那个」→nearest；「选万达广场那个」→name；选好地点后直接开始导航。导航中：「换最快的」→preference=fastest；「最短的」→shortest；「不走高速」「不要收费」→no_toll；「红绿灯少的」→fewest_lights；「推荐的」→recommended；「换第二条」→index；她问「要换吗？」后司机说「好」「换」→preference=上次结果的 offer_preference。按结果答：navigation_started 说已开始导航；route_changed 按 next 说已换成哪条路线和大约几分钟；route_unchanged 说现在走的就是这条；ok=false 按 error：OUT_OF_RANGE=没有这一项，NO_OPTIONS_ON_SCREEN=没有可选列表或没有别的路线，OPTIONS_NOT_READY=还在计算，AMBIGUOUS=多个匹配请说第几个，OPTIONS_STALE=列表过期请重新说，CONFIRM_CANDIDATE=问是不是 candidate_position 那项。",
             "tool.controlClimate.description": "控制空调（模拟）。空调主要调节温度，风量让车内空气流动。「打开/关闭空调」power_on/power_off；「调到22度」set_temperature,value=22；「温度调高/低一点」「再暖/凉一点」adjust_temperature,value=±1；「风量调到3档」set_fan,value=3；「风量调大/小」adjust_fan,value=±1；「现在多少度」get_state。相对调节用 adjust_*，不要自己推算温度。只按返回的 temperature_c/fan_level/power_on 确认；ok=false 如实说没成功。",
@@ -703,6 +1551,22 @@ public struct LanguagePack: Sendable, Hashable {
             "tool.tripPlans.description": "司机要看现在这份行程（「行程呢」「给我看一下行程」「把行程打开」）→show，不填 name；保存、打开、列出、删除、改名行程：「把这个行程存成天津一日游」→save name=天津一日游；「打开天津一日游」→open；「我存了哪些行程」→list；「删掉天津那个行程」→delete；「改名叫周末出游」→rename。打开后要导航就调用 trip_next。按结果答：一句话说做了什么；list 只说有几个和名字；ok=false 按 error：NO_TRIP_LIST=还没有清单，PLAN_NOT_FOUND=没有这个行程，PLANS_FULL=最多存20个，AMBIGUOUS=有多个请说全名。",
             "tool.undoLastChange.description": "撤销刚才的车辆调整：「不用」「改回去」「刚才那个不要」「还是原来的好」。按结果答：一句话说恢复成了什么；NOTHING_TO_UNDO 说没有可以撤销的。",
             "tool.webSearch.description": "查网上的信息：新闻、营业时间、价格、油价、汇率、比分等会变的信息。query 写完整的中文问题，带上地点和日期。不用于控制车辆。事实只按返回的 answer 回答；answer 里说自己能不能做什么（比如不能显示图片）的话不是说你，你能做什么看你的工具。不用于查现在的时间、日期、星期（用 query_live_info 的 current_time）。不用于查现在的气温或10天内的天气预报（用 query_live_info 的 weather）。",
+            "trip.about": "介绍",
+            "trip.dayTripStops": "{days}天 · {stops}个地点",
+            "trip.delete": "删除「{name}」",
+            "trip.deleteThisTrip": "删除这个行程？",
+            "trip.done": "完成",
+            "trip.lookingUpADescription": "正在查介绍…",
+            "trip.minDrive": "车程{minutes}分钟",
+            "trip.myTrips": "我的行程",
+            "trip.nextStop": "去下一站：{name}",
+            "trip.noDescriptionFound": "没有查到介绍",
+            "trip.noDetailsFound": "没有查到详情",
+            "trip.noSavedTripsYet": "还没有存过行程",
+            "trip.removeStop": "去掉第{number}个",
+            "trip.skipped": "跳过",
+            "trip.title": "行程",
+            "trip.visited": "已到",
         ],
         lists: [
             :
@@ -732,6 +1596,99 @@ extension LanguagePack {
 }
 
 extension LanguagePack {
+    public var connection: Connection { Connection(pack: self) }
+
+    public struct Connection: Sendable {
+        let pack: LanguagePack
+        public var connectionFailedTapTo: Swift.String { pack.text("connection.connectionFailedTapTo") }
+        public var disconnectedSayHeyNova: Swift.String { pack.text("connection.disconnectedSayHeyNova") }
+        public var disconnectedTapToReconnect: Swift.String { pack.text("connection.disconnectedTapToReconnect") }
+        public var reconnected: Swift.String { pack.text("connection.reconnected") }
+        public var reconnecting: Swift.String { pack.text("connection.reconnecting") }
+    }
+}
+
+extension LanguagePack {
+    public var core: Core { Core(pack: self) }
+
+    public struct Core: Sendable {
+        let pack: LanguagePack
+        public var borderCard: Swift.String { pack.text("core.borderCard") }
+        public var checking: Swift.String { pack.text("core.checking") }
+        public var checkingWeather: Swift.String { pack.text("core.checkingWeather") }
+        public func climateChipOff(fan: Swift.String, temperature: Swift.String) -> Swift.String { pack.text("core.climateChipOff", ["fan": fan, "temperature": temperature]) }
+        public func climateChipOn(fan: Swift.String, temperature: Swift.String) -> Swift.String { pack.text("core.climateChipOn", ["fan": fan, "temperature": temperature]) }
+        public var connectionFailed: Swift.String { pack.text("core.connectionFailed") }
+        public var datesMissing: Swift.String { pack.text("core.datesMissing") }
+        public var emptyDay: Swift.String { pack.text("core.emptyDay") }
+        public var handedOver: Swift.String { pack.text("core.handedOver") }
+        public func hudEnterRoad(road: Swift.String) -> Swift.String { pack.text("core.hudEnterRoad", ["road": road]) }
+        public func hudKilometres(km: Swift.String) -> Swift.String { pack.text("core.hudKilometres", ["km": km]) }
+        public func hudMetres(metres: Swift.String) -> Swift.String { pack.text("core.hudMetres", ["metres": metres]) }
+        public func hudRemaining(km: Swift.String, minutes: Swift.String) -> Swift.String { pack.text("core.hudRemaining", ["km": km, "minutes": minutes]) }
+        public func hudSpeedLimit(kmh: Swift.String) -> Swift.String { pack.text("core.hudSpeedLimit", ["kmh": kmh]) }
+        public func hudTitle(destination: Swift.String) -> Swift.String { pack.text("core.hudTitle", ["destination": destination]) }
+        public var hudWaiting: Swift.String { pack.text("core.hudWaiting") }
+        public var imageNotFound: Swift.String { pack.text("core.imageNotFound") }
+        public var listSeparator: Swift.String { pack.text("core.listSeparator") }
+        public func lookingUp(what: Swift.String) -> Swift.String { pack.text("core.lookingUp", ["what": what]) }
+        public func mapStatus(status: Swift.String) -> Swift.String { pack.text("core.mapStatus", ["status": status]) }
+        public var osrmAttribution: Swift.String { pack.text("core.osrmAttribution") }
+        public func outOfAreaMany(count: Swift.String) -> Swift.String { pack.text("core.outOfAreaMany", ["count": count]) }
+        public func outOfAreaOne(count: Swift.String) -> Swift.String { pack.text("core.outOfAreaOne", ["count": count]) }
+        public var reconnected: Swift.String { pack.text("core.reconnected") }
+        public var reconnecting: Swift.String { pack.text("core.reconnecting") }
+        public var searching: Swift.String { pack.text("core.searching") }
+        public func seatChipDriver(level: Swift.String) -> Swift.String { pack.text("core.seatChipDriver", ["level": level]) }
+        public func seatChipPassenger(level: Swift.String) -> Swift.String { pack.text("core.seatChipPassenger", ["level": level]) }
+        public func startsAt(time: Swift.String) -> Swift.String { pack.text("core.startsAt", ["time": time]) }
+        public var tagAirport: Swift.String { pack.text("core.tagAirport") }
+        public var tagHotel: Swift.String { pack.text("core.tagHotel") }
+        public var tagRental: Swift.String { pack.text("core.tagRental") }
+        public func tripAddedList(names: Swift.String) -> Swift.String { pack.text("core.tripAddedList", ["names": names]) }
+        public var tripCheck: Swift.String { pack.text("core.tripCheck") }
+        public var tripChecking: Swift.String { pack.text("core.tripChecking") }
+        public func tripCounting(round: Swift.String) -> Swift.String { pack.text("core.tripCounting", ["round": round]) }
+        public var tripEdit: Swift.String { pack.text("core.tripEdit") }
+        public var tripFind: Swift.String { pack.text("core.tripFind") }
+        public func tripFinding(name: Swift.String) -> Swift.String { pack.text("core.tripFinding", ["name": name]) }
+        public func tripNotSaved(line: Swift.String) -> Swift.String { pack.text("core.tripNotSaved", ["line": line]) }
+        public var tripPlanning: Swift.String { pack.text("core.tripPlanning") }
+        public func tripRevising(round: Swift.String) -> Swift.String { pack.text("core.tripRevising", ["round": round]) }
+        public var tripTimes: Swift.String { pack.text("core.tripTimes") }
+        public var tripUpdated: Swift.String { pack.text("core.tripUpdated") }
+        public var turnDestination: Swift.String { pack.text("core.turnDestination") }
+        public var turnEnterRoundabout: Swift.String { pack.text("core.turnEnterRoundabout") }
+        public var turnEnterTunnel: Swift.String { pack.text("core.turnEnterTunnel") }
+        public var turnExitRoundabout: Swift.String { pack.text("core.turnExitRoundabout") }
+        public var turnKeepLeft: Swift.String { pack.text("core.turnKeepLeft") }
+        public var turnKeepRight: Swift.String { pack.text("core.turnKeepRight") }
+        public var turnLeft: Swift.String { pack.text("core.turnLeft") }
+        public var turnRight: Swift.String { pack.text("core.turnRight") }
+        public var turnServiceArea: Swift.String { pack.text("core.turnServiceArea") }
+        public var turnSharpLeft: Swift.String { pack.text("core.turnSharpLeft") }
+        public var turnSharpRight: Swift.String { pack.text("core.turnSharpRight") }
+        public var turnStraight: Swift.String { pack.text("core.turnStraight") }
+        public var turnTollStation: Swift.String { pack.text("core.turnTollStation") }
+        public var turnUTurn: Swift.String { pack.text("core.turnUTurn") }
+        public var turnWaypoint: Swift.String { pack.text("core.turnWaypoint") }
+        public var unclearDriverLine: Swift.String { pack.text("core.unclearDriverLine") }
+        public var unplaced: Swift.String { pack.text("core.unplaced") }
+        public var venueMissing: Swift.String { pack.text("core.venueMissing") }
+        public var wakeHint: Swift.String { pack.text("core.wakeHint") }
+        public var webImage: Swift.String { pack.text("core.webImage") }
+        public func windowsChipAll(percent: Swift.String) -> Swift.String { pack.text("core.windowsChipAll", ["percent": percent]) }
+        public func windowsChipEach(frontLeft: Swift.String, frontRight: Swift.String, rearLeft: Swift.String, rearRight: Swift.String) -> Swift.String { pack.text("core.windowsChipEach", ["frontLeft": frontLeft, "frontRight": frontRight, "rearLeft": rearLeft, "rearRight": rearRight]) }
+        public func windowsChipRows(front: Swift.String, rear: Swift.String) -> Swift.String { pack.text("core.windowsChipRows", ["front": front, "rear": rear]) }
+        public var workEvents: Swift.String { pack.text("core.workEvents") }
+        public func workMore(count: Swift.String, text: Swift.String) -> Swift.String { pack.text("core.workMore", ["count": count, "text": text]) }
+        public var workOther: Swift.String { pack.text("core.workOther") }
+        public var workPlanning: Swift.String { pack.text("core.workPlanning") }
+        public var workSearching: Swift.String { pack.text("core.workSearching") }
+    }
+}
+
+extension LanguagePack {
     public var correction: Correction { Correction(pack: self) }
 
     public struct Correction: Sendable {
@@ -754,6 +1711,57 @@ extension LanguagePack {
 }
 
 extension LanguagePack {
+    public var drive: Drive { Drive(pack: self) }
+
+    public struct Drive: Sendable {
+        let pack: LanguagePack
+        public var addToTrip: Swift.String { pack.text("drive.addToTrip") }
+        public var alongTheRouteSay: Swift.String { pack.text("drive.alongTheRouteSay") }
+        public var ask: Swift.String { pack.text("drive.ask") }
+        public var calculatingRoutes: Swift.String { pack.text("drive.calculatingRoutes") }
+        public var closeMapPin: Swift.String { pack.text("drive.closeMapPin") }
+        public var demoLocation: Swift.String { pack.text("drive.demoLocation") }
+        public var endConversation: Swift.String { pack.text("drive.endConversation") }
+        public var endNavigation: Swift.String { pack.text("drive.endNavigation") }
+        public func error(code: Swift.String) -> Swift.String { pack.text("drive.error", ["code": code]) }
+        public func fan(level: Swift.String) -> Swift.String { pack.text("drive.fan", ["level": level]) }
+        public var front: Swift.String { pack.text("drive.front") }
+        public var goAhead: Swift.String { pack.text("drive.goAhead") }
+        public func km(km: Swift.String) -> Swift.String { pack.text("drive.km", ["km": km]) }
+        public var locationOff: Swift.String { pack.text("drive.locationOff") }
+        public var looking: Swift.String { pack.text("drive.looking") }
+        public func metres(metres: Swift.String) -> Swift.String { pack.text("drive.metres", ["metres": metres]) }
+        public func minutes(minutes: Swift.String) -> Swift.String { pack.text("drive.minutes", ["minutes": minutes]) }
+        public var notStarted: Swift.String { pack.text("drive.notStarted") }
+        public var nova: Swift.String { pack.text("drive.nova") }
+        public var novaIsSpeaking: Swift.String { pack.text("drive.novaIsSpeaking") }
+        public var openInAppleMusic: Swift.String { pack.text("drive.openInAppleMusic") }
+        public var rear: Swift.String { pack.text("drive.rear") }
+        public var rerouting: Swift.String { pack.text("drive.rerouting") }
+        public var sayHeyNovaTo: Swift.String { pack.text("drive.sayHeyNovaTo") }
+        public var sayNumberOrStart: Swift.String { pack.text("drive.sayNumberOrStart") }
+        public var sayNumberOrTap: Swift.String { pack.text("drive.sayNumberOrTap") }
+        public var sayStopToInterrupt: Swift.String { pack.text("drive.sayStopToInterrupt") }
+        public var searchingForPlaces: Swift.String { pack.text("drive.searchingForPlaces") }
+        public func seat(level: Swift.String) -> Swift.String { pack.text("drive.seat", ["level": level]) }
+        public var showMyLocation: Swift.String { pack.text("drive.showMyLocation") }
+        public var simulatedCar: Swift.String { pack.text("drive.simulatedCar") }
+        public var simulatedDrive: Swift.String { pack.text("drive.simulatedDrive") }
+        public var simulatedNavigation: Swift.String { pack.text("drive.simulatedNavigation") }
+        public var speaking: Swift.String { pack.text("drive.speaking") }
+        public var standingBy: Swift.String { pack.text("drive.standingBy") }
+        public var startConversation: Swift.String { pack.text("drive.startConversation") }
+        public func switchTo(name: Swift.String) -> Swift.String { pack.text("drive.switchTo", ["name": name]) }
+        public var switchToFrontCamera: Swift.String { pack.text("drive.switchToFrontCamera") }
+        public var switchToRearCamera: Swift.String { pack.text("drive.switchToRearCamera") }
+        public var thinking: Swift.String { pack.text("drive.thinking") }
+        public func trafficLights(lights: Swift.String, toll: Swift.String) -> Swift.String { pack.text("drive.trafficLights", ["lights": lights, "toll": toll]) }
+        public var waitingForNetwork: Swift.String { pack.text("drive.waitingForNetwork") }
+        public func window(percent: Swift.String) -> Swift.String { pack.text("drive.window", ["percent": percent]) }
+    }
+}
+
+extension LanguagePack {
     public var fact: Fact { Fact(pack: self) }
 
     public struct Fact: Sendable {
@@ -766,6 +1774,18 @@ extension LanguagePack {
             public func placeDetail(name: Swift.String) -> Swift.String { pack.text("fact.what.placeDetail", ["name": name]) }
             public var weather: Swift.String { pack.text("fact.what.weather") }
         }
+    }
+}
+
+extension LanguagePack {
+    public var infoPlist: InfoPlist { InfoPlist(pack: self) }
+
+    public struct InfoPlist: Sendable {
+        let pack: LanguagePack
+        public var camera: Swift.String { pack.text("infoPlist.camera") }
+        public var contacts: Swift.String { pack.text("infoPlist.contacts") }
+        public var locationWhenInUse: Swift.String { pack.text("infoPlist.locationWhenInUse") }
+        public var microphone: Swift.String { pack.text("infoPlist.microphone") }
     }
 }
 
@@ -859,6 +1879,19 @@ extension LanguagePack {
 }
 
 extension LanguagePack {
+    public var notice: Notice { Notice(pack: self) }
+
+    public struct Notice: Sendable {
+        let pack: LanguagePack
+        public var firstAcceptTheGemini: Swift.String { pack.text("notice.firstAcceptTheGemini") }
+        public var firstSaveAGemini: Swift.String { pack.text("notice.firstSaveAGemini") }
+        public var noCameraAccessAllow: Swift.String { pack.text("notice.noCameraAccessAllow") }
+        public var theCameraIsNot: Swift.String { pack.text("notice.theCameraIsNot") }
+        public var theMicrophoneCouldNot: Swift.String { pack.text("notice.theMicrophoneCouldNot") }
+    }
+}
+
+extension LanguagePack {
     public var prompt: Prompt { Prompt(pack: self) }
 
     public struct Prompt: Sendable {
@@ -947,9 +1980,146 @@ extension LanguagePack {
 
     public struct Settings: Sendable {
         let pack: LanguagePack
+        public var aSongAskedFor: Swift.String { pack.text("settings.aSongAskedFor") }
+        public var acceptTheGeminiTerms: Swift.String { pack.text("settings.acceptTheGeminiTerms") }
+        public var alibabaBailianKeyWeb: Swift.String { pack.text("settings.alibabaBailianKeyWeb") }
+        public var allKeysCleared: Swift.String { pack.text("settings.allKeysCleared") }
+        public var allowed: Swift.String { pack.text("settings.allowed") }
+        public var amapIosSdkKey: Swift.String { pack.text("settings.amapIosSdkKey") }
+        public var amapWebKey: Swift.String { pack.text("settings.amapWebKey") }
+        public var amapWebServiceKey: Swift.String { pack.text("settings.amapWebServiceKey") }
+        public var appliesNextConnection: Swift.String { pack.text("settings.appliesNextConnection") }
+        public var appliesNextConversation: Swift.String { pack.text("settings.appliesNextConversation") }
+        public var audioTest: Swift.String { pack.text("settings.audioTest") }
+        public var cancel: Swift.String { pack.text("settings.cancel") }
+        public var changesOnlyThisApp: Swift.String { pack.text("settings.changesOnlyThisApp") }
+        public var chinese: Swift.String { pack.text("settings.chinese") }
+        public var clearAllKeys: Swift.String { pack.text("settings.clearAllKeys") }
+        public var clearAllKeysConfirm: Swift.String { pack.text("settings.clearAllKeysConfirm") }
+        public var comfort: Swift.String { pack.text("settings.comfort") }
+        public var comfortTest: Swift.String { pack.text("settings.comfortTest") }
+        public func couldNotDelete(error: Swift.String) -> Swift.String { pack.text("settings.couldNotDelete", ["error": error]) }
+        public func couldNotSave(error: Swift.String) -> Swift.String { pack.text("settings.couldNotSave", ["error": error]) }
+        public var dangerZone: Swift.String { pack.text("settings.dangerZone") }
+        public var delete: Swift.String { pack.text("settings.delete") }
+        public var deleteAllConversationRecords: Swift.String { pack.text("settings.deleteAllConversationRecords") }
+        public var deleteAllConversationRecordsConfirm: Swift.String { pack.text("settings.deleteAllConversationRecordsConfirm") }
+        public var deleted: Swift.String { pack.text("settings.deleted") }
+        public var demoStart: Swift.String { pack.text("settings.demoStart") }
+        public var development: Swift.String { pack.text("settings.development") }
+        public var everySavedKeyThe: Swift.String { pack.text("settings.everySavedKeyThe") }
+        public var firstEnterABailian: Swift.String { pack.text("settings.firstEnterABailian") }
+        public var geminiConsent: Swift.String { pack.text("settings.geminiConsent") }
+        public var geminiTerms: Swift.String { pack.text("settings.geminiTerms") }
+        public var gentle: Swift.String { pack.text("settings.gentle") }
+        public var hongKong: Swift.String { pack.text("settings.hongKong") }
+        public var iflytekApikey: Swift.String { pack.text("settings.iflytekApikey") }
+        public var iflytekApisecret: Swift.String { pack.text("settings.iflytekApisecret") }
+        public var iflytekAppidWakeWord: Swift.String { pack.text("settings.iflytekAppidWakeWord") }
+        public var japan: Swift.String { pack.text("settings.japan") }
         public var language: Swift.String { pack.text("settings.language") }
         public var languageNextLaunch: Swift.String { pack.text("settings.languageNextLaunch") }
+        public var letMeInterruptHer: Swift.String { pack.text("settings.letMeInterruptHer") }
+        public var lively: Swift.String { pack.text("settings.lively") }
+        public var locationPermission: Swift.String { pack.text("settings.locationPermission") }
+        public var locationSource: Swift.String { pack.text("settings.locationSource") }
+        public var music: Swift.String { pack.text("settings.music") }
+        public var musicStoreRegion: Swift.String { pack.text("settings.musicStoreRegion") }
+        public var musicVolume: Swift.String { pack.text("settings.musicVolume") }
+        public var navigationMode: Swift.String { pack.text("settings.navigationMode") }
+        public var nearbySearchWeatherAnd: Swift.String { pack.text("settings.nearbySearchWeatherAnd") }
+        public var needsAnAlibabaBailian: Swift.String { pack.text("settings.needsAnAlibabaBailian") }
+        public var noiseFilter: Swift.String { pack.text("settings.noiseFilter") }
+        public var normal: Swift.String { pack.text("settings.normal") }
+        public var notAllowed: Swift.String { pack.text("settings.notAllowed") }
+        public var notAsked: Swift.String { pack.text("settings.notAsked") }
+        public var notSet: Swift.String { pack.text("settings.notSet") }
+        public var novaVoiceVolume: Swift.String { pack.text("settings.novaVoiceVolume") }
         public var ok: Swift.String { pack.text("settings.ok") }
+        public var onEachConversationS: Swift.String { pack.text("settings.onEachConversationS") }
+        public var onIfYouSay: Swift.String { pack.text("settings.onIfYouSay") }
+        public var onOnlyAHuman: Swift.String { pack.text("settings.onOnlyAHuman") }
+        public var onSheLooksUp: Swift.String { pack.text("settings.onSheLooksUp") }
+        public var onTheAudioReceived: Swift.String { pack.text("settings.onTheAudioReceived") }
+        public var onWhileTheApp: Swift.String { pack.text("settings.onWhileTheApp") }
+        public var onceAConversationStarts: Swift.String { pack.text("settings.onceAConversationStarts") }
+        public var openIosSettings: Swift.String { pack.text("settings.openIosSettings") }
+        public var phoneLocation: Swift.String { pack.text("settings.phoneLocation") }
+        public var qianfanKeyOptionalBackup: Swift.String { pack.text("settings.qianfanKeyOptionalBackup") }
+        public var qweather: Swift.String { pack.text("settings.qweather") }
+        public var qweatherApiHost: Swift.String { pack.text("settings.qweatherApiHost") }
+        public var qweatherApiKey: Swift.String { pack.text("settings.qweatherApiKey") }
+        public func qwen(status: Swift.String) -> Swift.String { pack.text("settings.qwen", ["status": status]) }
+        public var qwenQuotaOk: Swift.String { pack.text("settings.qwenQuotaOk") }
+        public func qwenQuotaUsedUp(models: Swift.String) -> Swift.String { pack.text("settings.qwenQuotaUsedUp", ["models": models]) }
+        public var real: Swift.String { pack.text("settings.real") }
+        public var realFollowsTheRoute: Swift.String { pack.text("settings.realFollowsTheRoute") }
+        public var recording: Swift.String { pack.text("settings.recording") }
+        public var save: Swift.String { pack.text("settings.save") }
+        public var saveConversationRecordsTesting: Swift.String { pack.text("settings.saveConversationRecordsTesting") }
+        public var saveHerOriginalAudio: Swift.String { pack.text("settings.saveHerOriginalAudio") }
+        public var saved: Swift.String { pack.text("settings.saved") }
+        public var savedTypeToReplace: Swift.String { pack.text("settings.savedTypeToReplace") }
+        public var simulatedDemoScreenRecording: Swift.String { pack.text("settings.simulatedDemoScreenRecording") }
+        public var sound: Swift.String { pack.text("settings.sound") }
+        public var speakingStyle: Swift.String { pack.text("settings.speakingStyle") }
+        public var status: Swift.String { pack.text("settings.status") }
+        public var style: Swift.String { pack.text("settings.style") }
+        public var sweet: Swift.String { pack.text("settings.sweet") }
+        public var taiwan: Swift.String { pack.text("settings.taiwan") }
+        public var testing: Swift.String { pack.text("settings.testing") }
+        public var theDemoStartAllows: Swift.String { pack.text("settings.theDemoStartAllows") }
+        public func theseKeysCouldNot(keys: Swift.String) -> Swift.String { pack.text("settings.theseKeysCouldNot", ["keys": keys]) }
+        public var tsundere: Swift.String { pack.text("settings.tsundere") }
+        public var unitedStates: Swift.String { pack.text("settings.unitedStates") }
+        public var usesAFixedDemo: Swift.String { pack.text("settings.usesAFixedDemo") }
+        public func version(version: Swift.String) -> Swift.String { pack.text("settings.version", ["version": version]) }
+        public var visionKey: Swift.String { pack.text("settings.visionKey") }
+        public var voiceModel: Swift.String { pack.text("settings.voiceModel") }
+        public var wakeWord: Swift.String { pack.text("settings.wakeWord") }
+        public var weatherDataQweatherBackup: Swift.String { pack.text("settings.weatherDataQweatherBackup") }
+        public var web: Swift.String { pack.text("settings.web") }
+        public var webSearchExperimental: Swift.String { pack.text("settings.webSearchExperimental") }
+        public var withATavilyKey: Swift.String { pack.text("settings.withATavilyKey") }
+        public var zhipuKeyVisionRecommended: Swift.String { pack.text("settings.zhipuKeyVisionRecommended") }
+    }
+}
+
+extension LanguagePack {
+    public var speaker: Speaker { Speaker(pack: self) }
+
+    public struct Speaker: Sendable {
+        let pack: LanguagePack
+        public var aConversationIsRunning: Swift.String { pack.text("speaker.aConversationIsRunning") }
+        public var all3SentencesAre: Swift.String { pack.text("speaker.all3SentencesAre") }
+        public var couldNotExtractA: Swift.String { pack.text("speaker.couldNotExtractA") }
+        public var deleteVoiceId: Swift.String { pack.text("speaker.deleteVoiceId") }
+        public var deleteVoiceIdConfirm: Swift.String { pack.text("speaker.deleteVoiceIdConfirm") }
+        public var doneReading: Swift.String { pack.text("speaker.doneReading") }
+        public func enrolledComparedWithPublic(count: Swift.String) -> Swift.String { pack.text("speaker.enrolledComparedWithPublic", ["count": count]) }
+        public var lessThan8Seconds: Swift.String { pack.text("speaker.lessThan8Seconds") }
+        public var notEnrolledNoWake: Swift.String { pack.text("speaker.notEnrolledNoWake") }
+        public var notEnrolledNotSent: Swift.String { pack.text("speaker.notEnrolledNotSent") }
+        public var notSamePerson: Swift.String { pack.text("speaker.notSamePerson") }
+        public var notSetUp: Swift.String { pack.text("speaker.notSetUp") }
+        public var onOnlyTheEnrolled: Swift.String { pack.text("speaker.onOnlyTheEnrolled") }
+        public var oneMoment: Swift.String { pack.text("speaker.oneMoment") }
+        public var parkCloseTheWindows: Swift.String { pack.text("speaker.parkCloseTheWindows") }
+        public var retry: Swift.String { pack.text("speaker.retry") }
+        public func sentenceOf(index: Swift.String, total: Swift.String) -> Swift.String { pack.text("speaker.sentenceOf", ["index": index, "total": total]) }
+        public var setUpAgain: Swift.String { pack.text("speaker.setUpAgain") }
+        public var setUpVoiceId: Swift.String { pack.text("speaker.setUpVoiceId") }
+        public var setUpYouCan: Swift.String { pack.text("speaker.setUpYouCan") }
+        public var startReading: Swift.String { pack.text("speaker.startReading") }
+        public var theVoiceIdModel: Swift.String { pack.text("speaker.theVoiceIdModel") }
+        public var thisIsOnlyA: Swift.String { pack.text("speaker.thisIsOnlyA") }
+        public var tooLoudTheSound: Swift.String { pack.text("speaker.tooLoudTheSound") }
+        public var tooNoisyTryAgain: Swift.String { pack.text("speaker.tooNoisyTryAgain") }
+        public var voiceComparisonDataMissing: Swift.String { pack.text("speaker.voiceComparisonDataMissing") }
+        public var voiceId: Swift.String { pack.text("speaker.voiceId") }
+        public var voiceIdLock: Swift.String { pack.text("speaker.voiceIdLock") }
+        public var voiceIdModelUnavailable: Swift.String { pack.text("speaker.voiceIdModelUnavailable") }
+        public var voiceIdUnavailableYou: Swift.String { pack.text("speaker.voiceIdUnavailableYou") }
     }
 }
 
@@ -984,6 +2154,28 @@ extension LanguagePack {
             public var toolRoute: Swift.String { pack.text("spoken.wait.toolRoute") }
             public var verifying: Swift.String { pack.text("spoken.wait.verifying") }
         }
+    }
+}
+
+extension LanguagePack {
+    public var tab: Tab { Tab(pack: self) }
+
+    public struct Tab: Sendable {
+        let pack: LanguagePack
+        public var acOff: Swift.String { pack.text("tab.acOff") }
+        public var acOn: Swift.String { pack.text("tab.acOn") }
+        public var car: Swift.String { pack.text("tab.car") }
+        public var closeWindow: Swift.String { pack.text("tab.closeWindow") }
+        public var drive: Swift.String { pack.text("tab.drive") }
+        public var fanDown: Swift.String { pack.text("tab.fanDown") }
+        public var fanUp: Swift.String { pack.text("tab.fanUp") }
+        public var openWindow: Swift.String { pack.text("tab.openWindow") }
+        public var results: Swift.String { pack.text("tab.results") }
+        public var seatDown: Swift.String { pack.text("tab.seatDown") }
+        public var seatUp: Swift.String { pack.text("tab.seatUp") }
+        public var settings: Swift.String { pack.text("tab.settings") }
+        public var tempDown: Swift.String { pack.text("tab.tempDown") }
+        public var tempUp: Swift.String { pack.text("tab.tempUp") }
     }
 }
 
@@ -1151,6 +2343,30 @@ extension LanguagePack {
             let pack: LanguagePack
             public var description: Swift.String { pack.text("tool.webSearch.description") }
         }
+    }
+}
+
+extension LanguagePack {
+    public var trip: Trip { Trip(pack: self) }
+
+    public struct Trip: Sendable {
+        let pack: LanguagePack
+        public var about: Swift.String { pack.text("trip.about") }
+        public func dayTripStops(days: Swift.String, stops: Swift.String) -> Swift.String { pack.text("trip.dayTripStops", ["days": days, "stops": stops]) }
+        public func delete(name: Swift.String) -> Swift.String { pack.text("trip.delete", ["name": name]) }
+        public var deleteThisTrip: Swift.String { pack.text("trip.deleteThisTrip") }
+        public var done: Swift.String { pack.text("trip.done") }
+        public var lookingUpADescription: Swift.String { pack.text("trip.lookingUpADescription") }
+        public func minDrive(minutes: Swift.String) -> Swift.String { pack.text("trip.minDrive", ["minutes": minutes]) }
+        public var myTrips: Swift.String { pack.text("trip.myTrips") }
+        public func nextStop(name: Swift.String) -> Swift.String { pack.text("trip.nextStop", ["name": name]) }
+        public var noDescriptionFound: Swift.String { pack.text("trip.noDescriptionFound") }
+        public var noDetailsFound: Swift.String { pack.text("trip.noDetailsFound") }
+        public var noSavedTripsYet: Swift.String { pack.text("trip.noSavedTripsYet") }
+        public func removeStop(number: Swift.String) -> Swift.String { pack.text("trip.removeStop", ["number": number]) }
+        public var skipped: Swift.String { pack.text("trip.skipped") }
+        public var title: Swift.String { pack.text("trip.title") }
+        public var visited: Swift.String { pack.text("trip.visited") }
     }
 }
 

@@ -1,14 +1,10 @@
 # F-27 §5 item 2 (T-096a): files that may still have Swift literals with Chinese until the move of F-27 §6
 # (T-096b-f). `<path>  <count>`: at most <count> such literals. Shrink only: never add a file or raise a count;
 # lower or remove a line when a move takes words out (scripts/gates/check_language_packs.py --tighten).
-App/NovaDrive/AgentRuntime.swift  41
-App/NovaDrive/DriveView.swift  44
+App/NovaDrive/AgentRuntime.swift  36
+App/NovaDrive/DriveView.swift  2
 App/NovaDrive/LocalSpeechModels.swift  7
-App/NovaDrive/NovaDriveApp.swift  15
-App/NovaDrive/SettingsView.swift  98
-App/NovaDrive/SpeakerLock.swift  18
-App/NovaDrive/TripCardsView.swift  20
-App/NovaDrive/VoiceModelSection.swift  2
+App/NovaDrive/SpeakerLock.swift  1
 App/NovaDrive/Wake/AIKitWakeEngine.swift  1
 Packages/NovaAsrSherpa/Sources/NovaAsrSherpa/SherpaTranscriber.swift  1
 Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift  20
@@ -17,7 +13,7 @@ Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift  3
 Packages/NovaCore/Sources/NovaAgent/Settings/VoiceModel.swift  2
 Packages/NovaCore/Sources/NovaKit/ConnectionNotice.swift  3
 Packages/NovaCore/Sources/NovaKit/Diagnostics.swift  1
-Packages/NovaCore/Sources/NovaKit/Phrasebook.swift  157
+Packages/NovaCore/Sources/NovaKit/Phrasebook.swift  131
 Packages/NovaCore/Sources/NovaKit/ScreenState.swift  2
 Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift  67
 Packages/NovaCore/Sources/NovaNav/Flow/NearCentre.swift  19

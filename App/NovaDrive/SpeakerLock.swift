@@ -266,18 +266,18 @@ struct SpeakerLockSection: View {
 
     /// F-26 §5 item 2 (T-095a review): the ready line carries a count, so it has its own catalog key.
     private var statusText: String {
-        if case .ready(let n) = status { return String(localized: "已录入 · 和 \(n) 个公开声音比较，自动区分", bundle: .app) }
+        if case .ready(let n) = status { return String(localized: "speaker.enrolledComparedWithPublic \(String(n))", bundle: .app) }
         return ScreenText.localized(status.text)
     }
 
     var body: some View {
-        Toggle("声纹锁定", bundle: .app, isOn: Binding(get: { lockOn }, set: { requested($0) }))
+        Toggle("speaker.voiceIdLock", bundle: .app, isOn: Binding(get: { lockOn }, set: { requested($0) }))
         Text(ScreenText.localized(SpeakerLockPolicy.switchText)).font(.footnote).foregroundStyle(.secondary)
-        Text("这只是基本的声纹确认，可能认错，录音也可能通过，不是安全功能。", bundle: .app)
+        Text("speaker.thisIsOnlyA", bundle: .app)
             .font(.footnote).foregroundStyle(.secondary)
         // The sheet and refresh hang on this always-shown row: an EmptyView in a Form is never rendered, so
         // modifiers on it never fire (录入声纹 did nothing on device, build 7910dc7).
-        LabeledContent("声纹", bundle: .app, value: statusText)
+        LabeledContent("speaker.voiceId", bundle: .app, value: statusText)
             .sheet(isPresented: $showEnroll, onDismiss: refresh) { SpeakerEnrollmentView() }
             .onAppear(perform: refresh)
             .onReceive(NotificationCenter.default.publisher(for: SpeakerModelLocator.changed)) { _ in refresh() }
@@ -286,15 +286,15 @@ struct SpeakerLockSection: View {
         ForEach(SpeakerLockSettings.buttons(status), id: \.self) { title in
             if title == "删除声纹" {
                 Button(ScreenText.localized(title), role: .destructive) { confirmDelete = true }
-                    .confirmationDialog(Text("删除声纹？", bundle: .app), isPresented: $confirmDelete, titleVisibility: .visible) {
-                        Button("删除", bundle: .app, role: .destructive) { SpeakerLockService.shared.deleteProfile(); refresh() }
+                    .confirmationDialog(Text("speaker.deleteVoiceIdConfirm", bundle: .app), isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button("settings.delete", bundle: .app, role: .destructive) { SpeakerLockService.shared.deleteProfile(); refresh() }
                     }
             } else {
                 Button(ScreenText.localized(title)) { showEnroll = true }  // 录入声纹 / 重新录入
             }
         }
         if status == .modelUnavailable, SpeakerModelLocator.shared.availability.canRetry {
-            Button("重试", bundle: .app) { SpeakerModelLocator.shared.refresh() }
+            Button("speaker.retry", bundle: .app) { SpeakerModelLocator.shared.refresh() }
         }
     }
 
@@ -323,7 +323,7 @@ struct SpeakerLockSection: View {
 
     /// §12 item 4: why the model is not usable (download state), else the §3 text.
     private static var unavailableNote: String {
-        SpeakerModelLocator.shared.availability.note ?? String(localized: "声纹模型不可用", bundle: .app)
+        SpeakerModelLocator.shared.availability.note ?? String(localized: "speaker.voiceIdModelUnavailable", bundle: .app)
     }
 }
 
@@ -341,22 +341,22 @@ struct SpeakerEnrollmentView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("请停车，关窗、关音乐，只有你一个人说话。用平常的声音读下面的句子。", bundle: .app)
+                    Text("speaker.parkCloseTheWindows", bundle: .app)
                         .font(.footnote)
                 }
                 if index < SpeakerEnrollment.sentences.count {
-                    Section("第 \(index + 1) / \(SpeakerEnrollment.sentences.count) 句", bundle: .app) {
+                    Section("speaker.sentenceOf \(String(index + 1)) \(String(SpeakerEnrollment.sentences.count))", bundle: .app) {
                         Text(SpeakerEnrollment.sentences[index]).font(.title3)
-                        Button(preparing ? String(localized: "请稍等…", bundle: .app) : recording ? String(localized: "读完了", bundle: .app) : String(localized: "开始读", bundle: .app)) { Task { await toggle() } }
+                        Button(preparing ? String(localized: "speaker.oneMoment", bundle: .app) : recording ? String(localized: "speaker.doneReading", bundle: .app) : String(localized: "speaker.startReading", bundle: .app)) { Task { await toggle() } }
                             .disabled(preparing)
                     }
                 }
                 if let message { Section { Text(ScreenText.localized(message)) } }
             }
-            .navigationTitle(Text("录入声纹", bundle: .app))
+            .navigationTitle(Text("speaker.setUpVoiceId", bundle: .app))
             // Swiping away mid-take would keep the microphone; 取消 ends the take first.
             .interactiveDismissDisabled()
-            .toolbar { Button("取消", bundle: .app) { Task { if recording { _ = await recorder.finish() }; dismiss() } } }
+            .toolbar { Button("settings.cancel", bundle: .app) { Task { if recording { _ = await recorder.finish() }; dismiss() } } }
         }
     }
 
@@ -372,7 +372,7 @@ struct SpeakerEnrollmentView: View {
                 try? await Task.sleep(for: SpeakerTakeRecorder.warmUp)
             } catch {
                 recording = false
-                message = String(localized: "对话进行中或麦克风不可用，结束对话后再录入。", bundle: .app)
+                message = String(localized: "speaker.aConversationIsRunning", bundle: .app)
             }
             return
         }
@@ -392,7 +392,7 @@ struct SpeakerEnrollmentView: View {
         switch SpeakerEnrollment.enroll(takes, modelName: name, dimension: dim, at: Date(), store: service.store) {
         case .success:
             // §16 item 6: no calibration; the lock can turn on once the cohort is there.
-            message = String(localized: "已录入。现在可以打开声纹锁定。", bundle: .app)
+            message = String(localized: "speaker.setUpYouCan", bundle: .app)
         case .failure(let problem):
             message = problem.text
             takes = []

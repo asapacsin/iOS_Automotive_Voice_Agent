@@ -628,7 +628,7 @@ public struct TripEvent: Sendable, Hashable, Codable {
     public func cardText(_ language: AppLanguage = .zh) -> String {
         var text = datesFound == false ? "\(title) · \(Phrasebook.datesMissing.text(language))"
             : start.isEmpty && end.isEmpty ? title : "\(title) · \(start)～\(end)"
-        if let time, !time.isEmpty { text += " · " + Phrasebook.startsAt(time).text(language) }
+        if let time, !time.isEmpty { text += " · " + Phrasebook.startsAt(time: time).text(language) }
         return text
     }
     public var cardText: String { cardText(.zh) }

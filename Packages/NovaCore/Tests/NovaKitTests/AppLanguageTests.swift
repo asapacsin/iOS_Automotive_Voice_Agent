@@ -29,12 +29,12 @@ struct AppLanguageTests {
     @Test("T-095a F-26 row 3: every Phrasebook entry has both languages (the initializer requires both; none empty or Chinese in en)")
     func row3() {
         let all: [Phrase] = [
-            Phrasebook.unplaced, Phrasebook.mapStatus("暂停营业"), Phrasebook.tagHotel, Phrasebook.tagAirport, Phrasebook.tagRental,
-            Phrasebook.emptyDay, Phrasebook.borderCard, Phrasebook.venueMissing, Phrasebook.datesMissing, Phrasebook.startsAt("19:30"),
+            Phrasebook.unplaced, Phrasebook.mapStatus(status: "暂停营业"), Phrasebook.tagHotel, Phrasebook.tagAirport, Phrasebook.tagRental,
+            Phrasebook.emptyDay, Phrasebook.borderCard, Phrasebook.venueMissing, Phrasebook.datesMissing, Phrasebook.startsAt(time: "19:30"),
             Phrasebook.imageNotFound, Phrasebook.webImage, Phrasebook.tripFind, Phrasebook.tripCheck, Phrasebook.tripTimes,
-            Phrasebook.outOfArea(2), Phrasebook.tripEdit, Phrasebook.tripFinding("A"), Phrasebook.tripAdded(["A", "B"]),
-            Phrasebook.tripUpdated, Phrasebook.tripNotSaved("x"), Phrasebook.tripChecking, Phrasebook.handedOver,
-            Phrasebook.tripPlanning, Phrasebook.tripCounting(1), Phrasebook.tripRevising(2), Phrasebook.lookingUp("A"),
+            Phrasebook.outOfArea(2), Phrasebook.tripEdit, Phrasebook.tripFinding(name: "A"), Phrasebook.tripAdded(["A", "B"]),
+            Phrasebook.tripUpdated, Phrasebook.tripNotSaved(line: "x"), Phrasebook.tripChecking, Phrasebook.handedOver,
+            Phrasebook.tripPlanning, Phrasebook.tripCounting(1), Phrasebook.tripRevising(2), Phrasebook.lookingUp(what: "A"),
             Phrasebook.searching, Phrasebook.checkingWeather, Phrasebook.checking, Phrasebook.unclearDriverLine,
         ]
         for p in all {
