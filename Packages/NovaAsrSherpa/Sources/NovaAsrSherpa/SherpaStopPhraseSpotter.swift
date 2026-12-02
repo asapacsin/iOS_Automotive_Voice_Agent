@@ -1,5 +1,6 @@
 import CSherpaOnnx
 import Foundation
+import NovaKit
 import NovaPorts
 import NovaVoice
 
@@ -12,14 +13,18 @@ public final class SherpaStopPhraseSpotter: StopPhraseSpotter {
     public let loadMs: Int
     private let spotter: OpaquePointer
     private var stream: OpaquePointer
+    private let language: AppLanguage
 
     /// Loads `<directory>/kws.json` and the files it names; `keywords` is a sherpa-onnx keywords file
     /// (`tokens @label` per line, the label being the `StopPhrases.all` index).
-    public init(directory: URL, keywords: String = StopPhrases.keywordsFile) throws {
+    /// F-26 §5 item 6 (T-095d): `language` picks the phrase list and tuning; `directory` is that language's model.
+    public init(directory: URL, language: AppLanguage = .zh, keywords: String? = nil) throws {
+        self.language = language
+        let keywords = keywords ?? StopPhrases.keywordsFile(language)
         let started = DispatchTime.now().uptimeNanoseconds
         let manifest = try SherpaModelManifest.load(from: directory, file: SherpaModelManifest.kwsFile)
         let strings = CStrings()
-        let tuned = Tuning.tuned(keywords)
+        let tuned = Tuning.tuned(keywords, language: language)
         var config = SherpaOnnxKeywordSpotterConfig()
         config.feat_config = SherpaConfig.features
         config.model_config = try SherpaConfig.model(manifest, directory: directory, strings: strings)
@@ -61,7 +66,7 @@ public final class SherpaStopPhraseSpotter: StopPhraseSpotter {
             SherpaOnnxDestroyKeywordResult(result)
             guard !keyword.isEmpty else { continue }
             // The C API reports no score for a hit, so it is 0 (the log field stays).
-            if hit == nil, let phrase = KeywordLabel.phrase(keyword) { hit = StopPhraseHit(phrase: phrase, score: 0) }
+            if hit == nil, let phrase = KeywordLabel.phrase(keyword, language: language) { hit = StopPhraseHit(phrase: phrase, score: 0) }
             SherpaOnnxResetKeywordStream(spotter, stream)
         }
         return hit

@@ -42,7 +42,7 @@ public struct EndConversationHandler: ToolExecutor {
         guard state == .sleep else {
             return ToolDispatcher.failure(.actionNotAllowed, data: ["state": .string(state.rawValue)])
         }
-        let next = "对话已结束，只说一句短道别。"
+        let next = Phrasebook.conversationEndedNext.zh
         return .success(["state": .string(state.rawValue), "next": .string(next)])
     }
 }
@@ -85,7 +85,7 @@ public struct SpeechOutputHandler: ToolExecutor {
         }
         await output.set(mode)
         let actual = output.mode
-        let next = actual == .silent ? "已静音，不要再说话。" : "已恢复说话，简短确认一句。"
+        let next = (actual == .silent ? Phrasebook.mutedNext : Phrasebook.unmutedNext).zh
         return .success(["mode": .string(actual.rawValue), "next": .string(next)])
     }
 }

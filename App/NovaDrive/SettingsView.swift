@@ -1,7 +1,9 @@
 import NovaAgent
+import NovaKit
 import NovaNav
 import NovaPlatform
 import NovaPorts
+import NovaRealtime
 import NovaServices
 import NovaTools
 import NovaVoice
@@ -12,17 +14,19 @@ enum TonePicker {
     /// The names of F-21 §2.
     static func label(_ style: SpeakingStyle) -> String {
         switch style {
-        case .default: "正常"
-        case .sweet: "嗲"
-        case .tsundere: "傲娇"
-        case .gentle: "温柔"
-        case .lively: "元气"
+        case .default: String(localized: "正常")
+        case .sweet: String(localized: "嗲")
+        case .tsundere: String(localized: "傲娇")
+        case .gentle: String(localized: "温柔")
+        case .lively: String(localized: "元气")
         }
     }
 }
 
 /// Keys are write-only: entered here, kept in the Keychain, never shown again (H-keys).
 struct SettingsView: View {
+    /// F-26 §5 item 1 (T-095a): the app language resolved at launch; the 「语言 / Language」 row shows it.
+    let language: AppLanguage
     private let store = KeychainCredentialStore()
     private static let allKeys: [(CredentialKey, String)] = [
         (.geminiAPIKey, "Gemini API key"),
@@ -32,7 +36,7 @@ struct SettingsView: View {
         (.qweatherHost, "和风天气 API Host"),
         (.qweatherKey, "和风天气 API KEY"),
         (.zhipuKey, "智谱 key（视觉，推荐）"),
-        (.qwenAPIKey, "阿里云百炼 key（她的声音、联网搜索）"),
+        (.qwenAPIKey, "阿里云百炼 key（联网搜索、Qwen 语音模型）"),
         (.qianfanKey, "千帆 key（可选，视觉备用）"),
         (.iflytekAppID, "讯飞 APPID（唤醒词）"),
         (.iflytekAPIKey, "讯飞 APIKey"),
@@ -60,28 +64,34 @@ struct SettingsView: View {
     @AppStorage(DriveSettings.navigationMode) private var navigationMode = NavigationModeSetting.default.rawValue
     @StateObject private var locationPermission = LocationPermission()
 
+    /// A write-only key field (H-keys): never shows a saved value.
+    @ViewBuilder private func keyField(_ key: CredentialKey) -> some View {
+        SecureField(saved.contains(key) ? String(localized: "已保存，输入可替换") : String(localized: "未设置"),
+                    text: binding(key))
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+        HStack {
+            Button("保存") { save(key) }.disabled((drafts[key] ?? "").isEmpty)
+            Spacer()
+            if saved.contains(key) { Button("删除", role: .destructive) { remove(key) } }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+                languageSection
                 if let readiness { statusSection(readiness) }
                 Section("Gemini 使用条款") {
                     Toggle("同意 Gemini 使用条款", isOn: $geminiConsent)
                     Text("开始对话后，你的语音会发送到 Google Gemini 处理。").font(.footnote).foregroundStyle(.secondary)
                 }
                 ForEach(keys, id: \.0) { key, title in
-                    Section(title) {
-                        SecureField(saved.contains(key) ? "已保存，输入可替换" : "未设置", text: binding(key))
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                        HStack {
-                            Button("保存") { save(key) }.disabled((drafts[key] ?? "").isEmpty)
-                            Spacer()
-                            if saved.contains(key) { Button("删除", role: .destructive) { remove(key) } }
-                        }
-                    }
+                    Section(ScreenText.localized(title)) { keyField(key) }
                 }
-                // F-07 §14 item 2 (T-020a).
-                VoiceSettingsSection(onChange: refresh)
+                // F-05 §15 item 1 (T-016q).
+                VoiceModelSection(qwenKeySaved: saved.contains(.qwenAPIKey))
+                // F-07 §18 item 3 (T-020e): 「她的声音」 is removed; her voice is the voice model's own.
                 // F-01 §14 item 6 (T-060a).
                 Section("唤醒词") {
                     Toggle("唤醒词", isOn: $wakeWord)
@@ -98,8 +108,8 @@ struct SettingsView: View {
                 }
                 Section("声音") {
                     // F-13a §6 (T-032g).
-                    VolumeSlider("音乐音量", target: .media)
-                    VolumeSlider("小诺说话音量", target: .voice)
+                    VolumeSlider(String(localized: "音乐音量"), target: .media)
+                    VolumeSlider(String(localized: "小诺说话音量"), target: .voice)
                     Text("只调这个 app 自己的声音，马上生效；手机侧面的音量键决定最大能有多响。")
                         .font(.footnote).foregroundStyle(.secondary)
                     Toggle("抗噪", isOn: $noiseSuppression)
@@ -119,16 +129,26 @@ struct SettingsView: View {
                 // F-13 §14 item 2 (T-032b).
                 Section("音乐") {
                     Picker("曲库地区", selection: $musicCountry) {
-                        ForEach(MusicCountry.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) }
+                        ForEach(MusicCountry.allCases, id: \.rawValue) { Text(ScreenText.localized($0.label)).tag($0.rawValue) }
                     }
                     Text("点名放歌时从 iTunes 播放 30 秒试听，按这里的地区找歌。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("联网") {
                     Toggle("联网搜索（实验）", isOn: $webSearch)
-                    Text("需要阿里云百炼 key。问题会发到阿里云新加坡。")
+                    Text("需要阿里云百炼 key。问题会发到阿里云北京。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    // F-18 §46 item 1 (T-046zi, replaces §42's Qiniu key): write-only, Keychain `tavily_api_key`.
+                    Text("Tavily key").font(.subheadline)
+                    keyField(.tavilyAPIKey)
+                    Text("填了 Tavily key：查活动走 Tavily，搜索词会发到 Tavily。不填：和现在一样。")
                         .font(.footnote).foregroundStyle(.secondary)
                     Text("开：天气、新闻、营业时间这类信息由她联网查，答案可能不准。车辆操作不变，仍只通过车辆工具。关：和现在一样。下次开始对话时生效。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    // F-18 §36 item 4 (T-046y): Qwen models marked used up (quota 403) until 24 h pass or the app restarts.
+                    let usedUp = QwenFallback.shared.usedUpModels()
+                    Text(usedUp.isEmpty ? String(localized: "千问额度：正常")
+                         : String(localized: "千问额度用完：\(usedUp.joined(separator: ", "))"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 // F-07 §16 item 1 (T-020c).
@@ -156,13 +176,14 @@ struct SettingsView: View {
                         Text("演示起点").tag(false)
                     }
                     .pickerStyle(.segmented)
-                    LabeledContent("定位权限", value: locationPermission.label)
+                    LabeledContent("定位权限", value: ScreenText.localized(locationPermission.label))
                     if locationPermission.denied {
                         Button("打开系统设置") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                         }
                     }
-                    Text(useDeviceLocation ? "搜索附近、天气和路线起点用手机的真实位置。" : "用固定的演示起点（录屏用），屏幕上显示「演示位置」。")
+                    Text(useDeviceLocation ? String(localized: "搜索附近、天气和路线起点用手机的真实位置。")
+                         : String(localized: "用固定的演示起点（录屏用），屏幕上显示「演示位置」。"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .onChange(of: useDeviceLocation) { if useDeviceLocation { locationPermission.request() } }
@@ -177,10 +198,10 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                     .disabled(locked)
                     .accessibilityIdentifier("navigation-mode")
-                    Text(locked ? "演示起点只能模拟导航。"
+                    Text(locked ? String(localized: "演示起点只能模拟导航。")
                          : navigationMode == NavigationModeSetting.simulated.rawValue
-                         ? "模拟导航（演示 / 录屏）：一辆模拟车沿路线行驶，屏幕显示「模拟导航」。下次导航生效。"
-                         : "真实导航：按手机定位走路线，偏离路线会重新规划。没有定位时不能开始。下次导航生效。")
+                         ? String(localized: "模拟导航（演示 / 录屏）：一辆模拟车沿路线行驶，屏幕显示「模拟导航」。下次导航生效。")
+                         : String(localized: "真实导航：按手机定位走路线，偏离路线会重新规划。没有定位时不能开始。下次导航生效。"))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("危险操作") {
@@ -189,7 +210,7 @@ struct SettingsView: View {
                 if let message { Section { Text(message) } }
                 // F-18 §26 item 10, §31 item 8: no about or data-source area, so the weather credit is at the bottom.
                 Section {
-                    Text(ForecastWeather.credit).font(.footnote).foregroundStyle(.secondary)
+                    Text(ScreenText.localized(ForecastWeather.credit)).font(.footnote).foregroundStyle(.secondary)
                         .accessibilityIdentifier("weather-credit")
                 }
             }
@@ -205,24 +226,40 @@ struct SettingsView: View {
         }
     }
 
+    /// F-26 §5 item 1 (T-095a): the first row, 「语言 / Language」 with the current language; a tap opens this app's
+    /// page in iOS Settings, where the language is chosen.
+    private var languageSection: some View {
+        Section {
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            } label: {
+                LabeledContent("语言 / Language", value: language == .en ? "English" : "中文")
+            }
+            .accessibilityIdentifier("app-language")
+            Text("在 iOS 设置里选择。看不到“语言”时，先在 通用 → 语言与地区 里添加 English。")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
     private func statusSection(_ ready: SettingsReadiness) -> some View {
         Section("状态") {
             statusRow("Gemini key", ready.geminiKey)
             statusRow("Gemini 同意", ready.geminiConsent)
-            statusRow("她的声音", ready.voice)
             statusRow("高德 Web key", ready.amapWebKey)
             statusRow("和风天气", ready.qweather)
             statusRow("视觉 key", ready.vision)
             // F-13a §10 item 1 (T-032i): which build is installed.
             let info = Bundle.main.infoDictionary
-            Text(BuildStamp.settingsLabel(short: info?["CFBundleShortVersionString"] as? String,
-                                          commit: info?[BuildStamp.infoKey] as? String))
+            // F-26 §5 item 2: NovaAgent's 「版本 <short> · <commit>」, with the word in the app language.
+            let build = BuildStamp.settingsLabel(short: info?["CFBundleShortVersionString"] as? String,
+                                                 commit: info?[BuildStamp.infoKey] as? String)
+            Text("版本 \(String(build.drop(while: { $0 != " " }).dropFirst()))")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
-    private func statusRow(_ title: String, _ isSet: Bool) -> some View {
-        LabeledContent(title, value: isSet ? "✓" : "未设置")
+    private func statusRow(_ title: LocalizedStringKey, _ isSet: Bool) -> some View {
+        LabeledContent(title, value: isSet ? "✓" : String(localized: "未设置"))
     }
 
     private func binding(_ key: CredentialKey) -> Binding<String> {
@@ -230,20 +267,20 @@ struct SettingsView: View {
     }
 
     private func refresh() {
-        saved = Set(keys.map(\.0).filter { SecretField.display($0, in: store) == .saved })
+        saved = Set((keys.map(\.0) + [.tavilyAPIKey]).filter { SecretField.display($0, in: store) == .saved })
         readiness = SettingsReadiness(credentials: store, settings: settings)
     }
 
     private func save(_ key: CredentialKey) {
         do {
-            if try SecretField.save(drafts[key] ?? "", for: key, in: store) { message = "已保存" }
+            if try SecretField.save(drafts[key] ?? "", for: key, in: store) { message = String(localized: "已保存") }
             drafts[key] = nil
-        } catch { message = "保存失败: \(error)" }
+        } catch { message = String(localized: "保存失败：\(String(describing: error))") }
         refresh()
     }
 
     private func remove(_ key: CredentialKey) {
-        do { try store.remove(key); message = "已删除" } catch { message = "删除失败: \(error)" }
+        do { try store.remove(key); message = String(localized: "已删除") } catch { message = String(localized: "删除失败：\(String(describing: error))") }
         refresh()
     }
 
@@ -253,7 +290,8 @@ struct SettingsView: View {
         SpeakerLockService.shared.deleteProfile()
         geminiConsent = false
         drafts = [:]
-        message = failed.isEmpty ? "已清除所有密钥" : "以下 key 清除失败：\(failed.map(\.rawValue).joined(separator: ", "))"
+        let names = failed.map(\.rawValue).joined(separator: ", ")
+        message = failed.isEmpty ? String(localized: "已清除所有密钥") : String(localized: "以下 key 清除失败：\(names)")
         refresh()
     }
 }

@@ -34,7 +34,7 @@ final class WakeListener {
 
     private func makeEngine() -> any WakeEngine {
         switch kind {
-        case .sherpa: return SherpaWakeEngine(directory: LocalSpeechModels.kwsDirectory)
+        case .sherpa: return SherpaWakeEngine(directory: LocalSpeechModels.kwsDirectory, language: LocalSpeechModels.shared.language)
         case .iflytek: return AIKitWakeEngine(credentials: KeychainCredentialStore())
         }
     }

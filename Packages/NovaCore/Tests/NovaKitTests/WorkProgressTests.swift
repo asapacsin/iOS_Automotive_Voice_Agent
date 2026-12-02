@@ -10,8 +10,8 @@ struct WorkProgressTests {
     func row149Quick() {
         var w = WorkProgress()
         w.start(.trip, at: t(0))
-        w.step(WorkProgress.tripFind, at: t(0))
-        w.step(WorkProgress.tripCheck, at: t(200))
+        w.step(WorkProgress.tripFind.zh, at: t(0))
+        w.step(WorkProgress.tripCheck.zh, at: t(200))
         #expect(w.panel(at: t(300)) == nil)
         #expect(w.clear(at: t(400)) == nil)
         #expect(w.panel(at: t(1_500)) == nil)
@@ -21,11 +21,11 @@ struct WorkProgressTests {
     func row149Slow() {
         var w = WorkProgress()
         w.start(.trip, at: t(0))
-        w.step(WorkProgress.tripFind, at: t(0))
+        w.step(WorkProgress.tripFind.zh, at: t(0))
         #expect(w.panel(at: t(999)) == nil)
-        #expect(w.panel(at: t(1_000))?.steps.map(\.title) == [WorkProgress.tripFind])
-        w.step(WorkProgress.tripCheck, at: t(2_000))
-        w.fail(WorkProgress.outOfArea(1), at: t(3_000))
+        #expect(w.panel(at: t(1_000))?.steps.map(\.title) == [WorkProgress.tripFind.zh])
+        w.step(WorkProgress.tripCheck.zh, at: t(2_000))
+        w.fail(WorkProgress.outOfArea(1).zh, at: t(3_000))
         let failed = w.panel(at: t(3_500))
         #expect(failed?.failure == "1 个地方在范围外，正在换")
         #expect(failed?.steps.map(\.state) == [.done, .failed])
@@ -37,9 +37,9 @@ struct WorkProgressTests {
     func failureKept() {
         var w = WorkProgress()
         w.start(.trip, at: t(0))
-        w.step(WorkProgress.tripCheck, at: t(0))
-        w.fail(WorkProgress.outOfArea(2), at: t(1_200))
-        w.step(WorkProgress.tripTimes, at: t(1_500))
+        w.step(WorkProgress.tripCheck.zh, at: t(0))
+        w.fail(WorkProgress.outOfArea(2).zh, at: t(1_200))
+        w.step(WorkProgress.tripTimes.zh, at: t(1_500))
         #expect(w.panel(at: t(1_600))?.failure == nil)
         #expect(w.panel(at: t(1_600))?.steps.map(\.state) == [.failed, .running])
         w.fail("没有路线", at: t(2_000))
@@ -49,8 +49,8 @@ struct WorkProgressTests {
         // The same title as the running step adds nothing.
         var again = WorkProgress()
         again.start(.trip, at: t(0))
-        again.step(WorkProgress.tripTimes, at: t(0))
-        again.step(WorkProgress.tripTimes, at: t(100))
+        again.step(WorkProgress.tripTimes.zh, at: t(0))
+        again.step(WorkProgress.tripTimes.zh, at: t(100))
         #expect(again.panel(at: t(1_000))?.steps.count == 1)
     }
 
@@ -59,7 +59,7 @@ struct WorkProgressTests {
         let clock = ManualClock()
         let lines = Mutex<[String]>([])
         let board = WorkProgressBoard(clock: clock) { line in lines.withLock { $0.append(line) } }
-        board.start(.search, step: WorkProgress.searchTitle(tool: "query_live_info", kind: "weather"))
+        board.start(.search, step: WorkProgress.searchTitle(tool: "query_live_info", kind: "weather").zh)
         clock.advance(by: .milliseconds(900))
         #expect(board.panel == nil)
         clock.advance(by: .milliseconds(100))
@@ -71,7 +71,7 @@ struct WorkProgressTests {
         board.clear()
         #expect(board.panel == nil)
         #expect(lines.withLock { $0 } == ["work show=search steps=1 failed=0 ms=3000"])
-        #expect(WorkProgress.searchTitle(tool: "web_search", kind: nil) == "正在搜索…")
-        #expect(WorkProgress.searchTitle(tool: "query_live_info", kind: "route_traffic") == "正在查…")
+        #expect(WorkProgress.searchTitle(tool: "web_search", kind: nil).zh == "正在搜索…")
+        #expect(WorkProgress.searchTitle(tool: "query_live_info", kind: "route_traffic").zh == "正在查…")
     }
 }

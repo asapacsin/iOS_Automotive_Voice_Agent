@@ -4,7 +4,34 @@ import Foundation
 /// decides whether the reply really searched (§17 item 5).
 public protocol WebSearchService: Sendable {
     /// `attempt` counts from 1 within one `web_search` call (§18 items 1-2).
-    func search(_ query: String, attempt: Int) async throws -> WebSearchReply
+    /// F-18 §47 item 2 (T-046zj): the query and the driver's words apart. `words` nil: the query is sent as it is
+    /// (TripIntro); a string (empty when nothing was said): a Qwen client builds §23 item 5's message from both, a
+    /// Tavily client sends the query only.
+    func search(_ query: String, words: String?, attempt: Int) async throws -> WebSearchReply
+}
+
+extension WebSearchService {
+    /// The query as it is, no driver's words.
+    public func search(_ query: String, attempt: Int) async throws -> WebSearchReply {
+        try await search(query, words: nil, attempt: attempt)
+    }
+}
+
+/// F-18 §23 item 5: FreshPrompt's labels: `query: {her query}\n\nquestion: {the driver's words}\nanswer: `, or with no
+/// words `question: {her query}\nanswer: `. `query` is after the §19 and §21 rewrites.
+public enum WebSearchMessage {
+    /// §23 item 5: the driver's words are cut to this many characters.
+    public static let maxDriverWords = 200
+
+    public static func user(query: String, words: String?) -> String {
+        let said = String((words ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxDriverWords))
+        return said.isEmpty ? "question: \(query)\nanswer: " : "query: \(query)\n\nquestion: \(said)\nanswer: "
+    }
+
+    /// What a Qwen client sends as the user turn: `query` as it is without words, else §23 item 5's message.
+    public static func qwen(query: String, words: String?) -> String {
+        words == nil ? query : user(query: query, words: words)
+    }
 }
 
 public struct WebSearchSource: Sendable, Hashable {
@@ -38,11 +65,15 @@ public enum WebSearchError: Error, Sendable, Hashable {
     case notConfigured
     /// F-18 §32: the call budget refused it; nothing was sent.
     case budget(BudgetReason)
+    /// F-18 §47 items 3-4 (T-046zj): a Tavily reply that is not 200 (429, 434 and 5xx retried; 401, 432, 433 refused).
+    case tavily(Int, code: String? = nil)
 }
 
 /// F-18 §18 item 7 (T-046f): one request to the search provider and what came back, for the local record only
 /// (F-12 §17, I-7, I-8). Never the key or the headers: there is no field for them. Built only when someone listens.
 public struct WebSearchExchange: Sendable, Hashable {
+    /// F-18 §47 item 6 (T-046zj): `tavily` or `qwen`.
+    public var provider: String = "qwen"
     public let attempt: Int
     /// The exact JSON body sent.
     public let requestBody: String

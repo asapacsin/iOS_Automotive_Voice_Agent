@@ -5,3 +5,11 @@ fb581d6734511676e246e0dff2fea01b31b0913176cb3ca64576dbab0a177774  kws/decoder-ep
 fcf43a2edf687e2e1bc8a2b2cf53129d3b0d693d90dcc4202e2d53b43db6c43c  kws/joiner-epoch-12-avg-2-chunk-16-left-64.onnx
 72316508d9119696145abc6f1f8cdc46287535c34e5ce7e595f845cb1499cf2e  kws/tokens.txt
 aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2  speaker/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
+3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3  asr-en/encoder-epoch-99-avg-1.int8.onnx
+21e2a2acd961b3ac72f55be2f10f1a285e1b0b0ba010d7c0b6eab141411b163c  asr-en/decoder-epoch-99-avg-1.int8.onnx
+e085d73b593cf9b0707f370dbd656d58327d3fe36d80d849202ef81df02cb01e  asr-en/joiner-epoch-99-avg-1.int8.onnx
+49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb  asr-en/tokens.txt
+063fbc1aeae8a9b574607a331a00e60371846ef9eaa3c1d9ea48176665dfc693  kws-en/encoder-epoch-12-avg-2-chunk-16-left-64.onnx
+f61ebd3eed3773a44d088d53dfae92dbb6aec4839f4dcaee2d402414741663a3  kws-en/decoder-epoch-12-avg-2-chunk-16-left-64.onnx
+0d7a37e749d8055223029318d6ffae82db1dae2d315d0892a68ba5dad17c1d2d  kws-en/joiner-epoch-12-avg-2-chunk-16-left-64.onnx
+fd2ded4050a55d2b1578870ba8697d02371980217806b7558bd0a5cc60f3ba53  kws-en/tokens.txt

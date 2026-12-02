@@ -1,0 +1,56 @@
+import Testing
+@testable import NovaKit
+
+/// F-26 §5 items 1-2 (T-095a): the app language and the Phrasebook.
+@Suite("T-095a F-26 app language and Phrasebook")
+struct AppLanguageTests {
+    @Test("T-095a F-26 row 1: preferredLocalizations en, en-GB, zh-Hans, ja give AppLanguage en, en, zh, zh")
+    func row1() {
+        #expect(AppLanguage.resolve(preferredLocalizations: ["en"]) == .en)
+        #expect(AppLanguage.resolve(preferredLocalizations: ["en-GB"]) == .en)
+        #expect(AppLanguage.resolve(preferredLocalizations: ["zh-Hans"]) == .zh)
+        #expect(AppLanguage.resolve(preferredLocalizations: ["ja"]) == .zh)
+        #expect(AppLanguage.resolve(preferredLocalizations: []) == .zh)
+        #expect(AppLanguage.resolve(preferredLocalizations: ["english"]) == .zh)
+    }
+
+    @Test("T-095a F-26 row 3: every Phrasebook entry has both languages (the initializer requires both; none empty or Chinese in en)")
+    func row3() {
+        let all: [Phrase] = [
+            Phrasebook.unplaced, Phrasebook.mapStatus("暂停营业"), Phrasebook.tagHotel, Phrasebook.tagAirport, Phrasebook.tagRental,
+            Phrasebook.emptyDay, Phrasebook.borderCard, Phrasebook.venueMissing, Phrasebook.datesMissing, Phrasebook.startsAt("19:30"),
+            Phrasebook.imageNotFound, Phrasebook.webImage, Phrasebook.tripFind, Phrasebook.tripCheck, Phrasebook.tripTimes,
+            Phrasebook.outOfArea(2), Phrasebook.tripEdit, Phrasebook.tripFinding("A"), Phrasebook.tripAdded(["A", "B"]),
+            Phrasebook.tripUpdated, Phrasebook.tripNotSaved("x"), Phrasebook.tripChecking, Phrasebook.handedOver,
+            Phrasebook.tripPlanning, Phrasebook.tripCounting(1), Phrasebook.tripRevising(2), Phrasebook.lookingUp("A"),
+            Phrasebook.searching, Phrasebook.checkingWeather, Phrasebook.checking, Phrasebook.unclearDriverLine,
+        ]
+        for p in all {
+            #expect(!p.zh.isEmpty && !p.en.isEmpty)
+            // Values passed in (暂停营业) may be Chinese; the English words around them are not.
+            let fixed = p.en.replacingOccurrences(of: "暂停营业", with: "")
+            #expect(!fixed.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) }, "\(p.en)")
+            #expect(p.text(.zh) == p.zh && p.text(.en) == p.en)
+        }
+        #expect(Phrasebook.outOfArea(1).en == "1 place is out of range, replacing")
+        #expect(Phrasebook.outOfArea(3).en == "3 places are out of range, replacing")
+    }
+
+    @Test("T-095a F-26 §5 item 2: a WorkProgressBoard shows phrase steps in its language")
+    func board() {
+        let board = WorkProgressBoard(clock: ManualClock(), language: .en)
+        board.start(.trip, step: WorkProgress.tripPlanning, immediate: true)
+        #expect(board.panel?.steps.map(\.title) == ["Planning the trip"])
+        let zh = WorkProgressBoard(clock: ManualClock())
+        zh.start(.trip, step: WorkProgress.tripPlanning, immediate: true)
+        #expect(zh.panel?.steps.map(\.title) == ["正在规划行程"])
+    }
+}
+
+@Suite("T-095a F-26 §5 item 2 driver line")
+struct DriverLineLanguageTests {
+    @Test("T-095a F-26 §5 item 2 (review): a hidden driver line shows 「(didn't catch that)」 in English")
+    func hidden() {
+        #expect(Phrasebook.unclearDriverLine.text(.en) == "(didn't catch that)")
+    }
+}

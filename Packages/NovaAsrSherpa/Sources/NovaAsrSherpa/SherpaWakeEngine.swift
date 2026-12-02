@@ -1,5 +1,6 @@
 import CSherpaOnnx
 import Foundation
+import NovaKit
 import NovaPorts
 import NovaVoice
 
@@ -11,6 +12,8 @@ import NovaVoice
 /// `start`, and `RetryingWakeDetector` applies F-01 §8 (bounded retries, then unavailable; the talk button stays).
 public final class SherpaWakeEngine: WakeEngine, @unchecked Sendable {
     private let directory: URL?
+    /// F-26 §5 item 6 (T-095d): the app language's phrase and tuning; `directory` is that language's model.
+    private let language: AppLanguage
     private let queue = DispatchQueue(label: "com.asapacsin.novadrive.wake", qos: .userInitiated)
     // Touched only on `queue`.
     private var spotter: OpaquePointer?
@@ -18,8 +21,11 @@ public final class SherpaWakeEngine: WakeEngine, @unchecked Sendable {
     private var onEvent: (@Sendable (WakeEngineEvent) -> Void)?
     private var filter = WakeHitFilter()
 
-    /// `directory` is `SherpaModels/kws` in the app bundle (nil when the bundle has no models).
-    public init(directory: URL?) { self.directory = directory }
+    /// `directory` is `SherpaModels/kws` (`kws-en` in English) in the app bundle (nil when the bundle has no models).
+    public init(directory: URL?, language: AppLanguage = .zh) {
+        self.directory = directory
+        self.language = language
+    }
 
     deinit {
         if let stream { SherpaOnnxDestroyOnlineStream(stream) }
@@ -69,7 +75,7 @@ public final class SherpaWakeEngine: WakeEngine, @unchecked Sendable {
             spotter = loaded
         } else {
             guard let directory else { throw SherpaError.missingFile(SherpaModelManifest.kwsFile) }
-            spotter = try Self.load(directory)
+            spotter = try Self.load(directory, language: language)
             self.spotter = spotter
         }
         guard let fresh = SherpaOnnxCreateKeywordStream(spotter) else { throw SherpaError.loadFailed("kws stream") }
@@ -101,10 +107,11 @@ public final class SherpaWakeEngine: WakeEngine, @unchecked Sendable {
     }
 
     /// Like `SherpaStopPhraseSpotter.init`, with the wake keywords and the wake tuning.
-    private static func load(_ directory: URL) throws -> OpaquePointer {
+    private static func load(_ directory: URL, language: AppLanguage) throws -> OpaquePointer {
         let manifest = try SherpaModelManifest.load(from: directory, file: SherpaModelManifest.kwsFile)
         let strings = CStrings()
-        let keywords = WakePhrase.keywordsFile(boost: Tuning.wakeBoost, threshold: Tuning.wakeThreshold)
+        let boost = Tuning.wakeBoost(language), threshold = Tuning.wakeThreshold(language)
+        let keywords = WakePhrase.keywordsFile(boost: boost, threshold: threshold, language: language)
         return try withExtendedLifetime(strings) {
             var config = SherpaOnnxKeywordSpotterConfig()
             config.feat_config = SherpaConfig.features
@@ -112,8 +119,8 @@ public final class SherpaWakeEngine: WakeEngine, @unchecked Sendable {
             config.model_config.num_threads = Tuning.numThreads
             config.max_active_paths = Tuning.maxActivePaths
             config.num_trailing_blanks = Tuning.numTrailingBlanks
-            config.keywords_score = Tuning.wakeBoost
-            config.keywords_threshold = Tuning.wakeThreshold
+            config.keywords_score = boost
+            config.keywords_threshold = threshold
             config.keywords_buf = strings.make(keywords)
             config.keywords_buf_size = Int32(keywords.utf8.count)
             guard let spotter = withUnsafePointer(to: &config, { SherpaOnnxCreateKeywordSpotter($0) }) else {

@@ -88,7 +88,7 @@ private struct NearRig {
         let planner = TripPlanner(search: TripSearch(tokyo), navigation: nav, origin: { tokyoCentre }, clock: ManualClock(),
                                   abroadSearch: FakeApple(tokyo))
         await planner.connectCards()
-        let made = await planner.execute(trip("make_trip_list", ["places": names(["浅草寺", "东京塔"]), "abroad": true,
+        let made = await planner.execute(planCall(["places": names(["浅草寺", "东京塔"]), "abroad": true,
                                                                  "city": "Tokyo, Japan"]))
         #expect(made.ok)
         #expect(await planner.cardsHidden == false)
@@ -212,6 +212,19 @@ struct NearCentreTests {
         let r = await rig.nav.execute(nav(["destination": "餐厅", "near": "trip", "near_name": "浅草寺"]))
         #expect(r.ok)
         #expect(saved != nil && photon.centers.withLock { $0 } == [saved!])
+    }
+
+    @Test("T-040zzb F-15b §75 row 385: navigate_to near=trip with a stop shown as 「A（B）」: A alone or B alone finds the stop; it is the centre")
+    func row385() async {
+        for said in ["浅草（台东区）", "雷门（浅草）"] {
+            let photon = FakeApple(["餐厅": [jp("Ichiran", lat: 35.711), jp("Sushi", lat: 35.709)]])
+            let rig = await NearRig(phone: zhuhai, home: AmapSpy(), photon: photon)
+            let planner = await rig.tokyoTrip()
+            let saved = await planner.currentPlan.allStops.first { $0.stop.place.name == "浅草寺" }?.stop.place.coordinate
+            let r = await rig.nav.execute(nav(["destination": "餐厅", "near": "trip", "near_name": .string(said)]))
+            #expect(r.ok, "\(said) \(r)")
+            #expect(saved != nil && photon.centers.withLock { $0 } == [saved!], "\(said)")
+        }
     }
 
     @Test("F-15b §51 row 183: the same with the cards hidden: tripHidden as item 2; no search")
@@ -517,7 +530,7 @@ struct TripHereTests {
         let planner = await rig.tokyoTrip()
         let stops = await planner.nearTrip()?.stops ?? []
         #expect(stops.count == 2)
-        _ = await planner.execute(trip("edit_trip_list", ["action": "visited", "index": .int(1)]))
+        await planner.markForTests(index: 1, .visited)
         #expect(await planner.nearTrip()?.next?.name == stops.last?.name)
     }
 

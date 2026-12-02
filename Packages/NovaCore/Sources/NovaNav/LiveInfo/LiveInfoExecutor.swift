@@ -59,7 +59,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             let result = await navigation.placeDetails(target: call.arguments["target"])
             return webSearch ? Self.searchFallback(result) : result
         default:
-            return .failure(.liveInfoUnavailable, advice: "这项信息在 iOS 上还没有数据源。请如实说暂时查不到，不要编造。")
+            return .failure(.liveInfoUnavailable, advice: Phrasebook.liveInfoNoSourceAdvice.zh)
         }
     }
 
@@ -110,7 +110,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             place = await placeName(nil, parsed, here)
         case "destination":
             guard let destination = await navigation.current.destination else {
-                return .failure(.noDestination, advice: "现在没有导航目的地。请如实说明。")
+                return .failure(.noDestination, advice: Phrasebook.noDestinationAdvice.zh)
             }
             // As before §31: a regeo key error is a key failure; no adcode is "the destination was not found".
             let noDestination = LookupReply.notFound(.noLocation, what: "destination_location")

@@ -19,7 +19,7 @@ public enum CurrentTime {
         var named = false
         if case .object(let fields) = arguments {
             if fields.keys.contains(where: { $0 != "kind" && $0 != "time_zone" }) {
-                return .failure(.invalidArgument, advice: "查时间不需要其他参数。")
+                return .failure(.invalidArgument, advice: Phrasebook.timeNoArgsAdvice.zh)
             }
             if let value = fields["time_zone"] {
                 guard case .string(let id) = value, TimeZone.knownTimeZoneIdentifiers.contains(id),
@@ -68,7 +68,7 @@ public enum CurrentTime {
 /// F-18 §25 item 7 (T-046n): a `web_search` query that asks the current time, date or weekday. Ours, not from a
 /// source (the owner may remove it). Pure.
 public enum CurrentTimeQuery {
-    public static let advice = "现在的时间和日期不用搜索：调用 query_live_info（kind=current_time），别的地方填 time_zone。"
+    public static let advice = Phrasebook.currentTimeQueryAdvice.zh
 
     static let anyOf = ["几点了", "当地时间", "当前时间", "北京时间"]
     static let afterNow = ["几点", "时间"]
@@ -112,7 +112,7 @@ public enum CurrentTimeQuery {
 /// to search. Blocked when the query has a weather word and either the §19 target is from the phone's today to 9
 /// days later, or there is no target and none of the month, week, season or usual-weather words.
 public enum WeatherForecastQuery {
-    public static let advice = "10天内的天气预报不用搜索：调用 query_live_info（kind=weather），国外地点用英文名并填 country。"
+    public static let advice = Phrasebook.weatherQueryAdvice.zh
     static let weatherWords = ["天气", "气温", "温度", "下雨", "下雪", "降雨", "降水", "预报", "几度", "多少度"]
     static let otherDayWords = ["月", "年", "周", "星期", "礼拜", "号", "季", "平均", "一般", "往年", "去年", "历史"]
 

@@ -63,7 +63,7 @@ public struct ClimateToolHandler: Sendable {
     let port: any VehicleControlPort
     public init(port: any VehicleControlPort) { self.port = port }
 
-    public func handle(_ args: [String: JSONValue]) async -> VehicleToolOutcome {
+    public func handle(_ args: [String: JSONValue], language: AppLanguage = .zh) async -> VehicleToolOutcome {
         guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, "action is required") }
         let value = args["value"]
         let result: VehicleActionResult<ClimateState>
@@ -99,11 +99,11 @@ public struct ClimateToolHandler: Sendable {
             "fan_range": .string("\(ClimateLimits.minFanLevel)-\(ClimateLimits.maxFanLevel)"),
             "limit_reached": .bool(limited),
         ]
-        return VehicleToolOutcome(result: .success(data), chip: Self.chip(state))
+        return VehicleToolOutcome(result: .success(data), chip: Self.chip(state, language: language))
     }
 
-    public static func chip(_ s: ClimateState) -> String {
-        "✓ 空调\(s.powerOn ? "开" : "关") · \(formatTemperature(s.targetTemperatureCelsius))°C · 风\(s.fanLevel)"
+    public static func chip(_ s: ClimateState, language: AppLanguage = .zh) -> String {
+        Phrasebook.climateChip(on: s.powerOn, temperature: formatTemperature(s.targetTemperatureCelsius), fan: s.fanLevel).text(language)
     }
 
     /// 24.0 → "24", 22.5 → "22.5".
@@ -117,7 +117,7 @@ public struct SeatToolHandler: Sendable {
     let port: any VehicleControlPort
     public init(port: any VehicleControlPort) { self.port = port }
 
-    public func handle(_ args: [String: JSONValue]) async -> VehicleToolOutcome {
+    public func handle(_ args: [String: JSONValue], language: AppLanguage = .zh) async -> VehicleToolOutcome {
         guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, "action is required") }
         let seatArg = args["seat"]?.stringValue ?? "driver"
         guard let seat = SeatID(rawValue: seatArg) else { return VehicleArgs.rejected(.invalidValue, "unknown seat \(seatArg)") }
@@ -144,14 +144,14 @@ public struct SeatToolHandler: Sendable {
         let data: [String: JSONValue] = [
             "action": .string(action), "seat": .string(seatArg), "seat_height": .int(Int64(level)),
             "limit_reached": .bool(limited),
-            "announce": .string(ActionAnnouncement.seat(action, seat, level, limited, delta)),
-            "instruction": .string(VehicleArgs.announceInstruction),
+            "announce": .string(ActionAnnouncement.seat(action, seat, level, limited, delta, language: language)),
+            "instruction": .string(Phrasebook.announceInstruction.text(language)),
         ]
-        return VehicleToolOutcome(result: .success(data), chip: Self.chip(seat, level))
+        return VehicleToolOutcome(result: .success(data), chip: Self.chip(seat, level, language: language))
     }
 
-    public static func chip(_ seat: SeatID, _ level: Int) -> String {
-        seat == .driver ? "✓ 座椅 \(level)档" : "✓ 副驾座椅 \(level)档"
+    public static func chip(_ seat: SeatID, _ level: Int, language: AppLanguage = .zh) -> String {
+        Phrasebook.seatChip(driver: seat == .driver, level: level).text(language)
     }
 }
 
@@ -166,7 +166,7 @@ public struct WindowToolHandler: Sendable {
     let port: any VehicleControlPort
     public init(port: any VehicleControlPort) { self.port = port }
 
-    public func handle(_ args: [String: JSONValue]) async -> VehicleToolOutcome {
+    public func handle(_ args: [String: JSONValue], language: AppLanguage = .zh) async -> VehicleToolOutcome {
         guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, "action is required") }
         let windowArg = args["window"]?.stringValue ?? "all"
         guard let targets = Self.targets[windowArg] else {
@@ -199,19 +199,19 @@ public struct WindowToolHandler: Sendable {
         let data: [String: JSONValue] = [
             "action": .string(action), "window": .string(windowArg), "windows": windows,
             "limit_reached": .bool(limited),
-            "announce": .string(ActionAnnouncement.window(action, targets, state, limited, delta)),
-            "instruction": .string(VehicleArgs.announceInstruction),
+            "announce": .string(ActionAnnouncement.window(action, targets, state, limited, delta, language: language)),
+            "instruction": .string(Phrasebook.announceInstruction.text(language)),
         ]
-        return VehicleToolOutcome(result: .success(data), chip: Self.chip(state))
+        return VehicleToolOutcome(result: .success(data), chip: Self.chip(state, language: language))
     }
 
     /// 「✓ 车窗 50%」 when all agree, 「✓ 车窗 前50% 后0%」 by row, else every window.
-    public static func chip(_ state: CabinState) -> String {
+    public static func chip(_ state: CabinState, language: AppLanguage = .zh) -> String {
         let w = state.windows
         let fl = w[.frontLeft] ?? 0, fr = w[.frontRight] ?? 0, rl = w[.rearLeft] ?? 0, rr = w[.rearRight] ?? 0
-        if Set([fl, fr, rl, rr]).count == 1 { return "✓ 车窗 \(fl)%" }
-        if fl == fr && rl == rr { return "✓ 车窗 前\(fl)% 后\(rl)%" }
-        return "✓ 车窗 左前\(fl)% 右前\(fr)% 左后\(rl)% 右后\(rr)%"
+        if Set([fl, fr, rl, rr]).count == 1 { return Phrasebook.windowsChipAll(fl).text(language) }
+        if fl == fr && rl == rr { return Phrasebook.windowsChipRows(front: fl, rear: rl).text(language) }
+        return Phrasebook.windowsChipEach(fl, fr, rl, rr).text(language)
     }
 }
 
@@ -235,6 +235,16 @@ public enum ActionAnnouncement {
         if targets == front { return "前排车窗" }
         if targets == rear { return "后排车窗" }
         return targets.count == 1 ? windowName(targets.first!) : nil
+    }
+
+    public static func window(_ action: String, _ targets: Set<WindowID>, _ state: CabinState, _ limitReached: Bool,
+                              _ delta: Int? = nil, language: AppLanguage) -> String {
+        language == .en ? English.window(action, targets, state, limitReached, delta) : window(action, targets, state, limitReached, delta)
+    }
+
+    public static func seat(_ action: String, _ seat: SeatID, _ level: Int, _ limitReached: Bool, _ delta: Int? = nil,
+                            language: AppLanguage) -> String {
+        language == .en ? English.seat(action, seat, level, limitReached, delta) : self.seat(action, seat, level, limitReached, delta)
     }
 
     public static func window(_ action: String, _ targets: Set<WindowID>, _ state: CabinState, _ limitReached: Bool,
@@ -328,12 +338,85 @@ public struct VehicleToolExecutor: ToolExecutor {
     public func outcome(_ call: ToolCall) async -> VehicleToolOutcome {
         guard case .object(let args) = call.arguments else { return VehicleArgs.rejected(.malformedJson, "arguments") }
         switch call.name {
-        case "control_climate": return await climate.handle(args)
-        case "control_seat": return await seat.handle(args)
-        case "control_window": return await window.handle(args)
+        case "control_climate": return await climate.handle(args, language: call.language)
+        case "control_seat": return await seat.handle(args, language: call.language)
+        case "control_window": return await window.handle(args, language: call.language)
         default: return VehicleArgs.rejected(.unknownTool, call.name)
         }
     }
 
     public func execute(_ call: ToolCall) async -> ToolResult { await outcome(call).result }
+}
+
+/// F-26 §5 item 4 (T-095b): the English announcements, from the same read-back; window names from the Phrasebook.
+extension ActionAnnouncement {
+    enum English {
+        static func name(_ id: WindowID) -> String {
+            let i = WindowID.allCases.firstIndex(of: id) ?? 0
+            return Phrasebook.windowNames[[WindowID.frontLeft, .frontRight, .rearLeft, .rearRight].firstIndex(of: id) ?? i].en
+        }
+
+        static func groupName(_ targets: Set<WindowID>) -> String? {
+            if targets == all { return "all the windows" }
+            if targets == front { return "the front windows" }
+            if targets == rear { return "the rear windows" }
+            return targets.count == 1 ? name(targets.first!) : nil
+        }
+
+        static func capital(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
+
+        static func window(_ action: String, _ targets: Set<WindowID>, _ state: CabinState, _ limitReached: Bool,
+                           _ delta: Int?) -> String {
+            if action == "get_state" { return windowState(state) }
+            let values = Set(targets.map { state.windows[$0] ?? 0 })
+            let name = groupName(targets)
+            let atEnd = delta.map { d in values.count == 1 && values.first == (d > 0 ? CabinLimits.windowMax : CabinLimits.windowMin) }
+                ?? false
+            let plural = targets.count > 1
+            if limitReached, atEnd, let name {
+                return capital(name) + (plural ? " are" : " is") + (delta! > 0 ? " already fully open" : " already fully closed")
+            }
+            if values.count == 1, let name {
+                let value = values.first!
+                let verb = plural ? " are" : " is"
+                switch value {
+                case CabinLimits.windowMax: return capital(name) + verb + " fully open"
+                case CabinLimits.windowMin: return capital(name) + verb + " closed"
+                case 50 where plural: return capital(name) + verb + " half open"
+                default: return capital(name) + verb + " open to \(value)%"
+                }
+            }
+            return capital(WindowID.allCases.filter(targets.contains).map { perWindow($0, state.windows[$0] ?? 0) }.joined(separator: ", "))
+        }
+
+        static func perWindow(_ id: WindowID, _ value: Int) -> String {
+            value == CabinLimits.windowMin ? "\(name(id)) is closed" : "\(name(id)) is open to \(value)%"
+        }
+
+        static func windowState(_ state: CabinState) -> String {
+            let values = Set(state.windows.values)
+            if values.count == 1 {
+                switch values.first! {
+                case CabinLimits.windowMin: return "All the windows are closed now"
+                case CabinLimits.windowMax: return "All the windows are fully open now"
+                case let v: return "All the windows are open \(v)% now"
+                }
+            }
+            return "Now " + WindowID.allCases.map { perWindow($0, state.windows[$0] ?? 0) }.joined(separator: ", ")
+        }
+
+        static func seat(_ action: String, _ seat: SeatID, _ level: Int, _ limitReached: Bool, _ delta: Int?) -> String {
+            let name = seat == .driver ? "The seat" : "The passenger seat"
+            switch action {
+            case "adjust_height":
+                let step = delta ?? 0
+                if limitReached && step < 0 { return "\(name) is already at the lowest" }
+                if limitReached { return "\(name) is already at the highest" }
+                let n = abs(step)
+                return "\(name) went \(step < 0 ? "down" : "up") \(n) \(n == 1 ? "level" : "levels"), now at level \(level)"
+            case "set_height": return "\(name) is set to level \(level)"
+            default: return "\(name) is at level \(level)"
+            }
+        }
+    }
 }

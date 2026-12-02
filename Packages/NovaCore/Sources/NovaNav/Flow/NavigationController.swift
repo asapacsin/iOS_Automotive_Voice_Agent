@@ -15,6 +15,12 @@ public struct AlternativeRoute: Sendable, Hashable {
 
 /// What the screen and the guards see of the flow. A snapshot, not the flow's own state.
 public struct NavigationFlowState: Sendable, Hashable {
+    /// F-15b §57 item 1 (T-040zj): 「结束导航」 is shown while the guidance (`navigation`), the route choice
+    /// (`routePicking`) or the search and route calculation (`routeCalculating`) is on screen.
+    public var stopButtonShown: Bool {
+        [.navigating, .awaitingRouteSelection, .resolvingDestination, .calculatingRoute].contains(phase)
+    }
+
     public var phase: NavigationPhase = .idle
     public var generation: Generation = .initial
     public var places: [Place] = []
@@ -189,6 +195,8 @@ public actor NavigationController: ToolExecutor {
     /// F-15b §47 item 1 (T-040s): the places on offer came from `navigate_to abroad` (or an `abroad` trip's
     /// `trip_next`), so their route request is marked `abroad` (OSRM). A home search clears it.
     private var routeAbroad = false
+    /// F-15b §71 item 5 (T-040zx): the trip stop routed is in Macau or Hong Kong (OSRM with the datum shift).
+    private var routeSar = false
     public func setAbroad(search: any PlaceSearch, center: @escaping @Sendable (String) async -> GeoCoordinate?,
                           area: @escaping @Sendable (String) async -> TripArea? = { _ in nil }) {
         abroadSearch = search
@@ -211,12 +219,16 @@ public actor NavigationController: ToolExecutor {
     /// F-16 §15: `show places n= located= ms=` (codes and counts only, I-8).
     private var onExploreLine: @Sendable (String) -> Void = { _ in }
     public func setExploreLine(_ line: @escaping @Sendable (String) -> Void) { onExploreLine = line }
+    /// F-26 §5 item 9 (T-095e): English mode only; every place this controller shows is remembered by its shown name.
+    private var shownPlaces: ShownPlaces?
+    public func setShownPlaces(_ shown: ShownPlaces?) { shownPlaces = shown }
 
     public init(search: any PlaceSearch, engine: any NaviEngine, location: any LocationProvider,
                 clock: any NovaClock, tuning: NavigationTuning = NavigationTuning(), saved: SavedPlaces? = nil,
-                mode: (@Sendable () -> NaviMode)? = nil, nearFirst: NearFirstSearch? = nil,
+                mode: (@Sendable () -> NaviMode)? = nil, nearFirst: NearFirstSearch? = nil, language: AppLanguage = .zh,
                 onTripLine: @escaping @Sendable (String) -> Void = { _ in },
                 onChange: @escaping @Sendable (NavigationFlowState) -> Void = { _ in }) {
+        self.language = language
         self.onTripLine = onTripLine
         self.nearFirst = nearFirst
         self.saved = saved
@@ -240,6 +252,8 @@ public actor NavigationController: ToolExecutor {
     }
 
     public var current: NavigationFlowState { snapshot }
+    /// F-26 §5 items 3-4 (T-095b review): the app language of the lines the flow builds for her.
+    public let language: AppLanguage
 
     public func execute(_ call: ToolCall) async -> ToolResult {
         switch call.name {
@@ -247,10 +261,16 @@ public actor NavigationController: ToolExecutor {
             let destination = call.arguments["destination"]?.stringValue ?? ""
             // §51 item 8: the model's calls carry `near` (the validator requires it); an in-app call (a tap) has none
             // and is the home search.
-            guard let near = call.arguments["near"] else { return await navigate(destination) }
-            return await navigateNear(destination, near: near, call.arguments)
+            let before = routeMark
+            // F-26 §5 item 9 (T-095e): a shown name goes to that place with no new search.
+            if let entry = shownPlaces?.match(destination), !snapshot.unlocated(entry.place) {
+                return withMapStatus(await routeShown(entry), before: before)
+            }
+            guard let near = call.arguments["near"] else { return withMapStatus(await navigate(destination), before: before) }
+            return withMapStatus(await navigateNear(destination, near: near, call.arguments), before: before)
         case "choose_navigation_option": return await choose(call.arguments, fromTap: call.id.rawValue.hasPrefix("ui"))
-        case "exit_navigation_mode": return await exit()
+        case "exit_navigation_mode":
+            return await exit(panel: call.arguments["panel"]?.stringValue.flatMap(ScreenPanel.init(rawValue:)))
         case "show_places": return await showPlaces(call.arguments)
         default: return .failure(.unknownTool)
         }
@@ -334,6 +354,7 @@ public actor NavigationController: ToolExecutor {
             snapshot.destination = nil
             snapshot.info = nil
             routeAbroad = false
+            routeSar = false
         }
         snapshot.places = places
         snapshot.explored = ExploredList(places: places, abouts: abouts, unlocated: unlocated)
@@ -598,6 +619,39 @@ public actor NavigationController: ToolExecutor {
         return r.data["count"]?.intValue.map(Int.init) ?? 1
     }
 
+    /// F-15b §75 item 5 (T-040zzb): a started route to a place 高德 tags (`mapStatus`) carries `facts.map_status` and one
+    /// more sentence in `next`; nothing is blocked. The record line (item 7).
+    /// Review fix: only when this call started a route (a list shown over guidance to a tagged place gets nothing).
+    private func withMapStatus(_ r: ToolResult, before: RouteMark?) -> ToolResult {
+        guard r.ok, let after = routeMark, after != before, let place = snapshot.destination,
+              let status = place.mapStatus else { return r }
+        onTripLine(Self.placeStatusLine(name: place.name, status: status, via: "nav"))
+        return Self.addMapStatus(Self.withFacts(r, ["map_status": .string(status)]), status: status)
+    }
+
+    /// The running route's destination; nil while not guiding (a list shown over guidance keeps it).
+    struct RouteMark: Equatable { let id: String }
+    private var routeMark: RouteMark? {
+        guard snapshot.navigating, let d = snapshot.destination else { return nil }
+        return RouteMark(id: d.id)
+    }
+
+    /// §75 item 5's sentence, added to `next`.
+    public static func mapStatusNext(_ status: String) -> String {
+        "路线已经开始。提一句高德上标着\(status)，出发前确认一下；不要说不能导航。"
+    }
+
+    public static func addMapStatus(_ r: ToolResult, status: String) -> ToolResult {
+        var data = r.data
+        data["next"] = .string((data["next"]?.stringValue ?? "") + mapStatusNext(status))
+        return ToolResult(ok: r.ok, code: r.code, data: data, advice: r.advice)
+    }
+
+    /// §75 item 7: `place status name=<name> status=<status> via=<trip|nav>` (local record only, I-8).
+    public static func placeStatusLine(name: String, status: String, via: String) -> String {
+        "place status name=\(name) status=\(status) via=\(via)"
+    }
+
     /// `facts` added to a result's `facts` (F-09b §13 `ToolReply`); the result's own facts win.
     static func withFacts(_ r: ToolResult, _ extra: [String: JSONValue]) -> ToolResult {
         var data = r.data
@@ -612,6 +666,7 @@ public actor NavigationController: ToolExecutor {
         -> (result: ToolResult, found: Int, dropped: Int) {
         confirm = nil
         routeAbroad = false
+        routeSar = false
         endTripStop()
         let guiding = snapshot.navigating
         let generation: Generation
@@ -659,6 +714,7 @@ public actor NavigationController: ToolExecutor {
                               label: String) async -> (result: ToolResult, found: Int, dropped: Int) {
         confirm = nil
         routeAbroad = true
+        routeSar = false
         endTripStop()
         guard let abroadSearch else { return (Self.nearInvalid([:]), 0, 0) }
         let started = clock.now
@@ -732,6 +788,7 @@ public actor NavigationController: ToolExecutor {
     private func navigate(_ destination: String) async -> ToolResult {
         confirm = nil
         routeAbroad = false
+        routeSar = false
         // F-16: an unset 家/公司 is refused before anything changes (the trip stop guidance keeps going, I-14).
         if let saved, let slot = PlaceSlot.slot(for: destination), saved.place(slot) == nil {
             let code: ToolErrorCode = slot == .home ? .homeNotSet : .workNotSet
@@ -811,6 +868,8 @@ public actor NavigationController: ToolExecutor {
                 } else {
                     places = try await search.text(keywords, city: nil)
                 }
+                // F-15b §75 item 1 (T-040zzb): names without 高德's status tag (the adapter splits it too).
+                places = places.map { $0.splittingStatus() }
                 guard current() else { return .failure(ToolResultBox(.failure(.optionsStale))) }
             }
         } catch {
@@ -1140,7 +1199,7 @@ public actor NavigationController: ToolExecutor {
         snapshot.places = []
         publish()
         await engine.calculateRoutes(RouteRequest(destination: place.coordinate, destinationName: place.name,
-                                                  abroad: routeAbroad),
+                                                  abroad: routeAbroad, sar: routeSar),
                                      generation: generation)
         // A newer request took over while the engine was busy: its event is not ours to wait for.
         guard generation == snapshot.generation else { return .failure(.optionsStale) }
@@ -1332,11 +1391,12 @@ public actor NavigationController: ToolExecutor {
     /// One plan stop as a normal single-destination route from here, started as a chosen `navigate_to` place
     /// (F-15a), with no place search. A running guidance is replaced. On `arrived` the arrival hook gets its id.
     /// `abroad`: the stop belongs to an `abroad` trip; its route then comes from OSRM (F-15b §47 item 1).
-    public func tripNext(_ place: Place, abroad: Bool = false) async -> ToolResult {
+    public func tripNext(_ place: Place, abroad: Bool = false, sar: Bool = false) async -> ToolResult {
         if startInFlight {
             return Self.notYet("starting")
         }
-        routeAbroad = abroad
+        routeAbroad = abroad || sar
+        routeSar = sar && !abroad
         forgetConfirmations()
         asked = nil
         // §29 item 1: replaces running guidance as 「换成X」 does: stop the old route first.
@@ -1358,25 +1418,64 @@ public actor NavigationController: ToolExecutor {
 
     // MARK: exit_navigation_mode
 
+    /// F-15b §57 item 5 (T-040zj): the line she gets for a tap on 「结束导航」 (queued like the screen line).
+    public static let stopTapLine = Phrasebook.navTapStop.zh
+
+    /// F-15b §57 items 1, 6 (T-040zj): a tap on 「结束导航」 does what `exit_navigation_mode` does (guidance stops, the
+    /// route panels close; the trip keeps its plan and marks), while moving too and without a confirmation.
+    /// `nav tap action=stop`; returns the line for her.
+    public func stopTap() async -> String {
+        _ = await exit()
+        onTripLine("nav tap action=stop")
+        return Phrasebook.navTapStop.text(language)
+    }
+
     /// F-09b §13 item 5 (T-031n): the cards were put away; the plan stays.
-    public static let cardsHiddenNext = ToolReply.success(
-        facts: ["trip_cards": "hidden", "plan_kept": true, "show_command": "打开行程"], may: [.nameCommand])
-        .result.data["next"]?.stringValue ?? ""
-    static let cardsHidden = ToolReply.success(
-        facts: ["trip_cards": "hidden", "plan_kept": true, "show_command": "打开行程"], may: [.nameCommand]).result.data
+    /// F-15b §72 item 2 (T-040zy review): no `show_command` (a command nothing carried out); `next` points to
+    /// `trip_plans action=show`, as the `TRIP_HIDDEN` `next` does.
+    public static let cardsHiddenNext = Phrasebook.cardsHiddenNext.zh
+    static let cardsHidden: [String: JSONValue] = {
+        var data = ToolReply.success(facts: ["trip_cards": "hidden", "plan_kept": true]).result.data
+        data["next"] = .string(cardsHiddenNext)
+        return data
+    }()
+
+    /// F-09b §22 items 1-2 (T-031zg): a named panel (a 「×」 tap, or her `panel=`) closes only that panel, with the
+    /// branch `exit()` uses for it: the trip cards are put away (guidance untouched); a list or a route choice is
+    /// cancelled as 「不去了」 cancels it; running guidance is never ended by a panel other than `navigation`.
+    private func exit(panel: ScreenPanel?) async -> ToolResult {
+        guard let panel, panel != .navigation else { return await exit() }
+        let selecting: Set<NavigationPhase> = [.awaitingDestinationSelection, .awaitingRouteSelection, .resolvingDestination,
+                                               .planningRoute, .calculatingRoute, .routeReady]
+        switch panel {
+        case .tripScreen:
+            if await hideTripCards?() == true {
+                return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden) { $1 })
+            }
+        case .destinationList where snapshot.alongRouteList:
+            closeAlongRouteList()
+            return .success(["status": "list_closed_guidance_kept", "next": .string(Phrasebook.guidanceKeptNext.zh)])
+        case .destinationList, .routePicking, .routeCalculating:
+            if selecting.contains(snapshot.phase) { return await exit() }
+        default:
+            break
+        }
+        return ToolReply.notDone(.noOptionsOnScreen, facts: ["on_screen": 0, "panel": .string(panel.rawValue)],
+                                 mustNot: [.invent]).result
+    }
 
     private func exit() async -> ToolResult {
         if snapshot.alongRouteList {
             // Cancel with a list over kept guidance closes the list only.
             closeAlongRouteList()
-            return .success(["status": "list_closed_guidance_kept", "next": "说一句：好的，继续按原路线导航。"])
+            return .success(["status": "list_closed_guidance_kept", "next": .string(Phrasebook.guidanceKeptNext.zh)])
         }
         switch snapshot.phase {
         case .navigating, .arrived:
             let generation = snapshot.generation
             reset()
             await engine.stop(generation: generation)
-            return .success(["status": "navigation_stopped", "next": "说一句：已结束导航。"])
+            return .success(["status": "navigation_stopped", "next": .string(Phrasebook.navigationStoppedNext.zh)])
         case .awaitingDestinationSelection, .awaitingRouteSelection, .resolvingDestination, .planningRoute,
              .calculatingRoute, .routeReady:
             let generation = snapshot.generation
@@ -1653,7 +1752,28 @@ public actor NavigationController: ToolExecutor {
         publish()
     }
 
-    private func publish() { onChange(snapshot) }
+    private func publish() {
+        if let shownPlaces {
+            shownPlaces.remember(snapshot.places, abroad: routeAbroad, sar: routeSar)
+            if let destination = snapshot.destination {
+                shownPlaces.remember([destination], abroad: routeAbroad, sar: routeSar)
+            }
+        }
+        onChange(snapshot)
+    }
+
+    /// F-26 §5 item 9: a shown place routed as when it was shown (the same `abroad`/`sar` marking), as the saved-slot
+    /// path routes a saved place: the trip stop guidance ends, the old routes go.
+    private func routeShown(_ entry: ShownPlaces.Entry) async -> ToolResult {
+        confirm = nil
+        asked = nil
+        endTripStop()
+        routeAbroad = entry.abroad
+        routeSar = entry.sar
+        snapshot.routes = []
+        snapshot.info = nil
+        return await route(to: entry.place)
+    }
 
     private func staleList() -> ToolResult? {
         guard let listedAt, clock.now - listedAt > tuning.choiceLifetime else { return nil }

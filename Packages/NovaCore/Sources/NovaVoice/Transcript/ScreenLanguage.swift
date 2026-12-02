@@ -9,7 +9,8 @@ public enum ScreenLanguage {
     }
 
     /// What the driver's line shows instead of hidden text (item 2).
-    public static let unclearDriverLine = "（没听清）"
+    /// F-26 §5 item 2 (T-095a): the Chinese text; `driverLine`/`driverDisplay` take the app language.
+    public static let unclearDriverLine = Phrasebook.unclearDriverLine.zh
     /// Final Latin-only text up to this many `A-Z` / `0-9` characters shows (`OK`, `4S`).
     static let shortTokenLimit = 5
 
@@ -87,18 +88,18 @@ public enum ScreenLanguage {
     }
 
     /// The driver's line for final text: itself, or 「（没听清）」 when hidden.
-    public static func driverLine(_ text: String, detector: any LanguageIdentifier = NoLanguageIdentifier())
-        -> (line: String, hidden: Bool) {
-        check(text, final: true, detector: detector) == .hide ? (unclearDriverLine, true) : (text, false)
+    public static func driverLine(_ text: String, detector: any LanguageIdentifier = NoLanguageIdentifier(),
+                                  language: AppLanguage = .zh) -> (line: String, hidden: Bool) {
+        check(text, final: true, detector: detector) == .hide ? (Phrasebook.unclearDriverLine.text(language), true) : (text, false)
     }
 
     /// The driver's line for the whole text so far; `wait` shows nothing yet.
-    public static func driverDisplay(_ text: String, final: Bool, detector: any LanguageIdentifier = NoLanguageIdentifier())
-        -> (line: String?, hidden: Bool) {
+    public static func driverDisplay(_ text: String, final: Bool, detector: any LanguageIdentifier = NoLanguageIdentifier(),
+                                     language: AppLanguage = .zh) -> (line: String?, hidden: Bool) {
         switch check(text, final: final, detector: detector) {
         case .show: (text, false)
         case .wait: ("", false)
-        case .hide: (unclearDriverLine, true)
+        case .hide: (Phrasebook.unclearDriverLine.text(language), true)
         }
     }
 

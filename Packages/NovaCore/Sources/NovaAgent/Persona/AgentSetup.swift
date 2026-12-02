@@ -10,20 +10,24 @@ import NovaVoice
 /// Not in it: audio, UI, network and log code, keys (item 1).
 public struct AgentSetup: Sendable, Hashable {
     /// Item 3: equals the newest row of specs/contracts/agent-versions.md.
-    public static let version = "5.2.0"
+    public static let version = "15.1.0"
 
-    /// One session's settings that change what is sent (item 1). Comfort mode has one value ("model"); the language
-    /// has no setting (F-05a: she follows the driver), so neither is a dimension.
+    /// One session's settings that change what is sent (item 1). Comfort mode has one value ("model"). F-26 §5 item 3
+    /// (T-095b): the app language is a dimension; Chinese keeps the names it always had, English parts start `en.`.
     public struct Settings: Sendable, Hashable {
         public var style: SpeakingStyle
         public var webSearch: Bool
-        public init(style: SpeakingStyle, webSearch: Bool) {
+        public var language: AppLanguage
+        public init(style: SpeakingStyle, webSearch: Bool, language: AppLanguage = .zh) {
             self.style = style
             self.webSearch = webSearch
+            self.language = language
         }
-        public var label: String { "\(style.rawValue).\(webSearch ? "search" : "nosearch")" }
+        public var label: String { (language == .en ? "en." : "") + "\(style.rawValue).\(webSearch ? "search" : "nosearch")" }
         public static var all: [Settings] {
-            SpeakingStyle.allCases.flatMap { s in [false, true].map { Settings(style: s, webSearch: $0) } }
+            AppLanguage.allCases.flatMap { l in
+                SpeakingStyle.allCases.flatMap { s in [false, true].map { Settings(style: s, webSearch: $0, language: l) } }
+            }
         }
     }
 
@@ -38,15 +42,15 @@ public struct AgentSetup: Sendable, Hashable {
     public init(_ settings: Settings, model: String = SessionConfig.defaultModel) {
         let tag = settings.label
         var parts = [Part(name: "model", text: model)]
-        let instruction = PersonaInstruction.build(base: PersonaInstruction.base(PersonaInstruction.base, webSearch: settings.webSearch),
-                                                   style: settings.style)
+        let instruction = PersonaInstruction.instruction(settings.language, webSearch: settings.webSearch, style: settings.style)
         parts.append(Part(name: "base.\(tag)", text: instruction))
-        for tool in ToolCatalog.declarations(webSearch: settings.webSearch) {
-            parts.append(Part(name: "tool.\(settings.webSearch ? "search" : "nosearch").\(tool.name).description", text: tool.description))
-            parts.append(Part(name: "tool.\(settings.webSearch ? "search" : "nosearch").\(tool.name).schema",
+        let lang = settings.language == .en ? "en." : ""
+        for tool in ToolCatalog.declarations(webSearch: settings.webSearch, language: settings.language) {
+            parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).description", text: tool.description))
+            parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).schema",
                               text: Self.canonical(tool.parametersJSONSchema)))
         }
-        for (name, text) in Self.noteTemplates { parts.append(Part(name: "note.\(name)", text: text)) }
+        for (name, text) in Self.noteTemplates(settings.language) { parts.append(Part(name: "note.\(lang)\(name)", text: text)) }
         for (name, value) in Self.tuning { parts.append(Part(name: "tuning.\(name)", text: value)) }
         self.parts = parts
     }
@@ -75,43 +79,63 @@ public struct AgentSetup: Sendable, Hashable {
     public static var setupHash: String { hash(combined()) }
 
     /// The `[系统]` note templates with their variable parts as placeholders (item 1).
-    public static var noteTemplates: [(String, String)] {
-        var out = CorrectionReason.allCases.map { ("correction.\($0.rawValue)", $0.instruction) }
-        out.append(("correction.wrongLanguageHeard", CorrectionReason.wrongLanguage(heard: "<words>")))
+    public static var noteTemplates: [(String, String)] { noteTemplates(.zh) }
+
+    /// F-26 §5 item 3 (T-095b): the templates in the app language; every `[系统]` note the app builds is English
+    /// (`[System]`) in English mode. Only the F-15b §72 trip state line stays as the plan gives it (stop names and the
+    /// planner's words; trip planning in English is item 10, T-095f).
+    public static func noteTemplates(_ l: AppLanguage) -> [(String, String)] {
+        var out = CorrectionReason.allCases.map { ("correction.\($0.rawValue)", $0.instruction(l)) }
+        out.append(("correction.wrongLanguageHeard", CorrectionReason.wrongLanguage(heard: "<words>", language: l)))
         out.append(("summary", ExchangeMemory.summaryText(ExchangeMemory.summaryLine(driver: "<driver>", reply: "<reply>",
-                                                                                       tools: ["<tool>", "<tool>"]))))
-        out.append(("summaryNoTools", ExchangeMemory.summaryLine(driver: "<driver>", reply: "<reply>", tools: [])))
+                                                                                       tools: ["<tool>", "<tool>"], language: l),
+                                                          language: l)))
+        out.append(("summaryNoTools", ExchangeMemory.summaryLine(driver: "<driver>", reply: "<reply>", tools: [], language: l)))
         // Both branches of every conditional part (review of T-031y): off/on, playing or not, speed known or not.
         out.append(("carState", CarStateSnapshot(acOn: false, temperatureC: 0, fanLevel: 0, windows: [:], driverSeat: 0,
-                                                 musicPlaying: false, speedKmh: nil).note))
+                                                 musicPlaying: false, speedKmh: nil).note(l)))
         out.append(("carStateOn", CarStateSnapshot(acOn: true, temperatureC: 0.5, fanLevel: 0, windows: [:], driverSeat: 0,
-                                                   musicPlaying: true, speedKmh: 0).note))
-        out.append(("destination", AgentState.destinationNote("<name>")))
-        out.append(("destinationNone", AgentState.destinationNote(nil)))
+                                                   musicPlaying: true, speedKmh: 0).note(l)))
+        out.append(("destination", AgentState.destinationNote("<name>", language: l)))
+        out.append(("destinationNone", AgentState.destinationNote(nil, language: l)))
         out.append(("screenPick", AgentState.screenPickNote(tool: "<tool>", index: AgentState.screenPickIndex("<index>"),
-                                                            result: "<result>")))
+                                                            result: "<result>", language: l)))
         out.append(("now", ContextSnapshot(place: ContextPlace(city: "<city>", district: "<district>"), onHighway: true,
-                                           localTime: "<time>").note))
-        out.append(("nowOther", ContextSnapshot(place: nil, onHighway: false, localTime: "<time>").note))
+                                           localTime: "<time>").note(l)))
+        out.append(("nowOther", ContextSnapshot(place: nil, onHighway: false, localTime: "<time>").note(l)))
         out.append(("nowTrip", ContextSnapshot(place: ContextPlace(city: nil, district: nil, trip: "<trip>"), onHighway: nil,
-                                               localTime: "<time>").note))
+                                               localTime: "<time>").note(l)))
         // F-09b §16 item 4 (T-031z): the 屏幕 line's text (all off, volume 0; only on/off and the number vary).
-        out.append(("screen", ScreenState().line))
+        out.append(("screen", ScreenState().line(l)))
+        // F-18 §37 item 2: the 现在 note's running parts (T-095b review: in the app language).
+        var running = ContextSnapshot(place: nil, onHighway: nil, localTime: "<time>")
+        running.running = [Phrasebook.runningEvents(seconds: "<seconds>").text(l), Phrasebook.runningTrip.text(l)]
+        out.append(("nowRunning", running.note(l)))
         out.append(("tripArrivedNext", TripPlanner.arrivedNextNote(index: "<n>", name: "<name>", next: "<next>",
-                                                                   minutes: TripPlanner.minutesText("<minutes>"))))
-        out.append(("tripArrivedHotel", TripPlanner.arrivedHotelNote(name: "<name>", nextDay: "<day>")))
-        out.append(("tripArrivedDayDone", TripPlanner.arrivedDayDoneNote(index: "<n>", name: "<name>")))
+                                                                   minutes: TripPlanner.minutesText("<minutes>")).text(l)))
+        out.append(("tripArrivedHotel", TripPlanner.arrivedHotelNote(name: "<name>", nextDay: "<day>").text(l)))
+        out.append(("tripArrivedDayDone", TripPlanner.arrivedDayDoneNote(index: "<n>", name: "<name>").text(l)))
         for (name, what) in [("Opened", TripPlanner.editOpened("<name>")), ("Removed", TripPlanner.editRemoved("<n>", "<name>")),
-                             ("Moved", TripPlanner.editMoved("<from>", "<to>")), ("Next", TripPlanner.editNext("<name>")),
+                             ("Moved", TripPlanner.editMoved("<from>", "<to>")),
                              ("Added", TripPlanner.editAdded("<name>"))] {
-            out.append(("tripScreenEdit\(name)", TripPlanner.screenEditNote(what: what, count: "<count>")))
+            out.append(("tripScreenEdit\(name)", TripPlanner.screenEditNote(what: what, count: "<count>").text(l)))
         }
+        // F-15b §57 item 5 (T-040zj): the navigation button taps (replace the 去下一站 screen-edit note).
+        out.append(("navTapNext", Phrasebook.navTapNext.text(l)))
+        out.append(("navTapStop", Phrasebook.navTapStop.text(l)))
+        // F-15b §72 item 3 (T-040zy review): the trip state line, with and without a start date and hotel.
+        out.append(("tripState", TripPlanJSON.stateText(
+            count: "<n>", start: TripPlanJSON.startText(month: "<month>", day: "<day>"),
+            days: [TripPlanJSON.dayText("<d>", sights: "<stops>", hotel: "<hotel>"), TripPlanJSON.dayText("<d>", sights: "<stops>", hotel: nil)],
+            screen: "<已打开|已关闭>")))
         return out
     }
 
     /// Item 1: `Tuning` values she acts on, marked `// agentSetup` in Tuning.swift (a test keeps the two equal).
     /// None is marked yet (§14E's offer values are not built).
     public static let tuning: [(String, String)] = []
+
+    /// F-26 §5 item 4 (T-095b): handoff results and late-result wrapper (results, not setup) stay out of the hash.
 
     /// Item 6: the record header lines after `app`.
     public func headerLines(model: String = SessionConfig.defaultModel) -> [String] {

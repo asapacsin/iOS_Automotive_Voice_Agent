@@ -16,6 +16,9 @@ let package = Package(
         .testTarget(name: "NovaRealtimeTests", dependencies: [
             "NovaRealtime",
             .product(name: "NovaVoice", package: "NovaCore"),
+            // F-18 §47 (T-046zj): the executor and the card introduction over the Tavily client.
+            .product(name: "NovaTools", package: "NovaCore"),
+            .product(name: "NovaNav", package: "NovaCore"),
         ]),
     ]
 )

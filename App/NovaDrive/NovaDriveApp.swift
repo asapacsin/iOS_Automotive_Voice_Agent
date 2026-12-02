@@ -41,10 +41,10 @@ struct NovaDriveApp: App {
         SpeakerModelLocator.shared.refresh()
         // F-04b §16 item 6 (T-013j): the old calibration draft is deleted on first launch (no 校准 any more).
         SpeakerLockService.removeCalibrationDraft()
-        // F-07 §15 item 2 (T-020b): once, no saved choice or 千问 moves to Gemini 原声.
-        VoiceSourceMigration.run(DefaultsSettingsStore())
-        // F-07 §17 item 3 (T-020d): once, the removed TTS source's choice, settings and Keychain key are cleared.
+        // F-07 §17 item 3 (T-020d): once, the removed TTS source's settings and Keychain key are cleared.
         RetiredVoiceSettings.run(credentials: KeychainCredentialStore(), settings: DefaultsSettingsStore())
+        // F-07 §18 item 4 (T-020e): once, 「她的声音」's saved source, host, voice and the old flags are removed.
+        VoiceSourceRemoval.run(settings: DefaultsSettingsStore())
         // F-05a §16 item 3 (T-016n): SenseVoice is gone; its files are deleted once, in the background.
         SenseVoiceRemoval.runOnce()
         _ = DriveSettings.musicCountry()  // F-13 §15 item 1 (T-032c): a saved 中国大陆 becomes 香港 at first launch
@@ -55,7 +55,7 @@ struct NovaDriveApp: App {
             TabView(selection: $navigation.tab) {
                 DriveView().tabItem { Label("驾驶", systemImage: "steeringwheel") }.tag(AppTab.drive)
                 ContentView().tabItem { Label("车辆", systemImage: "car") }.tag(AppTab.vehicle)
-                SettingsView().screenPanel(.settings).tabItem { Label("设置", systemImage: "key") }.tag(AppTab.settings)
+                SettingsView(language: RuntimeHolder.shared.runtime.language).screenPanel(.settings).tabItem { Label("设置", systemImage: "key") }.tag(AppTab.settings)
             }
         }
     }
@@ -68,10 +68,12 @@ final class VehicleModel: ObservableObject {
 
     func run(_ tool: String, _ args: [String: JSONValue]) async {
         let outcome: VehicleToolOutcome
+        // F-26 §5 item 2 (T-095a review): the chip in the app language.
+        let language = RuntimeHolder.shared.runtime.language
         switch tool {
-        case "climate": outcome = await ClimateToolHandler(port: vehicle).handle(args)
-        case "seat": outcome = await SeatToolHandler(port: vehicle).handle(args)
-        default: outcome = await WindowToolHandler(port: vehicle).handle(args)
+        case "climate": outcome = await ClimateToolHandler(port: vehicle).handle(args, language: language)
+        case "seat": outcome = await SeatToolHandler(port: vehicle).handle(args, language: language)
+        default: outcome = await WindowToolHandler(port: vehicle).handle(args, language: language)
         }
         let line = outcome.chip ?? "✗ \(outcome.result.code?.rawValue ?? "failed")"
         log.insert(line, at: 0)
@@ -100,7 +102,7 @@ struct ContentView: View {
                 Section("模拟车辆") {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]) {
                         ForEach(actions, id: \.0) { title, tool, args in
-                            Button(title) { Task { await model.run(tool, args) } }
+                            Button(LocalizedStringKey(title)) { Task { await model.run(tool, args) } }
                                 .buttonStyle(.bordered)
                                 .frame(maxWidth: .infinity)
                         }

@@ -1,40 +1,52 @@
 import Foundation
+import NovaKit
 
 /// F-15b §47 item 4 (T-040s): one Chinese sentence per OSRM step from the copied `zh-Hans` templates
 /// (`OsrmZhHans`). The choice of template and the token values follow `compile`, `getWayName` and `tokenize` of
 /// osrm-text-instructions 0.15.0 `index.js` (v5), so a code the templates do not cover falls back as the library does:
 /// an unknown type is `turn`, an unknown modifier is the type's `default`.
+/// F-26 §5 item 8 (T-095e): in English the copied `en.json` (`OsrmEn`) of the same version; its
+/// `meta.capitalizeFirstLetter` is true, so the sentence's first letter is capitalised as the library's `tokenize` does.
 enum OsrmInstructions {
     /// Parsed once, read only afterwards.
-    nonisolated(unsafe) private static let v5: [String: Any] = {
-        let root = (try? JSONSerialization.jsonObject(with: Data(OsrmZhHans.json.utf8))) as? [String: Any]
-        return (root?["v5"] as? [String: Any]) ?? [:]
-    }()
+    nonisolated(unsafe) private static let zh: [String: Any] = parse(OsrmZhHans.json)
+    nonisolated(unsafe) private static let en: [String: Any] = parse(OsrmEn.json)
 
-    private static func table(_ path: String...) -> [String: Any]? {
-        var node: Any? = v5
+    private static func parse(_ json: String) -> [String: Any] {
+        (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
+    }
+
+    private static func root(_ language: AppLanguage) -> [String: Any] { language == .en ? en : zh }
+
+    private static func table(_ language: AppLanguage, _ path: String...) -> [String: Any]? {
+        var node: Any? = root(language)["v5"]
         for key in path { node = (node as? [String: Any])?[key] }
         return node as? [String: Any]
     }
 
+    private static func capitalizes(_ language: AppLanguage) -> Bool {
+        ((root(language)["meta"] as? [String: Any])?["capitalizeFirstLetter"] as? Bool) ?? false
+    }
+
     /// `step` is one OSRM `RouteStep` as decoded JSON. `waypointName`: the destination, for the `named` arrive
     /// template (the library's `options.waypointName`); `legIndex`/`legCount` give `{nth}` as the library does.
-    static func compile(_ step: [String: Any], legIndex: Int = 0, legCount: Int = 1, waypointName: String? = nil) -> String {
+    static func compile(_ step: [String: Any], legIndex: Int = 0, legCount: Int = 1, waypointName: String? = nil,
+                        language: AppLanguage = .zh) -> String {
         let maneuver = step["maneuver"] as? [String: Any] ?? [:]
         guard var type = maneuver["type"] as? String else { return "" }
         let modifier = maneuver["modifier"] as? String
         if type != "depart", type != "arrive", modifier == nil { return "" }
-        if table(type) == nil { type = "turn" }
+        if table(language, type) == nil { type = "turn" }
         let side = step["driving_side"] as? String
         var object: [String: Any]
-        if let mode = step["mode"] as? String, let special = table("modes", mode) {
+        if let mode = step["mode"] as? String, let special = table(language, "modes", mode) {
             object = special
         } else {
             let omitSide = type == "off ramp" && side.map { (modifier ?? "").contains($0) } == true
-            if let modifier, let specific = table(type, modifier), !omitSide {
+            if let modifier, let specific = table(language, type, modifier), !omitSide {
                 object = specific
             } else {
-                object = table(type, "default") ?? [:]
+                object = table(language, type, "default") ?? [:]
             }
         }
         let rotaryName = nonEmpty(step["rotary_name"] as? String)
@@ -42,8 +54,8 @@ enum OsrmInstructions {
         var laneInstruction: String?
         switch type {
         case "use lane":
-            laneInstruction = (table("constants", "lanes")?[laneConfig(step)] as? String)
-            if laneInstruction == nil { object = table("use lane", "no_lanes") ?? object }
+            laneInstruction = (table(language, "constants", "lanes")?[laneConfig(step)] as? String)
+            if laneInstruction == nil { object = table(language, "use lane", "no_lanes") ?? object }
         case "rotary", "roundabout":
             if rotaryName != nil, exitNumber != nil, let o = object["name_exit"] as? [String: Any] {
                 object = o
@@ -56,7 +68,7 @@ enum OsrmInstructions {
             }
         default: break
         }
-        let wayName = self.wayName(step)
+        let wayName = self.wayName(step, language: language)
         let destinations = nonEmpty(step["destinations"] as? String)
         let exits = nonEmpty(step["exits"] as? String)
         let junction = nonEmpty(step["junction_name"] as? String)
@@ -76,40 +88,40 @@ enum OsrmInstructions {
             let name = parts.count > 1 ? parts[1].components(separatedBy: ",")[0] : ""
             firstDestination = !name.isEmpty && !ref.isEmpty ? ref + ": " + name : (ref.isEmpty ? name : ref)
         }
-        let nth = legIndex >= 0 && legIndex != legCount - 1 ? ordinalize(legIndex + 1) : ""
+        let nth = legIndex >= 0 && legIndex != legCount - 1 ? ordinalize(legIndex + 1, language) : ""
         var tokens: [String: String] = [
             "way_name": wayName,
             "destination": firstDestination,
             "exit": (exits ?? "").components(separatedBy: ";")[0],
-            "exit_number": ordinalize(exitNumber ?? 1),
-            "direction": direction((maneuver["bearing_after"] as? NSNumber)?.doubleValue),
+            "exit_number": ordinalize(exitNumber ?? 1, language),
+            "direction": direction((maneuver["bearing_after"] as? NSNumber)?.doubleValue, language),
             "nth": nth,
             "junction_name": (junction ?? "").components(separatedBy: ";")[0],
         ]
         if let rotaryName { tokens["rotary_name"] = rotaryName }
         if let laneInstruction { tokens["lane_instruction"] = laneInstruction }
-        if let modifier, let m = table("constants", "modifier")?[modifier] as? String { tokens["modifier"] = m }
+        if let modifier, let m = table(language, "constants", "modifier")?[modifier] as? String { tokens["modifier"] = m }
         if let waypointName { tokens["waypoint_name"] = waypointName }
-        return tokenize(template, tokens)
+        return tokenize(template, tokens, capitalize: capitalizes(language))
     }
 
     /// `getWayName`: the name, the ref, or 「name（ref）」 from the `name and ref` phrase. No road classes are passed.
-    static func wayName(_ step: [String: Any]) -> String {
+    static func wayName(_ step: [String: Any], language: AppLanguage = .zh) -> String {
         let stepRef = step["ref"] as? String
         var name = step["name"] as? String ?? ""
         let ref = (stepRef ?? "").components(separatedBy: ";")[0]
         if name == stepRef { name = "" }
         if let stepRef { name = name.replacingOccurrences(of: " (" + stepRef + ")", with: "") }
         if !name.isEmpty, !ref.isEmpty, name != ref {
-            return tokenize(table("phrase")?["name and ref"] as? String ?? "{name} ({ref})", ["name": name, "ref": ref])
+            return tokenize(table(language, "phrase")?["name and ref"] as? String ?? "{name} ({ref})", ["name": name, "ref": ref])
         }
         if name.isEmpty, !ref.isEmpty { return ref }
         return name
     }
 
     /// `{token}` and `{token:grammar}` replaced; an unknown token stays as written; double spaces collapsed.
-    /// zh-Hans has no grammar rules and `capitalizeFirstLetter` is false.
-    static func tokenize(_ template: String, _ tokens: [String: String]) -> String {
+    /// zh-Hans and en have no grammar rules; `capitalize` (en's `capitalizeFirstLetter`) upper-cases the first letter.
+    static func tokenize(_ template: String, _ tokens: [String: String], capitalize: Bool = false) -> String {
         var out = ""
         var rest = Substring(template)
         while let open = rest.firstIndex(of: "{") {
@@ -123,12 +135,15 @@ enum OsrmInstructions {
         }
         out += rest
         while out.contains("  ") { out = out.replacingOccurrences(of: "  ", with: " ") }
+        if capitalize, let first = out.first { return first.uppercased() + out.dropFirst() }
         return out
     }
 
-    static func ordinalize(_ n: Int) -> String { table("constants", "ordinalize")?[String(n)] as? String ?? "" }
+    static func ordinalize(_ n: Int, _ language: AppLanguage = .zh) -> String {
+        table(language, "constants", "ordinalize")?[String(n)] as? String ?? ""
+    }
 
-    static func direction(_ degree: Double?) -> String {
+    static func direction(_ degree: Double?, _ language: AppLanguage = .zh) -> String {
         guard let d = degree else { return "" }
         let key: String = switch d {
         case 0...20: "north"
@@ -142,7 +157,7 @@ enum OsrmInstructions {
         case 340...360: "north"
         default: ""
         }
-        return table("constants", "direction")?[key] as? String ?? ""
+        return table(language, "constants", "direction")?[key] as? String ?? ""
     }
 
     /// `laneConfig`: the first intersection's lanes contracted to `o` (valid) and `x` runs.

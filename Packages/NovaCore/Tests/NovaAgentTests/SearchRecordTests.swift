@@ -41,12 +41,12 @@ struct SearchRecordTests {
 
     @Test("Rows 1, 5: request and response lines; parser counts; an error reply")
     func exchangeLines() {
-        let x = WebSearchExchange(attempt: 1, requestBody: #"{"model":"qwen3.7-flash"}"#, status: 200, ms: 812, bytes: 40,
+        let x = WebSearchExchange(attempt: 1, requestBody: #"{"model":"deepseek-v4.1-flash"}"#, status: 200, ms: 812, bytes: 40,
                                   responseBody: "data:{}", error: nil, urlError: nil, chunks: 3, answerChars: 12,
                                   sources: 2, searchCount: 1)
         #expect(lines(.searchExchange(x)) == [
-            #"5 search-request attempt=1 body={"model":"qwen3.7-flash"}"#,
-            "5 search-response attempt=1 status=200 ms=812 bytes=40 chunks=3 answerChars=12 sources=2 searchCount=1 body=data:{}",
+            #"5 search-request provider=qwen attempt=1 body={"model":"deepseek-v4.1-flash"}"#,
+            "5 search-response provider=qwen attempt=1 status=200 ms=812 bytes=40 chunks=3 answerChars=12 sources=2 searchCount=1 body=data:{}",
         ])
         let none = WebSearchExchange(attempt: 2, requestBody: "{}", status: 200, ms: 1, bytes: 0, responseBody: "",
                                      error: nil, urlError: nil)
@@ -54,7 +54,7 @@ struct SearchRecordTests {
         for (error, code, text) in [("timeout", -1001, "-1001"), ("network", -1009, "-1009"), ("cancelled", nil as Int?, "none")] {
             let failed = WebSearchExchange(attempt: 1, requestBody: "{}", status: nil, ms: 9, bytes: 0, responseBody: nil,
                                            error: error, urlError: code)
-            #expect(lines(.searchExchange(failed)).last == "5 search-response attempt=1 error=\(error) ms=9 urlError=\(text)")
+            #expect(lines(.searchExchange(failed)).last == "5 search-response provider=qwen attempt=1 error=\(error) ms=9 urlError=\(text)")
         }
     }
 
@@ -62,6 +62,9 @@ struct SearchRecordTests {
     func resultLines() {
         #expect(lines(.searchOutcome(.used(ms: 900, attempts: 1, query: "q", answer: "小雨", sources: ["a.com", "b.com"])))
             == ["5 search-result ok ms=900 attempts=1 answer=小雨 sources=a.com,b.com"])
+        // F-18 §47 item 6 (T-046zj): a refused search adds its cause.
+        #expect(lines(.searchOutcome(.failed(reason: "http_432", ms: 7, cause: "search_quota"))).first?
+                    .hasSuffix("search-result failed reason=http_432 ms=7 code=none cause=search_quota") == true)
         #expect(lines(.searchOutcome(.failed(reason: "no_key", ms: 0)))
             == ["5 search-result failed reason=no_key ms=0 code=none"])
         #expect(lines(.searchOutcome(.failed(reason: "http_403", ms: 50, code: "AllocationQuota.FreeTierOnly")))
@@ -90,7 +93,7 @@ struct SearchRecordTests {
         let service = ScriptedSearch([.fail(.notConfigured)])
         let result = await searcher(service, collect: o.add).execute(searchCall())
         #expect(!result.ok && result.code == ToolErrorCode.liveInfoUnavailable)
-        #expect(o.end == .failed(reason: "no_key", ms: o.end.map { if case .failed(_, let ms, _) = $0 { ms } else { -1 } } ?? -1))
+        #expect(o.end == .failed(reason: "no_key", ms: o.end.map { if case .failed(_, let ms, _, _) = $0 { ms } else { -1 } } ?? -1))
         #expect(service.calls.withLock { $0 } == 1)
     }
 
@@ -106,7 +109,7 @@ struct SearchRecordTests {
         early.cancel()
         let r1 = await early.value
         #expect(!r1.ok)
-        if case .failed(let reason, _, _)? = before.end { #expect(reason == "cancelled") } else { Issue.record("no outcome") }
+        if case .failed(let reason, _, _, _)? = before.end { #expect(reason == "cancelled") } else { Issue.record("no outcome") }
         #expect(quiet.calls.withLock { $0 } == 0)
 
         let during = Outcomes()
@@ -117,7 +120,7 @@ struct SearchRecordTests {
         task.cancel()
         let r2 = await task.value
         #expect(!r2.ok && r2.code == ToolErrorCode.liveInfoUnavailable)
-        if case .failed(let reason, _, _)? = during.end { #expect(reason == "cancelled") } else { Issue.record("no outcome") }
+        if case .failed(let reason, _, _, _)? = during.end { #expect(reason == "cancelled") } else { Issue.record("no outcome") }
     }
 
     @Test("Row 9: the result to her is the same with the record on and off")
@@ -192,7 +195,7 @@ struct SearchDateTests {
         #expect(!"\(result)".contains("11月5日"))
         #expect(service.calls.withLock { $0 } == 2)
         #expect(service.queries.withLock { $0 } == Array(repeating: WebSearchExecutor.userMessage(query: "上海后天（2026年11月6日）有什么演出", words: nil), count: 2))
-        if case .failed(let reason, _, _)? = o.end { #expect(reason == "wrong_date") } else { Issue.record("no outcome") }
+        if case .failed(let reason, _, _, _)? = o.end { #expect(reason == "wrong_date") } else { Issue.record("no outcome") }
         #expect(o.dates == Array(repeating: .date(query: "上海后天有什么演出", target: "2026-11-06", added: true, check: .mismatch), count: 2))
     }
 
@@ -233,7 +236,7 @@ struct ForcedSearchTests {
         let service = ScriptedSearch([.reply(bare), .reply(bare)])
         let result = await searcher(service, collect: o.add).execute(searchCall("今天油价多少"))
         #expect(!result.ok && service.calls.withLock { $0 } == 2 && !"\(result)".contains("凭记忆"))
-        if case .failed(let reason, _, _)? = o.end { #expect(reason == "no_sources") } else { Issue.record("no outcome") }
+        if case .failed(let reason, _, _, _)? = o.end { #expect(reason == "no_sources") } else { Issue.record("no outcome") }
     }
 
     @Test("Row 3: HTTP 400 with a code: one request, the code reported, LIVE_INFO_UNAVAILABLE")
@@ -242,7 +245,7 @@ struct ForcedSearchTests {
         let service = ScriptedSearch([.fail(.http(400, code: "InvalidParameter")), .reply(grounded)])
         let result = await searcher(service, collect: o.add).execute(searchCall("今天油价多少"))
         #expect(!result.ok && result.code == ToolErrorCode.liveInfoUnavailable && service.calls.withLock { $0 } == 1)
-        if case .failed(let reason, _, let code)? = o.end { #expect(reason == "http_400" && code == "InvalidParameter") }
+        if case .failed(let reason, _, let code, _)? = o.end { #expect(reason == "http_400" && code == "InvalidParameter") }
         else { Issue.record("no outcome") }
     }
 }
