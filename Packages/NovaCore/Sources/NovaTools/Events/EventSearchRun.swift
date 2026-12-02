@@ -128,13 +128,14 @@ public struct EventSearchRun: Sendable {
 
     /// Item 3 (amended 2026-11-25): the system text (OpenAI "Structured Outputs" guide, copied; 「Answer in JSON.」 is
     /// what JSON mode requires: the word JSON in the messages) and the JSON shape, today and the window as values.
-    public static let instruction = "Extract the event information. Answer in JSON."
+    /// F-27 T-096d: the texts are the pack's `prompt.eventsExtract` and `prompt.eventsExtractShape`.
+    public static func instruction(_ pack: LanguagePack = .zh) -> String { pack.prompt.eventsExtract }
     /// F-18 §44 item 8: the shape gains `"time": "HH:MM"` (empty when not stated).
-    public static let shape = #"{"events": [{"name": "", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "time": "HH:MM", "dates_text": "", "venue": "", "city": "", "source_url": ""}]}"#
+    public static func shape(_ pack: LanguagePack = .zh) -> String { pack.prompt.eventsExtractShape }
 
     /// F-18 §43 item 6 (Qiniu, amends §42 item 4): the call's cities as one more data line, like today/from/to.
-    public static func system(_ r: EventRequest, qiniu: Bool = false) -> String {
-        "\(instruction)\n\(shape)\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
+    public static func system(_ r: EventRequest, qiniu: Bool = false, pack: LanguagePack = .zh) -> String {
+        "\(instruction(pack))\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
             + (qiniu ? "\ncities: \(r.cities.joined(separator: ", "))" : "")
     }
 
@@ -238,12 +239,15 @@ public struct EventSearchRun: Sendable {
     private let mode: EventSearchMode
     /// F-18 §43 item 4: the event pages and the image search; nil: no pictures are looked for.
     private let pages: (any EventPageSource)?
+    /// F-27 T-096d: the pack the extraction prompts come from.
+    private let pack: LanguagePack
 
     /// F-18 §45 item 1 (T-046zh): `fillSearcher`/`fillExtractor` serve §44 item 2's search for what is missing, which
     /// gets no Qwen fallback; nil: `searcher`/`extractor`.
     public init(searcher: any EventWebSearcher, extractor: any EventExtractor, clock: any NovaClock,
                 mode: EventSearchMode = .qwen, pages: (any EventPageSource)? = nil,
                 fillSearcher: (any EventWebSearcher)? = nil, fillExtractor: (any EventExtractor)? = nil,
+                pack: LanguagePack = .zh,
                 now: @escaping @Sendable () -> Date = { Date() },
                 onProgress: @escaping @Sendable (Int, Int) -> Void = { _, _ in },
                 onLine: @escaping @Sendable (String) -> Void = { _ in }) {
@@ -254,6 +258,7 @@ public struct EventSearchRun: Sendable {
         self.clock = clock
         self.mode = mode
         self.pages = pages
+        self.pack = pack
         self.now = now
         self.onProgress = onProgress
         self.onLine = onLine
@@ -324,7 +329,7 @@ public struct EventSearchRun: Sendable {
         let used = answers.keys.sorted().map { (queries[$0], answers[$0]!) }
         // Item 3: one extraction call.
         let t0 = clock.now
-        let system = Self.system(r, qiniu: qiniu), user = qiniu ? Self.qiniuUser(used) : Self.user(used)
+        let system = Self.system(r, qiniu: qiniu, pack: pack), user = qiniu ? Self.qiniuUser(used) : Self.user(used)
         let limit = qiniu ? Self.qiniuExtractLimit : Self.extractLimit
         var reply: EventModelReply?
         do {
@@ -484,7 +489,7 @@ public struct EventSearchRun: Sendable {
             return
         }
         let query = EventQuery(text: text, city: e.city, kind: nil, cities: r.cities, covers: [])
-        let system = Self.system(r, qiniu: true), user = Self.qiniuUser([(query, answer)])
+        let system = Self.system(r, qiniu: true, pack: pack), user = Self.qiniuUser([(query, answer)])
         let reply = try? await within(Self.qiniuExtractLimit) { [fillExtractor] in
             try await fillExtractor.extract(system: system, user: user, timeout: Self.qiniuExtractLimit)
         }

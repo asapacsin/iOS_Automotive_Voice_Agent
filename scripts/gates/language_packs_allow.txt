@@ -31,7 +31,7 @@ Packages/NovaCore/Sources/NovaNav/Trip/TripIntro.swift  1
 Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift  22
 Packages/NovaCore/Sources/NovaNav/Trip/TripPlanJSON.swift  8
 Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift  53
-Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift  36
+Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift  29
 Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift  35
 Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift  2
 Packages/NovaCore/Sources/NovaNav/Trip/TripWhen.swift  28

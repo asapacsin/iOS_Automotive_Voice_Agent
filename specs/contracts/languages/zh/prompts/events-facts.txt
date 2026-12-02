@@ -1,0 +1,4 @@
+Event: {name} ({start} to {end}).
+Below are excerpts from several web sources, each marked [S<number>]. Using only them, give this event's venues and its start time of day. When the event is held at more than one venue, list each venue separately with its city. For an exhibition or fair with daily opening hours, give the opening time and set time_kind to "opening"; for a show or race, the start time and time_kind "start". Each answer needs the exact text of the source that states it for THIS event, copied word for word, and that source's number. Empty when no source states it for this event. Answer in JSON only: {"venues": [{"name": "", "city": "", "quote": "", "source": 0}], "start_time": "HH:MM", "time_kind": "start", "time_quote": "", "time_source": 0}
+
+

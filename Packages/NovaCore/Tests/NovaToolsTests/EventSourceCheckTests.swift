@@ -220,6 +220,6 @@ struct EventSourceCheckTests {
                                             mode: .qiniu, pages: pages, now: { noon }).run(request(), known: [older])
         #expect(kept.kept.first?.venue == "澳门威尼斯人金光会展中心")
         // The extraction shape asks for the start time.
-        #expect(EventSearchRun.shape.contains(#""time": "HH:MM""#))
+        #expect(EventSearchRun.shape().contains(#""time": "HH:MM""#))
     }
 }

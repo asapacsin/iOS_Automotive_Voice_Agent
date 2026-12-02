@@ -8,5 +8,12 @@
   "trip-planner-days-wrong": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
   "trip-planner-counts-day": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
   "trip-planner-counts-close": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
-  "trip-planner-not-found": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English"
+  "trip-planner-not-found": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
+  "trip-planner-counts-unknown": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
+  "trip-planner-counts-stay": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
+  "trip-planner-counts-missed": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
+  "trip-planner-counts-range": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
+  "trip-planner-counts-found": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
+  "trip-planner-counts-stop": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English",
+  "trip-planner-map-missed": "F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English"
 }

@@ -1,0 +1,1 @@
+Read this picture. Answer in JSON only: {"text": "all text printed on it, converted to simplified Chinese", "dates": ["MM-DD for each date printed on it"], "times": ["HH:MM for each time of day printed on it"], "venue": "venue printed on it, else empty"}. Only what is printed on the picture; empty when nothing is.

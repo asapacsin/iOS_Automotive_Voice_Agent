@@ -131,6 +131,20 @@ struct EnglishGuidanceServicesTests {
         }
     }
 
+    @Test("T-096g review: a named 高德 search in English keeps the keyword sent as the place's search name; Chinese unchanged")
+    func namedSearchKeepsKeyword() async throws {
+        let body = #"{"status":"1","pois":[{"id":"B1","name":"Zhuhai Railway Station","location":"113.55,22.21"}]}"#
+        for language in AppLanguage.allCases {
+            let web = AmapWebClient(key: { "k" }, transport: V5Transport(body), language: language)
+            for found in [try await web.text("珠海站", city: nil), try await web.text("珠海站", city: "珠海", cityLimit: true),
+                          try await web.textInfo("珠海站", city: nil, cityLimit: false)] {
+                let p = try #require(found.first)
+                #expect(p.placeName.display == "Zhuhai Railway Station")
+                #expect(p.placeName.search == (language == .en ? "珠海站" : "Zhuhai Railway Station"))
+            }
+        }
+    }
+
     @Test("T-095e F-26 row 12: OSRM turn/left onto 「Rua do Campo」 in English: the en.json sentence")
     func row12() {
         let step = json(osrmStep("turn", "left", name: "Rua do Campo", coords: []))

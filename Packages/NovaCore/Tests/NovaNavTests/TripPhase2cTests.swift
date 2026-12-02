@@ -68,6 +68,8 @@ struct TripPhase2cTests {
         #expect(TripIntro.query(name: "Canton Tower", city: "Guangzhou", pack: .en) == "Tell me about Canton Tower, Guangzhou")
         #expect(TripIntro.query(name: "Canton Tower", city: nil, pack: .en) == "Tell me about Canton Tower")
         #expect(!LanguagePack.hasHan(TripIntro.query(name: "Canton Tower", city: "Guangzhou", pack: .en)))
+        // T-096d fix: the plan's Chinese city is left out in English.
+        #expect(TripIntro.query(name: "Canton Tower", city: "广州", pack: .en) == "Tell me about Canton Tower")
     }
 
     func exit() -> ToolCall { trip("exit_navigation_mode") }

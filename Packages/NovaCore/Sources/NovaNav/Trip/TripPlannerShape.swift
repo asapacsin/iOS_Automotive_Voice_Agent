@@ -327,11 +327,11 @@ public enum TripPlannerShape {
     /// §62 item 2: a saved plan in the planner's shape: each day's sights (every stop that is not a night's hotel, a
     /// start or an end) and its stay (the day's closing hotel; the last day none), each with `地图`, the lookup fact:
     /// 「<found name>·<city><district>」 or 「没找到」.
-    public static func shape(_ plan: TripPlan) -> JSONValue {
+    public static func shape(_ plan: TripPlan, pack: LanguagePack = .zh) -> JSONValue {
         func fact(_ s: TripStop) -> JSONValue {
             // F-15b §66 item 6 (T-040zs): a linked event with no venue was not looked up.
             guard s.mapLookup else { return .string(TripEvent.venueMissing) }
-            guard s.placed else { return "没找到" }
+            guard s.placed else { return .string(pack.prompt.tripPlannerMapMissed) }
             return .string(s.place.name + "·" + (s.place.city ?? "") + (s.place.district ?? ""))
         }
         func city(_ s: TripStop) -> JSONValue { (s.place.city ?? plan.city).map(JSONValue.string) ?? .null }
@@ -426,21 +426,21 @@ public enum TripPlannerShape {
     public static func countsText(_ days: [DayCount], days n: Int? = nil, pack: LanguagePack) -> String {
         var lines: [String] = []
         for (d, day) in days.enumerated() {
-            let legs = day.legs.map { $0.map(String.init) ?? "未知" }.joined(separator: ",")
+            let legs = day.legs.map { $0.map(String.init) ?? pack.prompt.tripPlannerCountsUnknown }.joined(separator: ",")
             var line = pack.prompt.tripPlannerCountsDay(budget: "\(day.budget)", day: "\(d + 1)", driving: "\(day.driving)",
                                                         legs: legs, sightMinutes: "\(day.sightMinutes)", sights: "\(day.sights)",
                                                         total: "\(day.total)")
             line += day.stops.map { s in
-                let head = (s.isStay ? "住" : "") + s.name
+                let head = s.isStay ? pack.prompt.tripPlannerCountsStay(name: s.name) : s.name
                 guard let p = s.found else {
                     // §66 item 6: no venue in the events list: not looked up, so not 「地图没找到」.
                     if s.venueMissing { return head + "=" + TripEvent.venueMissing }
                     // §67 item 4: a miss names what was looked up: 「地图没找到 <location>（<name>）」.
-                    if let l = s.location, l != s.name { return head + "=" + notFound(location: l, name: s.name, pack: pack) + "（在\(s.range)找）" }
-                    return head + "=地图没找到（在\(s.range)找）"
+                    if let l = s.location, l != s.name { return head + "=" + notFound(location: l, name: s.name, pack: pack) + pack.prompt.tripPlannerCountsRange(range: s.range) }
+                    return head + "=" + pack.prompt.tripPlannerCountsMissed(range: s.range)
                 }
-                let at = head + "=地图:" + p.name + "·" + (p.city ?? "") + (p.district ?? "")
-                return s.isStay && s.minutes == 0 ? at : at + "，停\(s.minutes)分"
+                let at = head + "=" + pack.prompt.tripPlannerCountsFound(place: p.name + "·" + (p.city ?? "") + (p.district ?? ""))
+                return s.isStay && s.minutes == 0 ? at : pack.prompt.tripPlannerCountsStop(at: at, minutes: "\(s.minutes)")
             }.joined(separator: "；")
             if !day.facts.isEmpty { line += "；" + day.facts.joined(separator: "；") }
             lines.append(line)

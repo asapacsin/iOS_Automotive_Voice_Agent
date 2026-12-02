@@ -18,6 +18,8 @@ public actor CameraQuestionHandler: ToolExecutor {
     private let lensChanged: @Sendable (CameraLens) -> Void
     /// F-27 §4 item 5 (T-096d): the pack whose reply language the answer is checked against.
     private let pack: LanguagePack
+    /// F-27 §5 item 4 (T-096d fix): the answer still has Chinese after the re-ask (`han-out kind=model`).
+    private let onHanOut: @Sendable (_ id: String) -> Void
     private var generation: UInt64 = 0
     /// The lens the window shows; the first open of a session uses 前方 (F-20b §2).
     public private(set) var lens: CameraLens = .frontView
@@ -27,8 +29,10 @@ public actor CameraQuestionHandler: ToolExecutor {
 
     public init(camera: any CameraFrameSource, vision: (any VisionPort)?, clock: any NovaClock,
                 deadline: NovaDuration = .seconds(8), pack: LanguagePack,
-                lensChanged: @escaping @Sendable (CameraLens) -> Void = { _ in }) {
+                lensChanged: @escaping @Sendable (CameraLens) -> Void = { _ in },
+                onHanOut: @escaping @Sendable (_ id: String) -> Void = { _ in }) {
         self.pack = pack
+        self.onHanOut = onHanOut
         self.camera = camera
         self.vision = vision
         self.clock = clock
@@ -82,11 +86,12 @@ public actor CameraQuestionHandler: ToolExecutor {
         // F-27 §4 item 5 (T-096d): an answer with Chinese characters in a non-Chinese pack goes back once with the
         // reason (the pack's `prompt.visionLanguage`); the second answer is used as it is.
         if case .answer(let text)? = answer, pack.leaksHan(text) {
-        // A failed second ask keeps the first answer.
+            // A failed second ask keeps the first answer.
             let again = pack.prompt.visionLanguage(question: question)
             let second = await withDeadline { await vision.ask(again, image: image) }
             guard mine == generation else { return Self.dropped }
             if case .answer? = second { answer = second }
+            if case .answer(let kept)? = answer, pack.leaksHan(kept) { onHanOut("prompt.vision") }
         }
         switch answer {
         case .answer(let text):

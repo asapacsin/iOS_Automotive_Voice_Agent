@@ -69,6 +69,15 @@ reply in Chinese, a weather failure handed to her as `{"what":"天气"}`.
 5. **Model output is checked against the pack's reply language.** Her reply with Chinese characters in English mode,
    when the driver's words had none, is blocked and re-asked in English. Shown fields from the planner, events and
    vision models with Chinese characters in English mode go back to that model once with the reason.
+   *Implementation note (T-096d fix, 2026-12-02): event fields are exempt from the re-ask.* An event's title stays as
+   the source gives it (F-26 §5 item 10: the planner writes 「event 的 title 照活动表原样写」; F-15b §66 links a trip stop
+   to its event by that title), so asking for it in English would break the link. The other shown event fields are
+   the venue and its city (F-18 §46 item 6: quoted word for word from a source, and code checks the quote) and the
+   source's dates text (code checks it against the start and end dates); a model rewrite would fail those checks, so they are exempt for the
+   same reason. The event prompts (`prompt.eventsExtract`, `eventsExtractShape`, `eventsTavilyShape`, `eventsFacts`,
+   `eventsPoster`) are in `prompts/` and are the same English text in both packs. **Open question for the owner:**
+   in English mode, should event titles and venues get an English display form (e.g. a second `name_en` field next
+   to the source title, used only for showing), or stay as the source gives them?
 
 ## 5. Build checks (code, not prompt; I-11)
 
@@ -88,7 +97,10 @@ reply in Chinese, a weather failure handed to her as `{"what":"天气"}`.
 1. **Files.** `specs/contracts/languages/<code>/pack.json` plus one JSON file per area (`screen.json`, `agent.json`,
    `tools.json`, `results.json`, `spoken.json`, `phrases.json`, `services.json`) and `prompts/<name>.txt`. An area file
    is an object id → entry; an entry is a text, a list of texts (phrases), or `{"text": …, "han": "<reason>"}`. Each
-   task adds its own area file to both packs; the generator merges every file it finds.
+   task adds its own area file to both packs; the generator merges every file it finds. A prompt text file has no
+   room for a `"han"` mark, so `prompts/han.json` (optional, T-096d) holds them: `{"<file name without .txt>":
+   "<reason>"}`; a name with no `prompts/<name>.txt` fails the pack check. In `en` it marks the trip-planner prompts
+   (F-26 §5 item 10: the planner is prompted in Chinese until the §3b PC test).
 2. **Ids.** Dotted lowerCamel, two segments or more. The first segment is the namespace and belongs to one area file
    (two files using one namespace fail), so parallel areas cannot collide; an id lives in one file. A prompt's id is
    `prompt.<file name in lowerCamel>` (`trip-planner.txt` → `prompt.tripPlanner`; one trailing line feed dropped).

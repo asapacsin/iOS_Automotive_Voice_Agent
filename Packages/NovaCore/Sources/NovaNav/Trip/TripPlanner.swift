@@ -305,8 +305,10 @@ public actor TripPlanner: ToolExecutor {
                 grounder: (any TripGrounder)? = nil,
                 abroadArea: (@Sendable (String) async -> TripArea?)? = nil,
                 driverTurns: (@Sendable () async -> Int)? = nil,
-                plannerModel: (any TripPlannerModel)? = nil, language: AppLanguage = .zh, pack: LanguagePack? = nil) {
+                plannerModel: (any TripPlannerModel)? = nil, language: AppLanguage = .zh, pack: LanguagePack? = nil,
+                onHanOut: @escaping @Sendable (_ id: String) -> Void = { _ in }) {
         self.language = language
+        self.onHanOut = onHanOut
         self.pack = pack ?? .of(language)
         self.plannerModel = plannerModel
         self.driverTurns = driverTurns
@@ -339,6 +341,8 @@ public actor TripPlanner: ToolExecutor {
     public let language: AppLanguage
     /// F-27 §4 item 2 (T-096d): the pack the planner prompts come from (the caller's, else the one of `language`).
     public let pack: LanguagePack
+    /// F-27 §5 item 4 (T-096d fix): a plan still with Chinese shown fields after the re-ask (`han-out kind=model`).
+    private let onHanOut: @Sendable (_ id: String) -> Void
     public var current: TripList { list }
     /// §36 item 2d (T-040p): the city of an `abroad` trip in progress, for `navigate_to`; nil when there is none.
     public var abroadCity: String? {
@@ -748,7 +752,7 @@ public actor TripPlanner: ToolExecutor {
             }
         }
         let first: String = if let change {
-            TripPlannerShape.changeRequest(plan: TripPlannerShape.shape(plan), asked: askedArg ?? plan.asked, change: change,
+            TripPlannerShape.changeRequest(plan: TripPlannerShape.shape(plan, pack: pack), asked: askedArg ?? plan.asked, change: change,
                                            pack: pack)
                 + TripPlannerShape.eventsLine(stored, pack: pack)
         } else {
@@ -898,6 +902,7 @@ public actor TripPlanner: ToolExecutor {
                     continue
                 }
                 let fields = TripPlannerShape.hanFields(written, pack: pack)
+                if !fields.isEmpty, languageAsked { onHanOut("prompt.tripPlanner") }
                 guard !fields.isEmpty, !languageAsked else { return .success((text, written)) }
                 languageAsked = true
                 onLine("trip planner language again fields=\(fields.count)")
@@ -3340,7 +3345,9 @@ public actor TripPlanner: ToolExecutor {
         if list.contains(placeID: place.id) {
             return listResult(changed: "none", duplicates: [place.name], facts: ["already_in_list": .string(place.name)])
         }
-        list.insert(TripStop(index: 0, asked: place.name, place: place, distanceMeters: place.distanceMeters, pickedBy: .driver))
+        list.insert(TripStop(index: 0, asked: place.name, place: place, distanceMeters: place.distanceMeters, pickedBy: .driver,
+                             // F-27 §4 item 4 (T-096g review): a driver-added stop keeps the map name to look up.
+                             query: place.placeName.search))
         changed()
         return listResult(changed: "added", facts: ["name": .string(place.name)])
     }

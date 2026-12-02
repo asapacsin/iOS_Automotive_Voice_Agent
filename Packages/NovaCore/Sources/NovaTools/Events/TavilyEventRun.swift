@@ -194,7 +194,8 @@ public struct PosterReading: Sendable, Hashable {
 
 /// §46 item 5: the picture prompt, exactly.
 public enum EventPoster {
-    public static let prompt = #"Read this picture. Answer in JSON only: {"text": "all text printed on it, converted to simplified Chinese", "dates": ["MM-DD for each date printed on it"], "times": ["HH:MM for each time of day printed on it"], "venue": "venue printed on it, else empty"}. Only what is printed on the picture; empty when nothing is."#
+    /// F-27 T-096d: the pack's `prompt.eventsPoster`.
+    public static func prompt(_ pack: LanguagePack = .zh) -> String { pack.prompt.eventsPoster }
     public static let pageImages = 8
     public static let searchImages = 6
     public static let minBytes = 5 * 1024
@@ -273,8 +274,9 @@ public enum EventFacts {
     }
 
     /// §46 item 6: the venue/hour prompt, exactly. F-15b §77 item 1 (T-040zzd): the venues as a list.
-    public static func prompt(name: String, start: String, end: String, excerpts: [Excerpt]) -> String {
-        "Event: \(name) (\(start) to \(end)).\nBelow are excerpts from several web sources, each marked [S<number>]. Using only them, give this event's venues and its start time of day. When the event is held at more than one venue, list each venue separately with its city. For an exhibition or fair with daily opening hours, give the opening time and set time_kind to \"opening\"; for a show or race, the start time and time_kind \"start\". Each answer needs the exact text of the source that states it for THIS event, copied word for word, and that source's number. Empty when no source states it for this event. Answer in JSON only: {\"venues\": [{\"name\": \"\", \"city\": \"\", \"quote\": \"\", \"source\": 0}], \"start_time\": \"HH:MM\", \"time_kind\": \"start\", \"time_quote\": \"\", \"time_source\": 0}\n\n"
+    /// F-27 T-096d: the pack's `prompt.eventsFacts`.
+    public static func prompt(name: String, start: String, end: String, excerpts: [Excerpt], pack: LanguagePack = .zh) -> String {
+        pack.prompt.eventsFacts(end: end, name: name, start: start)
             + excerpts.map { "[S\($0.source)] \($0.text)" }.joined(separator: "\n\n")
     }
 
@@ -371,9 +373,10 @@ public enum EventFacts {
 /// merged pool; code decides every row of item 0, and an event that fails a required row is dropped whole.
 public struct TavilyEventRun: EventSearching {
     /// Item 3: the system text, exactly (no cities line).
-    public static let shape = #"{"events": [{"name": "", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "start_time": "HH:MM or empty", "venue": "", "city": "", "ticket": "", "source_url": ""}]}"#
-    public static func system(_ r: EventRequest) -> String {
-        "Extract the event information. Answer in JSON.\n\(shape)\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
+    /// F-27 T-096d: the pack's `prompt.eventsExtract` and `prompt.eventsTavilyShape`.
+    public static func shape(_ pack: LanguagePack = .zh) -> String { pack.prompt.eventsTavilyShape }
+    public static func system(_ r: EventRequest, pack: LanguagePack = .zh) -> String {
+        "\(pack.prompt.eventsExtract)\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
     }
     public static let extractLimit = NovaDuration.seconds(60)
     /// Item 5: up to 4 events at once.
@@ -549,6 +552,8 @@ public struct TavilyEventRun: EventSearching {
     private let web: any EventWebSource
     private let extractor: any EventExtractor
     private let reader: any EventReader
+    /// F-27 T-096d: the pack the extraction, venue and poster prompts come from.
+    private let pack: LanguagePack
     private let clock: any NovaClock
     private let sources: @Sendable (_ cities: [String]) async -> [EventPoolSource]
     private let saveSources: @Sendable ([EventPoolSource]) async -> Void
@@ -562,8 +567,10 @@ public struct TavilyEventRun: EventSearching {
                 saveSources: @escaping @Sendable ([EventPoolSource]) async -> Void = { _ in },
                 now: @escaping @Sendable () -> Date = { Date() },
                 onProgress: @escaping @Sendable (Int, Int) -> Void = { _, _ in },
+                pack: LanguagePack = .zh,
                 onLine: @escaping @Sendable (String) -> Void = { _ in }) {
         self.web = web
+        self.pack = pack
         self.extractor = extractor
         self.reader = reader
         self.clock = clock
@@ -603,7 +610,7 @@ public struct TavilyEventRun: EventSearching {
         let t0 = clock.now
         var reply: EventModelReply?
         do {
-            reply = try await extractor.extract(system: Self.system(r), user: user, timeout: Self.extractLimit)
+            reply = try await extractor.extract(system: Self.system(r, pack: pack), user: user, timeout: Self.extractLimit)
         } catch let EventExtractError.http(status, body) {
             onLine("events extract failed status=\(status) body=\(String(body.prefix(300)))")
         } catch {}
@@ -692,7 +699,7 @@ public struct TavilyEventRun: EventSearching {
                     var answer: EventFacts.Answer?
                     if !excerpts.isEmpty {
                         let prompt = EventFacts.prompt(name: p.candidate.name, start: p.candidate.start, end: p.candidate.end,
-                                                       excerpts: excerpts)
+                                                       excerpts: excerpts, pack: pack)
                         answer = (try? await reader.text(prompt)).flatMap(EventFacts.Answer.parse)
                     }
                     var e = EventEntry(name: p.candidate.name, start: p.start.description, end: p.end.description,
@@ -751,7 +758,7 @@ public struct TavilyEventRun: EventSearching {
             for u in urls {
                 guard let data = await web.download(u), let dataURL = EventPoster.dataURL(data) else { continue }
                 count += 1
-                guard let text = try? await reader.picture(dataURL, prompt: EventPoster.prompt) else { continue }
+                guard let text = try? await reader.picture(dataURL, prompt: EventPoster.prompt(pack)) else { continue }
                 readings.append(text)
                 if let reading = PosterReading.parse(text), reading.matches(keys: p.keys, start: p.start, end: p.end) {
                     return (reading, u)

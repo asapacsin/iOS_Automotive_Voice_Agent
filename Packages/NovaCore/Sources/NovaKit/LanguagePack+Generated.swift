@@ -244,15 +244,27 @@ public struct LanguagePack: Sendable, Hashable {
         "osrm.templates": [],
         "prompt.cardIntro": ["city", "name"],
         "prompt.cardIntroNoCity": ["name"],
+        "prompt.eventsExtract": [],
+        "prompt.eventsExtractShape": [],
+        "prompt.eventsFacts": ["end", "name", "start"],
+        "prompt.eventsPoster": [],
+        "prompt.eventsTavilyShape": [],
         "prompt.tripPlanner": [],
         "prompt.tripPlannerChange": ["asked", "change", "plan"],
         "prompt.tripPlannerCountsClose": [],
         "prompt.tripPlannerCountsDay": ["budget", "day", "driving", "legs", "sightMinutes", "sights", "total"],
+        "prompt.tripPlannerCountsFound": ["place"],
+        "prompt.tripPlannerCountsMissed": ["range"],
+        "prompt.tripPlannerCountsRange": ["range"],
+        "prompt.tripPlannerCountsStay": ["name"],
+        "prompt.tripPlannerCountsStop": ["at", "minutes"],
+        "prompt.tripPlannerCountsUnknown": [],
         "prompt.tripPlannerDays": ["days"],
         "prompt.tripPlannerDaysFixed": ["days"],
         "prompt.tripPlannerDaysWrong": ["got", "want"],
         "prompt.tripPlannerEvents": [],
         "prompt.tripPlannerLanguage": ["fields"],
+        "prompt.tripPlannerMapMissed": [],
         "prompt.tripPlannerNotFound": ["location", "name"],
         "prompt.tripPlannerRequest": ["asked", "text"],
         "prompt.vision": [],
@@ -765,15 +777,27 @@ public struct LanguagePack: Sendable, Hashable {
             "osrm.templates": "en",
             "prompt.cardIntro": "Tell me about {name}, {city}",
             "prompt.cardIntroNoCity": "Tell me about {name}",
+            "prompt.eventsExtract": "Extract the event information. Answer in JSON.",
+            "prompt.eventsExtractShape": "{\"events\": [{\"name\": \"\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\", \"time\": \"HH:MM\", \"dates_text\": \"\", \"venue\": \"\", \"city\": \"\", \"source_url\": \"\"}]}",
+            "prompt.eventsFacts": "Event: {name} ({start} to {end}).\nBelow are excerpts from several web sources, each marked [S<number>]. Using only them, give this event's venues and its start time of day. When the event is held at more than one venue, list each venue separately with its city. For an exhibition or fair with daily opening hours, give the opening time and set time_kind to \"opening\"; for a show or race, the start time and time_kind \"start\". Each answer needs the exact text of the source that states it for THIS event, copied word for word, and that source's number. Empty when no source states it for this event. Answer in JSON only: {\"venues\": [{\"name\": \"\", \"city\": \"\", \"quote\": \"\", \"source\": 0}], \"start_time\": \"HH:MM\", \"time_kind\": \"start\", \"time_quote\": \"\", \"time_source\": 0}\n\n",
+            "prompt.eventsPoster": "Read this picture. Answer in JSON only: {\"text\": \"all text printed on it, converted to simplified Chinese\", \"dates\": [\"MM-DD for each date printed on it\"], \"times\": [\"HH:MM for each time of day printed on it\"], \"venue\": \"venue printed on it, else empty\"}. Only what is printed on the picture; empty when nothing is.",
+            "prompt.eventsTavilyShape": "{\"events\": [{\"name\": \"\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\", \"start_time\": \"HH:MM or empty\", \"venue\": \"\", \"city\": \"\", \"ticket\": \"\", \"source_url\": \"\"}]}",
             "prompt.tripPlanner": "你是行程规划师。司机的要求由语音助手转给你，你只输出 JSON，不要其他文字。JSON 格式：{\"days\": [ {\"sights\": [{\"name\": \"司机怎么叫它\", \"location\": \"地图上要搜的地点全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"所在城市\", \"minutes\": 停留分钟, \"event\": {\"title\": \"活动名\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\"} 只有活动才写}], \"stay\": {\"name\": \"当晚住的地方全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"城市\"} 或 null } ], \"done\": true/false, \"note\": \"给司机的一句话：没做到的要说\"}\n要求：\n- 天数照给你的写，不能加减天。司机点名的地点必须放进去。\n- 每天一般 3 到 4 个景点，景点时间加开车时间一天 6 到 8 小时；整天的地方（主题乐园、度假村玩一整天）可以单独一天。\n- 每晚写 stay；度假村、酒店式景区本身能住，就直接住那里，不要再加别的酒店。最后一天 stay 写 null。\n- name 写司机怎么叫它；location 写能在地图上搜到的地点全名（活动、演出这类不是地点的，写它的场馆）；name 本身就是地点时 location 可以不写。city 写它真正所在的城市。\n- query 写人在地图App里搜这个地方会输入的词：最短的常用名，不带城市、括号和说明，城市写在 city；它只用来搜地图，不给司机看。\n- 澳门、香港的地方用地图上常用的简体中文名（如大三巴牌坊、澳门旅游塔、澳门威尼斯人），不要用英文名或别名。\n- 每次你会收到程序核对的数字（地图找到的地点、开车时间、每天总时间）。按这些数字自己判断合不合理，不合理就改好整份再输出，done=false；都合理了输出最终行程，done=true。\n- 司机点名的地点没找到，不要换掉或去掉，留着，在 note 里说没找到。\n- 只在某几天开放的活动，name 写活动名，location 写场馆全名，event 写活动名和开放日期，照给你的活动表写；只能排在开放的那天。\n- 应用语言是英文：name、stay 的 name 和 note 用英文写（司机看的）；location 每个都要写，location 和 query 照旧用地图上的简体中文名（只用来搜地图）；event 的 title 照活动表原样写。",
             "prompt.tripPlannerChange": "现在的行程：{plan}{asked}\n司机要改：「{change}」",
             "prompt.tripPlannerCountsClose": "（只有数字，怎么改你决定。）",
             "prompt.tripPlannerCountsDay": "第{day}天：{sights}个景点；景点{sightMinutes}分＋开车{driving}分（各段[{legs}]）＝{total}分，预算{budget}分。",
+            "prompt.tripPlannerCountsFound": "地图:{place}",
+            "prompt.tripPlannerCountsMissed": "地图没找到（在{range}找）",
+            "prompt.tripPlannerCountsRange": "（在{range}找）",
+            "prompt.tripPlannerCountsStay": "住{name}",
+            "prompt.tripPlannerCountsStop": "{at}，停{minutes}分",
+            "prompt.tripPlannerCountsUnknown": "未知",
             "prompt.tripPlannerDays": "天数：{days}天（司机定的，不能加减天；排不下就去掉或缩短景点，在 note 里说）",
             "prompt.tripPlannerDaysFixed": "天数必须是{days}天；超出预算就去掉或缩短景点，不能加天。",
             "prompt.tripPlannerDaysWrong": "天数要{want}天，你写了{got}天",
             "prompt.tripPlannerEvents": "这几天开放的活动（只能排在开放的日子）：",
             "prompt.tripPlannerLanguage": "name, the stay's name and note are shown to the driver and must be in English, but these have Chinese characters: {fields}. Write them in English and send the whole JSON again.",
+            "prompt.tripPlannerMapMissed": "没找到",
             "prompt.tripPlannerNotFound": "地图没找到 {location}（{name}）",
             "prompt.tripPlannerRequest": "司机说：「{text}」\nasked: {asked}",
             "prompt.vision": "Answer only from the picture. If it is not clear, say it is not clear; do not guess. Answer in one or two short spoken English sentences.",
@@ -1063,7 +1087,7 @@ public struct LanguagePack: Sendable, Hashable {
             "wake.forms": ["Hey Nova"],
             "wake.kwsTokens": ["▁HE Y ▁NO V A"],
         ],
-        hanIds: ["prompt.tripPlanner", "prompt.tripPlannerChange", "prompt.tripPlannerCountsClose", "prompt.tripPlannerCountsDay", "prompt.tripPlannerDays", "prompt.tripPlannerDaysFixed", "prompt.tripPlannerDaysWrong", "prompt.tripPlannerEvents", "prompt.tripPlannerNotFound", "prompt.tripPlannerRequest", "settings.chinese", "settings.language", "tool.navigateTo.description", "tool.showOnMap.description", "tool.showPlace.description"]
+        hanIds: ["prompt.tripPlanner", "prompt.tripPlannerChange", "prompt.tripPlannerCountsClose", "prompt.tripPlannerCountsDay", "prompt.tripPlannerCountsFound", "prompt.tripPlannerCountsMissed", "prompt.tripPlannerCountsRange", "prompt.tripPlannerCountsStay", "prompt.tripPlannerCountsStop", "prompt.tripPlannerCountsUnknown", "prompt.tripPlannerDays", "prompt.tripPlannerDaysFixed", "prompt.tripPlannerDaysWrong", "prompt.tripPlannerEvents", "prompt.tripPlannerMapMissed", "prompt.tripPlannerNotFound", "prompt.tripPlannerRequest", "settings.chinese", "settings.language", "tool.navigateTo.description", "tool.showOnMap.description", "tool.showPlace.description"]
     )
 
     public static let zh = LanguagePack(
@@ -1298,15 +1322,27 @@ public struct LanguagePack: Sendable, Hashable {
             "osrm.templates": "zh-Hans",
             "prompt.cardIntro": "介绍一下{city}{name}",
             "prompt.cardIntroNoCity": "介绍一下{name}",
+            "prompt.eventsExtract": "Extract the event information. Answer in JSON.",
+            "prompt.eventsExtractShape": "{\"events\": [{\"name\": \"\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\", \"time\": \"HH:MM\", \"dates_text\": \"\", \"venue\": \"\", \"city\": \"\", \"source_url\": \"\"}]}",
+            "prompt.eventsFacts": "Event: {name} ({start} to {end}).\nBelow are excerpts from several web sources, each marked [S<number>]. Using only them, give this event's venues and its start time of day. When the event is held at more than one venue, list each venue separately with its city. For an exhibition or fair with daily opening hours, give the opening time and set time_kind to \"opening\"; for a show or race, the start time and time_kind \"start\". Each answer needs the exact text of the source that states it for THIS event, copied word for word, and that source's number. Empty when no source states it for this event. Answer in JSON only: {\"venues\": [{\"name\": \"\", \"city\": \"\", \"quote\": \"\", \"source\": 0}], \"start_time\": \"HH:MM\", \"time_kind\": \"start\", \"time_quote\": \"\", \"time_source\": 0}\n\n",
+            "prompt.eventsPoster": "Read this picture. Answer in JSON only: {\"text\": \"all text printed on it, converted to simplified Chinese\", \"dates\": [\"MM-DD for each date printed on it\"], \"times\": [\"HH:MM for each time of day printed on it\"], \"venue\": \"venue printed on it, else empty\"}. Only what is printed on the picture; empty when nothing is.",
+            "prompt.eventsTavilyShape": "{\"events\": [{\"name\": \"\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\", \"start_time\": \"HH:MM or empty\", \"venue\": \"\", \"city\": \"\", \"ticket\": \"\", \"source_url\": \"\"}]}",
             "prompt.tripPlanner": "你是行程规划师。司机的要求由语音助手转给你，你只输出 JSON，不要其他文字。JSON 格式：{\"days\": [ {\"sights\": [{\"name\": \"司机怎么叫它\", \"location\": \"地图上要搜的地点全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"所在城市\", \"minutes\": 停留分钟, \"event\": {\"title\": \"活动名\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\"} 只有活动才写}], \"stay\": {\"name\": \"当晚住的地方全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"城市\"} 或 null } ], \"done\": true/false, \"note\": \"给司机的一句话：没做到的要说\"}\n要求：\n- 天数照给你的写，不能加减天。司机点名的地点必须放进去。\n- 每天一般 3 到 4 个景点，景点时间加开车时间一天 6 到 8 小时；整天的地方（主题乐园、度假村玩一整天）可以单独一天。\n- 每晚写 stay；度假村、酒店式景区本身能住，就直接住那里，不要再加别的酒店。最后一天 stay 写 null。\n- name 写司机怎么叫它；location 写能在地图上搜到的地点全名（活动、演出这类不是地点的，写它的场馆）；name 本身就是地点时 location 可以不写。city 写它真正所在的城市。\n- query 写人在地图App里搜这个地方会输入的词：最短的常用名，不带城市、括号和说明，城市写在 city；它只用来搜地图，不给司机看。\n- 澳门、香港的地方用地图上常用的简体中文名（如大三巴牌坊、澳门旅游塔、澳门威尼斯人），不要用英文名或别名。\n- 每次你会收到程序核对的数字（地图找到的地点、开车时间、每天总时间）。按这些数字自己判断合不合理，不合理就改好整份再输出，done=false；都合理了输出最终行程，done=true。\n- 司机点名的地点没找到，不要换掉或去掉，留着，在 note 里说没找到。\n- 只在某几天开放的活动，name 写活动名，location 写场馆全名，event 写活动名和开放日期，照给你的活动表写；只能排在开放的那天。",
             "prompt.tripPlannerChange": "现在的行程：{plan}{asked}\n司机要改：「{change}」",
             "prompt.tripPlannerCountsClose": "（只有数字，怎么改你决定。）",
             "prompt.tripPlannerCountsDay": "第{day}天：{sights}个景点；景点{sightMinutes}分＋开车{driving}分（各段[{legs}]）＝{total}分，预算{budget}分。",
+            "prompt.tripPlannerCountsFound": "地图:{place}",
+            "prompt.tripPlannerCountsMissed": "地图没找到（在{range}找）",
+            "prompt.tripPlannerCountsRange": "（在{range}找）",
+            "prompt.tripPlannerCountsStay": "住{name}",
+            "prompt.tripPlannerCountsStop": "{at}，停{minutes}分",
+            "prompt.tripPlannerCountsUnknown": "未知",
             "prompt.tripPlannerDays": "天数：{days}天（司机定的，不能加减天；排不下就去掉或缩短景点，在 note 里说）",
             "prompt.tripPlannerDaysFixed": "天数必须是{days}天；超出预算就去掉或缩短景点，不能加天。",
             "prompt.tripPlannerDaysWrong": "天数要{want}天，你写了{got}天",
             "prompt.tripPlannerEvents": "这几天开放的活动（只能排在开放的日子）：",
             "prompt.tripPlannerLanguage": "name、stay 的 name 和 note 是给司机看的，要用中文写，这些不是：{fields}。改好后重新输出整份 JSON。",
+            "prompt.tripPlannerMapMissed": "没找到",
             "prompt.tripPlannerNotFound": "地图没找到 {location}（{name}）",
             "prompt.tripPlannerRequest": "司机说：「{text}」\nasked: {asked}",
             "prompt.vision": "只根据图片回答，看不清就说看不清，不要猜。用一两句中文口语回答。",
@@ -1946,15 +1982,27 @@ extension LanguagePack {
         let pack: LanguagePack
         public func cardIntro(city: Swift.String, name: Swift.String) -> Swift.String { pack.text("prompt.cardIntro", ["city": city, "name": name]) }
         public func cardIntroNoCity(name: Swift.String) -> Swift.String { pack.text("prompt.cardIntroNoCity", ["name": name]) }
+        public var eventsExtract: Swift.String { pack.text("prompt.eventsExtract") }
+        public var eventsExtractShape: Swift.String { pack.text("prompt.eventsExtractShape") }
+        public func eventsFacts(end: Swift.String, name: Swift.String, start: Swift.String) -> Swift.String { pack.text("prompt.eventsFacts", ["end": end, "name": name, "start": start]) }
+        public var eventsPoster: Swift.String { pack.text("prompt.eventsPoster") }
+        public var eventsTavilyShape: Swift.String { pack.text("prompt.eventsTavilyShape") }
         public var tripPlanner: Swift.String { pack.text("prompt.tripPlanner") }
         public func tripPlannerChange(asked: Swift.String, change: Swift.String, plan: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerChange", ["asked": asked, "change": change, "plan": plan]) }
         public var tripPlannerCountsClose: Swift.String { pack.text("prompt.tripPlannerCountsClose") }
         public func tripPlannerCountsDay(budget: Swift.String, day: Swift.String, driving: Swift.String, legs: Swift.String, sightMinutes: Swift.String, sights: Swift.String, total: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerCountsDay", ["budget": budget, "day": day, "driving": driving, "legs": legs, "sightMinutes": sightMinutes, "sights": sights, "total": total]) }
+        public func tripPlannerCountsFound(place: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerCountsFound", ["place": place]) }
+        public func tripPlannerCountsMissed(range: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerCountsMissed", ["range": range]) }
+        public func tripPlannerCountsRange(range: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerCountsRange", ["range": range]) }
+        public func tripPlannerCountsStay(name: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerCountsStay", ["name": name]) }
+        public func tripPlannerCountsStop(at: Swift.String, minutes: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerCountsStop", ["at": at, "minutes": minutes]) }
+        public var tripPlannerCountsUnknown: Swift.String { pack.text("prompt.tripPlannerCountsUnknown") }
         public func tripPlannerDays(days: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerDays", ["days": days]) }
         public func tripPlannerDaysFixed(days: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerDaysFixed", ["days": days]) }
         public func tripPlannerDaysWrong(got: Swift.String, want: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerDaysWrong", ["got": got, "want": want]) }
         public var tripPlannerEvents: Swift.String { pack.text("prompt.tripPlannerEvents") }
         public func tripPlannerLanguage(fields: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerLanguage", ["fields": fields]) }
+        public var tripPlannerMapMissed: Swift.String { pack.text("prompt.tripPlannerMapMissed") }
         public func tripPlannerNotFound(location: Swift.String, name: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerNotFound", ["location": location, "name": name]) }
         public func tripPlannerRequest(asked: Swift.String, text: Swift.String) -> Swift.String { pack.text("prompt.tripPlannerRequest", ["asked": asked, "text": text]) }
         public var vision: Swift.String { pack.text("prompt.vision") }
