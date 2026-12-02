@@ -5,7 +5,8 @@ import Synchronization
 /// F-26 §5 item 9 (T-095e): what is shown can be sent back (read shape = write shape). In English mode the session
 /// keeps each shown place by its shown name; a `navigate_to`, `show_place` or `show_on_map` name equal to a shown name,
 /// ignoring case, spaces and punctuation, goes to that place with no new search. Any other name is searched as given.
-/// Only English mode creates one (the App passes nil in Chinese).
+/// Only English mode creates one (the App passes nil in Chinese). F-27 §4 item 4 (T-096g): a place is kept by both
+/// forms of its `PlaceName`, so a `display` (or the `search` map name) sent back maps to its place.
 public final class ShownPlaces: Sendable {
     /// A shown place and how its route is asked for (F-15b §47: OSRM abroad, §71: Macau/Hong Kong).
     public struct Entry: Sendable, Hashable {
@@ -26,8 +27,11 @@ public final class ShownPlaces: Sendable {
     public func remember(_ shown: [Place], abroad: Bool = false, sar: Bool = false) {
         places.withLock { map in
             for place in shown {
-                let key = Self.key(place.name)
-                if !key.isEmpty { map[key] = Entry(place: place, abroad: abroad, sar: sar) }
+                let entry = Entry(place: place, abroad: abroad, sar: sar)
+                for name in Set([place.placeName.display, place.placeName.search]) {
+                    let key = Self.key(name)
+                    if !key.isEmpty { map[key] = entry }
+                }
             }
         }
     }

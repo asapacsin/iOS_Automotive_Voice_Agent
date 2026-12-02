@@ -127,9 +127,11 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
         let found = try await search(keywords, near: nil, limit: limit, box: box, keepFoundName: true)
         guard Self.tags[query] == nil else { return found }
         return found.map { p in
-            Place(id: p.id, name: Self.shownName(asked: shown, found: p.name), address: p.address ?? p.name,
-                  coordinate: p.coordinate, distanceMeters: nil, city: p.city, district: p.district,
-                  countryCode: p.countryCode, kind: p.kind)
+            // F-27 §4 item 4 (T-096g): in English the display is the found (`lang=en`) name and the asked name is
+            // the place's `search`; Chinese mode keeps §50 item 3's shown name.
+            Place(id: p.id, name: language == .en ? p.name : Self.shownName(asked: shown, found: p.name),
+                  address: p.address ?? p.name, coordinate: p.coordinate, distanceMeters: nil, city: p.city,
+                  district: p.district, countryCode: p.countryCode, kind: p.kind, searchName: shown)
         }
     }
 
@@ -168,11 +170,13 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
         if response.status == 429 { throw AmapWebError.quota }
         guard response.status == 200 else { throw AmapWebError.failed }
         let places = try Self.parse(response.body)
-        // The Chinese name asked is the name shown, for one named place (not for a category search).
+        // The Chinese name asked is the name shown, for one named place (not for a category search). F-27 §4 item 4
+        // (T-096g): in English it is the place's `search` and the found name is shown.
         guard !keepFoundName, let shown, Self.tags[query] == nil else { return places }
         return places.map { p in
-            Place(id: p.id, name: shown, address: p.address ?? p.name, coordinate: p.coordinate, distanceMeters: nil,
-                  city: p.city, district: p.district, countryCode: p.countryCode, kind: p.kind)
+            Place(id: p.id, name: language == .en ? p.name : shown, address: p.address ?? p.name, coordinate: p.coordinate,
+                  distanceMeters: nil, city: p.city, district: p.district, countryCode: p.countryCode, kind: p.kind,
+                  searchName: shown)
         }
     }
 
