@@ -959,7 +959,7 @@ public struct AgentState: Sendable {
     private mutating func driverLine(_ text: String, isFinal: Bool) -> [AgentEffect] {
         if isFinal { geminiHeard = text } else { geminiHeard += text }
         if isFinal { geminiFinal = text }
-        let shown = ScreenLanguage.driverDisplay(geminiHeard, final: isFinal, detector: detector)
+        let shown = ScreenLanguage.driverDisplay(geminiHeard, final: isFinal, detector: detector, language: language)
         var effects: [AgentEffect] = []
         if shown.hidden, isFinal { effects.append(.screenHidden(.driver, geminiHeard)) }
         let line = shown.line ?? ""

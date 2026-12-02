@@ -112,4 +112,13 @@ struct ScreenLanguageTests {
             #expect(DiagnosticEvent.screenHidden(kind: kind).logLine == "screenHidden kind=\(kind.rawValue)")
         }
     }
+
+    @Test("T-095a F-26 §5 item 2 (review): hidden driver text shows 「(didn't catch that)」 in English, 「（没听清）」 in Chinese")
+    func hiddenInAppLanguage() {
+        let hidden = "Привет, как дела"
+        #expect(ScreenLanguage.check(hidden, final: true) == .hide)
+        #expect(ScreenLanguage.driverLine(hidden, language: .en) == ("(didn't catch that)", true))
+        #expect(ScreenLanguage.driverDisplay(hidden, final: true, language: .en).line == "(didn't catch that)")
+        #expect(ScreenLanguage.driverLine(hidden).line == "（没听清）")
+    }
 }

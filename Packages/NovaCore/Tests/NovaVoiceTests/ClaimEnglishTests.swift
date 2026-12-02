@@ -64,6 +64,13 @@ struct ClaimEnglishTests {
             #expect(ClaimLexicon.claim(in: text) == nil, "\(text)")
         }
         #expect(ClaimLexicon.claim(in: "已为您打开空调，如果还没凉下来请告诉我") == .action)
+        // Review 2026-12-02: plain forms about the world are not claims; a real claim with 「don't」 later still is.
+        for text in ["The museum is closed on Mondays.", "Tomorrow is set to be sunny.", "The road is closed because of construction.",
+                     "The shop opened in 2010."] {
+            #expect(ClaimLexicon.claim(in: text) == nil, "\(text)")
+        }
+        #expect(ClaimLexicon.claim(in: "I've opened the window so you don't overheat.") == .action)
+        #expect(ClaimLexicon.claim(in: "The window is closed now.") == .action)
         // 「22.5度」 stays one clause.
         #expect(ClaimLexicon.claimedTopics(in: "已调到22.5度") == [.climate])
     }

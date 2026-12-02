@@ -46,3 +46,11 @@ struct AppLanguageTests {
         #expect(zh.panel?.steps.map(\.title) == ["正在规划行程"])
     }
 }
+
+@Suite("T-095a F-26 §5 item 2 driver line")
+struct DriverLineLanguageTests {
+    @Test("T-095a F-26 §5 item 2 (review): a hidden driver line shows 「(didn't catch that)」 in English")
+    func hidden() {
+        #expect(Phrasebook.unclearDriverLine.text(.en) == "(didn't catch that)")
+    }
+}

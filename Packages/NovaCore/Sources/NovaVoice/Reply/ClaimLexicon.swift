@@ -90,9 +90,13 @@ public enum ClaimLexicon {
     static let musicEn = ["now playing", "i am playing", "i'm playing"]
     static let actionEn = ["i've lowered", "i have lowered", "i've raised", "i have raised", "i've opened", "i have opened",
                            "i've closed", "i have closed", "i've shown", "i have shown", "i've turned", "i have turned",
-                           "i've set", "i have set",
-                           "is on", "is off", "turned on", "turned off", "opened", "closed", "set to"]
-    static let negationsEn = ["not", "cannot", "unable", "failed", "never", "no longer"]
+                           "i've set", "i have set"]
+    /// The plain forms (「is on」, 「closed」, 「set to」…) also describe the world (「The museum is closed」), so they are a
+    /// claim only in a clause that names a car topic (window, air-con, temperature, fan, music) — review 2026-12-02.
+    static let actionPlainEn = ["is on", "is off", "turned on", "turned off", "opened", "closed", "set to"]
+    /// Failure words, not every 「n't」 (「…so you don't overheat」 still claims) — review 2026-12-02.
+    static let negationsEn = ["not", "cannot", "unable", "failed", "never", "no longer", "couldn't", "can't", "didn't",
+                              "wasn't", "weren't", "isn't", "aren't", "haven't", "hasn't", "won't", "wouldn't"]
     static let topicWordsEn: [Topic: [String]] = [
         .windows: ["window", "windows"],
         .climate: ["air-con", "air con", "aircon", "air conditioning", "air conditioner", "a/c", "ac", "temperature",
@@ -112,7 +116,12 @@ public enum ClaimLexicon {
 
     static func hasAny(_ text: String, _ phrases: [String]) -> Bool { phrases.contains { hasWord(text, $0) } }
 
-    static func negatedEn(_ clause: String) -> Bool { hasAny(clause, negationsEn) || clause.contains("n't") }
+    static func negatedEn(_ clause: String) -> Bool { hasAny(clause, negationsEn) }
+
+    /// An English action claim: a 「I've …」 phrase, or a plain form in a clause that names a car topic.
+    static func actionEn(_ clause: String, folded en: String) -> Bool {
+        hasAny(en, actionEn) || (hasAny(en, actionPlainEn) && !topics(of: clause).subtracting([.music]).isEmpty)
+    }
 
     /// Clauses of a reply: the Chinese marks, and an English full stop before a space or the end (「22.5度」 stays whole).
     static func clauses(_ text: String) -> [String] {
@@ -130,7 +139,7 @@ public enum ClaimLexicon {
             let en = folded(clause)
             if navigation.contains(where: clause.contains) || hasAny(en, navigationEn) { found.insert(.navigationStarted) }
             else if music.contains(where: clause.contains) || hasAny(en, musicEn) { found.insert(.musicPlaying) }
-            else if action.contains(where: clause.contains) || hasAny(en, actionEn) { found.insert(.action) }
+            else if action.contains(where: clause.contains) || actionEn(clause, folded: en) { found.insert(.action) }
         }
         return found
     }
@@ -175,7 +184,7 @@ public enum ClaimLexicon {
         for clause in clauses(text) where !negated(clause) {
             let en = folded(clause)
             if music.contains(where: clause.contains) || action.contains(where: clause.contains)
-                || hasAny(en, musicEn) || hasAny(en, actionEn) {
+                || hasAny(en, musicEn) || actionEn(clause, folded: en) {
                 found.formUnion(topics(of: clause))
             }
         }

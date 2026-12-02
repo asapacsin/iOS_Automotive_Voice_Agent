@@ -2846,7 +2846,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Language / 语言"
+            "value": "语言 / Language"
           }
         },
         "zh-Hans": {
@@ -3584,6 +3584,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "麦克风启动失败"
+          }
+        }
+      }
+    },
+    "已录入 · 和 %lld 个公开声音比较，自动区分": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已录入 · 和 %lld 个公开声音比较，自动区分"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrolled · compared with %lld public voices, told apart automatically"
+          }
+        }
+      }
+    },
+    "没听出是录入的声音，这句没有发送": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没听出是录入的声音，这句没有发送"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn't sound like the enrolled voice, so it wasn't sent"
+          }
+        }
+      }
+    },
+    "没听出是录入的声音，没有唤醒": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没听出是录入的声音，没有唤醒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn't sound like the enrolled voice, so I didn't wake"
           }
         }
       }

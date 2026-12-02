@@ -264,6 +264,12 @@ struct SpeakerLockSection: View {
     @State private var confirmDelete = false
     @State private var note: String?
 
+    /// F-26 §5 item 2 (T-095a review): the ready line carries a count, so it has its own catalog key.
+    private var statusText: String {
+        if case .ready(let n) = status { return String(localized: "已录入 · 和 \(n) 个公开声音比较，自动区分") }
+        return ScreenText.localized(status.text)
+    }
+
     var body: some View {
         Toggle("声纹锁定", isOn: Binding(get: { lockOn }, set: { requested($0) }))
         Text(ScreenText.localized(SpeakerLockPolicy.switchText)).font(.footnote).foregroundStyle(.secondary)
@@ -271,7 +277,7 @@ struct SpeakerLockSection: View {
             .font(.footnote).foregroundStyle(.secondary)
         // The sheet and refresh hang on this always-shown row: an EmptyView in a Form is never rendered, so
         // modifiers on it never fire (录入声纹 did nothing on device, build 7910dc7).
-        LabeledContent("声纹", value: ScreenText.localized(status.text))
+        LabeledContent("声纹", value: statusText)
             .sheet(isPresented: $showEnroll, onDismiss: refresh) { SpeakerEnrollmentView() }
             .onAppear(perform: refresh)
             .onReceive(NotificationCenter.default.publisher(for: SpeakerModelLocator.changed)) { _ in refresh() }

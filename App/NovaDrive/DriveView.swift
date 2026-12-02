@@ -471,7 +471,7 @@ private struct DriveContent: View {
         let speaker: (String, Color)? = model.speakerUnavailable && model.running
             ? (ScreenText.localized(SpeakerLockPolicy.unavailableChip), .red) : nil
         // F-04b §14 item 8 (T-013h): a dropped sentence (session) or wake word (idle), 3 s; the item 11 chip wins.
-        let dropped: (String, Color)? = speaker == nil ? model.speakerNotice.map { ($0, Color.orange) } : nil
+        let dropped: (String, Color)? = speaker == nil ? model.speakerNotice.map { (ScreenText.localized($0), Color.orange) } : nil
         let (text, color) = network ?? speaker ?? dropped ?? (model.sheTalks && model.running ? (String(localized: "她在说话"), Color.blue) : state)
         return HStack(spacing: 5) {
             Circle().fill(color).frame(width: 9, height: 9)
