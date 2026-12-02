@@ -42,4 +42,4 @@ One file per feature. Load one file plus the contracts it lists under "Depends o
 | F-23 | [App lifecycle, background and permissions](app-lifecycle-permissions.md) | IMPLEMENTED: foreground service type microphone, START_NOT_STICKY; no boot start; no accessibility service |
 | F-24 | [Network recovery](network-recovery.md) | IMPLEMENTED (JVM; fault injection `NetworkFaults |
 | F-25 | [Main screen, assistant overlay and choice overlay](ui-overlay.md) | IMPLEMENTED (JVM for models; EMU screenshots) |
-| F-26 | [App language: 中文 or English, chosen in iOS Settings (应用语言)](app-language.md) | iOS only, DRAFT (2026-12-01); tasks T-095a–f |
+| F-26 | [App language: 中文 or English, chosen in iOS Settings (应用语言)](app-language.md) | iOS only, APPROVED (2026-12-02); tasks T-095a–f |

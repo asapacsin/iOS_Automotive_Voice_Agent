@@ -1,6 +1,6 @@
 # F-26 App language: 中文 or English, chosen in iOS Settings (应用语言)
 
-iOS only. DRAFT 2026-12-01, waiting for the owner's approval. Tasks T-095a–f.
+iOS only. APPROVED 2026-12-02 by the owner (all of it, including the §3b PC test, at most three runs per case). Tasks T-095a–f.
 
 Depends on: F-05a §14–§16 (reply and driver-line language), F-01 §14 (wake word), F-08 §14 (stop phrase),
 F-14 (guidance relay), F-15b §47 item 4 (OSRM sentences), F-21 (persona), F-22 (设置), F-09b §15
