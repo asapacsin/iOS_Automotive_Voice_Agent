@@ -24,13 +24,84 @@ https://github.com/user-attachments/assets/533853cf-27c5-4f5d-8d60-0044a4d7f64d
 | 「前面那是什么车？」 | Looks through the camera and answers |
 | 「别说了」 | Stops her at once; other noise never does |
 
+## Everything the app can do
+
+All by voice; the screen shows what she did. Her 28 tools are listed in brackets.
+
+**Talking to her**
+- Offline wake word 「你好小诺」, and a stop phrase 「别说了」 that cuts her off at once.
+- Voiceprint lock (声纹锁定): only the enrolled driver's voice is answered; passengers, the radio and road noise are not.
+- Interrupt her any time by speaking; only a human voice interrupts, not noise.
+- Speaking style (gentle, brief and others) and her volume, by voice (`set_speaking_style`, `set_volume`); 「别说了」
+  silences her but she keeps listening, 「继续说」 brings her back (`set_speech_output`); end the conversation by voice
+  (`end_conversation`).
+- App language 中文 or English, chosen in iOS Settings: buttons, her replies, wake and stop phrases, route guidance
+  and map names follow it (new, F-26; being tested on the phone).
+
+**Navigation (高德 / Amap, real turn-by-turn)**
+- Find a place by name or description, nearby or in another city; pick from the list by voice 「第二个」
+  (`navigate_to`, `choose_navigation_option`).
+- Route choice, real guidance with her voice reading the turns, a HUD with speed and overspeed alert, stop navigation
+  (`exit_navigation_mode`). A separate simulation mode for testing at home.
+- Show places on the map without navigating (`show_place`, `show_places`, `show_on_map`); save places like home or
+  work (`save_place`).
+- Your real position on the map and 「我现在在哪？」.
+
+**Trips and events**
+- Plan a one- or multi-day trip (mainland China, Macau, Hong Kong): stops, hotel, drive times, shown as cards with an
+  introduction for each stop (`plan_trip`, `check_trip_plan`).
+- Change it by voice: add, move, remove a stop; then drive it stop by stop with 「下一站」 (`trip_next`).
+- Saved trips: list, open and continue them later (`trip_plans`).
+- Find events (concerts, exhibitions, markets) for a place and date, and add them to the trip (`find_events`).
+
+**Live information**
+- Weather now, by day or by hour, here or anywhere (和风天气, Open-Meteo as backup), traffic on the route, places
+  along the route, place details (`query_live_info`).
+- Anything else from the web: prices, opening hours, news (`web_search`). If she can't find it, she says so instead
+  of guessing.
+
+**Car and phone**
+- Air-con, windows, seat (simulated; no real car bus yet) and comfort scenes like 「有点热」 (`control_climate`,
+  `control_window`, `control_seat`, `get_vehicle_state`); undo the last change (`undo_last_change`).
+- Music: play by song or singer, and stop (`play_music`, `control_music`).
+- Phone call with a spoken confirmation first (`place_call`); open the map or settings screen (`open_app`).
+- Camera: front or rear view in a window; ask 「前面那是什么车？」 (`describe_camera_view`).
+
+## Traditional navigation vs. an agent
+
+A traditional car navigation system (or a phone map app) is a set of fixed menus: it does exactly what is tapped,
+one function at a time. NovaDrive puts a voice model in front of the same map and car functions: it works out what the
+driver means, calls the tools, and code checks the result before she speaks.
+
+| Situation | Traditional navigation | NovaDrive (agent) |
+|---|---|---|
+| Going somewhere you only describe: "a quiet café near the hotel with parking" | Type a keyword, scroll a list, compare entries yourself | Says it once; she searches, reads out the best few, you answer 「第二个」 |
+| A question while driving: "how long still?", "a petrol station on the way?" | Tap through menus while the car moves, or stop | Asks out loud; she answers and the route stays on |
+| A day out: "plan a day in Macau, start at 9, back by 6" | Search each place, add waypoints one by one, guess the times | One sentence: a timed plan with cards, then 「下一站」 at each stop |
+| Changing the plan: "skip the museum, add lunch somewhere" | Delete and re-add waypoints by hand | Says it; she edits the plan and checks the times still fit |
+| "Anything on this weekend?" | Not a navigation function; another app | Searches events and puts the one you pick into the trip |
+| Weather or opening hours at the destination | Another app, on the phone, while driving | Asks; she answers from a real source or says she can't |
+| Cabin: "I'm a bit hot" | Find the right knob or screen | She turns the air-con down and says what she actually changed |
+| Something went wrong | Read an error code or menu | She says what failed in one sentence and what you can do |
+| Who can control it | Anyone who can reach the screen | Only the enrolled driver's voice |
+
+Where the traditional system still wins, and how NovaDrive handles it:
+- **It never makes things up.** A language model can. Here every claim (「已经开始导航」, 「空调开到 22 度」) is checked
+  in code against a tool result before it is spoken; a claim with no proof is cut (I-1 to I-14).
+- **It works offline and answers instantly.** NovaDrive needs the network for the voice model and search, and a reply
+  takes about a second or two. The wake word, voiceprint and stop phrase run on the phone; guidance comes from 高德's
+  SDK, not from the model, so turns are read on time.
+- **It is predictable.** Car actions go through narrow fixed tools with checked arguments; only information requests
+  are open-ended.
+
 ## Why it is different
 
 - **Honest by construction.** She only says 「空调开了」 after the action really happened. Claims are checked in code
   against tool results before you hear them; a false claim is cut (product rules I-1 to I-14 in
   `specs/product-spec.md`, all enforced in code, never by prompt alone).
 - **Only your voice.** A voiceprint lock (声纹锁定) means passengers or the radio cannot drive her.
-- **Mandarin only, short answers.** She always replies in Mandarin and keeps it short: the driver's eyes are on the road.
+- **Mandarin or English, short answers.** She replies in the app language and keeps it short: the driver's eyes are
+  on the road.
 - **Private.** Wake word, voiceprint, stop phrase and a local transcript run on the phone. Logs carry no addresses,
   coordinates or transcripts.
 - **Choice of brain.** The voice model is Gemini Live or Qwen-Audio realtime (Alibaba, Beijing, no VPN; Flash or
