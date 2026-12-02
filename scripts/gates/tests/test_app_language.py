@@ -1,0 +1,72 @@
+"""T-095a F-26 rows 2 and 21: scripts/gates/check_app_language.py."""
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import check_app_language as gate  # noqa: E402
+
+
+def catalog(entries: dict) -> str:
+    return json.dumps({"sourceLanguage": "zh-Hans", "version": "1.0", "strings": {
+        k: {"localizations": {lang: {"stringUnit": {"state": "translated", "value": v}}
+                              for lang, v in langs.items()}} for k, langs in entries.items()}}, ensure_ascii=False)
+
+
+class AppLanguageGateTests(unittest.TestCase):
+    def tree(self, swift: str, keys: dict | None = None, plist: dict | None = None, project: str = "",
+             allow: str = "") -> pathlib.Path:
+        root = pathlib.Path(self.tmp.name)
+        app = root / "App" / "NovaDrive"
+        app.mkdir(parents=True, exist_ok=True)
+        (app / "V.swift").write_text(swift, encoding="utf-8")
+        (app / "Localizable.xcstrings").write_text(catalog(keys or {}), encoding="utf-8")
+        full = {k: {"zh-Hans": "中", "en": "e"} for k in gate.USAGE}
+        (app / "InfoPlist.xcstrings").write_text(catalog(full if plist is None else plist), encoding="utf-8")
+        (root / "App" / "project.yml").write_text(project, encoding="utf-8")
+        (root / "scripts" / "gates").mkdir(parents=True, exist_ok=True)
+        (root / gate.ALLOW).write_text(allow, encoding="utf-8")
+        return root
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_t095a_row2_keys_and_literals(self):
+        keys = {"设置": {"zh-Hans": "设置", "en": "Settings"}, "%lld 分钟": {"zh-Hans": "%lld 分钟", "en": "%lld min"}}
+        swift = 'Text("设置")\nText("\\(m) 分钟")\n// 注释里的中文\n/* 也是注释 */\nlet x = "Hello"\n'
+        self.assertEqual(gate.problems(self.tree(swift, keys)), [])
+        bad = gate.problems(self.tree(swift + 'Button("开始") {}\n', keys))
+        self.assertEqual(len(bad), 1)
+        self.assertIn("开始", bad[0])
+        allowed = gate.problems(self.tree(swift + 'note("[系统] 屏幕")\n', keys,
+                                          allow="App/NovaDrive/V.swift: [系统] 屏幕  # model text\n"))
+        self.assertEqual(allowed, [])
+        whole = gate.problems(self.tree('Text("调试")\n', {}, allow="App/NovaDrive/V.swift  # debug view\n"))
+        self.assertEqual(whole, [])
+
+    def test_t095a_row2_missing_english(self):
+        bad = gate.problems(self.tree('Text("设置")\n', {"设置": {"zh-Hans": "设置", "en": ""}}))
+        self.assertTrue(any("no en value" in p for p in bad))
+
+    def test_t095a_row21_usage_descriptions(self):
+        self.assertEqual(gate.problems(self.tree("")), [])
+        bad = gate.problems(self.tree("", plist={}, project="INFOPLIST_KEY_NSCameraUsageDescription: 摄像头\n"))
+        self.assertTrue(any("no NSMicrophoneUsageDescription" in p for p in bad))
+        self.assertTrue(any("project.yml: NSCameraUsageDescription" in p for p in bad))
+
+    def test_literals_scanner(self):
+        src = 'a = "x\\"中" + #"原"# + """\n多行\n""" + "\\(f("中")) 尾"'
+        texts = gate.literals(src)
+        self.assertIn('x\\"中', texts)
+        self.assertIn("原", texts)
+        self.assertTrue(any("多行" in t for t in texts))
+        self.assertTrue(any(t.endswith(" 尾") for t in texts))
+
+
+if __name__ == "__main__":
+    unittest.main()
