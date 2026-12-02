@@ -170,6 +170,7 @@ public struct LanguagePack: Sendable, Hashable {
         "infoPlist.contacts": [],
         "infoPlist.locationWhenInUse": [],
         "infoPlist.microphone": [],
+        "listen.fillers": [],
         "may.answerFromLast": [],
         "may.answerTurn": [],
         "may.askAddress": [],
@@ -240,6 +241,7 @@ public struct LanguagePack: Sendable, Hashable {
         "notice.noCameraAccessAllow": [],
         "notice.theCameraIsNot": [],
         "notice.theMicrophoneCouldNot": [],
+        "osrm.templates": [],
         "prompt.cardIntro": ["city", "name"],
         "prompt.cardIntroNoCity": ["name"],
         "prompt.tripPlanner": [],
@@ -527,8 +529,9 @@ public struct LanguagePack: Sendable, Hashable {
         "trip.skipped": [],
         "trip.title": [],
         "trip.visited": [],
+        "wake.text": [],
     ]
-    public static let listIds: [String] = []
+    public static let listIds: [String] = ["listen.contextual", "listen.politePrefixes", "listen.politeSuffixes", "listen.shutUp", "listen.sleep", "stop.kwsTokens", "stop.phrases", "wake.forms", "wake.kwsTokens"]
 
     public static let en = LanguagePack(
         code: "en", name: "English", bcp47: "en-US", replyLanguage: "en",
@@ -688,6 +691,7 @@ public struct LanguagePack: Sendable, Hashable {
             "infoPlist.contacts": "Nova Drive reads your contacts to call people by name.",
             "infoPlist.locationWhenInUse": "Nova Drive uses your location to find nearby places, plan routes and check the local weather.",
             "infoPlist.microphone": "Nova Drive listens to your voice commands.",
+            "listen.fillers": "ummhah",
             "may.answerFromLast": "answer from the last result",
             "may.answerTurn": "answer this sentence itself briefly; if unclear, ask the driver to say it again",
             "may.askAddress": "ask the driver to say the address",
@@ -758,6 +762,7 @@ public struct LanguagePack: Sendable, Hashable {
             "notice.noCameraAccessAllow": "No camera access. Allow the camera in Settings > Nova Drive.",
             "notice.theCameraIsNot": "The camera is not available right now.",
             "notice.theMicrophoneCouldNot": "The microphone could not start",
+            "osrm.templates": "en",
             "prompt.cardIntro": "Tell me about {name}, {city}",
             "prompt.cardIntroNoCity": "Tell me about {name}",
             "prompt.tripPlanner": "你是行程规划师。司机的要求由语音助手转给你，你只输出 JSON，不要其他文字。JSON 格式：{\"days\": [ {\"sights\": [{\"name\": \"司机怎么叫它\", \"location\": \"地图上要搜的地点全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"所在城市\", \"minutes\": 停留分钟, \"event\": {\"title\": \"活动名\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\"} 只有活动才写}], \"stay\": {\"name\": \"当晚住的地方全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"城市\"} 或 null } ], \"done\": true/false, \"note\": \"给司机的一句话：没做到的要说\"}\n要求：\n- 天数照给你的写，不能加减天。司机点名的地点必须放进去。\n- 每天一般 3 到 4 个景点，景点时间加开车时间一天 6 到 8 小时；整天的地方（主题乐园、度假村玩一整天）可以单独一天。\n- 每晚写 stay；度假村、酒店式景区本身能住，就直接住那里，不要再加别的酒店。最后一天 stay 写 null。\n- name 写司机怎么叫它；location 写能在地图上搜到的地点全名（活动、演出这类不是地点的，写它的场馆）；name 本身就是地点时 location 可以不写。city 写它真正所在的城市。\n- query 写人在地图App里搜这个地方会输入的词：最短的常用名，不带城市、括号和说明，城市写在 city；它只用来搜地图，不给司机看。\n- 澳门、香港的地方用地图上常用的简体中文名（如大三巴牌坊、澳门旅游塔、澳门威尼斯人），不要用英文名或别名。\n- 每次你会收到程序核对的数字（地图找到的地点、开车时间、每天总时间）。按这些数字自己判断合不合理，不合理就改好整份再输出，done=false；都合理了输出最终行程，done=true。\n- 司机点名的地点没找到，不要换掉或去掉，留着，在 note 里说没找到。\n- 只在某几天开放的活动，name 写活动名，location 写场馆全名，event 写活动名和开放日期，照给你的活动表写；只能排在开放的那天。\n- 应用语言是英文：name、stay 的 name 和 note 用英文写（司机看的）；location 每个都要写，location 和 query 照旧用地图上的简体中文名（只用来搜地图）；event 的 title 照活动表原样写。",
@@ -1045,9 +1050,18 @@ public struct LanguagePack: Sendable, Hashable {
             "trip.skipped": "Skipped",
             "trip.title": "Trip",
             "trip.visited": "Visited",
+            "wake.text": "Hey Nova",
         ],
         lists: [
-            :
+            "listen.contextual": ["close", "never mind"],
+            "listen.politePrefixes": ["ok", "okay", "hey"],
+            "listen.politeSuffixes": ["thanks", "thank you", "please", "now"],
+            "listen.shutUp": ["shut up", "be quiet", "keep quiet", "keep silent", "stay silent", "stop talking", "silence", "quiet"],
+            "listen.sleep": ["sleep", "go to sleep", "stop listening", "that's all", "that is all"],
+            "stop.kwsTokens": ["▁ST O P", "▁ST O P ▁TALK ING", "▁BE ▁QU I ET", "▁S H U T ▁UP", "▁THAT ' S ▁EN O UGH"],
+            "stop.phrases": ["stop", "stop talking", "be quiet", "shut up", "that's enough"],
+            "wake.forms": ["Hey Nova"],
+            "wake.kwsTokens": ["▁HE Y ▁NO V A"],
         ],
         hanIds: ["prompt.tripPlanner", "prompt.tripPlannerChange", "prompt.tripPlannerCountsClose", "prompt.tripPlannerCountsDay", "prompt.tripPlannerDays", "prompt.tripPlannerDaysFixed", "prompt.tripPlannerDaysWrong", "prompt.tripPlannerEvents", "prompt.tripPlannerNotFound", "prompt.tripPlannerRequest", "settings.chinese", "settings.language", "tool.navigateTo.description", "tool.showOnMap.description", "tool.showPlace.description"]
     )
@@ -1210,6 +1224,7 @@ public struct LanguagePack: Sendable, Hashable {
             "infoPlist.contacts": "Nova Drive 需要读取通讯录，才能按名字帮你打电话。",
             "infoPlist.locationWhenInUse": "Nova Drive 用你的位置搜索附近的地点、规划路线和查询当地天气。",
             "infoPlist.microphone": "Nova Drive 需要用麦克风听你的语音指令。",
+            "listen.fillers": "嗯啊哦呃额唔哈呀噢喔诶欸",
             "may.answerFromLast": "按上一次的结果回答",
             "may.answerTurn": "简短回应这句话本身，没听清就请司机再说一遍",
             "may.askAddress": "可以请司机直接说出地址",
@@ -1280,6 +1295,7 @@ public struct LanguagePack: Sendable, Hashable {
             "notice.noCameraAccessAllow": "摄像头没有权限，请在 设置 > Nova Drive 里允许相机。",
             "notice.theCameraIsNot": "摄像头现在用不了。",
             "notice.theMicrophoneCouldNot": "麦克风启动失败",
+            "osrm.templates": "zh-Hans",
             "prompt.cardIntro": "介绍一下{city}{name}",
             "prompt.cardIntroNoCity": "介绍一下{name}",
             "prompt.tripPlanner": "你是行程规划师。司机的要求由语音助手转给你，你只输出 JSON，不要其他文字。JSON 格式：{\"days\": [ {\"sights\": [{\"name\": \"司机怎么叫它\", \"location\": \"地图上要搜的地点全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"所在城市\", \"minutes\": 停留分钟, \"event\": {\"title\": \"活动名\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\"} 只有活动才写}], \"stay\": {\"name\": \"当晚住的地方全名\", \"query\": \"在地图App搜索框里会输入的最短地点名\", \"city\": \"城市\"} 或 null } ], \"done\": true/false, \"note\": \"给司机的一句话：没做到的要说\"}\n要求：\n- 天数照给你的写，不能加减天。司机点名的地点必须放进去。\n- 每天一般 3 到 4 个景点，景点时间加开车时间一天 6 到 8 小时；整天的地方（主题乐园、度假村玩一整天）可以单独一天。\n- 每晚写 stay；度假村、酒店式景区本身能住，就直接住那里，不要再加别的酒店。最后一天 stay 写 null。\n- name 写司机怎么叫它；location 写能在地图上搜到的地点全名（活动、演出这类不是地点的，写它的场馆）；name 本身就是地点时 location 可以不写。city 写它真正所在的城市。\n- query 写人在地图App里搜这个地方会输入的词：最短的常用名，不带城市、括号和说明，城市写在 city；它只用来搜地图，不给司机看。\n- 澳门、香港的地方用地图上常用的简体中文名（如大三巴牌坊、澳门旅游塔、澳门威尼斯人），不要用英文名或别名。\n- 每次你会收到程序核对的数字（地图找到的地点、开车时间、每天总时间）。按这些数字自己判断合不合理，不合理就改好整份再输出，done=false；都合理了输出最终行程，done=true。\n- 司机点名的地点没找到，不要换掉或去掉，留着，在 note 里说没找到。\n- 只在某几天开放的活动，name 写活动名，location 写场馆全名，event 写活动名和开放日期，照给你的活动表写；只能排在开放的那天。",
@@ -1567,9 +1583,18 @@ public struct LanguagePack: Sendable, Hashable {
             "trip.skipped": "跳过",
             "trip.title": "行程",
             "trip.visited": "已到",
+            "wake.text": "你好小诺",
         ],
         lists: [
-            :
+            "listen.contextual": ["不用了", "不需要了", "没事了"],
+            "listen.politePrefixes": ["你好小诺", "小诺", "好的", "好"],
+            "listen.politeSuffixes": ["谢谢你", "谢谢", "吧", "啦", "了", "啊", "一下"],
+            "listen.shutUp": ["闭嘴", "小诺闭嘴", "安静", "安静点", "安静一点", "保持安静", "别说话", "不要说话", "别出声", "不要出声", "别吵", "别吵了", "少说话", "别说了", "不要说了", "别讲了", "不要讲了", "别说啦", "停", "停一下"],
+            "listen.sleep": ["休眠", "进入休眠", "小诺休眠", "睡觉", "去睡觉", "睡吧", "去睡吧", "小诺睡觉", "小诺睡吧", "关闭小诺", "小诺关闭", "关掉小诺", "别听了", "不要听了", "停止监听", "停止聆听", "休息吧", "小诺休息吧", "你休息吧", "去休息吧", "小诺休息"],
+            "stop.kwsTokens": ["b ié sh uō l e", "b ù y ào sh uō l e", "b ié sh uō l a", "t íng", "t íng y í x ià", "b ì z uǐ", "ān j ìng"],
+            "stop.phrases": ["别说了", "不要说了", "别说啦", "停", "停一下", "闭嘴", "安静"],
+            "wake.forms": ["你好小诺", "你好小诺"],
+            "wake.kwsTokens": ["n ǐ h ǎo x iǎo n uò", "n í h ǎo x iǎo n uò"],
         ],
         hanIds: []
     )
@@ -1790,6 +1815,20 @@ extension LanguagePack {
 }
 
 extension LanguagePack {
+    public var listen: Listen { Listen(pack: self) }
+
+    public struct Listen: Sendable {
+        let pack: LanguagePack
+        public var contextual: [Swift.String] { pack.list("listen.contextual") }
+        public var fillers: Swift.String { pack.text("listen.fillers") }
+        public var politePrefixes: [Swift.String] { pack.list("listen.politePrefixes") }
+        public var politeSuffixes: [Swift.String] { pack.list("listen.politeSuffixes") }
+        public var shutUp: [Swift.String] { pack.list("listen.shutUp") }
+        public var sleep: [Swift.String] { pack.list("listen.sleep") }
+    }
+}
+
+extension LanguagePack {
     public var may: May { May(pack: self) }
 
     public struct May: Sendable {
@@ -1888,6 +1927,15 @@ extension LanguagePack {
         public var noCameraAccessAllow: Swift.String { pack.text("notice.noCameraAccessAllow") }
         public var theCameraIsNot: Swift.String { pack.text("notice.theCameraIsNot") }
         public var theMicrophoneCouldNot: Swift.String { pack.text("notice.theMicrophoneCouldNot") }
+    }
+}
+
+extension LanguagePack {
+    public var osrm: Osrm { Osrm(pack: self) }
+
+    public struct Osrm: Sendable {
+        let pack: LanguagePack
+        public var templates: Swift.String { pack.text("osrm.templates") }
     }
 }
 
@@ -2158,6 +2206,16 @@ extension LanguagePack {
 }
 
 extension LanguagePack {
+    public var stop: Stop { Stop(pack: self) }
+
+    public struct Stop: Sendable {
+        let pack: LanguagePack
+        public var kwsTokens: [Swift.String] { pack.list("stop.kwsTokens") }
+        public var phrases: [Swift.String] { pack.list("stop.phrases") }
+    }
+}
+
+extension LanguagePack {
     public var tab: Tab { Tab(pack: self) }
 
     public struct Tab: Sendable {
@@ -2367,6 +2425,17 @@ extension LanguagePack {
         public var skipped: Swift.String { pack.text("trip.skipped") }
         public var title: Swift.String { pack.text("trip.title") }
         public var visited: Swift.String { pack.text("trip.visited") }
+    }
+}
+
+extension LanguagePack {
+    public var wake: Wake { Wake(pack: self) }
+
+    public struct Wake: Sendable {
+        let pack: LanguagePack
+        public var forms: [Swift.String] { pack.list("wake.forms") }
+        public var kwsTokens: [Swift.String] { pack.list("wake.kwsTokens") }
+        public var text: Swift.String { pack.text("wake.text") }
     }
 }
 

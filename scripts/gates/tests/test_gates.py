@@ -5,6 +5,7 @@ Fake key material is assembled at runtime so this file holds no key-shaped liter
 """
 import contextlib
 import io
+import json
 import pathlib
 import shutil
 import sys
@@ -348,17 +349,16 @@ class SpecTraceGateTests(unittest.TestCase):
 class KwsTokensGateTests(unittest.TestCase):
     """F-01 §14 row 1: the wake token lines and the stop phrases against the bundled KWS token list."""
 
-    STOP = "Packages/NovaCore/Sources/NovaVoice/Lifecycle/StopPhrases.swift"
-    WAKE = "Packages/NovaCore/Sources/NovaVoice/Wake/WakePhrase.swift"
+    # F-27 §4 item 1 (T-096f): the lines live in the packs' phrases.json.
+    WAKE = "specs/contracts/languages/zh/phrases.json"
+    WAKE_EN = "specs/contracts/languages/en/phrases.json"
     VOCAB = "scripts/sherpa/kws-tokens.txt"
-    STOP_EN = "Packages/NovaCore/Sources/NovaVoice/Lifecycle/StopPhrasesEn.swift"
-    WAKE_EN = "Packages/NovaCore/Sources/NovaVoice/Wake/WakePhraseEn.swift"
     VOCAB_EN = "scripts/sherpa/kws-en-tokens.txt"
 
     def check(self, wake: str | None = None, wake_en: str | None = None) -> int:
         tree = Tree()
         try:
-            for rel in (self.STOP, self.WAKE, self.VOCAB, self.STOP_EN, self.WAKE_EN, self.VOCAB_EN):
+            for rel in (self.WAKE, self.VOCAB, self.WAKE_EN, self.VOCAB_EN):
                 tree.write(rel, (REPO / rel).read_text(encoding="utf-8"))
             if wake is not None:
                 tree.write(self.WAKE, wake)
@@ -370,24 +370,29 @@ class KwsTokensGateTests(unittest.TestCase):
 
     def test_repository_wake_lines_pass(self) -> None:
         self.assertEqual(self.check(), 0)
-        wake = (REPO / self.WAKE).read_text(encoding="utf-8")
-        self.assertEqual(len(check_kws_tokens.PHRASE.findall(wake)), 2)
+        wake = json.loads((REPO / self.WAKE).read_text(encoding="utf-8"))
+        self.assertEqual(len(wake["wake.kwsTokens"]), 2)
+        self.assertEqual(len(wake["stop.kwsTokens"]), 7)
 
     def test_wake_token_not_in_list_fails(self) -> None:
-        wake = (REPO / self.WAKE).read_text(encoding="utf-8").replace('"uò"', '"nuo3"', 1)
+        wake = (REPO / self.WAKE).read_text(encoding="utf-8").replace("n uò", "n nuo3", 1)
         self.assertEqual(self.check(wake), 1)
 
     def test_missing_wake_lines_fail(self) -> None:
-        self.assertEqual(self.check("public enum WakePhrase {}\n"), 1)
+        self.assertEqual(self.check("{}\n"), 1)
+
+    def test_lines_and_texts_differ_in_count_fail(self) -> None:
+        wake = json.loads((REPO / self.WAKE).read_text(encoding="utf-8"))
+        wake["wake.forms"] = wake["wake.forms"][:1]
+        self.assertEqual(self.check(json.dumps(wake, ensure_ascii=False)), 1)
 
     def test_t095d_row9_english_lines(self) -> None:
         """T-095d F-26 row 9: every token of the English wake and stop lines is in kws-en-tokens.txt."""
-        stop_en = (REPO / self.STOP_EN).read_text(encoding="utf-8")
-        self.assertEqual(len(check_kws_tokens.PHRASE.findall(stop_en)), 5)
         wake_en = (REPO / self.WAKE_EN).read_text(encoding="utf-8")
-        self.assertEqual(self.check(wake_en=wake_en.replace('"▁NO"', '"▁NOVA"', 1)), 1)
+        self.assertEqual(len(json.loads(wake_en)["stop.kwsTokens"]), 5)
+        self.assertEqual(self.check(wake_en=wake_en.replace("▁NO V", "▁NOVA V", 1)), 1)
         # A Chinese token in an English line is not in the English vocabulary.
-        self.assertEqual(self.check(wake_en=wake_en.replace('"▁NO"', '"uò"', 1)), 1)
+        self.assertEqual(self.check(wake_en=wake_en.replace("▁NO V", "uò V", 1)), 1)
 
 
 if __name__ == "__main__":

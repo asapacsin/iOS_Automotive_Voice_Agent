@@ -18,7 +18,8 @@ final class AIKitWakeEngine: NSObject, WakeEngine, @unchecked Sendable {
 
     static let abilityID = "e867a88f2"
     /// The wake phrase (F-01). AIKit takes it as text; no `.jet` model is needed.
-    static let keyword = "你好小诺"
+    /// F-27 (T-096f): the `zh` pack's `wake.text`; AIKit is a Mandarin engine.
+    static let keyword = WakePhrase.text(pack: .zh)
     /// AIKit score threshold, `<file> <word>:<score>`; 900 is the SDK demo default (PROPOSED, tune on device).
     static let threshold = "0 0:900"
 

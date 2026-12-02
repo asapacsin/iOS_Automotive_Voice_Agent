@@ -1,24 +1,28 @@
+import NovaKit
 import NovaPorts
 
-/// F-08 §14 item 1 (T-022a): the fixed stop set, listed once. The keyword spotter gets `keywordsFile`; the
-/// transcript check (`ListeningIntent`) adds the same texts to its shut-up phrases. Changing it is a spec change.
+/// F-08 §14 item 1 (T-022a): the fixed stop set, listed once per pack. The keyword spotter gets `keywordsFile`; the
+/// transcript check (`ListeningIntent`, `listen.shutUp`) holds the same texts. Changing it is a spec change.
+/// F-27 §4 item 1 (T-096f): the texts and KWS token lines are the pack's `stop.phrases` and `stop.kwsTokens`
+/// (`phrases.json`; zh: pinyin initials and tone-marked finals, 一 before a fourth tone read yí; en: the English
+/// model's `bpe.model` pieces). `scripts/gates/check_kws_tokens.py` checks every token against the pack's model.
 public enum StopPhrases {
     public struct Phrase: Sendable, Hashable {
         public let text: String
-        /// sherpa-onnx Mandarin KWS tokens: pinyin initials and tone-marked finals, space separated.
+        /// sherpa-onnx KWS tokens of the pack's model, space separated in the keywords file.
         public let tokens: [String]
     }
 
-    public static let all: [Phrase] = [
-        Phrase(text: "别说了", tokens: ["b", "ié", "sh", "uō", "l", "e"]),
-        Phrase(text: "不要说了", tokens: ["b", "ù", "y", "ào", "sh", "uō", "l", "e"]),
-        Phrase(text: "别说啦", tokens: ["b", "ié", "sh", "uō", "l", "a"]),
-        Phrase(text: "停", tokens: ["t", "íng"]),
-        // 一 before a fourth tone is read yí.
-        Phrase(text: "停一下", tokens: ["t", "íng", "y", "í", "x", "ià"]),
-        Phrase(text: "闭嘴", tokens: ["b", "ì", "z", "uǐ"]),
-        Phrase(text: "安静", tokens: ["ān", "j", "ìng"]),
-    ]
+    /// The pairs of `texts` and `kwsTokens` lines (same index; the pack check keeps the lengths equal).
+    static func phrases(_ texts: [String], _ kwsTokens: [String]) -> [Phrase] {
+        zip(texts, kwsTokens).map { Phrase(text: $0, tokens: $1.split(separator: " ").map(String.init)) }
+    }
+
+    /// The stop phrases of `pack`; a hit's label indexes this list.
+    public static func all(pack: LanguagePack) -> [Phrase] { phrases(pack.stop.phrases, pack.stop.kwsTokens) }
+
+    /// The Mandarin set (the `zh` pack).
+    public static var all: [Phrase] { all(pack: .zh) }
 
     /// Mandarin initials of the KWS token set; every other token must be a final with its tone mark (or neutral).
     public static let initials: Set<String> = [
@@ -26,9 +30,18 @@ public enum StopPhrases {
     ]
 
     /// One line per phrase, `tokens @label`, the label being the phrase's index (sherpa-onnx keywords file).
-    public static var keywordsFile: String {
-        all.enumerated().map { "\($0.element.tokens.joined(separator: " ")) @\($0.offset)" }.joined(separator: "\n") + "\n"
+    public static var keywordsFile: String { keywordsFile(pack: .zh) }
+
+    /// F-26 §5 item 6: the app language's set (only that language's spotter is loaded).
+    public static func all(_ language: AppLanguage) -> [Phrase] { all(pack: LanguagePack.of(language)) }
+
+    /// The keywords file of `pack`'s spotter (`tokens @label`, the label indexing `all(pack)`).
+    public static func keywordsFile(pack: LanguagePack) -> String {
+        all(pack: pack).enumerated().map { "\($0.element.tokens.joined(separator: " ")) @\($0.offset)" }
+            .joined(separator: "\n") + "\n"
     }
+
+    public static func keywordsFile(_ language: AppLanguage) -> String { keywordsFile(pack: LanguagePack.of(language)) }
 
     /// The index of a whole-utterance stop phrase, for the log; nil for the transcript check's extra phrases.
     public static func index(of utterance: String) -> Int? {

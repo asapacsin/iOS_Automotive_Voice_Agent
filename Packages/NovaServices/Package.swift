@@ -12,7 +12,7 @@ let package = Package(
             .product(name: "NovaKit", package: "NovaCore"),
             .product(name: "NovaPorts", package: "NovaCore"),
             .product(name: "NovaNav", package: "NovaCore"),
-        ]),
+        ], resources: [.copy("Resources/osrm")]),
         .testTarget(name: "NovaServicesTests", dependencies: [
             "NovaServices",
             .product(name: "NovaAgent", package: "NovaCore"),
