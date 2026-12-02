@@ -2,7 +2,8 @@
 """F-26 §5 item 2 (T-095a), rows 2 and 21: the app's screen text is in both languages.
 
 - Every key of App/NovaDrive/Localizable.xcstrings and InfoPlist.xcstrings has a non-empty `zh-Hans` and `en` value.
-- InfoPlist.xcstrings has the four usage descriptions; App/project.yml has none of them.
+- InfoPlist.xcstrings has the four usage descriptions in both languages; App/project.yml keeps each key (iOS needs it
+  in Info.plist) with the zh-Hans text (row 21 as amended 2026-12-02).
 - No Swift string literal with a Han character is shown on screen outside the catalog and the `Phrasebook`: every such
   literal (comments skipped) in App/NovaDrive and in NovaCore's screen-text files is a catalog key or matches an entry
   of the allow-list (scripts/gates/app_language_allow.txt): `<path>: <literal text>  # why` or `<path>  # why`.
@@ -73,9 +74,21 @@ def literals(source: str) -> list[str]:
 
 
 def shape(text: str) -> str:
-    """Interpolations and format placeholders both become `%`, so `\\(n) 分钟` matches the key `%lld 分钟`."""
-    text = re.sub(r"\\\((?:[^()]|\([^()]*\))*\)", "%", text)
-    return PLACEHOLDER.sub("%", text)
+    """Interpolations and format placeholders both become `%`, so `\\(n) 分钟` matches the key `%lld 分钟`; a key's `%%`
+    is a literal percent sign."""
+    out, i = [], 0
+    while i < len(text):
+        if text.startswith("\\(", i):
+            depth, i = 1, i + 2
+            while i < len(text) and depth:
+                depth += {"(": 1, ")": -1}.get(text[i], 0)
+                i += 1
+            out.append("\x00")
+        else:
+            out.append(text[i])
+            i += 1
+    text = "".join(out).replace("%%", "\x01")
+    return PLACEHOLDER.sub("\x00", text).replace("\x01", "%").replace("\x00", "%@")
 
 
 def catalog_problems(path: pathlib.Path, rel: str) -> tuple[list[str], set[str]]:
@@ -116,10 +129,18 @@ def problems(root: pathlib.Path = ROOT) -> list[str]:
     out += plist_out
     out += [f"{INFOPLIST}: no {k}" for k in USAGE if (root / INFOPLIST).exists() and k not in plist_keys]
     project = (root / PROJECT).read_text(encoding="utf-8") if (root / PROJECT).exists() else ""
-    out += [f"{PROJECT}: {k} belongs in {INFOPLIST}" for k in USAGE if f"INFOPLIST_KEY_{k}" in project]
+    # Row 21 (amended): iOS needs each key in Info.plist; project.yml's base text equals the catalog's zh-Hans value.
+    plist = json.loads((root / INFOPLIST).read_text(encoding="utf-8")) if (root / INFOPLIST).exists() else {}
+    for k in USAGE:
+        m = re.search(rf"^\s*INFOPLIST_KEY_{k}:\s*(.+?)\s*$", project, re.M)
+        zh = plist.get("strings", {}).get(k, {}).get("localizations", {}).get("zh-Hans", {}).get("stringUnit", {}).get("value")
+        if not m:
+            out.append(f"{PROJECT}: no INFOPLIST_KEY_{k} (iOS needs the key in Info.plist)")
+        elif zh is not None and m.group(1) != zh:
+            out.append(f"{PROJECT}: INFOPLIST_KEY_{k} differs from the zh-Hans value in {INFOPLIST}")
     shaped = {shape(k) for k in keys}
     allow_files, allow_lines = allow_entries(root)
-    files = sorted((root / APP).glob("*.swift")) + [root / p for p in CORE_SCREEN]
+    files = sorted((root / APP).rglob("*.swift")) + [root / p for p in CORE_SCREEN]
     for f in files:
         rel = f.relative_to(root).as_posix()
         if rel in allow_files or not f.exists():

@@ -18,6 +18,7 @@ def catalog(entries: dict) -> str:
 class AppLanguageGateTests(unittest.TestCase):
     def tree(self, swift: str, keys: dict | None = None, plist: dict | None = None, project: str = "",
              allow: str = "") -> pathlib.Path:
+        project = project or "".join(f"INFOPLIST_KEY_{k}: 中\n" for k in gate.USAGE)
         root = pathlib.Path(self.tmp.name)
         app = root / "App" / "NovaDrive"
         app.mkdir(parents=True, exist_ok=True)
@@ -35,6 +36,8 @@ class AppLanguageGateTests(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    PROJECT = "".join(f"INFOPLIST_KEY_{k}: 中\n" for k in gate.USAGE)
 
     def test_t095a_row2_keys_and_literals(self):
         keys = {"设置": {"zh-Hans": "设置", "en": "Settings"}, "%lld 分钟": {"zh-Hans": "%lld 分钟", "en": "%lld min"}}
@@ -54,10 +57,14 @@ class AppLanguageGateTests(unittest.TestCase):
         self.assertTrue(any("no en value" in p for p in bad))
 
     def test_t095a_row21_usage_descriptions(self):
-        self.assertEqual(gate.problems(self.tree("")), [])
+        """Row 21 as amended: catalog has both languages; project.yml keeps each key with the zh-Hans text."""
+        good = "".join(f"        INFOPLIST_KEY_{k}: 中\n" for k in gate.USAGE)
+        self.assertEqual(gate.problems(self.tree("", project=good)), [])
         bad = gate.problems(self.tree("", plist={}, project="INFOPLIST_KEY_NSCameraUsageDescription: 摄像头\n"))
         self.assertTrue(any("no NSMicrophoneUsageDescription" in p for p in bad))
-        self.assertTrue(any("project.yml: NSCameraUsageDescription" in p for p in bad))
+        self.assertTrue(any("no INFOPLIST_KEY_NSMicrophoneUsageDescription" in p for p in bad))
+        differs = gate.problems(self.tree("", project=good.replace(": 中", ": 别的", 1)))
+        self.assertTrue(any("differs from the zh-Hans value" in p for p in differs))
 
     def test_literals_scanner(self):
         src = 'a = "x\\"中" + #"原"# + """\n多行\n""" + "\\(f("中")) 尾"'

@@ -316,7 +316,7 @@ everything the app shows or says by itself.
 | 18 | Device, English: 「Take me to Zhuhai railway station」 and drive the first turns | Destination found; turn-by-turn sentences in English with English road names, read once each | D |
 | 19 | Device, English: 「现在几点」 | She answers in Mandarin (F-05a §14) | D |
 | 20 | Device: back to 中文 | Everything as before this spec; 你好小诺 and 别说了 work | D |
-| 21 | Source tree | `InfoPlist.xcstrings` has `zh-Hans` and `en` for the four usage descriptions; `project.yml` has none | gate |
+| 21 | Source tree | `InfoPlist.xcstrings` has `zh-Hans` and `en` for the four usage descriptions; `project.yml` keeps each `INFOPLIST_KEY_` with the `zh-Hans` text (amended 2026-12-02: iOS needs the key in Info.plist itself; the catalog only localizes it) | gate |
 | 22 | PC, before the build: `qwen-audio-3.1-realtime-flash` with the chosen English voice | Connects; an English text turn is answered in English speech | PC |
 | 23 | English mode, a planner sight `{"name": "Ruins of St. Paul's", "query": "大三巴牌坊"}` | Looked up as 大三巴牌坊; card title 「Ruins of St. Paul's」, map name as the source gives it in English (「Ruins of St. Paul」 from Photon) | unit |
 | 24 | English mode, a planner sight with an English `name` and no `location` or `query` | Not searched; stays unlocated | unit |

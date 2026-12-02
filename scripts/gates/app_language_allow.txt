@@ -40,3 +40,5 @@ App/NovaDrive/LocalSpeechModels.swift: 识别：云端（本机不可用：模�
 App/NovaDrive/LocalSpeechModels.swift: 打断词：本机  # debug view
 App/NovaDrive/LocalSpeechModels.swift: 打断词：仅文字  # debug view
 App/NovaDrive/Wake/AIKitWakeEngine.swift: 你好小诺  # driver phrase table
+Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift: 机场  # map-name match word (finds an airport), not shown
+Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift: 空港  # map-name match word (finds an airport), not shown

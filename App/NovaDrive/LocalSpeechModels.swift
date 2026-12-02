@@ -9,6 +9,10 @@ import os
 /// app run off the main actor from `SherpaModels/asr` and `SherpaModels/kws`, and kept loaded.
 final class LocalSpeechModels: @unchecked Sendable {
     static let shared = LocalSpeechModels()
+    /// F-26 §5 items 6-7 (T-095d): only the app language's models load (`asr`/`kws`, or `asr-en`/`kws-en`). Resolved
+    /// once at launch, as `RuntimeHolder` does.
+    let language = AppLanguage.resolve(preferredLocalizations: Bundle.main.preferredLocalizations)
+    static func folder(_ base: String, _ language: AppLanguage) -> String { language == .en ? base + "-en" : base }
 
     enum State { case loading, ready, failed }
 
@@ -32,7 +36,8 @@ final class LocalSpeechModels: @unchecked Sendable {
 
     /// F-01 §14 item 1: the bundled KWS model the stop phrases use; the wake engine loads its own spotter on it.
     static var kwsDirectory: URL? {
-        Bundle.main.url(forResource: "SherpaModels", withExtension: nil)?.appendingPathComponent("kws", isDirectory: true)
+        Bundle.main.url(forResource: "SherpaModels", withExtension: nil)?
+            .appendingPathComponent(folder("kws", shared.language), isDirectory: true)
     }
 
     private func loadNow() {
@@ -40,7 +45,7 @@ final class LocalSpeechModels: @unchecked Sendable {
         let start = Date()
         do {
             guard let root else { throw CocoaError(.fileNoSuchFile) }
-            let asr = try SherpaTranscriber(directory: root.appendingPathComponent("asr", isDirectory: true))
+            let asr = try SherpaTranscriber(directory: root.appendingPathComponent(Self.folder("asr", language), isDirectory: true))
             // F-05a §12 item 10: one line per utterance, numbers only (I-8).
             asr.onTiming = { timing in RuntimeLog.agent.notice("\(timing.logLine, privacy: .public)") }
             let ms = Int(Date().timeIntervalSince(start) * 1000)
@@ -57,7 +62,8 @@ final class LocalSpeechModels: @unchecked Sendable {
         }
         do {
             guard let root else { throw CocoaError(.fileNoSuchFile) }
-            let kws = try SherpaStopPhraseSpotter(directory: root.appendingPathComponent("kws", isDirectory: true))
+            let kws = try SherpaStopPhraseSpotter(directory: root.appendingPathComponent(Self.folder("kws", language), isDirectory: true),
+                                                  language: language)
             lock.withLock { spotterLoaded = StopPhraseSpotterBox(kws) }
         } catch {
             RuntimeLog.agent.error("KWS_LOAD_FAILED reason=\(Self.reason(error), privacy: .public)")
