@@ -35,11 +35,11 @@ Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift  100
 Packages/NovaCore/Sources/NovaNav/Search/DestinationQuery.swift  47
 Packages/NovaCore/Sources/NovaNav/Trip/TripChecks.swift  8
 Packages/NovaCore/Sources/NovaNav/Trip/TripGround.swift  1
-Packages/NovaCore/Sources/NovaNav/Trip/TripIntro.swift  2
+Packages/NovaCore/Sources/NovaNav/Trip/TripIntro.swift  1
 Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift  22
 Packages/NovaCore/Sources/NovaNav/Trip/TripPlanJSON.swift  16
 Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift  53
-Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift  47
+Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift  36
 Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift  35
 Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift  2
 Packages/NovaCore/Sources/NovaNav/Trip/TripWhen.swift  28
@@ -64,7 +64,7 @@ Packages/NovaCore/Sources/NovaTools/Media/PreviewAdvice.swift  3
 Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleActionPolicy.swift  2
 Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift  42
 Packages/NovaCore/Sources/NovaTools/Vision/CameraLensChooser.swift  11
-Packages/NovaCore/Sources/NovaTools/Vision/CameraQuestionHandler.swift  9
+Packages/NovaCore/Sources/NovaTools/Vision/CameraQuestionHandler.swift  8
 Packages/NovaCore/Sources/NovaVoice/Guidance/GuidanceRelay.swift  1
 Packages/NovaCore/Sources/NovaVoice/Lifecycle/ListeningIntent.swift  53
 Packages/NovaCore/Sources/NovaVoice/Lifecycle/StopPhrases.swift  7
@@ -86,4 +86,3 @@ Packages/NovaServices/Sources/NovaServices/OpenStreetMap/OsrmZhHansTemplates.swi
 Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PhotonPlaceSearch.swift  6
 Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PlaceKindMap.swift  34
 Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift  5
-Packages/NovaServices/Sources/NovaServices/Vision/VisionClients.swift  1

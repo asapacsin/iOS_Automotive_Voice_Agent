@@ -1,0 +1,1 @@
+name, the stay's name and note are shown to the driver and must be in English, but these have Chinese characters: {fields}. Write them in English and send the whole JSON again.

@@ -305,8 +305,9 @@ public actor TripPlanner: ToolExecutor {
                 grounder: (any TripGrounder)? = nil,
                 abroadArea: (@Sendable (String) async -> TripArea?)? = nil,
                 driverTurns: (@Sendable () async -> Int)? = nil,
-                plannerModel: (any TripPlannerModel)? = nil, language: AppLanguage = .zh) {
+                plannerModel: (any TripPlannerModel)? = nil, language: AppLanguage = .zh, pack: LanguagePack? = nil) {
         self.language = language
+        self.pack = pack ?? .of(language)
         self.plannerModel = plannerModel
         self.driverTurns = driverTurns
         self.grounder = grounder
@@ -336,6 +337,8 @@ public actor TripPlanner: ToolExecutor {
 
     /// F-26 §5 items 3-4 (T-095b review): the app language of the notes and texts the planner builds for her.
     public let language: AppLanguage
+    /// F-27 §4 item 2 (T-096d): the pack the planner prompts come from (the caller's, else the one of `language`).
+    public let pack: LanguagePack
     public var current: TripList { list }
     /// §36 item 2d (T-040p): the city of an `abroad` trip in progress, for `navigate_to`; nil when there is none.
     public var abroadCity: String? {
@@ -745,13 +748,14 @@ public actor TripPlanner: ToolExecutor {
             }
         }
         let first: String = if let change {
-            TripPlannerShape.changeRequest(plan: TripPlannerShape.shape(plan), asked: askedArg ?? plan.asked, change: change)
-                + TripPlannerShape.eventsLine(stored)
+            TripPlannerShape.changeRequest(plan: TripPlannerShape.shape(plan), asked: askedArg ?? plan.asked, change: change,
+                                           pack: pack)
+                + TripPlannerShape.eventsLine(stored, pack: pack)
         } else {
-            TripPlannerShape.newRequest(asked, events: stored)
+            TripPlannerShape.newRequest(asked, events: stored, pack: pack)
         }
         onLine("trip days want=\(dayCount) from=\(daysFrom)")
-        var messages = [TripPlannerMessage(role: .user, content: first + TripPlannerShape.daysLine(dayCount))]
+        var messages = [TripPlannerMessage(role: .user, content: first + TripPlannerShape.daysLine(dayCount, pack: pack))]
         let model = plannerModel?.model ?? "none"
         var lookups: [String: Lookup] = [:]
         var areas: [String: TripArea?] = [:]
@@ -759,11 +763,13 @@ public actor TripPlanner: ToolExecutor {
         var linkLines = Set<String>()
         var last: (plan: TripPlannerShape.Plan, built: PlannerBuilt)?
         var rounds = 0
+        // F-27 §4 item 5 (T-096d): shown fields with Chinese characters go back to the planner once per call.
+        var languageAsked = false
         for round in 1...TripPlannerShape.maxRounds {
             rounds = round
             work?.step(round == 1 ? WorkProgress.tripPlanning : WorkProgress.tripRevising(round))
             let asking = clock.now
-            let answer = await askPlanner(messages)
+            let answer = await askPlanner(&messages, languageAsked: &languageAsked)
             guard !Task.isCancelled else { return .failure(.optionsStale) }
             guard case .success(let (text, written)) = answer else {
                 if case .failure(let why) = answer {
@@ -777,7 +783,7 @@ public actor TripPlanner: ToolExecutor {
                 onLine("trip planner days want=\(dayCount) got=\(written.days.count) round=\(round)")
                 if round == TripPlannerShape.maxRounds { return Self.daysChanged(dayCount) }
                 messages.append(TripPlannerMessage(role: .assistant, content: text))
-                messages.append(TripPlannerMessage(role: .user, content: TripPlannerShape.daysWrong(want: dayCount, got: written.days.count)))
+                messages.append(TripPlannerMessage(role: .user, content: TripPlannerShape.daysWrong(want: dayCount, got: written.days.count, pack: pack)))
                 continue
             }
             work?.step(WorkProgress.tripCounting(round))
@@ -787,7 +793,7 @@ public actor TripPlanner: ToolExecutor {
             if built.keyMissing {
                 return LookupReply.failed(.amapWebKeyMissing, what: "trip", cause: .keyMissing, facts: ["changed": false], mustNot: [.claimDone])
             }
-            let counts = TripPlannerShape.countsText(built.counts, days: dayCount)
+            let counts = TripPlannerShape.countsText(built.counts, days: dayCount, pack: pack)
             onLine("trip planner round=\(round) ms=\(ms(since: asking)) done=\(written.done ? "yes" : "no") days=\(written.days.count) stops=\(written.stopCount) model=\(model)")
             // §62 item 9: the planner's JSON and the counts message, in the local record only (names, as stop names).
             onLine("trip planner text plan=" + TripPlanJSON.text(written.json))
@@ -843,7 +849,7 @@ public actor TripPlanner: ToolExecutor {
                 // §67 item 4: she sees what was looked up: 「地图没找到 <location>（<name>）」.
                 if let l = n.location, l != n.name {
                     o["location"] = .string(l)
-                    o["map"] = .string(TripPlannerShape.notFound(location: l, name: n.name))
+                    o["map"] = .string(TripPlannerShape.notFound(location: l, name: n.name, pack: pack))
                 }
                 return .object(o)
             })
@@ -874,15 +880,29 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// §62 item 7: one planner round: the call within `plannerTimeout`; an answer that is not the plan JSON is asked
-    /// once more in the same round (not JSON twice fails).
-    private func askPlanner(_ messages: [TripPlannerMessage]) async -> Result<(String, TripPlannerShape.Plan), PlannerFailure> {
+    /// once more in the same round (not JSON twice fails). F-27 §4 item 5 (T-096d): a plan whose shown fields have
+    /// Chinese characters in a non-Chinese pack goes back once per call with the reason (that exchange stays in
+    /// `messages`); the answer to it is used as it is.
+    private func askPlanner(_ messages: inout [TripPlannerMessage], languageAsked: inout Bool)
+        async -> Result<(String, TripPlannerShape.Plan), PlannerFailure> {
         guard let plannerModel else { return .failure(.http) }
-        for _ in 1...2 {
-            switch await Self.complete(plannerModel, messages, clock: clock, limit: tuning.plannerTimeout) {
+        var unreadable = 0
+        while unreadable < 2 {
+            switch await Self.complete(plannerModel, messages, system: TripPlannerShape.system(pack), clock: clock,
+                                       limit: tuning.plannerTimeout) {
             case .failure(let why): return .failure(why)
             case .success(let text):
-                if let written = TripPlannerShape.parse(text), written.stopCount > 0 { return .success((text, written)) }
-                onLine("trip planner unreadable chars=\(text.count)")
+                guard let written = TripPlannerShape.parse(text), written.stopCount > 0 else {
+                    onLine("trip planner unreadable chars=\(text.count)")
+                    unreadable += 1
+                    continue
+                }
+                let fields = TripPlannerShape.hanFields(written, pack: pack)
+                guard !fields.isEmpty, !languageAsked else { return .success((text, written)) }
+                languageAsked = true
+                onLine("trip planner language again fields=\(fields.count)")
+                messages.append(TripPlannerMessage(role: .assistant, content: text))
+                messages.append(TripPlannerMessage(role: .user, content: TripPlannerShape.languageAgain(fields, pack: pack)))
             }
         }
         return .failure(.json)
@@ -909,12 +929,12 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// The model's answer, or `http` (any error it throws) or `timeout` (no answer within `limit`).
-    private static func complete(_ model: any TripPlannerModel, _ messages: [TripPlannerMessage], clock: any NovaClock,
-                                 limit: NovaDuration) async -> Result<String, PlannerFailure> {
+    private static func complete(_ model: any TripPlannerModel, _ messages: [TripPlannerMessage], system: String,
+                                 clock: any NovaClock, limit: NovaDuration) async -> Result<String, PlannerFailure> {
         let deadline = clock.now + limit
         return await withTaskGroup(of: Result<String, PlannerFailure>?.self) { group in
             group.addTask {
-                do { return .success(try await model.complete(system: TripPlannerShape.system, messages: messages)) } catch {
+                do { return .success(try await model.complete(system: system, messages: messages)) } catch {
                     return Task.isCancelled ? nil : .failure(.http)
                 }
             }

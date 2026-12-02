@@ -10,14 +10,14 @@ import Synchronization
 /// switch waits until the still is taken, and a switch never cancels a question.
 public actor CameraQuestionHandler: ToolExecutor {
     public static let tools: Set<String> = ["describe_camera_view"]
-    /// The tap path (问一下) asks this fixed question.
-    public static let tapQuestion = "画面里有什么？请简短描述。"
 
     private let camera: any CameraFrameSource
     private let vision: (any VisionPort)?
     private let clock: any NovaClock
     private let deadline: NovaDuration
     private let lensChanged: @Sendable (CameraLens) -> Void
+    /// F-27 §4 item 5 (T-096d): the pack whose reply language the answer is checked against.
+    private let pack: LanguagePack
     private var generation: UInt64 = 0
     /// The lens the window shows; the first open of a session uses 前方 (F-20b §2).
     public private(set) var lens: CameraLens = .frontView
@@ -26,7 +26,9 @@ public actor CameraQuestionHandler: ToolExecutor {
     private var waiters: [CheckedContinuation<Void, Never>] = []
 
     public init(camera: any CameraFrameSource, vision: (any VisionPort)?, clock: any NovaClock,
-                deadline: NovaDuration = .seconds(8), lensChanged: @escaping @Sendable (CameraLens) -> Void = { _ in }) {
+                deadline: NovaDuration = .seconds(8), pack: LanguagePack,
+                lensChanged: @escaping @Sendable (CameraLens) -> Void = { _ in }) {
+        self.pack = pack
         self.camera = camera
         self.vision = vision
         self.clock = clock
@@ -75,8 +77,17 @@ public actor CameraQuestionHandler: ToolExecutor {
                 : Self.notDone(.cameraUnavailable, cause: "camera_unavailable", camera: target)
         }
         guard mine == generation else { return Self.dropped }
-        let answer = await withDeadline { await vision.ask(question, image: image) }
+        var answer = await withDeadline { await vision.ask(question, image: image) }
         guard mine == generation else { return Self.dropped }
+        // F-27 §4 item 5 (T-096d): an answer with Chinese characters in a non-Chinese pack goes back once with the
+        // reason (the pack's `prompt.visionLanguage`); the second answer is used as it is.
+        if case .answer(let text)? = answer, pack.leaksHan(text) {
+        // A failed second ask keeps the first answer.
+            let again = pack.prompt.visionLanguage(question: question)
+            let second = await withDeadline { await vision.ask(again, image: image) }
+            guard mine == generation else { return Self.dropped }
+            if case .answer? = second { answer = second }
+        }
         switch answer {
         case .answer(let text):
             return .success([
