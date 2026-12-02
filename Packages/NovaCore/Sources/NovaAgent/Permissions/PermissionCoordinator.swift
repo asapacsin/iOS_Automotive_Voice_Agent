@@ -31,21 +31,23 @@ public enum PermissionAction: Sendable, Hashable {
 }
 
 public enum PermissionCoordinator {
-    public static func action(for need: PermissionNeed, status: PermissionStatus) -> PermissionAction {
+    public static func action(for need: PermissionNeed, status: PermissionStatus, pack: LanguagePack) -> PermissionAction {
         let permission = need.permission
         switch status {
         case .granted: return .proceed
         case .notDetermined: return .request(permission)
-        case .denied: return .explain(permission, message: explanation(permission))
+        case .denied: return .explain(permission, message: explanation(permission, pack: pack))
         }
     }
 
-    public static func explanation(_ permission: AppPermission) -> String {
-        switch permission {
-        case .microphone: "没有麦克风权限，小诺听不到你。请到「设置 > Nova Drive」打开麦克风。"
-        case .location: "没有定位权限，只能按名称搜索，不能找附近。请到「设置 > Nova Drive > 位置」允许使用期间访问。"
-        case .contacts: "没有通讯录权限，不能按名字打电话。请到「设置 > Nova Drive」打开通讯录。"
-        case .camera: "没有相机权限，看不到画面。请到「设置 > Nova Drive」打开相机。"
+    /// F-27 §6 (T-096c): the line in `pack` (`spoken.permission.*`).
+    public static func explanation(_ permission: AppPermission, pack: LanguagePack) -> String {
+        let words = pack.spoken.permission
+        return switch permission {
+        case .microphone: words.microphone
+        case .location: words.location
+        case .contacts: words.contacts
+        case .camera: words.camera
         }
     }
 }

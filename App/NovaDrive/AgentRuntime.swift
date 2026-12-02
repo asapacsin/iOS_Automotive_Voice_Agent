@@ -976,11 +976,11 @@ final class AgentRuntime {
         case false?: .denied
         case nil: .notDetermined
         }
-        switch PermissionCoordinator.action(for: .firstTalk, status: mic) {
+        switch PermissionCoordinator.action(for: .firstTalk, status: mic, pack: .of(language)) {
         case .proceed: break
         case .request:
             guard await MicrophonePermission.request() else {
-                model.notice = PermissionCoordinator.explanation(.microphone)
+                model.notice = PermissionCoordinator.explanation(.microphone, pack: .of(language))
                 return
             }
         case .explain(_, let message):

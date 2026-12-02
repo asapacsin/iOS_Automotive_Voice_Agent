@@ -54,49 +54,8 @@ public enum ReplyMay: String, Sendable, Hashable, CaseIterable {
     case nameStyles = "name_styles"
     case powerOnClimate = "power_on_climate"
 
-    public var gloss: String {
-        switch self {
-        case .searchWider: "可以自己再搜远一点"
-        case .similarPlace: "可以搜相近的地方（比如服务区、休息区）"
-        case .offerNearest: "可以提议去 facts 里最近的那个"
-        case .askPick: "可以问司机选哪个"
-        case .tryLater: "可以说稍后再试"
-        case .askPlace: "可以问司机是哪个城市或地方"
-        case .nameSetting: "可以说要在设置里打开或配置什么"
-        case .waitBriefly: "可以说稍等一下"
-        case .askConfirm: "可以问司机是不是 facts 里的那个"
-        case .askDestination: "可以问司机要去哪里或查哪里"
-        case .offerNearby: "可以提议查附近的"
-        case .askWhat: "可以问司机想要什么"
-        case .nameCommand: "可以说 facts 里的说法怎么打开"
-        case .readListInOrder: "按 stops 的顺序念清单，每个只念序号和名字"
-        case .askStart: "可以问司机从哪里出发"
-        case .restateOptions: "可以按 options_on_screen 简要重新说有哪几项，再问司机要第几个"
-        case .askCandidate: "可以问司机是不是 candidate_position 那一项（说出序号和名称）"
-        case .askWhichOption: "可以反问司机是 options 里的哪一项"
-        case .useCloseWindow: "司机是想关窗就用 control_window action=close 正常关窗"
-        case .answerFromLast: "按上一次的结果回答"
-        case .askCall: "可以问司机是否要给这个人打电话；确认后用 confirmed=true 再调用一次 place_call"
-        case .askFullName: "可以请司机说完整的名字"
-        case .useAlongRoute: "调用 query_live_info（kind=along_route）查沿途的，再按结果回答；司机明确说要去那里时再调用 navigate_to"
-        case .sayGuidanceContinues: "可以说导航还在继续，要结束请说结束导航"
-        case .answerTurn: "简短回应这句话本身，没听清就请司机再说一遍"
-        case .usePlayMusic: "司机说了歌名、歌手、作品或描述时改用 play_music 按描述去放"
-        case .useNavigateNearby: "司机在找附近的地点（例如加油站、充电站）时改用 navigate_to 搜索"
-        case .askAddress: "可以请司机直接说出地址"
-        case .retryWithTitle: "还没填 title 就先确定一首具体的歌，用歌名原文和演唱者再调用一次 play_music"
-        case .askRoute: "可以问司机要走哪一条（按屏幕上的条数）"
-        case .sayDetail: "可以说没有做和原因（看 detail）"
-        case .offerDirect: "只有一个地方时可以直接导航过去"
-        case .useVoice: "可以说开车时请用语音改清单"
-        case .sayEndFirst: "可以说要先结束导航"
-        case .offerDelete: "可以说先删掉一个"
-        case .askNextDay: "可以问司机要不要开始下一天"
-        case .offerMake: "可以说先做一个行程"
-        case .nameStyles: "可以说有哪几种语气：甜、傲娇、温柔、元气和正常"
-        case .powerOnClimate: "先调用 control_climate{action=power_on} 把空调打开，成功后再告诉司机"
-        }
-    }
+    /// F-27 §6 (T-096c): the gloss in `pack` (`may.<case>` of results.json); the model reads the raw value.
+    public func gloss(in pack: LanguagePack) -> String { pack.text("may." + LanguagePack.lowerCamel(rawValue)) }
 }
 
 /// F-09b §13 item 1: a hard rule for her reply. Code-enforced checks (F-06, `VehicleActionPolicy`) stay where they
@@ -126,28 +85,8 @@ public enum ReplyMustNot: String, Sendable, Hashable, CaseIterable {
     case mentionQuiet = "mention_quiet"
     case speak = "speak"
 
-    public var gloss: String {
-        switch self {
-        case .claimStarted: "不要说已经开始"
-        case .claimDone: "不要说已经做好"
-        case .invent: "不要说 facts 里没有的人、地点、数字或时间"
-        // Item 8's phrase is kept out of the gloss: the gate scans this file and `next` must not contain it.
-        case .askRephrase: "不要让司机重新措辞再说"
-        case .readList: "不要念屏幕上的列表"
-        case .guessLocation: "不要猜位置"
-        case .describeView: "不要描述画面"
-        case .readDistances: "不要念距离"
-        case .readRoutes: "不要念其他路线"
-        case .claimPlaying: "不要说正在播放"
-        case .callTools: "不要再调用任何工具"
-        case .claimRepeated: "不要说又做了一次"
-        case .sayContactMissing: "不要说没找到这个人"
-        case .claimEnded: "不要说导航已经结束"
-        case .askEnd: "不要问要不要结束导航"
-        case .mentionQuiet: "不要提安静或不说话的事"
-        case .speak: "不要说任何话"
-        }
-    }
+    /// F-27 §6 (T-096c): the gloss in `pack` (`mustNot.<case>` of results.json); the model reads the raw value.
+    public func gloss(in pack: LanguagePack) -> String { pack.text("mustNot." + LanguagePack.lowerCamel(rawValue)) }
 }
 
 /// F-09b §13 item 1: the one result shape. Code gives the facts and the rules; she says it in her own words.
@@ -198,16 +137,20 @@ public struct ToolReply: Sendable, Hashable {
         return failure(code, facts: facts, may: [.askPick] + may, mustNot: [.claimStarted, .invent] + mustNot)
     }
 
-    /// 「用自己的话简短地说。可以：…。不要：…。」
-    public var next: String { Self.next(may: may, mustNot: mustNot, language: .zh) }
+    /// The `next` as the result is built: the `zh` reference wording of the Android contract. The agent sends it in the
+    /// session pack's wording (`ResultLanguage`, rebuilt from `may`/`must_not`).
+    public var next: String { Self.next(may: may, mustNot: mustNot, pack: .zh) }
 
-    /// F-26 §5 item 4 (T-095b): the same `next` in the app language, from the Phrasebook.
-    public static func next(may: [ReplyMay], mustNot: [ReplyMustNot], language: AppLanguage) -> String {
+    /// F-27 §6 (T-096c): `next` in `pack`, from results.json (`reply.*`, `may.*`, `mustNot.*`).
+    public static func next(may: [ReplyMay], mustNot: [ReplyMustNot], pack: LanguagePack) -> String {
         // F-09b §13 item 6 (T-031o): a turn she must not answer gets no prefix asking her to say it.
-        var text = mustNot.contains(.speak) ? "" : Phrasebook.sayBriefly.text(language)
-        if !may.isEmpty { text += Phrasebook.may(may.map { Phrasebook.gloss($0).text(language) }).text(language) }
-        if !mustNot.isEmpty { text += Phrasebook.mustNot(mustNot.map { Phrasebook.gloss($0).text(language) }).text(language) }
-        return language == .en ? text.trimmingCharacters(in: .whitespaces) : text
+        let reply = pack.reply
+        var text = mustNot.contains(.speak) ? "" : reply.sayBriefly
+        if !may.isEmpty { text += reply.may(glosses: may.map { $0.gloss(in: pack) }.joined(separator: reply.separator)) }
+        if !mustNot.isEmpty {
+            text += reply.mustNot(glosses: mustNot.map { $0.gloss(in: pack) }.joined(separator: reply.separator))
+        }
+        return text.trimmingCharacters(in: .whitespaces)
     }
 
     /// The payload the model reads: `facts`, `may`, `must_not` (raw values) and `next`; no `advice`.

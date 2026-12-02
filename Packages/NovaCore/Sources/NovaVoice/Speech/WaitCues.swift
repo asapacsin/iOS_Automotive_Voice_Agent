@@ -1,29 +1,35 @@
 import NovaKit
 
-/// The fixed wait cues (`A/voice/WaitCues.kt`, SPEC-020). They say she is working on it, never that
-/// anything is done (I-1).
-public enum WaitCues {
-    public static let progress = "收到，正在处理。"
-    public static let delay = "还在处理，网络可能不太稳定，再等我一下。"
-    public static let stalled = "网络有点慢，我再试一下。"
-    public static let stallFailed = "网络不太好，刚才没办成，请再说一遍。"
-    public static let resultOnScreen = "刚才网络断了一下，结果请看屏幕。"
-    public static let reconnected = "刚才网络断了一下，请再说一遍。"
-    public static let ackAction = progress
-    public static let ackChat = "嗯，我想想。"
-    public static let providerSlow = "网络有点慢，请稍等。"
-    public static let verifying = "我确认一下，马上回答你。"
-    public static let stillWaiting = delay
-    public static let toolRoute = "正在搜索路线，稍等一下。"
-    public static let toolQuery = "正在查询，稍等一下。"
-    public static let toolMusic = "正在找歌，稍等一下。"
-    public static let toolCamera = "正在看画面，稍等一下。"
-    public static let toolDefault = "正在处理，稍等一下。"
+/// The fixed wait cues (`A/voice/WaitCues.kt`, SPEC-020), in the pack's words (`spoken.wait.*`, F-27 §6, T-096c).
+/// They say she is working on it, never that anything is done (I-1).
+public struct WaitCues: Sendable {
+    let words: LanguagePack.Spoken.Wait
 
-    public static let all = [ackAction, ackChat, providerSlow, verifying, stillWaiting, toolRoute, toolQuery,
-                             toolMusic, toolCamera, toolDefault, stalled, stallFailed, resultOnScreen, reconnected]
+    public init(pack: LanguagePack) { words = pack.spoken.wait }
 
-    public static func toolPhrase(_ tool: String) -> String {
+    public var progress: String { words.progress }
+    public var delay: String { words.delay }
+    public var stalled: String { words.stalled }
+    public var stallFailed: String { words.stallFailed }
+    public var resultOnScreen: String { words.resultOnScreen }
+    public var reconnected: String { words.reconnected }
+    public var ackAction: String { progress }
+    public var ackChat: String { words.ackChat }
+    public var providerSlow: String { words.providerSlow }
+    public var verifying: String { words.verifying }
+    public var stillWaiting: String { delay }
+    public var toolRoute: String { words.toolRoute }
+    public var toolQuery: String { words.toolQuery }
+    public var toolMusic: String { words.toolMusic }
+    public var toolCamera: String { words.toolCamera }
+    public var toolDefault: String { words.toolDefault }
+
+    public var all: [String] {
+        [ackAction, ackChat, providerSlow, verifying, stillWaiting, toolRoute, toolQuery,
+         toolMusic, toolCamera, toolDefault, stalled, stallFailed, resultOnScreen, reconnected]
+    }
+
+    public func toolPhrase(_ tool: String) -> String {
         switch tool {
         case "navigate_to", "choose_navigation_option": toolRoute
         case "query_live_info", "web_search": toolQuery
@@ -62,8 +68,12 @@ public struct WaitCueTurn: Sendable {
     private var progressDone = false
     private var delayDone = false
     private let tuning: WaitCueTuning
+    private let cues: WaitCues
 
-    public init(tuning: WaitCueTuning = WaitCueTuning()) { self.tuning = tuning }
+    public init(pack: LanguagePack, tuning: WaitCueTuning = WaitCueTuning()) {
+        self.tuning = tuning
+        cues = WaitCues(pack: pack)
+    }
 
     public mutating func onToolCall(_ name: String) {
         if toolName == nil { toolName = name }
@@ -87,11 +97,11 @@ public struct WaitCueTurn: Sendable {
         if !progressDone && elapsed >= tuning.spokenCue {
             progressDone = true
             // A wake-up that already missed 7 s says the delay once, not progress and then delay.
-            if elapsed < tuning.delayLine { return WaitCue(code: .progress, text: WaitCues.progress) }
+            if elapsed < tuning.delayLine { return WaitCue(code: .progress, text: cues.progress) }
         }
         if !delayDone && elapsed >= tuning.delayLine {
             delayDone = true
-            return WaitCue(code: .delay, text: WaitCues.delay)
+            return WaitCue(code: .delay, text: cues.delay)
         }
         return nil
     }

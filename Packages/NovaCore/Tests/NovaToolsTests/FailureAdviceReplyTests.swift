@@ -64,13 +64,13 @@ struct FailureAdviceReplyTests {
                      ToolFailureAdvice.climateOffNext] {
             checkNext(next)
         }
-        #expect(ToolFailureAdvice.confirmCallNext.contains(ReplyMay.askCall.gloss))
-        #expect(ToolFailureAdvice.climateOffNext.contains(ReplyMay.powerOnClimate.gloss))
+        #expect(ToolFailureAdvice.confirmCallNext.contains(ReplyMay.askCall.gloss(in: .zh)))
+        #expect(ToolFailureAdvice.climateOffNext.contains(ReplyMay.powerOnClimate.gloss(in: .zh)))
     }
 
     @Test("F-09b §13 row 7: the new glosses have no quotes and no item 8 phrase")
     func glosses() {
-        let texts = ReplyMay.allCases.map(\.gloss) + ReplyMustNot.allCases.map(\.gloss)
+        let texts = ReplyMay.allCases.map { $0.gloss(in: .zh) } + ReplyMustNot.allCases.map { $0.gloss(in: .zh) }
         for t in texts {
             for phrase in Self.scripts { #expect(!t.contains(phrase), "\(t)") }
             #expect(!t.contains("「") && !t.contains("」"), "\(t)")
@@ -84,7 +84,7 @@ struct FailureAdviceFactsTests {
     @Test("F-09b §13 row 7: NOT_A_DRIVER_TURN next has no prefix asking her to say it")
     func notADriverTurn() {
         let next = ToolFailureAdvice.reply(.notADriverTurn).data["next"]?.stringValue ?? ""
-        #expect(next == "不要：" + ReplyMustNot.speak.gloss + "。")
+        #expect(next == "不要：" + ReplyMustNot.speak.gloss(in: .zh) + "。")
     }
 
     @Test("F-09b §13 row 7: TRIP_TOO_LONG, PLANS_FULL and DAY_DONE forbid inventing")

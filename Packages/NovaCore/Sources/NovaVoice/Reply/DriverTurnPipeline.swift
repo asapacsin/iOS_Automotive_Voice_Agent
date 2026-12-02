@@ -61,7 +61,7 @@ public enum CorrectionReason: String, Sendable, Hashable, CaseIterable {
         case .clarifyReferent: Phrasebook.correctionClarifyReferent
         case .unverifiedClaim: Phrasebook.correctionUnverifiedClaim
         case .wrongLanguage: Phrasebook.correctionWrongLanguage
-        case .tripResultPending: Phrase(zh: instruction, en: "[System] TRIP_RESULT_PENDING: \(Phrasebook.tripPendingNext.en).")
+        case .tripResultPending: Phrase(zh: instruction, en: "[System] TRIP_RESULT_PENDING: \(LanguagePack.en.result.tripPendingNext).")
         case .eventsResultPending: Phrasebook.correctionEventsResultPending
         case .networkBlamed: Phrasebook.correctionNetworkBlamed
         case .tripClaimAfterFailure: Phrasebook.correctionTripClaimAfterFailure

@@ -52,7 +52,7 @@ struct ToolReplyStage1Tests {
         for key in ["\"facts\"", "\"may\"", "\"must_not\"", "\"next\""] { #expect(text.contains(key), "\(key)") }
         #expect(!text.contains("\"advice\""))
         // Every gloss is free of quotes and script phrases (later stages add cases; this keeps them honest).
-        for gloss in ReplyMay.allCases.map(\.gloss) + ReplyMustNot.allCases.map(\.gloss) {
+        for gloss in ReplyMay.allCases.map { $0.gloss(in: .zh) } + ReplyMustNot.allCases.map { $0.gloss(in: .zh) } {
             #expect(!gloss.contains("「") && !scriptPhrases.contains { gloss.contains($0) }, "\(gloss)")
         }
         // Duplicates are dropped, order kept; a success has no code.

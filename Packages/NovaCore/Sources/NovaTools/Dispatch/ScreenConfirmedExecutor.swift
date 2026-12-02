@@ -77,7 +77,7 @@ public struct ScreenConfirmedExecutor: ToolExecutor {
             }
             let now = await screen.current.top
             return .success(["status": "panel_closed", "closed": .string(top.rawValue),
-                             "top": .string(now?.rawValue ?? "none"), "next": .string(Phrasebook.panelClosedNext(name).text(call.language))])
+                             "top": .string(now?.rawValue ?? "none"), "next": .string(LanguagePack.of(call.language).result.panelClosedNext(name: name.text(call.language)))])
         }
         // F-09b §22 (T-031zg): a named navigation-flow panel goes to the flow with its name, so only that panel closes
         // (the trip cards never end guidance); 「收起来」 and `navigation` go without one, as before.

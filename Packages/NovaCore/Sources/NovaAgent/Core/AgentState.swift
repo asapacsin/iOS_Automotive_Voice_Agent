@@ -371,8 +371,9 @@ public struct AgentState: Sendable {
     static func withTripPending(_ result: ToolResult, language: AppLanguage = .zh) -> ToolResult {
         var data = result.data
         let next = data["next"]?.stringValue ?? ""
-        let pending = Phrasebook.tripPendingNext.text(language)
-        data["next"] = .string(next.isEmpty ? pending : next + (language == .zh ? "；" : "; ") + pending)
+        let pack = LanguagePack.of(language)
+        let pending = pack.result.tripPendingNext
+        data["next"] = .string(next.isEmpty ? pending : next + pack.reply.separator + pending)
         return ToolResult(ok: result.ok, code: result.code, data: data, advice: result.advice)
     }
 
@@ -466,12 +467,12 @@ public struct AgentState: Sendable {
     /// `plan_trip` and `find_events` have their handoff line said by the app, so she says nothing; for the others she says
     /// it is being looked up (no sentence is scripted, F-09b §13 item 8).
     public static func handoffResult(_ tool: AsyncTool, language: AppLanguage = .zh) -> ToolResult {
+        let result = LanguagePack.of(language).result
         let next = switch tool {
-        case .planTrip, .findEvents: Phrasebook.handoffBackground
-        case .webSearch, .queryLiveInfo, .showPlace: Phrasebook.handoffLookup
+        case .planTrip, .findEvents: result.handoffBackground
+        case .webSearch, .queryLiveInfo, .showPlace: result.handoffLookup
         }
-        return ToolResult.success(["status": "running",
-                                   "next": .string(next.text(language) + Phrasebook.tripPendingNext.text(language))])
+        return ToolResult.success(["status": "running", "next": .string(next + result.tripPendingNext)])
     }
 
     /// A result as the JSON the model reads in a text turn (`ok`, `data`, `code`, `advice`).
@@ -1222,7 +1223,7 @@ public struct AgentState: Sendable {
         context.record(call, ok: result.ok, at: now)
         // F-15b §56 item 4 (T-040zi): a refused `set_trip_plan` is not run again with the same arguments.
         dispatcher.noteResult(call, result)
-        var finished = ResultLanguage.localize(dispatcher.finish(call, result), language: language)
+        var finished = ResultLanguage.localize(dispatcher.finish(call, result), pack: .of(language))
         // F-15b §52 item 12 (T-040ze): while a trip tool's result has not come back, any other result's `next`
         // says so: she must not say the trip change is done.
         if AsyncTool(name: call.name)?.isTrip != true, asyncCalls.values.contains(where: { $0.tool.isTrip }) {
@@ -1707,7 +1708,7 @@ public struct AgentState: Sendable {
     }
 
     private mutating func refuse(_ turn: TurnID, _ call: ToolCall, _ result: ToolResult, at now: NovaInstant) -> [AgentEffect] {
-        let response = ToolResponse(id: call.id, name: call.name, result: ResultLanguage.localize(result, language: language))
+        let response = ToolResponse(id: call.id, name: call.name, result: ResultLanguage.localize(result, pack: .of(language)))
         answerOwed = true
         return [.diagnostic(.toolRefused(code: result.code ?? .invalidValue)), .provider(.toolResponses([response]))]
             + pipeline(.toolResult(turn, response), at: now)
