@@ -15,7 +15,7 @@ struct TripCardsView: View {
 
     var body: some View {
         // F-15b §52 item 9 (T-040zc): shown while the plan has any stop; the day in front only picks the cards.
-        switch TripScreen.of(plan: model.tripPlan, moving: model.tripMoving) {
+        switch TripScreen.of(plan: model.tripPlan, moving: model.tripMoving, language: runtime.language) {
         case .none:
             // §16 item 6: the saved plans stay reachable with an empty current plan (not moving).
             if !model.tripMoving, let plans = model.tripPlans, !plans.saved.isEmpty {
@@ -51,7 +51,7 @@ struct TripCardsView: View {
             // §52 item 9: an empty day is still the trip screen: every day tab and 「这一天还没有安排」.
             VStack(alignment: .leading, spacing: 6) {
                 topRow
-                Text(TripScreen.emptyDayText)
+                Text(TripScreen.emptyDayText.text(runtime.language))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(10)
@@ -270,7 +270,7 @@ private struct TripCardView: View {
             if let event = card.event { Text(event).font(.caption2).foregroundStyle(.purple).lineLimit(1) }
             HStack(spacing: 4) {
                 if let district = card.district { Text(district) }
-                if let km = card.km { Text(String(format: "%.1f 公里", km)) }
+                if let km = card.km { Text(String(format: String(localized: "%.1f 公里"), km)) }
                 if let minutes = card.minutes { Text("车程\(minutes)分钟") }
                 // F-15b §71 item 6 (T-040zx): a leg across the Macau/Hong Kong border.
                 if let border = card.border { Text(border).foregroundStyle(.orange) }

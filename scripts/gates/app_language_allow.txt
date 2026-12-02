@@ -1,0 +1,42 @@
+# F-26 §5 item 2 (T-095a): Han string literals in App/NovaDrive that are not Localizable.xcstrings keys, read by
+# scripts/gates/check_app_language.py. One entry per line:
+#   App/NovaDrive/<File>.swift: <exact literal text>  # <why>
+#   App/NovaDrive/<File>.swift  # <why>   (whole file: nothing in it is shown to the driver in normal use)
+# Reasons: model text | record line | driver phrase table | debug view.
+
+App/NovaDrive/AudioSpikeView.swift  # debug view
+App/NovaDrive/ComfortEvalView.swift  # debug view
+App/NovaDrive/RecorderView.swift  # debug view
+App/NovaDrive/UITestDrive.swift  # debug view
+App/NovaDrive/AgentRuntime.swift: 喇叭  # debug view
+App/NovaDrive/AgentRuntime.swift: 唱歌  # debug view
+App/NovaDrive/AgentRuntime.swift: 警笛  # debug view
+App/NovaDrive/AgentRuntime.swift: 发动机  # debug view
+App/NovaDrive/AgentRuntime.swift: 路过车辆  # debug view
+App/NovaDrive/AgentRuntime.swift: 交通噪声  # debug view
+App/NovaDrive/AgentRuntime.swift: 风声  # debug view
+App/NovaDrive/AgentRuntime.swift: 风噪  # debug view
+App/NovaDrive/AgentRuntime.swift: 雨声  # debug view
+App/NovaDrive/AgentRuntime.swift: 关门  # debug view
+App/NovaDrive/AgentRuntime.swift: 狗叫  # debug view
+App/NovaDrive/AgentRuntime.swift: 键盘  # debug view
+App/NovaDrive/AgentRuntime.swift: 铃声  # debug view
+App/NovaDrive/AgentRuntime.swift: 笑声  # debug view
+App/NovaDrive/AgentRuntime.swift: 咳嗽  # debug view
+App/NovaDrive/AgentRuntime.swift: 拍手  # debug view
+App/NovaDrive/AgentRuntime.swift: 滴答声  # debug view
+App/NovaDrive/AgentRuntime.swift: 抗噪已关闭  # debug view
+App/NovaDrive/AgentRuntime.swift: 上次拒绝：\(Self.rejectionLabel($0))（共 \(gate.rejections) 次）  # debug view
+App/NovaDrive/AgentRuntime.swift: 未拒绝  # debug view
+App/NovaDrive/AgentRuntime.swift: 抗噪不可用（分类器没有结果）· 噪声 \(decibels) dB  # debug view
+App/NovaDrive/AgentRuntime.swift: 语音概率 \(probability) · 噪声 \(decibels) dB · \(rejected)  # debug view
+App/NovaDrive/DriveView.swift: 导航去珠海站  # debug view
+App/NovaDrive/DriveView.swift: 珠海站  # debug view
+App/NovaDrive/LocalSpeechModels.swift: 模型加载中  # record line
+App/NovaDrive/LocalSpeechModels.swift: 模型加载失败  # record line
+App/NovaDrive/LocalSpeechModels.swift: 识别：本机（内置 \(recognizer?.modelName ?? "")）  # debug view
+App/NovaDrive/LocalSpeechModels.swift: 识别：云端（本机不可用：模型加载中）  # debug view
+App/NovaDrive/LocalSpeechModels.swift: 识别：云端（本机不可用：模型加载失败）  # debug view
+App/NovaDrive/LocalSpeechModels.swift: 打断词：本机  # debug view
+App/NovaDrive/LocalSpeechModels.swift: 打断词：仅文字  # debug view
+App/NovaDrive/Wake/AIKitWakeEngine.swift: 你好小诺  # driver phrase table

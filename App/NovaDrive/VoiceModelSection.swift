@@ -24,9 +24,9 @@ struct VoiceModelSection: View {
                 }
             }
             if let reason = VoiceModel.qwenFlash.disabledReason(qwenKeySaved: qwenKeySaved) {
-                Text("Qwen：" + reason).font(.footnote).foregroundStyle(.secondary)
+                Text("Qwen：\(ScreenText.localized(reason))").font(.footnote).foregroundStyle(.secondary)
             }
-            Text(VoiceModel.nextConnectNote).font(.footnote).foregroundStyle(.secondary)
+            Text(ScreenText.localized(VoiceModel.nextConnectNote)).font(.footnote).foregroundStyle(.secondary)
         }
     }
 }
