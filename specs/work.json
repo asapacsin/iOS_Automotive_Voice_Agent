@@ -35,12 +35,17 @@
       "status": "HUMAN_REQUIRED",
       "priority": 5,
       "action": "Audio spike on iPhone: VP AEC, AGC configs, capture latency (OQ-IOS-3, OQ-IOS-14)",
-      "depends_on": ["T-000x", "H-hardware"],
+      "depends_on": [
+        "T-000x",
+        "H-hardware"
+      ],
       "automation_blocker": "physical_device_audio",
       "procedure": "Run Spikes/AudioSpike: 10 silent trials with loud 24 kHz playback; measure capture buffer latency",
       "pass_criteria": "≥9/10 trials gate stays closed, numbers recorded",
       "expected_return": "Clips + numbers appended to open-questions.md",
-      "evidence": ["Device run 2026-10-25 iPhone 17 iOS 26.6.1: gate closed 6/10 and 8/10 with voice processing (FAIL, need >=9/10); numbers in STATUS.md"]
+      "evidence": [
+        "Device run 2026-10-25 iPhone 17 iOS 26.6.1: gate closed 6/10 and 8/10 with voice processing (FAIL, need >=9/10); numbers in STATUS.md"
+      ]
     },
     {
       "id": "T-002",
@@ -48,7 +53,11 @@
       "status": "HUMAN_REQUIRED",
       "priority": 5,
       "action": "Amap hello-route spike (OQ-IOS-2 remainder)",
-      "depends_on": ["T-000x", "H-keys", "T-000g"],
+      "depends_on": [
+        "T-000x",
+        "H-keys",
+        "T-000g"
+      ],
       "automation_blocker": "physical_device_and_credentials",
       "procedure": "Run Spikes/AmapSpike with keys from Keychain; multi-route, route select, emulator navi",
       "pass_criteria": "Route select call name and callback threads recorded",
@@ -60,12 +69,18 @@
       "status": "HUMAN_REQUIRED",
       "priority": 5,
       "action": "Record sanitised Gemini Live fixtures",
-      "depends_on": ["T-000", "H-keys", "T-000g"],
+      "depends_on": [
+        "T-000",
+        "H-keys",
+        "T-000g"
+      ],
       "automation_blocker": "credentials_and_live_service",
       "procedure": "Run Spikes/GeminiRecorder against the live API",
       "pass_criteria": "≥6 jsonl fixtures: plain, tool, interrupted, goAway, resumption, 1007 close; no keys/PII",
       "expected_return": "Fixtures committed under Packages/NovaRealtime/Tests/fixtures/gemini/",
-      "evidence": ["6 fixtures recorded on device 2026-10-25 (plain, tool, interrupted, resumption, close1008, close1007); goAway not captured"]
+      "evidence": [
+        "6 fixtures recorded on device 2026-10-25 (plain, tool, interrupted, resumption, close1008, close1007); goAway not captured"
+      ]
     },
     {
       "id": "G0",
@@ -73,7 +88,9 @@
       "status": "HUMAN_REQUIRED",
       "priority": 5,
       "action": "Go/no-go: Apple voice processing vs port WebRTC AEC3",
-      "depends_on": ["T-001"],
+      "depends_on": [
+        "T-001"
+      ],
       "automation_blocker": "owner_decision",
       "procedure": "Review T-001 results",
       "pass_criteria": "Decision written in specs/STATUS.md",
@@ -116,7 +133,11 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 42,
       "action": "NovaAudio engine, capture, reply lane",
-      "depends_on": ["T-011", "G0", "T-000x"],
+      "depends_on": [
+        "T-011",
+        "G0",
+        "T-000x"
+      ],
       "blocked_by": "needs Xcode + device (T-000x, G0)"
     },
     {"id": "T-025", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -126,7 +147,9 @@
       "status": "HUMAN_REQUIRED",
       "priority": 5,
       "action": "M1 device acceptance W1-W4 + V-LAT",
-      "depends_on": ["T-025"],
+      "depends_on": [
+        "T-025"
+      ],
       "automation_blocker": "physical_device_audio",
       "procedure": "Run W1-W4 on device; 20 turns latency",
       "pass_criteria": "W1-W4 PASS; latency recorded",
@@ -149,8 +172,13 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 30,
       "action": "F-14 fallback guidance voice: AVSpeechSynthesizer zh-CN to PCM on the guidance lane (OQ-IOS-10 still open on device)",
-      "depends_on": ["T-021"],
-      "evidence": ["Linux gates green (NovaCore 298 tests, NovaServices 28); independent high-effort review: rounds 1-6 REWORK fixed, final verdict PASS for relay, nav, music, ui, wake, cache, permissions, background; device rows NOT_VERIFIED", "Fallback voice is build-only; OQ-IOS-10 needs a device run"],
+      "depends_on": [
+        "T-021"
+      ],
+      "evidence": [
+        "Linux gates green (NovaCore 298 tests, NovaServices 28); independent high-effort review: rounds 1-6 REWORK fixed, final verdict PASS for relay, nav, music, ui, wake, cache, permissions, background; device rows NOT_VERIFIED",
+        "Fallback voice is build-only; OQ-IOS-10 needs a device run"
+      ],
       "blocked_by": "off-device part done (logic PASS, Linux gates green 2026-10-26); remaining OQ-IOS-10 fallback voice needs a device run"
     },
     {"id": "T-051", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -173,8 +201,13 @@
       "status": "RUNNING",
       "priority": 40,
       "action": "CoreLocationProvider (WGS-84 fix, When In Use on first need), behind use_device_location; GCJ-02 conversion for route origin and weather here",
-      "depends_on": ["T-042"],
-      "evidence": ["Build only (CI xcode); default stays DemoLocation for recordings (REC-003)", "175f9fa on iPhone 17 (2026-10-27): 设置 shows 位置来源 (手机定位 selected), 定位权限 未询问; 演示位置 label code; D rows 1/4 permission + voice NOT_VERIFIED (needs a person to answer the iOS location prompt)"],
+      "depends_on": [
+        "T-042"
+      ],
+      "evidence": [
+        "Build only (CI xcode); default stays DemoLocation for recordings (REC-003)",
+        "175f9fa on iPhone 17 (2026-10-27): 设置 shows 位置来源 (手机定位 selected), 定位权限 未询问; 演示位置 label code; D rows 1/4 permission + voice NOT_VERIFIED (needs a person to answer the iOS location prompt)"
+      ],
       "blocked_by": "CoreLocationProvider built (CI xcode); WGS-84 fix and permission flow need a device"
     },
     {"id": "T-031", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -189,7 +222,10 @@
       "status": "HUMAN_REQUIRED",
       "priority": 5,
       "action": "M2 device run (W6)",
-      "depends_on": ["T-031", "T-034"],
+      "depends_on": [
+        "T-031",
+        "T-034"
+      ],
       "automation_blocker": "physical_device_audio",
       "procedure": "Run W6 on a device",
       "pass_criteria": "W6 PASS",
@@ -201,7 +237,10 @@
       "status": "HUMAN_REQUIRED",
       "priority": 5,
       "action": "M4 device run (W5, guidance spoken once)",
-      "depends_on": ["T-050", "T-053"],
+      "depends_on": [
+        "T-050",
+        "T-053"
+      ],
       "automation_blocker": "physical_device_audio",
       "procedure": "Run W5 on a device",
       "pass_criteria": "W5 PASS; guidance spoken exactly once",
@@ -213,7 +252,11 @@
       "status": "HUMAN_REQUIRED",
       "priority": 5,
       "action": "M5 device run incl. screen lock during navigation",
-      "depends_on": ["T-060", "T-062", "T-063"],
+      "depends_on": [
+        "T-060",
+        "T-062",
+        "T-063"
+      ],
       "automation_blocker": "physical_device",
       "procedure": "Run F-01/F-23 device rows",
       "pass_criteria": "F-01/F-23 device rows PASS",
@@ -233,8 +276,17 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 15,
       "action": "F-16a CoreLocationProvider first-fix wait, authorization changes, denied state; SwitchableLocationProvider; unit, build",
-      "depends_on": ["T-042"],
-      "evidence": ["c390f64+9d1671c: first-fix wait, authorization changes, denied state, SwitchableLocationProvider; unit tests; CI green at 175f9fa", "Re-review FAIL (background start skipped permission; start/pause race); fixed in fix/firstfix-core (LocationFixState in NovaPorts + tests, core-linux green at 224b528); final CI blocked by Actions billing", "Local gates PASS 2026-10-27 at 4924a63 (scripts/local_ci.ps1, WSL Swift 6.0.3: NovaCore 351 tests + 1 known issue, NovaRealtime 20, NovaServices 31, imports/secrets/runners/spec-trace) (LocationFixState tests); D1 stale-stop fix and NovaDriveTests fake-manager adapter tests not yet compiled: iOS builds need a Mac/SDK and macOS CI is forbidden (owner rule 2026-10-27)", "2026-10-29: LocationFixState suite 8 tests green on Linux Swift 6.0.3; independent read-only re-review at high effort: PASS (both prior failures fixed, T-044b fan-out no regression, unit rows 5-7 covered; 3 non-blocking notes)", "Notes fixed 2026-10-29: grant before any need starts nothing, pause ends the first-fix wait, §8 sentence asserted; 2 new tests; NovaCore 373 tests green; independent high-effort review PASS", "Codemagic 'NovaDrive iOS Build' (unsigned Release, iphoneos) green at aba6829 2026-10-29 (after fixing RouteGeometry import and NavigationPhase ambiguity found by the failed run at a96676e)"],
+      "depends_on": [
+        "T-042"
+      ],
+      "evidence": [
+        "c390f64+9d1671c: first-fix wait, authorization changes, denied state, SwitchableLocationProvider; unit tests; CI green at 175f9fa",
+        "Re-review FAIL (background start skipped permission; start/pause race); fixed in fix/firstfix-core (LocationFixState in NovaPorts + tests, core-linux green at 224b528); final CI blocked by Actions billing",
+        "Local gates PASS 2026-10-27 at 4924a63 (WSL Swift 6.0.3, NovaCore 351 tests); D1 stale-stop fix and NovaDriveTests adapter tests need a Mac/SDK (no macOS CI)",
+        "2026-10-29: LocationFixState suite 8 tests green on Linux Swift 6.0.3; independent read-only re-review at high effort: PASS (both prior failures fixed, T-044b fan-out no regression, unit rows 5-7 covered; 3 non-blocking notes)",
+        "Notes fixed 2026-10-29: grant before any need starts nothing, pause ends the first-fix wait, §8 sentence asserted; 2 new tests; NovaCore 373 tests green; independent high-effort review PASS",
+        "Codemagic 'NovaDrive iOS Build' (unsigned Release, iphoneos) green at aba6829 2026-10-29 (after fixing RouteGeometry import and NavigationPhase ambiguity found by the failed run at a96676e)"
+      ],
       "blocked_by": "NovaDriveTests (fake-manager adapter tests) not run: the Codemagic workflow builds but runs no tests"
     },
     {"id": "T-046a", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -247,8 +299,18 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 25,
       "action": "F-16b DriveView: 我的位置 dot, accuracy circle, locate-me, 定位未开启 pill, follow/free camera; S, D (needs Mac/SDK build and a phone run)",
-      "depends_on": ["T-044a", "T-044b"],
-      "evidence": ["4654317 + review fixes: MapPositionModel (SelfPosition/MapCameraPolicy driver, permission refresh, 5 s re-evaluation, 15 s auto-recenter tick), DriveView 我的位置 marker, accuracy circle, locate-me, 定位未开启 pill, follow/free camera", "Independent read-only review at high effort 2026-10-29: REWORK; blocking fixed (gesture now detected from touches, not camera-change callbacks: first fix recenters, pans stop following while the car moves); non-blocking applied: source resync on appear, publish only changes, rotation off, along-route list fits places, gray circle when provisional", "Linux gates green; App code not compiled (needs Mac/SDK)", "8985c36: background pause, resume only when visible, no real location under UITestDrive, C8 counted from touch end; independent re-review at high effort 2026-10-29: PASS (1 optional note: cancelled gesture may leave touch flag set)", "Gesture flag now @GestureState (resets on cancel); C8 restarts at touch end or cancel; independent high-effort review PASS", "Codemagic 'NovaDrive iOS Build' (unsigned Release, iphoneos) green at aba6829 2026-10-29 (after fixing RouteGeometry import and NavigationPhase ambiguity found by the failed run at a96676e)"],
+      "depends_on": [
+        "T-044a",
+        "T-044b"
+      ],
+      "evidence": [
+        "4654317 + review fixes: MapPositionModel (SelfPosition/MapCameraPolicy driver, permission refresh, 5 s re-evaluation, 15 s auto-recenter tick), DriveView 我的位置 marker, accuracy circle, locate-me, 定位未开启 pill, follow/free camera",
+        "Independent read-only review at high effort 2026-10-29: REWORK; blocking fixed (gesture now detected from touches, not camera-change callbacks: first fix recenters, pans stop following while the car moves); non-blocking applied: source resync on appear, publish only changes, rotation off, along-route list fits places, gray circle when provisional",
+        "Linux gates green; App code not compiled (needs Mac/SDK)",
+        "8985c36: background pause, resume only when visible, no real location under UITestDrive, C8 counted from touch end; independent re-review at high effort 2026-10-29: PASS (1 optional note: cancelled gesture may leave touch flag set)",
+        "Gesture flag now @GestureState (resets on cancel); C8 restarts at touch end or cancel; independent high-effort review PASS",
+        "Codemagic 'NovaDrive iOS Build' (unsigned Release, iphoneos) green at aba6829 2026-10-29 (after fixing RouteGeometry import and NavigationPhase ambiguity found by the failed run at a96676e)"
+      ],
       "blocked_by": "Phone run only: F-16b rows 1, 2, 6-9 (S/D) NOT_VERIFIED"
     },
     {"id": "H-F05a", "owner": "HUMAN_DECISION", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -265,7 +327,10 @@
       "status": "NOT_RUN",
       "priority": 40,
       "action": "F-15a settings navigation mode, demo-origin lock, HUD simulation / rerouting labels, mode read at start; S, D rows 6-11",
-      "depends_on": ["T-040a", "T-040c"],
+      "depends_on": [
+        "T-040a",
+        "T-040c"
+      ],
       "notes": "From the T-040a/b review: pass the trip's NaviMode into SelfPosition.Input (default .emulator hides the marker between car updates); routeChoiceOpen reaches AgentState via the snapshot observer, so a very fast pick could precede it; check on device that a 第一条 said before any transcript arrives is not refused (row 10); App must pass location: deviceLocation (or Switchable) and the clock to AmapRouteEngine, and read NavigationModeSetting at start (NavigationController tuning.mode is fixed .emulator); signal timers use clock.now vs fix timestamps (same SystemClock base on device)"
     },
     {"id": "T-016d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -281,7 +346,9 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 20,
       "action": "F-04 §14 late end of speech: from the T-004i per-utterance log of a device run, fix what keeps the gate open (AGC / noise-floor threshold, then max utterance length, then a trained VAD); no short command open > 3 s",
-      "depends_on": ["T-004i"],
+      "depends_on": [
+        "T-004i"
+      ],
       "notes": "Device run 7565bcf: 9/52 utterances open 7-13 s for short commands.",
       "blocked_by": "needs the T-004i per-utterance log lines from a device run of 25a5cd9 or later"
     },
@@ -350,9 +417,15 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-04b §19: item 0 echo-aware VAD: while she plays, SpeechUplinkGate counts a frame voiced only above echoCoupling x loudest playback RMS in the last 200 ms (Geigel double-talk detection; coupling measured by the EchoSpike trial, default 0.5); items 1-6 rolling voiceprint check every 1.0 s, first accepted window stops her and splits the utterance, all-rejected echo cut at her reply end; rows 72a-79.",
-      "depends_on": ["T-013m"],
+      "depends_on": [
+        "T-013m"
+      ],
       "notes": "Owner 2026-11-27: could not interrupt her on Qwen Flash (record 20261127-095719: one early check -1.435 on her own echo, utterance open 20 s, driver never scored on his own). Owner: use VAD the proper way.",
-      "evidence": ["Spec at the commit that adds F-04b §19.", "43e06b6 (§19 items 0-7; rows 72a, 72b, 73-77 unit: RollingSpeakerCheckTests; record format 18) + review fixes ca9eea2, 2e84195", "spec-reviewer high 2026-11-27 FAIL (candidate not latched past BargeInLive's wouldStop/8 s cap; accepted window could not stop her without a words-check stop; any 音频测试 run overwrote the coupling) -> fixed ca9eea2; re-check medium FAIL (voiceprint stop fallback could send a stop-phrase utterance) -> fixed 2e84195; re-check medium PASS. Gates green on a clean checkout of 2e84195: NovaCore, NovaRealtime 82, NovaServices 115, spec-trace 205/0. Non-blocking: playback tap is before reply.volume (dip not applied), levels stamped on arrival, 480-frame tap; a window in flight at the cut is not split; stop phrase spotted after an accepted window can still send the utterance (pre-existing race with wouldStop); local transcript of a split utterance keeps her echo words"],
+      "evidence": [
+        "Spec at the commit that adds F-04b §19.",
+        "43e06b6 (§19 items 0-7; rows 72a, 72b, 73-77 unit: RollingSpeakerCheckTests; record format 18) + review fixes ca9eea2, 2e84195",
+        "spec-reviewer high 2026-11-27 FAIL (candidate not latched past BargeInLive's wouldStop/8 s cap; accepted window could not stop her without a words-check stop; any 音频测试 run overwrote the coupling) -> fixed ca9eea2; re-check medium FAIL (voiceprint stop fallback could send a stop-phrase utterance) -> fixed 2e84195; re-check medium PASS. Gates green on a clean checkout of 2e84195: NovaCore, NovaRealtime 82, NovaServices 115, spec-trace 205/0. Non-blocking: playback tap is before reply.volume (dip not applied), levels stamped on arrival, 480-frame tap; a window in flight at the cut is not split; stop phrase spotted after an accepted window can still send the utterance (pre-existing race with wouldStop); local transcript of a split utterance keeps her echo words"
+      ],
       "blocked_by": "Codemagic build of this branch; row 78 device run (Qwen Flash and Gemini Live, 10 long replies each); row 79 echo trial on the owner's iPhone at car volume"
     },
     {"id": "T-021q", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -384,12 +457,21 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 2,
       "action": "F-05 §15: 设置 「语音模型」 Gemini 3.8 Live (default) / Qwen Audio 3.1 Flash / Plus; QwenRealtimeProvider behind RealtimeProvider (session.update with the app's instruction and tools, event mapping, tool results, fresh reconnect with summary, background tools as handoff + later text turn); record voiceModel and qwen usage; rows 9-16, row 9 PC before the build.",
-      "depends_on": ["T-016p"],
+      "depends_on": [
+        "T-016p"
+      ],
       "quantified": {
-        "options": ["Build as written (rows 9-16)", "Change the spec first"]
+        "options": [
+          "Build as written (rows 9-16)",
+          "Change the spec first"
+        ]
       },
       "notes": "Owner 2026-11-26: switch the main voice model between Gemini and the 百炼 realtime models to compare (VPN latency measured 1.3-2.3 s per request). Row 9 needs a working 百炼 key on the PC (the PC key returned 401 on 2026-11-26).",
-      "evidence": ["Spec at the commit that adds F-05 §15.", "2ef40ce (§15 items 1-7; rows 10-15 unit) + review fix 29e0ad4 (Qwen handoff no longer a tool result for the claim gate; qwen reconnect record line; voiceModel in header and read.py)", "spec-reviewer high 2026-11-26 FAIL (I-1: handoff counted as proof; reconnect line missing from record) -> fixed; re-check medium PASS. Gates green on 29e0ad4: NovaCore 1208, NovaRealtime 82, NovaServices 115, run_static OK, ios_spec_check PASS, spec-trace 204/0. Device risks for row 16: end-of-turn silence (600 ms after speech) with smart_turn_v2, late final transcript, audioDone before toolCalls, server barge-in, stop sync without interrupted, several response.create, Throttling.RateQuota as quota. Handoff next wording is the implementer's (record in spec)"],
+      "evidence": [
+        "Spec at the commit that adds F-05 §15.",
+        "2ef40ce (§15 items 1-7; rows 10-15 unit) + review fix 29e0ad4 (Qwen handoff no longer a tool result for the claim gate; qwen reconnect record line; voiceModel in header and read.py)",
+        "spec-reviewer high 2026-11-26 FAIL (I-1: handoff counted as proof; reconnect line missing from record) -> fixed; re-check medium PASS. Gates green on 29e0ad4: NovaCore 1208, NovaRealtime 82, NovaServices 115, run_static OK, ios_spec_check PASS, spec-trace 204/0. Device risks for row 16: end-of-turn silence (600 ms after speech) with smart_turn_v2, late final transcript, audioDone before toolCalls, server barge-in, stop sync without interrupted, several response.create, Throttling.RateQuota as quota. Handoff next wording is the implementer's (record in spec)"
+      ],
       "blocked_by": "Row 9 PC run (百炼 key on the owner PC, before the build); row 16 device run"
     },
     {
@@ -400,7 +482,11 @@
       "action": "F-05 §15 (changed 2026-11-26): QwenRealtimeProvider connects to wss://dashscope.aliyuncs.com/api-ws/v1/realtime?model=<model> (fixed constant beside QwenRoute endpoints) instead of the saved 千问 voice API Host; VoiceModel.isAvailable/disabledReason need only the 百炼 key; update QwenRealtimeProviderTests URL expectation; rows 10 and 16.",
       "depends_on": [],
       "notes": "Owner phone test 2026-11-26 (build 55f99fb): Qwen showed 出錯, session failed code=AUTH; the saved host was a Singapore workspace and the key is Beijing. PC handshake: dashscope.aliyuncs.com 101 with the Beijing key.",
-      "evidence": ["Spec at the commit that changes F-05 §15 vendor facts and item 1.", "1280a30 (fixed wss://dashscope.aliyuncs.com realtime endpoint; availability needs only the 百炼 key)", "spec-reviewer high 2026-11-26 PASS. Gates green on 29e0ad4: NovaCore 1208, NovaRealtime 82, NovaServices 115, run_static OK, ios_spec_check PASS, spec-trace 204/0."],
+      "evidence": [
+        "Spec at the commit that changes F-05 §15 vendor facts and item 1.",
+        "1280a30 (fixed wss://dashscope.aliyuncs.com realtime endpoint; availability needs only the 百炼 key)",
+        "spec-reviewer high 2026-11-26 PASS. Gates green on 29e0ad4: NovaCore 1208, NovaRealtime 82, NovaServices 115, run_static OK, ios_spec_check PASS, spec-trace 204/0."
+      ],
       "blocked_by": "Row 16 device run (with T-016q)"
     },
     {
@@ -411,7 +497,11 @@
       "action": "F-07 §18: remove 「她的声音」; her voice is always the voice model's own audio (Gemini 原声 path for every 语音模型); delete QwenSpeechClient, VoiceSource, Revoicer/RevoicerQueue, SpeechSynthesizer port and the settings section; one-time cleanup of voice_source, qwen_tts_host, qwen_voice; gate guard; rows 26-30.",
       "depends_on": [],
       "notes": "Owner 2026-11-26 after phone test of 18a4e58: Qwen voice model replied with no sound (QWEN_TTS_AUTH from the 千问 TTS source on the Singapore host); owner: the setting is almost useless, remove it.",
-      "evidence": ["Spec at the commit that adds F-07 §18.", "82328b5 (§18: 她的声音 and TTS code removed, cleanup, gate guard; rows 26-28 unit) + review fix 29e0ad4 (revoicing branches removed from AgentState, DriverTurnPipeline, GuidanceRelay; CallBudget qwenTTS removed; Azure retry kept)", "spec-reviewer high 2026-11-26 FAIL (§18 item 2 revoicing branches left) -> fixed; re-check medium PASS (claim-gate coverage kept). Gates green on 29e0ad4: NovaCore 1208, NovaRealtime 82, NovaServices 115, run_static OK, ios_spec_check PASS, spec-trace 204/0. Non-blocking: unreachable relayTurns handling and cancelRevoicing name remain"],
+      "evidence": [
+        "Spec at the commit that adds F-07 §18.",
+        "82328b5 (§18: 她的声音 and TTS code removed, cleanup, gate guard; rows 26-28 unit) + review fix 29e0ad4 (revoicing branches removed from AgentState, DriverTurnPipeline, GuidanceRelay; CallBudget qwenTTS removed; Azure retry kept)",
+        "spec-reviewer high 2026-11-26 FAIL (§18 item 2 revoicing branches left) -> fixed; re-check medium PASS (claim-gate coverage kept). Gates green on 29e0ad4: NovaCore 1208, NovaRealtime 82, NovaServices 115, run_static OK, ios_spec_check PASS, spec-trace 204/0. Non-blocking: unreachable relayTurns handling and cancelRevoicing name remain"
+      ],
       "blocked_by": "Row 29 Codemagic build; row 30 device run"
     },
     {"id": "T-017c", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -439,7 +529,9 @@
       "owner": "AUTONOMOUS",
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
-      "depends_on": ["T-031p"],
+      "depends_on": [
+        "T-031p"
+      ],
       "action": "F-09b §14 stage B (item 2): base instruction rewritten in four parts with no phrase scripts or 不要反问; eval against baseline; rows 5, 7, 8.",
       "notes": "BLOCKED 2026-11-20: item 2 and row 5 built (base 994 chars, 4 parts; superseded tests updated; gates green at 0c685e2). Row 7 needs a PC eval harness that drives Gemini Live with the real instruction, notes and tools plus a baseline run, which spends the owner's Gemini quota: owner decision asked. Row 8 device. Owner 2026-11-20, ipa b5c0933: 有點困了 got a tool or nonsense; 想带家人玩三天不知道去哪 got a plan with no question. Owner: 'the agent know the current state, the context, the available tools, let her able to decide and give response, not rule base'.",
       "blocked_by": "Row 7 eval: no PC harness drives Gemini Live with the real instruction, notes and tools, and running one spends the owner's Gemini quota (owner decision asked 2026-11-20); row 8 needs the device",
@@ -450,7 +542,9 @@
       "owner": "AUTONOMOUS",
       "status": "NOT_RUN",
       "priority": 1,
-      "depends_on": ["T-031q"],
+      "depends_on": [
+        "T-031q"
+      ],
       "action": "F-09b §14 stage C (item 3): car tool descriptions as purpose / when / parameters / result, no phrase tables; eval against baseline; rows 6, 7, 10.",
       "notes": "Owner 2026-11-20, ipa b5c0933: 有點困了 got a tool or nonsense; 想带家人玩三天不知道去哪 got a plan with no question. Owner: 'the agent know the current state, the context, the available tools, let her able to decide and give response, not rule base'.",
       "evidence": []
@@ -460,7 +554,9 @@
       "owner": "AUTONOMOUS",
       "status": "NOT_RUN",
       "priority": 1,
-      "depends_on": ["T-031r"],
+      "depends_on": [
+        "T-031r"
+      ],
       "action": "F-09b §14 stage D (items 3, 7): navigation, trip and live-info tool descriptions; make_trip_list loses 不要反问去哪里; rows 6, 7, 9, 10.",
       "notes": "Owner 2026-11-20, ipa b5c0933: 有點困了 got a tool or nonsense; 想带家人玩三天不知道去哪 got a plan with no question. Owner: 'the agent know the current state, the context, the available tools, let her able to decide and give response, not rule base'.",
       "evidence": []
@@ -470,7 +566,9 @@
       "owner": "AUTONOMOUS",
       "status": "NOT_RUN",
       "priority": 1,
-      "depends_on": ["T-031s"],
+      "depends_on": [
+        "T-031s"
+      ],
       "action": "F-09b §14E stage E (items 1-6): offer_choices tool (cards, 120 s open offer, code maps 好/第N个/随便/不要 and runs the picked action; navigate_to and make_trip_list refused with OFFER_OPEN while open); suggest_destinations (fixed city table + real drive times); find_rest_stop (service areas ahead via AlongRouteCorridor, else nearby coffee); make_trip_list DESTINATION_MISSING; rows 11-22.",
       "notes": "Owner 2026-11-20: 'you actually can build some deterministic code here that let llm decide to call'; sources Rasa CALM, Home Assistant, ask_user tools, LangGraph HITL, Anthropic.",
       "evidence": []
@@ -484,11 +582,16 @@
       "owner": "AUTONOMOUS",
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
-      "depends_on": ["T-031p", "T-031y"],
+      "depends_on": [
+        "T-031p",
+        "T-031y"
+      ],
       "action": "F-09b §16 items 1-10: ScreenState keys on/off reported by each DriveView panel on appear/disappear, music on only when heard (RMS), musicVolume 0-10; one [系统] 屏幕 line on connect and on change (after her reply); tools answer done only when the key changes; bundled song file; show_place opens TripDetailSheet; record screen line; one NavigationPhase enum; rows 1-11.",
       "notes": "Owner phone test 2026-11-20 (e195ea4): fake 音乐放起来了 x3, 收起来 on the route page not understood, no place card. Owner: the state is not sent to the LLM. Owner rule: state from the display, keys on/off only, volume a number. Needs the bundled song file from the owner.",
       "blocked_by": "Item 7 needs the bundled song file nova_drive_loop.m4a from the owner (royalty-free, owner approves it); rows 7-11 need a device run",
-      "evidence": ["Off-device parts done: items 1-6, 9, 10. scripts/gates/run_all.sh PASS on 364b701 (Linux Swift 6.1.2; NovaCore 1058 tests, 1 known NoiseCorpus issue; spec-trace 158 ids; check_single_types, check_agent_version 2.2.0, check_record_format 3 OK); spec-reviewer high effort FAIL (exit waited on panels it did not close) -> fixed in 364b701 -> medium re-check PASS; rows 1-6 unit/gate; App and NovaAudio files read, not compiled; rows 7-11 device NOT_VERIFIED; item 7 not done"]
+      "evidence": [
+        "Off-device parts done: items 1-6, 9, 10. scripts/gates/run_all.sh PASS on 364b701 (Linux Swift 6.1.2; NovaCore 1058 tests, 1 known NoiseCorpus issue; spec-trace 158 ids; check_single_types, check_agent_version 2.2.0, check_record_format 3 OK); spec-reviewer high effort FAIL (exit waited on panels it did not close) -> fixed in 364b701 -> medium re-check PASS; rows 1-6 unit/gate; App and NovaAudio files read, not compiled; rows 7-11 device NOT_VERIFIED; item 7 not done"
+      ]
     },
     {"id": "T-042d", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {"id": "T-031zb", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -524,12 +627,21 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-18 §38: the events loop as the PoC ran it: PoC system text, question and tool descriptions (owner exception); open_page returns page text ≤6000 chars + 40 links; qwen3.8-max thinking off, not streamed; last step with tool_choice none; failure reasons as they happened; rows 42-47, row 46 PC before the build.",
-      "depends_on": ["T-046z"],
+      "depends_on": [
+        "T-046z"
+      ],
       "quantified": {
-        "options": ["Build as written (rows 42-47)", "Change the spec first"]
+        "options": [
+          "Build as written (rows 42-47)",
+          "Change the spec first"
+        ]
       },
       "notes": "Owner 2026-11-24: every find_events failed on the phone (record 20261124-173419); §35 was built as a cut-down copy of the working PoC and row 31 never ran. Owner: build the PoC as it ran. Row 46 (PC, 3 runs) must pass before the app build.",
-      "evidence": ["ffffe37+51fa392+74068b6: items 1-7 built; rows 42-45 unit PASS (NovaCore 1137 tests, 1 pre-existing known issue; NovaRealtime 66; NovaServices 118; ios_spec_check PASS; spec_trace 186/0; imports 0)", "spec-reviewer high effort FAIL (item 1 city) -> fix 51fa392 -> medium re-check PASS 2026-11-24", "row 46 NOT_RUN (no key in cloud; replica script scripts/eval/event_loop_replica.py); row 47 device NOT_VERIFIED; no app build until row 46 passes"],
+      "evidence": [
+        "ffffe37+51fa392+74068b6: items 1-7 built; rows 42-45 unit PASS (NovaCore 1137 tests, 1 pre-existing known issue; NovaRealtime 66; NovaServices 118; ios_spec_check PASS; spec_trace 186/0; imports 0)",
+        "spec-reviewer high effort FAIL (item 1 city) -> fix 51fa392 -> medium re-check PASS 2026-11-24",
+        "row 46 NOT_RUN (no key in cloud; replica script scripts/eval/event_loop_replica.py); row 47 device NOT_VERIFIED; no app build until row 46 passes"
+      ],
       "blocked_by": "Superseded by T-046zb (F-18 §39): row 46 PASS 2026-11-24 (9384bbf) but row 47 device FAIL on build 9384bbf (record 20261124-220730)"
     },
     {
@@ -540,7 +652,10 @@
       "depends_on": [],
       "action": "F-18 §40 items 1-6: QwenRoute endpoints to Beijing (dashscope.aliyuncs.com native + compatible-mode); search jobs live/ground/eventsSearch chain deepseek-v4.1-flash -> deepseek-v4.1-flash-1017 -> qwen4-max; text jobs picker/planner/eventsExtract chain qwen3.8-max-0902 -> deepseek-v4.1-flash -> deepseek-v4.1-flash-1017 -> kimi-k3.1-pro -> qwen4-max; awaitingEval empty; no other model names anywhere; scripts/eval on DASHSCOPE_API_KEY_CN and Beijing; update every test naming old models or dashscope-intl; test that only the five models appear; rows 57-60.",
       "notes": "Owner order 2026-11-25: Singapore account overdue (-20.09 USD), every model 403 AccessDenied.Unpurchased. Beijing account free models, all Stop-on-Exhaust on; owner rule: earliest expiry first. PC checks in §40. Do this before any other build, then Codemagic build and phone test with the Beijing key in 设置.",
-      "evidence": ["c34975f: items 1-5 built; rows 57-59 unit/gate (QwenChainTests table+row59, check_qwen_models.py); gates green on a clean clone of c34975f (NovaCore 1137, 1 known issue; NovaRealtime 66; NovaServices 118; spec-trace 188/0)", "spec-reviewer high effort PASS 2026-11-25 (rows 57-59; non-blocking: stale comments fixed; voice/TTS uses the same key on its saved host, outside §40)"],
+      "evidence": [
+        "c34975f: items 1-5 built; rows 57-59 unit/gate (QwenChainTests table+row59, check_qwen_models.py); gates green on a clean clone of c34975f (NovaCore 1137, 1 known issue; NovaRealtime 66; NovaServices 118; spec-trace 188/0)",
+        "spec-reviewer high effort PASS 2026-11-25 (rows 57-59; non-blocking: stale comments fixed; voice/TTS uses the same key on its saved host, outside §40)"
+      ],
       "blocked_by": "Row 60 device run: Codemagic build, Beijing key in 设置; check the Qwen voice host (same key; a Singapore voice host will refuse the Beijing key) or keep the voice on Gemini; watch picker pick ms= (item 6)"
     },
     {
@@ -551,7 +666,10 @@
       "depends_on": [],
       "action": "F-18 §41 items 1-7: search jobs live/ground/eventsSearch send to https://dashscope.aliyuncs.com/compatible-mode/v1/responses with tools [{type: web_search}], enable_thinking false, not streamed (no enable_search/search_options/web_extractor); answer = message output_text, sources = web_search_call action.sources urls (dedup), tokens = usage.total_tokens; record searches=; event_search_replica.py sends the same request; rows 61-65.",
       "notes": "Phone run 8f4fc7b 2026-11-25: enable_search on the Beijing key returns 200 with no pages (search_info empty), so every search said 查不到. Responses web_search with thinking off: 5-9 s, ~3K tokens, 9-19 sources (PC, §41). Do before the next build.",
-      "evidence": ["8724340: items 1-7 built; rows 61-63 unit (QwenResponsesTests); gates green (NovaCore 1137, 1 known issue; NovaRealtime 70; NovaServices 118; spec-trace 189/0)", "spec-reviewer high effort PASS 2026-11-25 (non-blocking: stale comments/test titles fixed; live sources now have empty hosts per item 3, so search-result sources= is empty)"],
+      "evidence": [
+        "8724340: items 1-7 built; rows 61-63 unit (QwenResponsesTests); gates green (NovaCore 1137, 1 known issue; NovaRealtime 70; NovaServices 118; spec-trace 189/0)",
+        "spec-reviewer high effort PASS 2026-11-25 (non-blocking: stale comments/test titles fixed; live sources now have empty hosts per item 3, so search-result sources= is empty)"
+      ],
       "blocked_by": "Row 64 PC run (event_search_replica.py 1 on DASHSCOPE_API_KEY_CN) and row 65 device run (Codemagic build)"
     },
     {
@@ -562,19 +680,29 @@
       "depends_on": [],
       "action": "F-18 §42 items 1-7: 设置 「七牛云 key」 (Keychain qiniu_api_key); search jobs use POST https://api.qnaigc.com/v1/search/web (max_results 20) and model deepseek/deepseek-v4-flash-20260731 on api.qnaigc.com chat completions; events: 3 queries (all cities, kind groups 展览展会 科技展 / 演唱会 演出 / 漫展 节庆 嘉年华), extraction on numbered results, 60 s; live/ground: one search + FreshPrompt evidence block; fallback to §41 without a 七牛云 key or on a failed Qiniu call; record provider=qiniu; replica --qiniu; rows 66-77.",
       "notes": "Owner order 2026-11-25. PC: Qiniu search 2-4 s, 20 results, no model tokens; events 3 queries: 4/7 in titles/snippets, extraction 3/7 in 22-31 s, ~16.5K tokens (3 runs, identical). 429 RPM from the 6th search in a minute. Search price not verified. Rows 74-76 PC before the build. depends_on T-046zd dropped 2026-11-25: §42 replaces §41's search path; T-046zd code is in (8724340), its rows 64-65 are external.",
-      "evidence": ["4258563 + review fix 4d8dcf1 (+ day zero-pad): items 1-7 built; rows 66-72 unit (QiniuEventsTests, QiniuSearchTests); gates green (NovaCore 1141, 1 known issue; NovaRealtime 78; spec-trace 190/0); record format 15", "spec-reviewer high 2026-11-25 FAIL (live search sent the FreshPrompt message as the query; no-words frame doubled labels) -> fixed 4d8dcf1; re-check medium PASS. Non-blocking left: extraction Qiniu timeout = outer 60 s so a Qiniu timeout ends .extract without §41 fallback; WebSearchExecutor attempt 2 re-searches Qiniu after a 429; App events-run choice untested (App not built here)"],
+      "evidence": [
+        "4258563 + review fix 4d8dcf1 (+ day zero-pad): items 1-7 built; rows 66-72 unit (QiniuEventsTests, QiniuSearchTests); gates green (NovaCore 1141, 1 known issue; NovaRealtime 78; spec-trace 190/0); record format 15",
+        "spec-reviewer high 2026-11-25 FAIL (live search sent the FreshPrompt message as the query; no-words frame doubled labels) -> fixed 4d8dcf1; re-check medium PASS. Non-blocking left: extraction Qiniu timeout = outer 60 s so a Qiniu timeout ends .extract without §41 fallback; WebSearchExecutor attempt 2 re-searches Qiniu after a 429; App events-run choice untested (App not built here)"
+      ],
       "blocked_by": "Row 73 app build (Codemagic) and 设置 check; rows 74-76 PC with QINIU_API_KEY (event_search_replica.py 3 --qiniu; live and ground through item 5); row 77 device"
     },
     {
       "id": "T-046zb",
-      "rework": "2026-11-25: F-18 §39 item 3 amended: extraction system text is 「Extract the event information. Answer in JSON.」 (json_object needs the word JSON; row 55 run 1 got HTTP 400 at extraction after 11 good searches). Change EventSearchRun.instruction, rows 49 tests (FindEventsTests row49, QwenEventClientsTests extraction), scripts/eval/event_search_replica.py extract(); print the error body on non-200 (record `events extract failed status=<code> body=<300 chars>`); then row 55 again. Reference list now has 7 confirmed events (checked by hand 2026-11-24).",
+      "rework": "2026-11-25: F-18 §39 item 3 amended: extraction system text 「Extract the event information. Answer in JSON.」 (row 55 run 1 got HTTP 400 at extraction); print the body on non-200; then row 55 again. Reference list: 7 events confirmed by hand 2026-11-24.",
       "owner": "EXTERNAL_RESOURCE",
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
-      "depends_on": ["T-046za"],
+      "depends_on": [
+        "T-046za"
+      ],
       "action": "F-18 §39 items 1-10: find_events runs city x kind keyword queries (max 12, 4 at once, 45 s each) on the qwen3.8-flash search route with no system text, keeps answer text + sources; one qwen3.8-flash extraction call (system 'Extract the event information.' + JSON shape); code checks dates, window, city, source url, duplicates; store marked per kind, empty results only 30 min; store answers carry searched_minutes_ago and next says how old; handoff/spinner/record lines; EventBrowseLoop and open_page removed; rows 48-56, row 55 PC recall eval before the build.",
       "notes": "Owner phone test 2026-11-24 (build 9384bbf): the browse loop found 0 then 1 event; two later calls returned a cached empty result without searching. PC PoC: 4 short flash queries found 10+ real events for 5.7K tokens. Row 55 needs scripts/eval/events_reference_2026-11.json confirmed by hand first and the DashScope key on the owner PC.",
-      "evidence": ["8a554cf..934d6bc: items 1-10 built; rows 48-54 unit PASS (NovaCore 1136+, NovaRealtime 64, NovaServices 118; 1 pre-existing known issue; spec-trace 187/0; record format 13); gates green on a clean clone of 934d6bc", "spec-reviewer high effort PASS 2026-11-24 (non-blocking findings fixed: record format 13, fallback source needs sources, 1-char city, comments)", "row 55 NOT_RUN: scripts/eval/event_search_replica.py ready; scripts/eval/events_reference_2026-11.json entries confirmed=false (confirm by hand) and needs DASHSCOPE_API_KEY on the owner PC; row 56 device NOT_VERIFIED; App not compiled", "rework 2026-11-25 (ac9e532 + replica print order): system text 'Extract the event information. Answer in JSON.'; non-200 extraction records `events extract failed status= body=<300>` (record format 14); replica prints it; gates green on a clean clone of ac9e532 (NovaCore 1137, NovaRealtime 65, NovaServices 118); medium re-check PASS"],
+      "evidence": [
+        "8a554cf..934d6bc: items 1-10 built; rows 48-54 unit PASS (NovaCore 1136+, NovaRealtime 64, NovaServices 118; 1 pre-existing known issue; spec-trace 187/0; record format 13); gates green on a clean clone of 934d6bc",
+        "spec-reviewer high effort PASS 2026-11-24 (non-blocking findings fixed: record format 13, fallback source needs sources, 1-char city, comments)",
+        "row 55 NOT_RUN: scripts/eval/event_search_replica.py ready; scripts/eval/events_reference_2026-11.json entries confirmed=false (confirm by hand) and needs DASHSCOPE_API_KEY on the owner PC; row 56 device NOT_VERIFIED; App not compiled",
+        "rework 2026-11-25 (ac9e532 + replica print order): system text 'Extract the event information. Answer in JSON.'; non-200 extraction records `events extract failed status= body=<300>` (record format 14); replica prints it; gates green on a clean clone of ac9e532 (NovaCore 1137, NovaRealtime 65, NovaServices 118); medium re-check PASS"
+      ],
       "blocked_by": "Row 55 PC recall eval again (event_search_replica.py with the DashScope key on the owner PC; 7 reference events confirmed) before the build"
     },
     {"id": "T-040zq", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -586,7 +714,10 @@
       "depends_on": [],
       "action": "F-15b §65 items 1-4: at each new conversation the context note carries no trip line (ContextSnapshot.tripPlan nil) even with a saved plan; it turns on for the rest of the conversation after a plan_trip/set_trip_plan result, a trip tool that reads the saved plan (trip_next, trip screen, plan_kept results) or a touch on the trip screen/cards; record 'trip context on reason=...'; trip tools keep reading the saved plan; rows 303-307.",
       "notes": "Phone run 98eb278 2026-11-25: 「这周末…帮我安排一下行程」 became plan_trip days 4 with the morning test's asked text word for word, copied from the saved plan in the context note.",
-      "evidence": ["e3caba1 (§65 items 1-4; rows 303-306 unit) + review fix 752bd7a (voice show_place is not a trip touch)", "spec-reviewer high 2026-11-25 FAIL (show_place turned the trip line on) -> fixed 752bd7a; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0)"],
+      "evidence": [
+        "e3caba1 (§65 items 1-4; rows 303-306 unit) + review fix 752bd7a (voice show_place is not a trip touch)",
+        "spec-reviewer high 2026-11-25 FAIL (show_place turned the trip line on) -> fixed 752bd7a; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0)"
+      ],
       "blocked_by": "Row 307 device run"
     },
     {
@@ -597,7 +728,10 @@
       "depends_on": [],
       "action": "F-15b §66 items 1-5: after the planner round, code links each sight to the events list (loose name/title match, year and punctuation removed, longest wins): event from the list, map lookup by the entry's venue, event name never looked up as a place; unmatched sights as written; plan_text shows 「event（venue，dates）」; record 'trip event link'; item 6: an entry with no confirmed venue (live-info §44) is never looked up, card 「场馆未找到」; item 7: several halls -> the hall in the stop's city; item 8: event start time vs planned arrival, facts-only counts line, unknown cross-border drive stated; rows 308-313c.",
       "notes": "Phone run 98eb278 2026-11-25: plans showed venues without the event (577804) or sent 「2026横琴AI嘉年华」 to the map (683676); code kept an event only on an exact title match. 2026-11-25: starts after T-046zg (§44 confirmed venue, item 6) and the trip items are merged.",
-      "evidence": ["b7074ec (§66 items 1-8, plus §67 item 7; rows 308-313c unit, TripEventLinkTests) + review fix f230a58 + merge fix (start-time check uses shownEvent)", "spec-reviewer high 2026-11-26 FAIL (a linked event left on a closed day kept the event's name; venue-less lost its no-lookup marker) -> fixed f230a58; re-check medium PASS; gates green on merge-trial (NovaRealtime 88, NovaServices 120, spec-trace 198/0). Choices: an event with no list entry keeps title only (row 298 test changed); linked stop titled by the event name; day start 09:00 (row 313c); 去下一站 label names trip_next's stop. Spec risk for the owner: item 1's 'entry name contains the sight name' links a plain sight like 横琴 to 2026横琴马拉松"],
+      "evidence": [
+        "b7074ec (§66 items 1-8, plus §67 item 7; rows 308-313c unit, TripEventLinkTests) + review fix f230a58 + merge fix (start-time check uses shownEvent)",
+        "spec-reviewer high 2026-11-26 FAIL (a linked event left on a closed day kept the event's name; venue-less lost its no-lookup marker) -> fixed f230a58; re-check medium PASS; gates green on merge-trial (NovaRealtime 88, NovaServices 120, spec-trace 198/0). Choices: an event with no list entry keeps title only (row 298 test changed); linked stop titled by the event name; day start 09:00 (row 313c); 去下一站 label names trip_next's stop. Spec risk for the owner: item 1's 'entry name contains the sight name' links a plain sight like 横琴 to 2026横琴马拉松"
+      ],
       "blocked_by": "Row 313 device run"
     },
     {
@@ -608,7 +742,10 @@
       "depends_on": [],
       "action": "F-18 §43 items 1-4: Qiniu search/model retry (2 more tries after 1 s, 3 s; 5xx/429/network/timeout; no §41 fallback); find_events optional name -> first query by name, store hit only if a stored name matches; 'events drop name= reason=' per dropped candidate; event image_url from the source page og:image, shown on event cards; rows 78-86.",
       "notes": "Phone run 98eb278 2026-11-25 (records 20261125-164242, 20261125-165923); owner order 2026-11-25.",
-      "evidence": ["0e00ad0 (§43 items 1-6; rows 78-84 unit) + review fix 0854a04 (event names record-only, I-8; page fetch 10 s total / 1 MB streamed; event card picture, 网络图片/未找到图片)", "spec-reviewer high FAIL -> fixed; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0). Agent setup 13.0.0 (find_events.name). §43 item 1's 'no §41 call' later amended by §45 (T-046zh)"],
+      "evidence": [
+        "0e00ad0 (§43 items 1-6; rows 78-84 unit) + review fix 0854a04 (event names record-only, I-8; page fetch 10 s total / 1 MB streamed; event card picture, 网络图片/未找到图片)",
+        "spec-reviewer high FAIL -> fixed; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0). Agent setup 13.0.0 (find_events.name). §43 item 1's 'no §41 call' later amended by §45 (T-046zh)"
+      ],
       "blocked_by": "Row 86 device run"
     },
     {
@@ -616,10 +753,15 @@
       "owner": "EXTERNAL_RESOURCE",
       "status": "BLOCKED_EXTERNAL",
       "priority": 0,
-      "depends_on": ["T-046zf"],
+      "depends_on": [
+        "T-046zf"
+      ],
       "action": "F-18 §44 items 1-6: code checks each event's venue (after a place word) and dates against its source result and page; for a missing venue or dates one Qiniu search 「<name> <YYYY> 时间 地点」 + one extraction, checked the same way on up to 3 pages; else 「场馆：未找到」/「日期：未找到」 in find_events text and 场馆未找到/日期未找到/未找到图片 on cards; no map lookup by event name; store keeps confirmed fields for the trip planner; record 'events check'; items 7-9: year next to the date or in the title; start time kept only when the page states it; ticket note from keywords around the event's date mentions (code only); rows 87-99.",
       "notes": "Owner 2026-11-25: reliable location, time, picture; show 未找到 rather than invent, but a venue one search finds (AIE) must be found; events searched once, stored structured, picked up by the trip planner. PoC with Opus as extractor: 7/7 kept, 6/6 planted errors caught; AIE and 航展 venues found by the venue search.",
-      "evidence": ["19fbaaa (§44 items 1-9; rows 87-91b, 95-98 unit) + review fix 0854a04 (card 日期未找到)", "spec-reviewer high FAIL -> fixed; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0). Card 场馆未找到 and no map lookup by event name are T-040zs (§66 item 6)"],
+      "evidence": [
+        "19fbaaa (§44 items 1-9; rows 87-91b, 95-98 unit) + review fix 0854a04 (card 日期未找到)",
+        "spec-reviewer high FAIL -> fixed; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0). Card 场馆未找到 and no map lookup by event name are T-040zs (§66 item 6)"
+      ],
       "blocked_by": "Row 92 PC (Qiniu real-name check), row 94 device run"
     },
     {
@@ -627,10 +769,15 @@
       "owner": "EXTERNAL_RESOURCE",
       "status": "BLOCKED_EXTERNAL",
       "priority": 0,
-      "depends_on": ["T-046zf"],
+      "depends_on": [
+        "T-046zf"
+      ],
       "action": "F-18 §45 items 1-4: after §43 item 1's Qiniu retries fail (or a non-429 4xx), the same job runs on the Qwen API with the 千问 key as §41 sends it: live -> QwenWebSearchClient, ground -> QwenTripGrounder, one events query -> QwenEventSearcher, extraction -> QwenEventExtractor; no fallback for the image search or the §44 item 2 search; no 千问 key -> failed as §43; inside the job's remaining budget; record fallback=qwen; rows 100-106.",
       "notes": "Owner order 2026-11-25 (chat): 「if the 七牛 fail you should use the qwen api instead」. Amends §43 item 1's 'no §41 call'. 百炼 quotas left 2026-11-25: kimi-k3.1-pro 995.84K, qwen3.8-max-0902 766.27K (to 12-01), deepseek-v4.1-flash-1017 289.91K.",
-      "evidence": ["11e261f (§45 items 1-4; rows 100-105 unit, QiniuQwenFallbackTests) + review fix 320e605 (a cancelled Qiniu call starts no fallback)", "spec-reviewer high 2026-11-25 FAIL (cancelled call fell back) -> fixed; re-check medium PASS; gates green on 320e605 (NovaRealtime 88, spec-trace 197/0). Spec items 1 and 4 amended at build: Qwen answer text as the first source's snippet; own 'fallback provider=qwen' line. Non-blocking: snippet cut to 300 chars and dropped when its url repeats; TripIntro also falls back (job=live)"],
+      "evidence": [
+        "11e261f (§45 items 1-4; rows 100-105 unit, QiniuQwenFallbackTests) + review fix 320e605 (a cancelled Qiniu call starts no fallback)",
+        "spec-reviewer high 2026-11-25 FAIL (cancelled call fell back) -> fixed; re-check medium PASS; gates green on 320e605 (NovaRealtime 88, spec-trace 197/0). Spec items 1 and 4 amended at build: Qwen answer text as the first source's snippet; own 'fallback provider=qwen' line. Non-blocking: snippet cut to 300 chars and dropped when its url repeats; TripIntro also falls back (job=live)"
+      ],
       "blocked_by": "Row 106 device run (wrong 七牛云 key, right 千问 key)"
     },
     {
@@ -641,7 +788,10 @@
       "action": "F-18 §46 items 0-13: item 0 output contract (name, city, dates in window, dates confirmed in a pool excerpt, venue and hour quoted and checked by code, else the whole event is dropped with the first failing reason; poster optional with name+date match, else 未找到图片). Tavily key replaces 七牛云 key (Qiniu code removed); find_events = 3 Tavily searches (item 2 templates) + one extraction on the §40 text chain (item 3 text exactly); Tavily Extract of the kept events' pages; poster: page images then one 「<name> 海报」 image search, each picture read alone on qwen3.5-omni-flash (streamed, text out), code keeps the first whose printed text has a key name and a date in the event's window, else 未找到图片; venue and hour from the merged pool (searches, pages, picture searches, store 24 h) with quotes code finds in that source's excerpt; event kept only with sure venue and hour; store, record lines; live/ground back to §41; qwen3.5-omni-flash added to the allowed models; rows 107-121.",
       "depends_on": [],
       "notes": "Owner 2026-11-26: Qiniu dead (trial_quota_exhausted), use Qwen again; Tavily key given; three searches only; poster must match or 未找到图片; venue or hour not sure -> drop the event; merge all searches into one local data set. PC 2026-11-26: search+extraction 6/7 reference events x2 runs (~20 s); verify 6 kept with quoted venue/hour, 3 exhibitions dropped (no published hour); 7/8 accepted posters right (AIE side-event poster on a dropped event). Raw data D:/ndlogs/search-raw/20261126-*. OWNER before build: qwen3.5-omni-flash quota and Stop-on-Exhaust in the 百炼 console; row 118 (fresh month) on the PC.",
-      "evidence": ["679052d (§46 items 0-12; rows 107-115, 120, 121 unit: TavilyEventsTests, TavilyClientTests) + review fixes e54008c, 509df29", "spec-reviewer high 2026-11-26 FAIL (store showed unverified/dropped events; no extraction retry) -> fixed; re-check medium FAIL (verified run wiped other kinds) -> fixed; re-check medium PASS. Gates green on 509df29: NovaCore 1205, NovaRealtime 75, NovaServices 120, spec-trace 199/0 (static secrets test fails only on untracked stale .claude/worktrees). Dependency on T-046zh removed: §46 withdraws the Qiniu path it tests. Non-blocking: dropped events removed by name only; omni calls not counted by CallBudget; picture size checked after download"],
+      "evidence": [
+        "679052d (§46 items 0-12; rows 107-115, 120, 121 unit: TavilyEventsTests, TavilyClientTests) + review fixes e54008c, 509df29",
+        "spec-reviewer high 2026-11-26 FAIL (store showed unverified/dropped events; no extraction retry) -> fixed; re-check medium FAIL (verified run wiped other kinds) -> fixed; re-check medium PASS. Gates green on 509df29: NovaCore 1205, NovaRealtime 75, NovaServices 120, spec-trace 199/0. Dependency on T-046zh removed: §46 withdraws the Qiniu path it tests. Non-blocking: dropped events removed by name only; omni calls not counted by CallBudget; picture size checked after download"
+      ],
       "blocked_by": "Row 116 Codemagic build; row 118 PC fresh-month check; row 119 device run. OWNER before the build: confirm qwen3.5-omni-flash quota and Stop-on-Exhaust in the 百炼 console"
     },
     {
@@ -650,9 +800,14 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 0,
       "action": "F-18 §47 items 1-8: TavilyWebSearchClient (POST api.tavily.com/search, Bearer Tavily key, body {query, max_results 5, search_depth basic, include_answer advanced}, query only) for web_search and TripIntro when a Tavily key is saved, QwenWebSearchClient otherwise; WebSearchService.search(query, words, attempt) with the Qwen client building the §23 message itself (body unchanged); Tavily 429/434/5xx retried like 5xx; refused search (Tavily 401/432/433, Qwen chain used up) -> LIVE_INFO_UNAVAILABLE with facts cause search_quota|search_key, item 4 next exactly, no advice; QwenFallback treats 403 message 'Free quota exhausted' as quota; record provider= and cause=; rows 122-131.",
-      "depends_on": ["T-046zi"],
+      "depends_on": [
+        "T-046zi"
+      ],
       "notes": "Owner 2026-11-30: use Tavily for her web search. Phone 584ad6a records 20261130-090733/-093647: 4/4 web_search 403 PERMISSION_DENIED 'Free quota exhausted' on deepseek-v4.1-flash, no fallback, she said 查不到. PC 2026-11-30: Tavily include_answer advanced 8/8 Chinese with the fact (basic 6/8 English); Gemini Live 14.1.0 right fact 7/7 searched runs; failure with cause -> says search is down 5/6 (empty failure: 'not online' 6/6). Raw data D:/ndlogs/search-raw/20261130-*. Owner decision 2026-11-30: skip §33 NETWORK_BLAMED after LIVE_INFO_UNAVAILABLE with cause search_quota/search_key.",
-      "evidence": ["Code: gates run_all.sh PASS on 480ecd2. Review: earlier review found whole-chain quota returned last 403 -> fixed (QwenFallback BudgetRefused(.quota); QwenFallbackTests.wholeChainFreeQuota, WebSearchClientTests row 5 updated) and NETWORK_BLAMED owner decision -> NetworkBlameTests.searchRefusedSkipsCheck; record-format row 19 put after 18. Row 131 device NOT_VERIFIED.", "363f4e1: CallBudget quota-breaker skips (.refuse(.quota)) count as quota, so a chain used up partly by the breaker still throws BudgetRefused(.quota) (QwenFallbackTests.breakerSkipCountsAsQuota); gates PASS on 363f4e1. spec-reviewer high PASS; re-check (medium) PASS on 363f4e1/2f21cb0."],
+      "evidence": [
+        "Code: gates run_all.sh PASS on 480ecd2. Review: earlier review found whole-chain quota returned last 403 -> fixed (QwenFallback BudgetRefused(.quota); QwenFallbackTests.wholeChainFreeQuota, WebSearchClientTests row 5 updated) and NETWORK_BLAMED owner decision -> NetworkBlameTests.searchRefusedSkipsCheck; record-format row 19 put after 18. Row 131 device NOT_VERIFIED.",
+        "363f4e1: CallBudget quota-breaker skips (.refuse(.quota)) count as quota, so a chain used up partly by the breaker still throws BudgetRefused(.quota) (QwenFallbackTests.breakerSkipCountsAsQuota); gates PASS on 363f4e1. spec-reviewer high PASS; re-check (medium) PASS on 363f4e1/2f21cb0."
+      ],
       "blocked_by": "Phone run only: F-18 row 131 (D) NOT_VERIFIED"
     },
     {
@@ -663,7 +818,10 @@
       "depends_on": [],
       "action": "F-15b §67 items 1-6: every sight/stay has name (shown) and location (looked up); only location goes to the map; TripStop.location; cards title=name, line=place; plan_text 「name（place）」; old plans load with location=asked; rows 314-318.",
       "notes": "Phone run 98eb278 2026-11-25 (records 20261125-164242, 20261125-165923); owner order 2026-11-25.",
-      "evidence": ["5dca897 (§67 items 1-6; rows 314-317 unit) + review fix 752bd7a (event check reads the stop's location; test eventNameLocation)", "spec-reviewer high FAIL (eventFact got name, not location) -> fixed; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0). §67 item 7 moved to T-040zs; non-blocking: TripIntro searches by card.name"],
+      "evidence": [
+        "5dca897 (§67 items 1-6; rows 314-317 unit) + review fix 752bd7a (event check reads the stop's location; test eventNameLocation)",
+        "spec-reviewer high FAIL (eventFact got name, not location) -> fixed; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0). §67 item 7 moved to T-040zs; non-blocking: TripIntro searches by card.name"
+      ],
       "blocked_by": "Row 318 device run"
     },
     {
@@ -674,7 +832,10 @@
       "depends_on": [],
       "action": "F-15b §68 items 1-4: 高德 lookups in 澳门/香港 without region/city_limit, keep adcode 82/81; at most 3 lookups per second, QPS answer retried once; 'trip lookup' line with info; not_placed reason not_found|map_limit, must_not invent, next names only the reason; rows 319-325.",
       "notes": "Phone run 98eb278 2026-11-25 (records 20261125-164242, 20261125-165923); owner order 2026-11-25.",
-      "evidence": ["5c70a6d (§68 items 1-4; rows 319-323 unit)", "spec-reviewer high 2026-11-25 PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0). For the owner: a third not_placed reason search_slow (「地图这次没查完这些地方」) for timeouts is not in §68 item 4; set_trip_plan not_placed stays names only; LookupPace waits in real time"],
+      "evidence": [
+        "5c70a6d (§68 items 1-4; rows 319-323 unit)",
+        "spec-reviewer high 2026-11-25 PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0). For the owner: a third not_placed reason search_slow (「地图这次没查完这些地方」) for timeouts is not in §68 item 4; set_trip_plan not_placed stays names only; LookupPace waits in real time"
+      ],
       "blocked_by": "Row 325 device run"
     },
     {
@@ -685,7 +846,10 @@
       "depends_on": [],
       "action": "F-15b §69 items 1-3: a newer plan_trip/set_trip_plan cancels a running one; its result not sent, nothing saved; record 'trip superseded'; rows 326-328.",
       "notes": "Phone run 98eb278 2026-11-25 (records 20261125-164242, 20261125-165923); owner order 2026-11-25.",
-      "evidence": ["3dc323d (§69 items 1-3; rows 326-327 unit) + review fix 752bd7a (a write replaced while it waits answers SUPERSEDED; test threeCalls)", "spec-reviewer high FAIL (third call could not cancel a waiting write) -> fixed; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0)"],
+      "evidence": [
+        "3dc323d (§69 items 1-3; rows 326-327 unit) + review fix 752bd7a (a write replaced while it waits answers SUPERSEDED; test threeCalls)",
+        "spec-reviewer high FAIL (third call could not cancel a waiting write) -> fixed; re-check medium PASS; gates green on merge-trial 320e605 (NovaCore 1177+, 1 known issue; NovaRealtime 88; NovaServices 120; spec-trace 197/0)"
+      ],
       "blocked_by": "Row 328 device run"
     },
     {
@@ -696,10 +860,17 @@
       "action": "F-15b §70: Macau/Hong Kong 高德 v3 results (no adcode) kept by pname/cityname 澳门/香港特别行政区; Place gains province; record line shows dropped/kept_by; her reply naming a not_placed stop gets UNVERIFIED_CLAIM tool=plan_trip; rows 329-334.",
       "depends_on": [],
       "quantified": {
-        "options": ["Build as written (rows 329-334)", "Change the spec first"]
+        "options": [
+          "Build as written (rows 329-334)",
+          "Change the spec first"
+        ]
       },
       "notes": "Owner 2026-11-26: Macau stops never placed (record 20261126-124858). PC: v3 gives Macau/HK POIs no adcode, so §68's 82/81 filter drops every right result; kept by province 16/16. Owner chose 高德 no-city + SAR filter after the PC test.",
-      "evidence": ["Spec at the commit that adds F-15b §70.", "76eb38a (§70 items 1-3; rows 329-332 unit) + review fix 034df80 (not_placed check only on the reply to the trip turn)", "spec-reviewer high 2026-11-26 FAIL (T-040zw: not_placed list never cleared, later replies voided; T-040zx: small traditional table missed 遊漁碼媽閣) -> fixed; re-check medium PASS. Gates green on 8da5ac6: NovaCore 1219, NovaRealtime 82, NovaServices 114, spec-trace 204/0 (static secrets test fails only on untracked stale .claude/worktrees). Dependency on the device-run task dropped (order only). Non-blocking: near-word rule and QPS exclusion need spec text; SarRouteSource summary polyline stays WGS-84; mixed-day mainland legs keep OSRM times if 高德 fails; permit sentence repeats per result; no-Photon part of row 337 untested; whole-reply not-found exemption"],
+      "evidence": [
+        "Spec at the commit that adds F-15b §70.",
+        "76eb38a (§70 items 1-3; rows 329-332 unit) + review fix 034df80 (not_placed check only on the reply to the trip turn)",
+        "spec-reviewer high 2026-11-26 FAIL (T-040zw: not_placed list never cleared, later replies voided; T-040zx: small traditional table missed 遊漁碼媽閣) -> fixed; re-check medium PASS. Gates green on 8da5ac6: NovaCore 1219, NovaRealtime 82, NovaServices 114, spec-trace 204/0 (static secrets test fails only on untracked stale .claude/worktrees). Dependency on the device-run task dropped (order only). Non-blocking: near-word rule and QPS exclusion need spec text; SarRouteSource summary polyline stays WGS-84; mixed-day mainland legs keep OSRM times if 高德 fails; permit sentence repeats per result; no-Photon part of row 337 untested; whole-reply not-found exemption"
+      ],
       "blocked_by": "Row 334 device run"
     },
     {
@@ -710,10 +881,17 @@
       "action": "F-15b §71: SAR lookups by city text aliases; 高德 no city + SAR keep, 「澳门」 retry, name check (高德 only, no Photon); mainland miss retries with no city; planner uses common simplified names; legs touching Macau/Hong Kong timed and guided on OSRM with GCJ-02→WGS-84; border legs flagged with the permit note; rows 335-345.",
       "depends_on": [],
       "quantified": {
-        "options": ["Build as written (rows 335-345)", "Change the spec first"]
+        "options": [
+          "Build as written (rows 335-345)",
+          "Change the spec first"
+        ]
       },
       "notes": "Owner 2026-11-26: Macau trips fail end to end. PC: 高德 refuses every Macau route; OSRM 14/14 legs (627 ms with the Clash DIRECT rule); lookups 91/144 with this rule vs 61 as built; planner city right for 211/211 Macau sights.",
-      "evidence": ["Spec at the commit that adds F-15b §71.", "27b3f51 (§71 items 1-6; rows 335-343 unit) + review fix 034df80 (names compared via Hant-Hans transform)", "spec-reviewer high 2026-11-26 FAIL (T-040zw: not_placed list never cleared, later replies voided; T-040zx: small traditional table missed 遊漁碼媽閣) -> fixed; re-check medium PASS. Gates green on 8da5ac6: NovaCore 1219, NovaRealtime 82, NovaServices 114, spec-trace 204/0 (static secrets test fails only on untracked stale .claude/worktrees). Dependency on the device-run task dropped (order only). Non-blocking: near-word rule and QPS exclusion need spec text; SarRouteSource summary polyline stays WGS-84; mixed-day mainland legs keep OSRM times if 高德 fails; permit sentence repeats per result; no-Photon part of row 337 untested; whole-reply not-found exemption"],
+      "evidence": [
+        "Spec at the commit that adds F-15b §71.",
+        "27b3f51 (§71 items 1-6; rows 335-343 unit) + review fix 034df80 (names compared via Hant-Hans transform)",
+        "spec-reviewer high 2026-11-26 FAIL (T-040zw: not_placed list never cleared, later replies voided; T-040zx: small traditional table missed 遊漁碼媽閣) -> fixed; re-check medium PASS. Gates green on 8da5ac6: NovaCore 1219, NovaRealtime 82, NovaServices 114, spec-trace 204/0 (static secrets test fails only on untracked stale .claude/worktrees). Dependency on the device-run task dropped (order only). Non-blocking: near-word rule and QPS exclusion need spec text; SarRouteSource summary polyline stays WGS-84; mixed-day mainland legs keep OSRM times if 高德 fails; permit sentence repeats per result; no-Photon part of row 337 untested; whole-reply not-found exemption"
+      ],
       "blocked_by": "Row 344 names part PC run (>=15/18 per SAR label, no recorded run); row 345 device run"
     },
     {
@@ -722,9 +900,14 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-15b §72: trip_plans gains action show (no name): shows the cards and trip screen for the current plan, turns the trip line on, NO_TRIP_LIST without a plan, working:true while plan_trip runs; catalog line as tested; TRIP_HIDDEN next points to show; a short trip state line (stops, hotels, screen state, no asked) at each new conversation (changes §65 item 1); record trip plan action=show; rows 346-352.",
-      "depends_on": ["T-040zr"],
+      "depends_on": [
+        "T-040zr"
+      ],
       "notes": "Owner 2026-11-27: 「给我看一下」 opened nothing (record 20261127-091754): no tool shows the current trip since edit_trip_list left the catalog. PC test with the real Qwen voice model and fake tools: show picked 20/20 (Flash, Plus), plan vs show 17/17 (Flash).",
-      "evidence": ["Code merged before 2026-12-02. Spec review 2026-12-02 FAIL (tripState template not in the agent setup hash) -> fixed in 15.1.0 (note.tripState, note.en.tripState); also show ignores name before the length check, rows 346/348 tests extended (day 2 -> day 1; × while planning), cards-hidden result drops show_command 打开我的行程 and points to trip_plans action=show. Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending; rows 351-352 PC/device.", "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"],
+      "evidence": [
+        "Code merged before 2026-12-02. Spec review 2026-12-02 FAIL (tripState template not in the agent setup hash) -> fixed in 15.1.0 (note.tripState, note.en.tripState); also show ignores name before the length check, rows 346/348 tests extended (day 2 -> day 1; × while planning), cards-hidden result drops show_command 打开我的行程 and points to trip_plans action=show. Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending; rows 351-352 PC/device.",
+        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+      ],
       "blocked_by": "Rows 351 PC run and 352 device run NOT_VERIFIED"
     },
     {
@@ -733,7 +916,9 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-15b §73: each sight and stay gains a hidden map-search word query (shortest common map name, no city, no brackets); only query goes to the 高德 lookup and the §71 name check; fallback location, then name; never shown to the driver or her; planner system text gains the query field and one line; item 2b: an unplaced query is looked up once more by the driver's name, picked by the picker; record lookup query=, fallback and picker candidates; rows 353-363.",
-      "depends_on": ["T-040zx"],
+      "depends_on": [
+        "T-040zx"
+      ],
       "notes": "Owner 2026-11-27: record 20261127-133824 (533bfd0): 长隆海洋王国 and 珠海大剧院 not placed; the planner wrote location 珠海长隆海洋王国 (system text asks for the 全名) and the name check strips only 澳门/香港. Owner: keep what the driver sees, add a hidden word a person would type into a map app. PoC 2026-11-27 (planner, 高德 before/after, picker): query fixes 长隆海洋王国; 日月贝 needs the name fallback (owner chose it over a planner retry).",
       "evidence": "Code PASS: gates run_all.sh green on 3bf95bd (Swift 6.1.2 Linux); spec-reviewer high FAIL (item 2b skipped stays) -> fixed 3bf95bd -> re-check medium PASS. Rows 353-358, 361-363 unit; 359 PC done 2026-11-27; row 360 device NOT_VERIFIED.",
       "blocked_by": "Phone run only: F-15b row 360 (D) NOT_VERIFIED"
@@ -744,7 +929,9 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-15b §74: find_events gives one id per event and per hall of a multi-hall event; plan_trip.asked gains events (ids) and when (driver's date words); tested catalog line; code resolves when to start; an id fixes the event's entry and hall (hall city wins); store read without start; every city in the text; a two-hall event without a hall id turned back once; linked-hall name check by a 6-character shared start; no guessed dates; record lines; a chosen event closed on every trip day returns EVENT_CLOSED without planning; rows 364-377.",
-      "depends_on": ["T-040zz"],
+      "depends_on": [
+        "T-040zz"
+      ],
       "notes": "Owner 2026-11-27: AIE planned at the 珠海 hall with invented 2025 dates although find_events had both halls and the driver said 威尼斯 (record 20261127-151819, build ee5c143). PoC gemini-3.8-live: today's tools 0/3, items 1-3 3/3; controls 3/3.",
       "evidence": "Code PASS: gates run_all.sh green on f15e4a6 (Swift 6.1.2 Linux, clean checkout); spec-reviewer high FAIL (ids saved with plan; turn-back not per driver request) -> fixed 5c35361 -> medium FAIL (choice kept after set_trip_plan/clear) -> fixed 05eb498 -> medium FAIL (kept after open) -> fixed f15e4a6 -> medium PASS. Rows 364-373, 376-377 unit (TripEventIDTests); 374 PC done 2026-11-27; row 375 device NOT_VERIFIED. Agent setup 14.0.0.",
       "blocked_by": "Phone run only: F-15b row 375 (D) NOT_VERIFIED"
@@ -755,7 +942,9 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-15b §75: split a 高德 status bracket (暂停/停业/歇业/关闭/装修) from the POI name into Place.mapStatus (adapter + saved plans); names everywhere without the tag; stop kept; plan_trip result map_status + next once per plan; card line 高德标注：<status>; trip_next/navigate_to facts.map_status + next, never blocked; TripList.matches accepts the label and 「A（B）」; record place status; rows 378-386.",
-      "depends_on": ["T-040zza"],
+      "depends_on": [
+        "T-040zza"
+      ],
       "notes": "Owner 2026-11-29: 大三巴牌坊(暂停开放) from 高德 kept in the plan, she said she could not navigate although the route started (20261129-102235 47372); trip_next NOT_FOUND on the plan's own label (20261129-101218 243821). Owner decision: keep it, warn me.",
       "evidence": "Code PASS: gates run_all.sh green on febdfda (Swift 6.1.2 Linux, clean checkout; an earlier run failed only on the ComfortTuningTests row 2 timing test, 3/3 green alone, full rerun green); spec-reviewer high FAIL (navigate_to warned on a list over guidance; rows 384-385 tests passed without item 6) -> fixed febdfda -> medium PASS. Rows 378-385 unit (TripMapStatusTests, NearCentreTests.row385); row 386 device NOT_VERIFIED.",
       "blocked_by": "Phone run only: F-15b row 386 (D) NOT_VERIFIED"
@@ -766,7 +955,9 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-15b §76: day count is input (driver's asked.days, else the saved plan's on a change), stated as fixed in the planner's first and counts messages; code rejects any answer with another day count (next round told, last round DAYS_CHANGED, nothing saved); plan_trip.asked requires text/when/days/events/city with not-said values, change calls too; new plan with days 0 asks the driver; venueParts splits on & and CJK-space; store entries with the same dates and venues merged; record lines; rows 387-396.",
-      "depends_on": ["T-040zza"],
+      "depends_on": [
+        "T-040zza"
+      ],
       "notes": "Owner 2026-11-29: changes to a 2-day plan came back with 3 days five times (build 8ef9eb9). Owner rule: the planner never chooses the day count; code rejects a plan whose count differs from the input. PoC: planner 6/6 kept 2 days with item 2's lines (as built 4/6); voice model with required fields 3/3 on the real context.",
       "evidence": "Code PASS: gates run_all.sh green on 329466c (Swift 6.1.2 Linux, clean checkout; 1598ac6 failed check_agent_version: bump is minor -> 14.1.0 in 155aa87); spec-reviewer high FAIL (new plan events [] reused the old choice; merge dropped names/sources; merge across cities) -> fixed 329466c -> medium PASS. Rows 387-394 unit (TripDaysTests, TripEventIDTests.notSaidOnChangeAndNewPlan); 395 PC done 2026-11-29; row 396 device NOT_VERIFIED. Open: a change that removes a place still sends the saved must with it (reviewer, non-blocking); not-said change fields keep the saved plan values (start, city, stay_city, days, when, must, notes; events [] keeps the chosen events) - owner to confirm.",
       "blocked_by": "Phone run only: F-15b row 396 (D) NOT_VERIFIED"
@@ -777,9 +968,11 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-15b §77: live-info §46 item 6 venue/hour call returns venues[{name,city,quote,source}] (text exactly as §77 item 1), each venue checked alone; store venues[] (old string entries dropped on load); find_events one id per venue from the list; remove venueParts, hallChoice and the trip event hall line; no id keeps the planner's location/query; trip lookups pick the best name-match score (longest shared run / asked core) >= 0.75, replacing §71 item 2 containment and §74 item 9; record lines; rows 397-400.",
-      "depends_on": ["T-040zzc"],
+      "depends_on": [
+        "T-040zzc"
+      ],
       "notes": "Owner 2026-11-30: LLM fills the input, code searches with it; no code venue choice; word-match ranking, no LLM. Record 20261130-090733 (584ad6a): code overwrote the planner's AIE location with the joined venue string, 16 results dropped. PoC: venue call 3/3 two venues with quotes; ranking 13/14 offline; Qwen picker 0/3 on the Macau halls. Owner decisions 2026-11-30 (chat): (1) no picker for trip lookups: score >= 0.75 taken alone, below not found; lookupOnce's unchecked-candidates fallback removed (abroad Photon/Apple paths unchanged); (2) near-word rule kept on top of the score. Implementation choice: score over the whole location (no SAR prefix strip), matching PoC 0.83; `trip lookup query=` line record-only (TripPlanner.isRecordOnly, used by the app log filter).",
-      "evidence": "Code: gates run_all.sh PASS on 363f4e1 (clean worktree, Swift 6.1.2 Linux). Rows 397-399 unit (EventVenueListTests, TripVenueListTests). spec-reviewer high FAIL on 480ecd2 -> fixed in 363f4e1: dropped old venue-string entries clear their city's searched windows (FindEventsTests.oldVenueStringResearched); rows 45 (2.5 s timeout), 52, 260 restored on an abroad rig (TripPlannerTests row45AbroadTimeout/row52Abroad/row260Abroad), rows 40/45/46/52/260 marked abroad-only in trip-plan.md; several venues + no id + no location -> not found; planner events line gives venues[{name,city}]; implementation note split from owner decisions; cite/dead-code/comment fixes. spec-reviewer re-check (medium) PASS on 363f4e1/2f21cb0. Row 400 device NOT_VERIFIED.",
+      "evidence": "Code: gates PASS on 363f4e1. Rows 397-399 unit (EventVenueListTests, TripVenueListTests). spec-reviewer high FAIL on 480ecd2 -> fixed in 363f4e1 (old venue strings re-searched; rows 45/52/260 on an abroad rig, marked abroad-only; several venues + no id + no location -> not found; planner events line venues[{name,city}]). Re-check (medium) PASS on 363f4e1/2f21cb0. Row 400 device NOT_VERIFIED.",
       "blocked_by": "Phone run only: F-15b row 400 (D) NOT_VERIFIED. Owner questions open: 7号馆 hall-suffix venues score 0.67 (fixture); no-city 高德 picker path (TripPlanner ~2909); joined venue strings on EventSearchRun fallback (EventSourceCheckTests row 91)"
     },
     {
@@ -788,9 +981,15 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-26 §5 items 1-2: AppLanguage (zh, en) from Bundle.main.preferredLocalizations at launch, passed in (no global); localizations zh-Hans (development) + en; 设置 first row 「语言 / Language」 opening UIApplication.openSettingsURLString with the hint line; record header appLanguage zh|en (record format bump, read.py); App text in Localizable.xcstrings (zh-Hans, en): every button, tab, title, alert, empty state; iOS permission prompts in InfoPlist.xcstrings; NovaKit Phrasebook keyed by AppLanguage for NovaCore screen text; gate check_app_language.py in run_static.sh; rows 1-3, 13, 15, 21.",
-      "depends_on": ["H-f26-approval"],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
-      "evidence": ["Code on claude/nice-mccarthy-4af8pp at e3d6517; run_all.sh PASS there. Review high 2026-12-02 FAIL (driver line, voice-ID ready line, voice-lock notices) -> fixed e3d6517; re-check stopped by the owner before it reported. Rows 14, 15 device/build NOT_VERIFIED.", "Spec review 2026-12-02 FAIL (HUD and background-work caption Chinese in English mode; gate too narrow; 车辆 chip) -> fixed: HUDPanelModel/BackgroundWork/chips from the Phrasebook with the app language, check_app_language.py checks HUDPanelModel/BackgroundWork/ConnectionNotice; language resolved once at launch (RuntimeHolder) and passed to DriveModel, LocalSpeechModels and the trip/navigation set-up. Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending.", "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"],
+      "depends_on": [
+        "H-f26-approval"
+      ],
+      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en).",
+      "evidence": [
+        "Code on claude/nice-mccarthy-4af8pp at e3d6517; run_all.sh PASS there. Review high 2026-12-02 FAIL (driver line, voice-ID ready line, voice-lock notices) -> fixed e3d6517; re-check stopped by the owner before it reported. Rows 14, 15 device/build NOT_VERIFIED.",
+        "Spec review 2026-12-02 FAIL (HUD and background-work caption Chinese in English mode; gate too narrow; 车辆 chip) -> fixed: HUDPanelModel/BackgroundWork/chips from the Phrasebook with the app language, check_app_language.py checks HUDPanelModel/BackgroundWork/ConnectionNotice; language resolved once at launch (RuntimeHolder) and passed to DriveModel, LocalSpeechModels and the trip/navigation set-up.",
+        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+      ],
       "blocked_by": "App build (Codemagic) and device rows NOT_VERIFIED; App target not compiled on Linux"
     },
     {
@@ -799,9 +998,14 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-26 §5 items 3-4: AgentSetup 15.0.0 with an English set (base per tone with the item 3 language sentence, [System] notes, corrections, Nova), tool descriptions unchanged plus the Chinese-names sentence on navigate_to/show_place/show_on_map in English mode; announce/next/instruction/advice/corrections and code-table words from the Phrasebook; app fallback lines and the English WRONG_LANGUAGE re-ask; item 4a her voice (Gemini Aoede kept; Qwen-Audio English voice from Alibaba's realtime voice list, PC connect first; record voice=); rows 4, 16, 19, 22, 26.",
-      "depends_on": ["T-095a"],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
-      "evidence": ["Code at f5be32f (15.0.0, record format 21). Spec review 2026-12-02 FAIL: read.py lacked 'voice' (format-21 crash), result texts and [系统] notes Chinese in English mode -> fixed: read.py FIELDS + format-21 test; next/advice/announce of web_search, music, end/mute, navigation, panel close, trip, live info, time, events, camera, volume from the Phrasebook (call language or ResultLanguage); nav-tap, trip arrived, screen-edit notes and running parts in English; templates in the hash (15.1.0). Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending; device rows NOT_VERIFIED.", "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"],
+      "depends_on": [
+        "T-095a"
+      ],
+      "notes": "Owner 2026-12-01: an English version; owner note and PC data (english_mode_poc.py) as in T-095a.",
+      "evidence": [
+        "Code at f5be32f (15.0.0, record format 21). Spec review 2026-12-02 FAIL: read.py lacked 'voice' (format-21 crash), result texts and [系统] notes Chinese in English mode -> fixed: read.py FIELDS + format-21 test; next/advice/announce of web_search, music, end/mute, navigation, panel close, trip, live info, time, events, camera, volume from the Phrasebook (call language or ResultLanguage); nav-tap, trip arrived, screen-edit notes and running parts in English; templates in the hash (15.1.0). Device rows NOT_VERIFIED.",
+        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+      ],
       "blocked_by": "Build/device rows 16, 19, 22, 26 NOT_VERIFIED"
     },
     {
@@ -810,9 +1014,14 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-26 §5 item 5: English ClaimLexicon tables (same kinds and topics, case-insensitive whole words, the §3 claims plus the plain forms); both tables checked in either app language; rows 5-8.",
-      "depends_on": ["T-095a"],
+      "depends_on": [
+        "T-095a"
+      ],
       "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
-      "evidence": ["Code merged (e3d6517 and before). Spec code review 2026-12-02 PASS (high). Amendment noted in app-language item 5 (plain forms need a car topic; owner to confirm). Unit rows 5-8 pass in run_all.sh.", "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"],
+      "evidence": [
+        "Code merged (e3d6517 and before). Spec code review 2026-12-02 PASS (high). Amendment noted in app-language item 5 (plain forms need a car topic; owner to confirm). Unit rows 5-8 pass in run_all.sh.",
+        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+      ],
       "blocked_by": "Device rows NOT_VERIFIED; item 5 car-topic amendment: owner to confirm"
     },
     {
@@ -821,9 +1030,14 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-26 §5 items 6-7: bundle sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01 (kws-en) and streaming-zipformer-en-20M-2023-02-17 (asr-en) via fetch_sherpa_models.sh + models.sha256; 「Hey Nova」 and English stop phrases with bpe tokens, check_kws_tokens.py on kws-en-tokens.txt; only the app language's models loaded; per-language Tuning; rows 9, 14, 17.",
-      "depends_on": ["T-095a"],
+      "depends_on": [
+        "T-095a"
+      ],
       "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
-      "evidence": ["Code merged. Spec code review 2026-12-02 PASS (high). Rows 9, 14, 17 need a build/device run: NOT_VERIFIED.", "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"],
+      "evidence": [
+        "Code merged. Spec code review 2026-12-02 PASS (high). Rows 9, 14, 17 need a build/device run: NOT_VERIFIED.",
+        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+      ],
       "blocked_by": "Build/device rows 9, 14, 17 NOT_VERIFIED"
     },
     {
@@ -832,9 +1046,14 @@
       "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-26 §5 items 8-9: English mode routes on 高德 /v5/direction/driving language=en show_fields=cost,navi,polyline (Chinese keeps v3); sentence by code from navi.action/assistant_action + road_name + step_distance (Han left -> pinyin road / continue + guidance-han record line); OSRM en.json 0.15.0 copied with licence; HUD from the same fields; en-US fallback voice; language=en on 高德 place text/around/polygon/regeo and lang=en on Photon (keyword unchanged); shown English names map to their place id for the session; pinyin only for names still in Han; rows 10-12, 11a-11c, 18, 20.",
-      "depends_on": ["T-095a"],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
-      "evidence": ["Code merged earlier (高德 v5 English, OSRM en.json, language=en, shown names). Spec review 2026-12-02 FAIL: Pinyin.subtitle never shown -> fixed: TripCard.pinyin and the place list/map pin show pinyin under a name still in Han in English mode. Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending; device rows NOT_VERIFIED.", "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"],
+      "depends_on": [
+        "T-095a"
+      ],
+      "notes": "Owner 2026-12-01: an English version; owner note and PC data (english_mode_poc.py) as in T-095a.",
+      "evidence": [
+        "Code merged earlier (高德 v5 English, OSRM en.json, language=en, shown names). Spec review 2026-12-02 FAIL: Pinyin.subtitle never shown -> fixed: TripCard.pinyin and the place list/map pin show pinyin under a name still in Han in English mode. Device rows NOT_VERIFIED.",
+        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+      ],
       "blocked_by": "Build/device rows 18, 20 NOT_VERIFIED"
     },
     {"id": "H-f26-approval", "owner": "HUMAN_DECISION", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -844,7 +1063,9 @@
       "status": "NOT_RUN",
       "priority": 1,
       "action": "F-26 §5 item 10: trip screen labels from the catalog/Phrasebook; planner English line in TripPlannerShape.system (name, stay name, note in English; location always written; location/query Chinese map names; event.title as listed); lookups by query then location, never the English name; card title English with Chinese map name + pinyin; card intro query 'Tell me about <name>, <city>'; rows 23-25, 27. Only after F-26 §3b passes.",
-      "depends_on": ["T-095e"],
+      "depends_on": [
+        "T-095e"
+      ],
       "notes": "Owner 2026-12-01: the text shown in trip planning should also be English. §3b planner PC test (planner_english_poc.py, deepseek-v4.1-flash, ~25K tokens) not run yet: waits for the owner's OK.",
       "evidence": "Spec at the commit that adds F-26 §5 item 10.",
       "blocked_by": "F-26 §3b planner PC test and owner approval"
@@ -857,7 +1078,10 @@
       "action": "F-26 §9 items 1-8: app_language picker (default en), next-launch alert, bundle: on every catalog lookup, English development language and usage descriptions, gate; rows 28-32 (implementation-plan T-095g).",
       "depends_on": [],
       "notes": "Builds on T-095a's code (on main since 236bf47; T-095a waits only on device rows). Owner 2026-12-02: the app's main language is English; it opens in English unless 中文 is chosen for NovaDrive. iOS's per-app language (AppleLanguages) is not API, so the choice moves into the app.",
-      "evidence": ["2026-12-02 code on claude/youthful-curie-vuit5r: AppLanguage.resolve(stored:)/bundle, App/NovaDrive/AppLanguageBundle.swift, check_app_language.py lookup gate; U AppLanguageTests row28, test_app_language row29; run_all.sh PASS. Review pending; build rows and device rows 30-32 NOT_VERIFIED."]
+      "evidence": [
+        "2026-12-02 code on claude/youthful-curie-vuit5r: AppLanguage.resolve(stored:)/bundle, App/NovaDrive/AppLanguageBundle.swift, check_app_language.py lookup gate; U AppLanguageTests row28, test_app_language row29; run_all.sh PASS. Review pending; build rows and device rows 30-32 NOT_VERIFIED.",
+        "2026-12-02 spec-reviewer high FAIL (NavigationLink lookups without bundle; gate lacked NavigationLink and other titled initialisers) -> fixed: SettingsView NavigationLink labels with bundle: .app, gate covers NavigationLink/Menu/TextField/SecureField/DatePicker/Stepper/ProgressView/Link/ContentUnavailableView/GroupBox/DisclosureGroup; Bundle.app static let; run_all.sh PASS. Re-check pending."
+      ]
     },
     {
       "id": "T-096a",
@@ -865,9 +1089,14 @@
       "status": "RUNNING",
       "priority": 1,
       "action": "F-27 §2, §3, §4 items 1-2, §5 items 1-4: pack format, en/zh packs started, generator, pack check, check_language_packs.py (shrink-only allow-list), English sweep, han-out (format 22); rows 1-3, 12.",
-      "depends_on": ["T-095g"],
+      "depends_on": [
+        "T-095g"
+      ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": ["2026-12-02 code on claude/youthful-curie-vuit5r: specs/contracts/languages/{en,zh}, scripts/codegen/language_packs.py, LanguagePack(+Generated).swift, check_language_packs.py, record format 22; U LanguagePackTests rows 3/12, test_language_packs rows 1/2/12; run_all.sh PASS. Review pending."]
+      "evidence": [
+        "2026-12-02 code on claude/youthful-curie-vuit5r: specs/contracts/languages/{en,zh}, scripts/codegen/language_packs.py, LanguagePack(+Generated).swift, check_language_packs.py, record format 22; U LanguagePackTests rows 3/12, test_language_packs rows 1/2/12; run_all.sh PASS. Review pending.",
+        "2026-12-02 spec-reviewer high PASS. Follow-ups: generator rejects Swift names that do not compile (keywords, pack, type clashes) and emits Swift.String; RuntimeHolder.pack."
+      ]
     },
     {
       "id": "T-096b",
@@ -875,7 +1104,9 @@
       "status": "NOT_RUN",
       "priority": 1,
       "action": "F-27 §3, §6: Her texts from the packs: agent.json, tools.json (base instruction per tone, name, [System] notes, corrections, tool and schema descriptions); agent setup 16.0.0 built from the packs; F-27 row 4.",
-      "depends_on": ["T-096a"],
+      "depends_on": [
+        "T-096a"
+      ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none. Agent setup 16.0.0.",
       "evidence": "Spec at the commit that adds F-27."
     },
@@ -885,7 +1116,9 @@
       "status": "NOT_RUN",
       "priority": 1,
       "action": "F-27 §3, §6: Tool results and spoken lines from the packs: results.json, spoken.json (next, failure advice, facts labels, what, wait cues, fallback and permission lines); F-27 row 8.",
-      "depends_on": ["T-096a"],
+      "depends_on": [
+        "T-096a"
+      ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
       "evidence": "Spec at the commit that adds F-27."
     },
@@ -895,7 +1128,9 @@
       "status": "NOT_RUN",
       "priority": 2,
       "action": "F-27 §3, §4 item 5, §6: Prompts to other models from the packs: prompts/ (trip planner, event search and extraction, vision, card intro, web search) with the output-language check for shown fields; F-27 row 9.",
-      "depends_on": ["T-096a"],
+      "depends_on": [
+        "T-096a"
+      ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none. Qwen PC test ~25,000 tokens needs the owner's OK first.",
       "evidence": "Spec at the commit that adds F-27."
     },
@@ -905,7 +1140,9 @@
       "status": "NOT_RUN",
       "priority": 2,
       "action": "F-27 §3, §4 item 1, §6: Screens from the packs: screen.json; Localizable.xcstrings, InfoPlist.xcstrings and the Phrasebook generated; F-27 rows 10–11.",
-      "depends_on": ["T-096a"],
+      "depends_on": [
+        "T-096a"
+      ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
       "evidence": "Spec at the commit that adds F-27."
     },
@@ -915,7 +1152,9 @@
       "status": "NOT_RUN",
       "priority": 2,
       "action": "F-27 §3, §4 item 3, §6: Driver phrases and service settings from the packs: phrases.json (wake, stop, intents, claim words, fillers, dates; alsoUnderstands), services.json (KWS, ASR, voice, map options, route templates, formats); allow-list empty, gate strict; F-27 row 7.",
-      "depends_on": ["T-096a"],
+      "depends_on": [
+        "T-096a"
+      ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
       "evidence": "Spec at the commit that adds F-27."
     },
@@ -925,7 +1164,9 @@
       "status": "NOT_RUN",
       "priority": 2,
       "action": "F-27 §4 item 4: PlaceName { display, search } through the search, trip and show tools; F-27 row 9.",
-      "depends_on": ["T-096a"],
+      "depends_on": [
+        "T-096a"
+      ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
       "evidence": "Spec at the commit that adds F-27."
     },
@@ -935,7 +1176,10 @@
       "status": "NOT_RUN",
       "priority": 1,
       "action": "F-27 §4 item 5, §5 item 5: Reply-language block (Chinese reply in English mode re-asked in English) and the English PC replay set; F-27 rows 5–6, 10.",
-      "depends_on": ["T-096b", "T-096c"],
+      "depends_on": [
+        "T-096b",
+        "T-096c"
+      ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
       "evidence": "Spec at the commit that adds F-27."
     }

@@ -37,7 +37,7 @@ reply in Chinese, a weather failure handed to her as `{"what":"天气"}`.
    | `pack.json` | Code, name, BCP-47 tag, reply language, languages also understood (en: `["zh"]`, zh: `["en", "ja"]`) | — |
    | `screen.json` | Every text on screen: buttons, titles, settings rows, alerts, cards, HUD, lists | `settings.language` → 「Language」 |
    | `agent.json` | Her base instruction for each tone, her name, `[System]` notes, corrections | `note.tripState` → 「[System] Saved trip: {days} days from {start}. … No reply needed.」 |
-   | `tools.json` | Each tool's description and each schema field description | `tool.end_conversation.description` → 「End the conversation; Nova goes on standby ("Hey Nova" wakes her).」 |
+   | `tools.json` | Each tool's description and each schema field description | `tool.endConversation.description` → 「End the conversation; Nova goes on standby ("Hey Nova" wakes her).」 |
    | `results.json` | Every text inside a tool result: `next`, failure advice, `facts` labels, `what` | `result.navigation.cancelled.next` → 「Say: OK, cancelled.」; `fact.what.weather` → 「weather」 |
    | `spoken.json` | Lines the app speaks itself: wait cues, fallback lines, permission lines | `spoken.didNotCatch` → 「Sorry, I didn't catch that. Please say it again.」 |
    | `prompts/<name>.txt` | Whole prompts to other models: trip planner, event search, event extraction, vision question, card intro, web search | `prompts/trip-planner.txt` |
@@ -106,10 +106,10 @@ reply in Chinese, a weather failure handed to her as `{"what":"天气"}`.
    developer screens (AudioSpike, ComfortEval, Recorder, UITestDrive) are out of scope. Han in a pack is checked for
    every pack whose `replyLanguage` is not `zh`.
 5. **Sweep.** `LanguagePackTests.row3` renders every text and list of `LanguagePack.en` with fixture values; a moved
-   area is swept with no test change. Builders that take the pack (T-096b-d) add their fixture outputs to the sweep.
+   area is swept with no test change. Builders that take the pack (T-096b-d) sweep their fixture outputs in their own
+   module's tests with `LanguagePack.hasHan` (NovaKitTests cannot import the other modules).
 6. **han-out.** `LanguagePack.leaksHan(_:)` and `RecordEvent.hanOut(kind:id:)` (record format 22) exist; each area
-   records it where it sends a dynamic value. Row 12's "the app can run in it" needs an `AppLanguage` case for the new
-   code (F-26 §9 knows `en` and `zh`); the generator and the Swift build need no change.
+   records it where it sends a dynamic value.
 
 ## 6. Moving today's code into the packs
 
@@ -152,3 +152,7 @@ allow-list is empty and the gate is strict.
    feature adds its sentences to both packs.
 2. Agent setup 16.0.0 (major: the English session reads English tool texts).
 3. The Qwen PC test for T-096d's planner and event prompts: about 25,000 tokens of the 1M quota.
+
+**Open question for the owner:** row 12 says "the app can run in it", but F-26 §9's `AppLanguage` knows only `en` and
+`zh`, so running in a third pack needs a new `AppLanguage` case (the generator and the Swift build need no change).
+Should `AppLanguage` be derived from the pack folders, or is a new case per language accepted?

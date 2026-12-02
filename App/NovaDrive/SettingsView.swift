@@ -124,7 +124,7 @@ struct SettingsView: View {
                 }
                 // F-12 §14 item 4 (T-031a); F-09b §3 item 1 (T-031c): the model decides, no setting.
                 Section("舒适场景", bundle: .app) {
-                    NavigationLink("舒适场景测试") { ComfortEvalView() }
+                    NavigationLink { ComfortEvalView() } label: { Text("舒适场景测试", bundle: .app) }
                 }
                 // F-18 §15 item 1, §17 item 2 (T-046e).
                 // F-13 §14 item 2 (T-032b).
@@ -155,8 +155,8 @@ struct SettingsView: View {
                 // F-07 §16 item 1 (T-020c).
                 Section("开发", bundle: .app) {
                     // F-25 §14 item 3 (T-090): the measurement screens, moved out of the tab bar.
-                    NavigationLink("音频测试") { AudioSpikeView() }
-                    NavigationLink("录制") { RecorderView() }
+                    NavigationLink { AudioSpikeView() } label: { Text("音频测试", bundle: .app) }
+                    NavigationLink { RecorderView() } label: { Text("录制", bundle: .app) }
                     Toggle("保存她的原声", bundle: .app, isOn: $keepReplyAudio)
                     Text("开：她每句回答收到的原始声音（24 kHz）存成手机上的 WAV 文件，和对话记录放在一起，用来对比她的声音。下次开始对话时生效。", bundle: .app)
                         .font(.footnote).foregroundStyle(.secondary)

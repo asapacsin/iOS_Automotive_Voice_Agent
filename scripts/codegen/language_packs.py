@@ -52,6 +52,15 @@ RESERVED = {"code", "name", "bcp47", "replyLanguage", "alsoUnderstands", "texts"
             "all", "of", "named", "textPlaceholders", "listIds", "hasHan", "leaksHan"}
 
 
+# Type names a namespace or group type may not take: the pack's own types and Swift/Foundation names the generated
+# code or its readers use (a nested `String` would shadow Swift's).
+TYPE_CLASH = {"LanguagePack", "Sendable", "Hashable", "String", "Substring", "Character", "Int", "Double", "Bool",
+              "Array", "Dictionary", "Set", "Optional", "Never", "Void", "Any", "AnyObject", "Error", "Swift",
+              "Foundation", "Self", "Type", "Protocol"}
+# A member, group or placeholder may not be `pack` (each generated type stores `let pack`).
+NAME_CLASH = {"pack"}
+
+
 class PackError(Exception):
     pass
 
@@ -191,6 +200,13 @@ def load(root: pathlib.Path) -> tuple[dict, list[str]]:
             errors.append(f"{ident} and {paths[path]} give the same Swift name {'.'.join(path)}")
         paths[path] = ident
     for path, ident in paths.items():
+        names = list(path) + sorted(placeholders(ref[ident][0]))
+        for name in names:
+            if name in SWIFT_KEYWORDS or name in NAME_CLASH and name != path[0]:
+                errors.append(f"{ident}: {name!r} is a Swift keyword or a generated member name; it does not compile")
+        for name in path[:-1]:
+            if upper(name) in TYPE_CLASH or upper(name) in SWIFT_KEYWORDS:
+                errors.append(f"{ident}: type name {upper(name)!r} clashes with a Swift or pack type")
         if len(path) == 3 and path[:2] in paths:
             errors.append(f"{ident} and {paths[path[:2]]} give the same Swift name {'.'.join(path[:2])}")
     return packs, errors
@@ -277,14 +293,14 @@ def render(packs: dict) -> str:
         for name, ident in items:
             value = ref[ident][0]
             if isinstance(value, list):
-                out.append(f"{indent}public var {member(name)}: [String] {{ pack.list({swift_string(ident)}) }}")
+                out.append(f"{indent}public var {member(name)}: [Swift.String] {{ pack.list({swift_string(ident)}) }}")
             elif placeholders(value):
                 ps = sorted(placeholders(value))
-                params = ", ".join(f"{p}: String" for p in ps)
+                params = ", ".join(f"{p}: Swift.String" for p in ps)
                 values = ", ".join(f"{swift_string(p)}: {member(p)}" for p in ps)
-                out.append(f"{indent}public func {member(name)}({params}) -> String {{ pack.text({swift_string(ident)}, [{values}]) }}")
+                out.append(f"{indent}public func {member(name)}({params}) -> Swift.String {{ pack.text({swift_string(ident)}, [{values}]) }}")
             else:
-                out.append(f"{indent}public var {member(name)}: String {{ pack.text({swift_string(ident)}) }}")
+                out.append(f"{indent}public var {member(name)}: Swift.String {{ pack.text({swift_string(ident)}) }}")
         return out
 
     for ns, body in tree.items():

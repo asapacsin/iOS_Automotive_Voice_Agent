@@ -51,9 +51,9 @@ class LanguagePackGeneratorTests(unittest.TestCase):
     def test_good_tree(self):
         self.assertEqual(self.tree.errors(), [])
         swift = gen.render(gen.load(self.tree.root)[0])
-        self.assertIn("public func tripState(days: String, start: String) -> String", swift)
-        self.assertIn('public var stop: [String] { pack.list("phrase.stop") }', swift)
-        self.assertIn('public func tripPlanner(days: String) -> String { pack.text("prompt.tripPlanner"', swift)
+        self.assertIn("public func tripState(days: Swift.String, start: Swift.String) -> Swift.String", swift)
+        self.assertIn('public var stop: [Swift.String] { pack.list("phrase.stop") }', swift)
+        self.assertIn('public func tripPlanner(days: Swift.String) -> Swift.String { pack.text("prompt.tripPlanner"', swift)
         self.assertIn('"prompt.tripPlanner": "Plan {days} days. Answer as {\\"days\\": []}."', swift)
 
     def test_t096a_row1_missing_id_fails(self):
@@ -86,6 +86,27 @@ class LanguagePackGeneratorTests(unittest.TestCase):
         self.tree.write("en", "screen.json", {"her.name": "x"})
         self.tree.write("zh", "screen.json", {"her.name": "叉"})
         self.assertTrue(any("is also in" in e for e in self.tree.errors()))
+
+    def test_t096a_swift_names_compile(self):
+        """F-27 §4: ids whose Swift names would not compile (keywords, `pack`, type clashes) fail the pack check."""
+        for en, zh, needle in [
+            ({"her.pack": "x"}, {"her.pack": "叉"}, "'pack'"),
+            ({"her.for": "x"}, {"her.for": "叉"}, "'for'"),
+            ({"her.say": "x {pack}"}, {"her.say": "叉 {pack}"}, "'pack'"),
+            ({"her.say": "x {in}"}, {"her.say": "叉 {in}"}, "'in'"),
+            ({"her.string.a": "x"}, {"her.string.a": "叉"}, "'String'"),
+            ({"her.set.a": "x"}, {"her.set.a": "叉"}, "'Set'"),
+            ({"her.return.a": "x"}, {"her.return.a": "叉"}, "'return'"),
+            ({"languagePack.a": "x"}, {"languagePack.a": "叉"}, "'LanguagePack'"),
+            ({"string.a": "x"}, {"string.a": "叉"}, "'String'")]:
+            self.tree.write("en", "extra.json", en)
+            self.tree.write("zh", "extra.json", zh)
+            errors = self.tree.errors()
+            self.assertTrue(any(needle in e for e in errors), (en, errors))
+        self.tree.write("en", "extra.json", {"say.it": "x {name}"})
+        self.tree.write("zh", "extra.json", {"say.it": "叉 {name}"})
+        self.assertEqual(self.tree.errors(), [])
+        self.assertIn("public func it(name: Swift.String) -> Swift.String", gen.render(gen.load(self.tree.root)[0]))
 
     def test_t096a_check_mode_detects_stale_output(self):
         root = str(self.tree.root)

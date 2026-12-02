@@ -56,9 +56,9 @@ extension LanguagePack {
 
     public struct Settings: Sendable {
         let pack: LanguagePack
-        public var language: String { pack.text("settings.language") }
-        public var languageNextLaunch: String { pack.text("settings.languageNextLaunch") }
-        public var ok: String { pack.text("settings.ok") }
+        public var language: Swift.String { pack.text("settings.language") }
+        public var languageNextLaunch: Swift.String { pack.text("settings.languageNextLaunch") }
+        public var ok: Swift.String { pack.text("settings.ok") }
     }
 }
 

@@ -83,7 +83,7 @@ def literals(source: str) -> list[str]:
     return out
 
 
-LOOKUP = re.compile(r'(?<![\w.])(?:Text|Button|Label|Toggle|Section|Picker|LabeledContent)\(\s*(?=")'
+LOOKUP = re.compile(r'(?<![\w.])(?:Text|Button|Label|Toggle|Section|Picker|LabeledContent|NavigationLink|Menu|TextField|SecureField|DatePicker|Stepper|ProgressView|Link|ContentUnavailableView|GroupBox|DisclosureGroup)\(\s*(?=")'
                     r'|\.(?:navigationTitle|alert|confirmationDialog|accessibilityLabel)\(\s*(?=")'
                     r'|(?<![\w.])String\(\s*localized:\s*(?=")')
 

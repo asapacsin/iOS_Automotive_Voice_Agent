@@ -11,7 +11,7 @@ extension AppLanguage {
 
 extension Bundle {
     /// §9 item 4: the bundle of this run's language, for `Text(key, bundle: .app)` and `String(localized:bundle: .app)`.
-    static var app: Bundle { AppLanguage.launch.bundle }
+    static let app: Bundle = AppLanguage.launch.bundle
 }
 
 // §9 item 4: SwiftUI's `Button`, `Toggle`, `Label`, `Picker`, `Section` and `LabeledContent` take a catalog key but no

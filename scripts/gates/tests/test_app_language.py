@@ -93,13 +93,18 @@ class AppLanguageGateTests(unittest.TestCase):
                 "%lld 分钟": {"zh-Hans": "%lld 分钟", "en": "%lld min"}}
         good = ('Text("设置", bundle: .app).font(.headline)\nButton("保存", bundle: .app, role: nil) { go() }\n'
                 '.navigationTitle(Text("设置", bundle: .app))\nString(localized: "\\(n) 分钟", bundle: b)\n'
+                'NavigationLink { V() } label: { Text("设置", bundle: .app) }\n'
                 'Text("\\(n)")\n// Text("设置") in a comment\nToggle(isOn: $x) { Text("保存", bundle: .app) }\n')
         self.assertEqual(gate.problems(self.tree(good, keys)), [])
         for line in ['Text("设置")', 'Button("保存") { go() }', 'Label("设置", systemImage: "key")',
                      'Toggle("保存", isOn: $x)', '.navigationTitle("设置")', '.alert("设置", isPresented: $x) {}',
                      'String(localized: "\\(n) 分钟")', 'Section("设置") {}', 'Picker("设置", selection: $x) {}',
                      'LabeledContent("设置", value: v)', '.confirmationDialog("设置", isPresented: $x) {}',
-                     '.accessibilityLabel("保存")', 'Text(\n  "设置"\n)']:
+                     '.accessibilityLabel("保存")', 'Text(\n  "设置"\n)',
+                     'NavigationLink("设置") { V() }', 'Menu("设置") {}', 'TextField("设置", text: $t)',
+                     'SecureField("设置", text: $t)', 'DatePicker("设置", selection: $d)',
+                     'Stepper("设置", value: $v)', 'ProgressView("设置")', 'Link("设置", destination: u)',
+                     'ContentUnavailableView("设置", systemImage: "x")']:
             bad = gate.problems(self.tree(line + "\n", keys))
             self.assertEqual(len(bad), 1, (line, bad))
             self.assertIn("without bundle", bad[0])
