@@ -125,7 +125,7 @@ struct ComfortEvalTests {
         #expect(base.contains("undo_last_change"))
         #expect(base.count <= PersonaInstruction.maxBaseCharacters, "\(base.count)")
         for search in [false, true] {
-            #expect(PersonaInstruction.base(base, webSearch: search).count <= PersonaInstruction.maxBaseCharacters)
+            #expect(PersonaInstruction.base(.zh, webSearch: search).count <= PersonaInstruction.maxBaseCharacters)
         }
     }
 }

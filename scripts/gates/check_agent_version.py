@@ -3,7 +3,8 @@
 
 Rows newest first; each has a note and a spec section; each has agent-setup-parts/<version>.json whose setupHash
 equals the row; and the kind of change from the previous (older) version's parts matches the version bump:
-major = a tool or tool parameter added/removed, a whole base part (【…】 section) rewritten, or the model changed;
+major = a tool or tool parameter added/removed, a whole base part (【…】 section) rewritten, a tool description
+rewritten as a whole (F-27 §8 item 2, T-096b: a language's tool texts replaced), or the model changed;
 minor = any other base, tool or note text change; patch = only `tuning.*` parts changed.
 """
 import difflib
@@ -58,6 +59,9 @@ def kind(old: dict, new: dict) -> str | None:
         return "major"
     for name in set(old) & set(new):
         if name.endswith(".schema") and params(old[name]) != params(new[name]):
+            return "major"
+        if name.startswith("tool.") and name.endswith(".description") and old[name] != new[name] and \
+                difflib.SequenceMatcher(None, old[name], new[name]).ratio() < REWRITE:
             return "major"
         if name.startswith("base."):
             a, b = sections(old[name]), sections(new[name])

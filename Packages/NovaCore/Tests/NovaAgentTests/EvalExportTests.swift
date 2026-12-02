@@ -11,8 +11,8 @@ import Testing
 @Suite("F-09b §14 eval export")
 struct EvalExportTests {
     static func setup(webSearch: Bool) -> [String: Any] {
-        let instruction = PersonaInstruction.build(base: PersonaInstruction.base(PersonaInstruction.base, webSearch: webSearch),
-                                                   style: .default)
+        let instruction = PersonaInstruction.build(base: PersonaInstruction.base(.zh, webSearch: webSearch),
+                                                   style: .default, pack: .zh)
         let tools: [[String: Any]] = ToolCatalog.declarations(webSearch: webSearch).map { t in
             let schema = (try? JSONSerialization.jsonObject(
                 with: JSONValue.canonicalEncoder().encode(t.parametersJSONSchema))) ?? [:]

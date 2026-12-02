@@ -33,7 +33,7 @@ struct BuildStampTests {
     func rule() {
         for mode in ["model"] {
             for search in [false, true] {
-                let text = PersonaInstruction.base(PersonaInstruction.base, webSearch: search)
+                let text = PersonaInstruction.base(.zh, webSearch: search)
                 #expect(text.contains("调音量"), "\(mode)")  // F-09b §14 item 2: named in 【你有什么】
                 #expect(text.count <= PersonaInstruction.maxBaseCharacters, "\(mode) \(search) \(text.count)")
             }

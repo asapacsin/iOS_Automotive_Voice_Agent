@@ -10,7 +10,7 @@ import NovaVoice
 /// Not in it: audio, UI, network and log code, keys (item 1).
 public struct AgentSetup: Sendable, Hashable {
     /// Item 3: equals the newest row of specs/contracts/agent-versions.md.
-    public static let version = "15.1.0"
+    public static let version = "16.0.0"
 
     /// One session's settings that change what is sent (item 1). Comfort mode has one value ("model"). F-26 §5 item 3
     /// (T-095b): the app language is a dimension; Chinese keeps the names it always had, English parts start `en.`.
@@ -42,10 +42,12 @@ public struct AgentSetup: Sendable, Hashable {
     public init(_ settings: Settings, model: String = SessionConfig.defaultModel) {
         let tag = settings.label
         var parts = [Part(name: "model", text: model)]
-        let instruction = PersonaInstruction.instruction(settings.language, webSearch: settings.webSearch, style: settings.style)
+        // F-27 §6 (T-096b): the setup of a language is built from that language's pack.
+        let pack = LanguagePack.of(settings.language)
+        let instruction = PersonaInstruction.instruction(pack, webSearch: settings.webSearch, style: settings.style)
         parts.append(Part(name: "base.\(tag)", text: instruction))
         let lang = settings.language == .en ? "en." : ""
-        for tool in ToolCatalog.declarations(webSearch: settings.webSearch, language: settings.language) {
+        for tool in ToolCatalog.declarations(webSearch: settings.webSearch, pack: pack) {
             parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).description", text: tool.description))
             parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).schema",
                               text: Self.canonical(tool.parametersJSONSchema)))
@@ -85,8 +87,9 @@ public struct AgentSetup: Sendable, Hashable {
     /// (`[System]`) in English mode. Only the F-15b §72 trip state line stays as the plan gives it (stop names and the
     /// planner's words; trip planning in English is item 10, T-095f).
     public static func noteTemplates(_ l: AppLanguage) -> [(String, String)] {
-        var out = CorrectionReason.allCases.map { ("correction.\($0.rawValue)", $0.instruction(l)) }
-        out.append(("correction.wrongLanguageHeard", CorrectionReason.wrongLanguage(heard: "<words>", language: l)))
+        let pack = LanguagePack.of(l)
+        var out = CorrectionReason.allCases.map { ("correction.\($0.rawValue)", $0.instruction(pack)) }
+        out.append(("correction.wrongLanguageHeard", CorrectionReason.wrongLanguage(heard: "<words>", pack: pack)))
         out.append(("summary", ExchangeMemory.summaryText(ExchangeMemory.summaryLine(driver: "<driver>", reply: "<reply>",
                                                                                        tools: ["<tool>", "<tool>"], language: l),
                                                           language: l)))
@@ -124,10 +127,12 @@ public struct AgentSetup: Sendable, Hashable {
         out.append(("navTapNext", Phrasebook.navTapNext.text(l)))
         out.append(("navTapStop", Phrasebook.navTapStop.text(l)))
         // F-15b §72 item 3 (T-040zy review): the trip state line, with and without a start date and hotel.
+        let note = pack.note
         out.append(("tripState", TripPlanJSON.stateText(
-            count: "<n>", start: TripPlanJSON.startText(month: "<month>", day: "<day>"),
-            days: [TripPlanJSON.dayText("<d>", sights: "<stops>", hotel: "<hotel>"), TripPlanJSON.dayText("<d>", sights: "<stops>", hotel: nil)],
-            screen: "<已打开|已关闭>")))
+            count: "<n>", start: TripPlanJSON.startText(month: "<month>", day: "<day>", pack: pack),
+            days: [TripPlanJSON.dayText("<d>", sights: "<stops>", hotel: "<hotel>", pack: pack),
+                   TripPlanJSON.dayText("<d>", sights: "<stops>", hotel: nil, pack: pack)],
+            screen: "<\(note.tripScreenOpen)|\(note.tripScreenClosed)>", pack: pack)))
         return out
     }
 

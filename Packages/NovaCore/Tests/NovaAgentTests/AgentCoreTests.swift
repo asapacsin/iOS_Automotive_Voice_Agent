@@ -124,7 +124,7 @@ struct AgentWalkthroughTests {
         #expect(d.effects.contains(.flushPlayback(Epoch(1))))
         // The correction goes out after its grace period (F-06), not at once.
         let correction = d.fire(.correction)
-        #expect(correction.contains(.provider(.text([TextTurn(role: .user, text: CorrectionReason.claimAfterFailure.instruction)],
+        #expect(correction.contains(.provider(.text([TextTurn(role: .user, text: CorrectionReason.claimAfterFailure.instruction(.zh))],
                                                      turnComplete: true))))
     }
 
@@ -183,7 +183,7 @@ struct AgentWalkthroughTests {
         let out = d.realtime(.replyText(t1, "Привет, я нашла 5 мест."))
         #expect(spoken(out).isEmpty)
         // F-15b §40: Gemini's input transcript is the driver's words when there is no local final.
-        #expect(out.contains(.provider(.text([TextTurn(role: .user, text: CorrectionReason.wrongLanguage(heard: "你好"))],
+        #expect(out.contains(.provider(.text([TextTurn(role: .user, text: CorrectionReason.wrongLanguage(heard: "你好", pack: .zh))],
                                              turnComplete: true))))
         #expect(out.contains(.languageLine(.correctionHeard(.gemini))))
     }
@@ -197,7 +197,7 @@ struct AgentWalkthroughTests {
         let t1 = TurnID(1)
         d.realtime(.responseStarted(t1))
         let out = d.realtime(.replyText(t1, "Привет, я нашла 5 мест."))
-        #expect(out.contains(.provider(.text([TextTurn(role: .user, text: CorrectionReason.wrongLanguage.instruction)],
+        #expect(out.contains(.provider(.text([TextTurn(role: .user, text: CorrectionReason.wrongLanguage.instruction(.zh))],
                                              turnComplete: true))))
         #expect(out.contains(.languageLine(.correction)))
     }

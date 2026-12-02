@@ -124,7 +124,7 @@ struct TripPhase2cTests {
     func row63() {
         let android = ToolCatalog.generatedSpecs.first { $0.name == "exit_navigation_mode" }!.declaration.description
         let ios = ToolCatalog.spec("exit_navigation_mode")!.declaration.description
-        #expect(ios == android.replacingOccurrences(of: "按 status 答：", with: ToolCatalog.exitPanelText + ToolCatalog.exitCardsText))  // + F-09b §17 item 4
+        #expect(ios == android.replacingOccurrences(of: "按 status 答：", with: "司机说了要关哪个（导航、列表、行程、地方卡片、我的行程、摄像头、音乐卡片）就填 panel；只说「收起来」「关掉」不填，关掉屏幕最上面的那个。" + "「把页面关掉」「关掉这个页面」「收起来」也调用它：没有导航时收起行程卡片，行程还在。每次说关掉都要调用，没调用不要说已关闭。按 status 答：trip_cards_hidden=已收起行程卡片，"))  // + F-09b §17 item 4
         #expect(ios.contains("每次说关掉都要调用，没调用不要说已关闭。按 status 答：trip_cards_hidden=已收起行程卡片，navigation_stopped="))
         #expect(ToolCatalog.spec("edit_trip_list") == nil)
     }

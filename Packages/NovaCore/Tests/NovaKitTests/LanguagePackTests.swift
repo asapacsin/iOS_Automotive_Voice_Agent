@@ -21,8 +21,9 @@ struct LanguagePackTests {
         for id in LanguagePack.listIds where !en.hanIds.contains(id) {
             #expect(!en.list(id).isEmpty && !en.list(id).contains(where: LanguagePack.hasHan), "\(id)")
         }
-        // The one "han" entry today is the bilingual Language row; the sweep skips it on purpose.
-        #expect(en.hanIds == ["settings.language"])
+        // The "han" entries: the bilingual Language row and (T-096b) the place tools' Chinese-name sentence; the sweep skips it on purpose.
+        #expect(en.hanIds == ["settings.language", "tool.navigateTo.description", "tool.showPlace.description",
+                              "tool.showOnMap.description"])
     }
 
     @Test("T-096a F-27 row 12: every pack has every id; the app language picks its pack, a code without a folder gets en")

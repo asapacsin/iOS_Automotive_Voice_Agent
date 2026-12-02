@@ -51,8 +51,8 @@ public final class TripContextGate: Sendable {
 
     /// F-15b §72 item 3 (T-040zy, changes §65 item 1): while the full line is off, the short state line of a plan with
     /// stops (names only, no `asked`); nil once the full line is on or without stops.
-    public func stateLine(_ plan: TripPlan, screenOpen: Bool) -> String? {
-        isOn ? nil : TripPlanJSON.stateLine(plan, screenOpen: screenOpen)
+    public func stateLine(_ plan: TripPlan, screenOpen: Bool, pack: LanguagePack) -> String? {
+        isOn ? nil : TripPlanJSON.stateLine(plan, screenOpen: screenOpen, pack: pack)
     }
 
     /// §65 item 2: the tool call that uses the trip, or nil. `onTripScreen`: the trip screen was shown when the call came.

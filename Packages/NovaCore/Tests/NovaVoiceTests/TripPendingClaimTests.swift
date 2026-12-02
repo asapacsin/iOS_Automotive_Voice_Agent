@@ -16,7 +16,7 @@ struct TripPendingClaimTests {
         h.advance(by: .seconds(30))
         #expect(h.corrections == [.tripResultPending], "\(h.out)")
         #expect(!h.spoken.contains("已经为您"))
-        #expect(CorrectionReason.tripResultPending.instruction == "[系统] TRIP_RESULT_PENDING：结果还没回来，不要说已经做好。")
+        #expect(CorrectionReason.tripResultPending.instruction(.zh) == "[系统] TRIP_RESULT_PENDING：结果还没回来，不要说已经做好。")
         #expect(ClaimLexicon.claim(in: "我已经为您将行程起点设为新千岁机场") == .action)
 
         var honest = PipelineHarness()
@@ -61,7 +61,7 @@ struct NetworkBlameTests {
         h.advance(by: .seconds(30))
         #expect(h.corrections == [.networkBlamed], "\(h.out)")
         #expect(!h.spoken.contains("网络"))
-        #expect(CorrectionReason.networkBlamed.instruction.hasPrefix("[系统] NETWORK_BLAMED："))
+        #expect(CorrectionReason.networkBlamed.instruction(.zh).hasPrefix("[系统] NETWORK_BLAMED："))
 
         var ok = PipelineHarness()
         ok.driver("厦门中山路附近有什么景点")

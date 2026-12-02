@@ -290,7 +290,7 @@ struct RuntimeSink: AgentEffectSink {
         case .text(let turns, let complete):
             if let record, let text = turns.last?.text,
                // F-05a §15 item 7: WRONG_LANGUAGE writes its own line through `languageLine`.
-               let reason = CorrectionReason.allCases.first(where: { $0 != .wrongLanguage && $0.instruction == text }) {
+               let reason = CorrectionReason.allCases.first(where: { $0 != .wrongLanguage && LanguagePack.all.contains { pack in $0.instruction(pack) == text } }) {
                 record.submit(.correction(reason.rawValue))
             }
             // F-18 §21 item 7: a destination note (the only text sent with turnComplete false).
@@ -1233,7 +1233,7 @@ final class AgentRuntime {
         // F-21: the saved tone is read once here, at session start.
         // F-26 §5 item 3 (T-095b): the instruction, notes and tool texts in the app language.
         let appLanguage = model.appLanguage
-        let instruction = PersonaInstruction.instruction(appLanguage, webSearch: webSearch, style: SpeakingStyle.saved(in: settings))
+        let instruction = PersonaInstruction.instruction(LanguagePack.of(appLanguage), webSearch: webSearch, style: SpeakingStyle.saved(in: settings))
         // F-09b §15 item 6 (T-031y): the setup's version and this session's fingerprint, from the same texts sent below.
         let agentSetup = AgentSetup(.init(style: SpeakingStyle.saved(in: settings), webSearch: webSearch, language: appLanguage))
         RuntimeLog.agent.notice("\(agentSetup.logLine(model: voiceModel.modelID), privacy: .public)")
@@ -1342,7 +1342,7 @@ final class AgentRuntime {
         exitTap = executors["exit_navigation_mode"]  // F-09b §22 item 2 (T-031zg): the 「×」 uses the same close.
         // The live model closes 1007 "Thinking level is not supported for this model." for any level (fixture close1007).
         var config = SessionConfig(systemInstruction: instruction,
-                                   tools: ToolCatalog.declarations(webSearch: webSearch, language: appLanguage),
+                                   tools: ToolCatalog.declarations(webSearch: webSearch, pack: LanguagePack.of(appLanguage)),
                                    thinkingLevel: nil)
         // F-26 §5 item 4a (T-095b): Qwen-Audio's voice follows the app language; Gemini stays Aoede.
         config.appLanguage = appLanguage
@@ -1461,7 +1461,7 @@ final class AgentRuntime {
                 let current = await trip.planner.currentPlan
                 let tripPlan = tripContext.noteLine(current)
                 // F-15b §72 item 3 (T-040zy): while the full line is off, the short state line (names only).
-                let tripState = tripContext.stateLine(current, screenOpen: await screen.current.isOn(.tripScreen))
+                let tripState = tripContext.stateLine(current, screenOpen: await screen.current.isOn(.tripScreen), pack: LanguagePack.of(appLanguage))
                 await core.send(.context(ContextSnapshot(place: place, onHighway: nil,
                                                          localTime: ContextSnapshot.localTime(Date()), tripPlan: tripPlan,
                                                          tripState: tripState)))

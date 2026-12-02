@@ -14,7 +14,7 @@ struct OwnWordsBaseTests {
         #expect(section.contains("工具返回的 next 是要遵守的规则，不是台词，用自己的话说；屏幕上已经显示的列表不要念。"))
         #expect(!base.contains("空调调到24度了") && !base.contains("照着做"))
         for search in [false, true] {
-            let text = PersonaInstruction.base(base, webSearch: search)
+            let text = PersonaInstruction.base(.zh, webSearch: search)
             #expect(text.count <= PersonaInstruction.maxBaseCharacters, "\(search) \(text.count)")
         }
     }
