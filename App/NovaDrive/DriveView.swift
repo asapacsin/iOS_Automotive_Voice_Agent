@@ -73,7 +73,7 @@ private struct CameraWindow: View {
                     }
                     .padding(4)
                     .accessibilityIdentifier("camera-close")
-                    Text(model.cameraLens == .rearView ? "后方" : "前方").font(.caption2.weight(.semibold)).padding(.horizontal, 6)
+                    Text(model.cameraLens == .rearView ? String(localized: "后方") : String(localized: "前方")).font(.caption2.weight(.semibold)).padding(.horizontal, 6)
                         .padding(.vertical, 2).background(.black.opacity(0.6), in: Capsule()).foregroundStyle(.white)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(6)
                         .accessibilityIdentifier("camera-lens")
@@ -91,7 +91,7 @@ private struct CameraWindow: View {
                     }
                     .font(.caption.weight(.semibold)).buttonStyle(.bordered)
                     .disabled(!canSwitch || model.cameraSwitching)
-                    .accessibilityLabel(model.cameraLens == .rearView ? "切换到前方" : "切换到后方")
+                    .accessibilityLabel(model.cameraLens == .rearView ? String(localized: "切换到前方") : String(localized: "切换到后方"))
                     .accessibilityIdentifier("camera-switch")
                     Button("问一下") { Task { await runtime.tapAsk() } }
                         .font(.caption.weight(.semibold)).buttonStyle(.bordered)
@@ -127,7 +127,9 @@ private struct CameraWindow: View {
 final class RuntimeHolder: ObservableObject {
     /// One runtime for the phone screen.
     static let shared = RuntimeHolder()
-    let runtime = AgentRuntime()
+    /// F-26 §5 item 1 (T-095a): the app language, resolved once at launch from the localization iOS picked for the
+    /// app (`en…` → English, else 中文), and passed explicitly from here.
+    let runtime = AgentRuntime(language: AppLanguage.resolve(preferredLocalizations: Bundle.main.preferredLocalizations))
 }
 
 /// F-09b §22 items 1-3 (T-031zg): a panel's 「×」, top-right, white on a dark disc, tap area 44 pt. The tap closes the
@@ -435,7 +437,7 @@ private struct DriveContent: View {
                     .background(.orange.opacity(0.85), in: Capsule())
                     .accessibilityIdentifier("demo-location")
             }
-            Text(model.nav.navigating && model.nav.mode == .emulator ? "模拟行驶" : "模拟车辆")
+            Text(model.nav.navigating && model.nav.mode == .emulator ? String(localized: "模拟行驶") : String(localized: "模拟车辆"))
                 .font(.caption2).padding(.horizontal, 6).padding(.vertical, 3)
                 .background(.yellow.opacity(0.85), in: Capsule())
         }
@@ -446,18 +448,18 @@ private struct DriveContent: View {
     private var chip: some View {
         // F-04 §14 item 4: while she talks the microphone is ignored; when she stops it is the driver's turn.
         let state: (String, Color) = switch model.view.chip {
-        case .idle: (model.running ? "待命" : "未开始", .gray)
-        case .processing: ("思考中", .orange)
-        case .listening: ("请说", .green)
-        case .speaking: ("说话中", .blue)
-        case .error: ("出错 \(model.view.configError?.rawValue ?? "")", .red)
+        case .idle: (model.running ? String(localized: "待命") : String(localized: "未开始"), .gray)
+        case .processing: (String(localized: "思考中"), .orange)
+        case .listening: (String(localized: "请说"), .green)
+        case .speaking: (String(localized: "说话中"), .blue)
+        case .error: (String(localized: "出错 \(model.view.configError?.rawValue ?? "")"), .red)
         }
         // F-24 §14 items 3–4: no network is not an error.
         let network: (String, Color)? = if model.networkEnded && !model.running {
             // F-24 §15 item 6 (T-016j): after giving up or the offline cap.
-            (SessionEndedChip.text(wakeArmed: model.wakeArmed), .red)
+            (ScreenText.localized(SessionEndedChip.text(wakeArmed: model.wakeArmed)), .red)
         } else if model.view.waitingForNetwork && model.running {
-            ("等待网络…", .orange)
+            (String(localized: "等待网络…"), .orange)
         } else if model.running, model.connectionShow == .reconnecting {
             // F-24 §17 item 2 (T-016o): a retryable drop, after 1 s.
             (ConnectionNotice.reconnectingText(model.appLanguage), .orange)
@@ -467,10 +469,10 @@ private struct DriveContent: View {
         } else { nil }
         // F-04b §6 item 11 (T-013e): 声纹锁定 failed closed.
         let speaker: (String, Color)? = model.speakerUnavailable && model.running
-            ? (SpeakerLockPolicy.unavailableChip, .red) : nil
+            ? (ScreenText.localized(SpeakerLockPolicy.unavailableChip), .red) : nil
         // F-04b §14 item 8 (T-013h): a dropped sentence (session) or wake word (idle), 3 s; the item 11 chip wins.
         let dropped: (String, Color)? = speaker == nil ? model.speakerNotice.map { ($0, Color.orange) } : nil
-        let (text, color) = network ?? speaker ?? dropped ?? (model.sheTalks && model.running ? ("她在说话", Color.blue) : state)
+        let (text, color) = network ?? speaker ?? dropped ?? (model.sheTalks && model.running ? (String(localized: "她在说话"), Color.blue) : state)
         return HStack(spacing: 5) {
             Circle().fill(color).frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 0) {
@@ -493,7 +495,7 @@ private struct DriveContent: View {
         .accessibilityIdentifier("status-chip")
     }
 
-    private func badge(_ text: String, _ color: Color) -> some View {
+    private func badge(_ text: LocalizedStringKey, _ color: Color) -> some View {
         Text(text).font(.caption2.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 3)
             .background(color.opacity(0.85), in: Capsule())
     }
@@ -537,7 +539,7 @@ private struct DriveContent: View {
             if !model.nav.routeTapTargets.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(model.nav.routeTapTargets, id: \.row) { alternative in
-                        Button("换 " + alternative.text) { Task { await runtime.tapChoice(row: alternative.row) } }
+                        Button(String(localized: "换 \(alternative.text)")) { Task { await runtime.tapChoice(row: alternative.row) } }
                             .font(.caption).buttonStyle(.bordered)
                             .accessibilityIdentifier("hud-alternative-\(alternative.row)")
                     }
@@ -571,7 +573,7 @@ private struct DriveContent: View {
     }
 
     static func distance(_ meters: Int) -> String {
-        meters >= 1000 ? String(format: "%.1f 公里", Double(meters) / 1000) : "\(meters) 米"
+        meters >= 1000 ? String(format: String(localized: "%.1f 公里"), Double(meters) / 1000) : String(localized: "\(meters) 米")
     }
 
     // MARK: Choices
@@ -585,7 +587,7 @@ private struct DriveContent: View {
             switch model.nav.phase {
             // A place list: the destination list, or the along-route list over the running guidance.
             case _ where presentation.list == .places:
-                Text(model.nav.alongRouteList ? "沿途结果：说第几个改去那里，或点一下" : "请说第几个，或点一下")
+                Text(model.nav.alongRouteList ? String(localized: "沿途结果：说第几个改去那里，或点一下") : String(localized: "请说第几个，或点一下"))
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .panelClose(.destinationList, runtime)
@@ -802,7 +804,7 @@ private struct DriveContent: View {
 
     private var voiceButton: some View {
         Button(action: toggle) {
-            Label(model.running ? "结束对话" : "开始对话", systemImage: model.running ? "stop.circle.fill" : "mic.circle.fill")
+            Label(model.running ? String(localized: "结束对话") : String(localized: "开始对话"), systemImage: model.running ? "stop.circle.fill" : "mic.circle.fill")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
