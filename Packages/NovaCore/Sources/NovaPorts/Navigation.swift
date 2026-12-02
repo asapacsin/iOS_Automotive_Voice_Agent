@@ -231,6 +231,20 @@ public struct PlaceAddress: Sendable, Hashable {
     }
 }
 
+/// F-27 §4 item 4 (T-096g): a place name in two forms. `display` is shown and spoken (the source's name in the
+/// pack's language); `search` is what map lookups use (the Chinese map name in mainland China, Hong Kong and Macau).
+/// `search` is data, not a pack text.
+public struct PlaceName: Sendable, Hashable {
+    public let display: String
+    public let search: String
+
+    public init(display: String, search: String? = nil) {
+        self.display = display
+        let s = search?.trimmingCharacters(in: .whitespaces) ?? ""
+        self.search = s.isEmpty ? display : s
+    }
+}
+
 public struct Place: Sendable, Hashable {
     public let id: String
     public let name: String
@@ -255,11 +269,14 @@ public struct Place: Sendable, Hashable {
     public let province: String?
     /// F-15b §75 item 1 (T-040zzb): a 高德 status tag split from the name (「暂停开放」); nil when there is none.
     public let mapStatus: String?
+    /// F-27 §4 item 4 (T-096g): the name map lookups use when it differs from `name` (nil: `name` itself).
+    public let searchName: String?
 
     public init(id: String, name: String, address: String?, coordinate: GeoCoordinate, distanceMeters: Int?,
                 openingHours: String? = nil, phone: String? = nil, city: String? = nil, district: String? = nil,
                 photoURL: URL? = nil, countryCode: String? = nil, kind: PlaceKind? = nil, adcode: String? = nil,
-                province: String? = nil, mapStatus: String? = nil) {
+                province: String? = nil, mapStatus: String? = nil, searchName: String? = nil) {
+        self.searchName = searchName == name ? nil : searchName
         self.mapStatus = mapStatus
         self.province = province
         self.kind = kind
@@ -283,7 +300,19 @@ extension Place {
     public func with(photoURL: URL?) -> Place {
         Place(id: id, name: name, address: address, coordinate: coordinate, distanceMeters: distanceMeters,
               openingHours: openingHours, phone: phone, city: city, district: district, photoURL: photoURL, countryCode: countryCode,
-              kind: kind, adcode: adcode, province: province, mapStatus: mapStatus)
+              kind: kind, adcode: adcode, province: province, mapStatus: mapStatus, searchName: searchName)
+    }
+
+    /// F-27 §4 item 4 (T-096g): `display` is `name` (results and screens show it); `search` is what lookups use.
+    public var placeName: PlaceName { PlaceName(display: name, search: searchName) }
+
+    /// The same place with `search` as its lookup name (T-096g); an empty or equal one keeps `name`.
+    public func with(search: String?) -> Place {
+        let s = search?.trimmingCharacters(in: .whitespaces)
+        return Place(id: id, name: name, address: address, coordinate: coordinate, distanceMeters: distanceMeters,
+                     openingHours: openingHours, phone: phone, city: city, district: district, photoURL: photoURL,
+                     countryCode: countryCode, kind: kind, adcode: adcode, province: province, mapStatus: mapStatus,
+                     searchName: s?.isEmpty == false ? s : nil)
     }
 
     /// F-15b §75 item 1 (T-040zzb): the name without a trailing bracket whose text has 暂停, 停业, 歇业, 关闭 or 装修,

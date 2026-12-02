@@ -65,6 +65,8 @@ public struct TripStop: Sendable, Hashable {
     /// F-15b §73 item 5 (T-040zz): the hidden map-search word that was looked up; never shown. Equals `location` when
     /// the planner gave none and for stops from before §73.
     public var query: String
+    /// F-27 §4 item 4 (T-096g): `display` is the planner's `name` (shown and spoken); `search` is the looked-up `query`.
+    public var placeName: PlaceName { PlaceName(display: asked, search: query) }
 
     public init(index: Int, asked: String, place: Place, distanceMeters: Int?, mark: TripMark? = nil,
                 legSeconds: Int? = nil, role: TripRole = .sight, picked: Bool = false,
