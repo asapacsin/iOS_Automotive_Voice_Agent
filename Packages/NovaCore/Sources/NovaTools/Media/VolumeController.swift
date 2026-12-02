@@ -79,19 +79,20 @@ public struct VolumeChange: Sendable, Hashable {
 
     /// §4 item 5: her one line, built in code. `phoneVolume` is `AVAudioSession.outputVolume` (nil when unknown).
     public func announce(phoneVolume: Double?, language: AppLanguage = .zh) -> String {
-        var text: Phrase
+        let words = LanguagePack.of(language).result
+        var text: String
         if target == .voice && action == .mute && level > target.minimum {
-            text = Phrasebook.voiceMuteRefused(target.minimum)
+            text = words.voiceMuteRefused(minimum: String(target.minimum))
         } else if limitReached && level == previous {
-            text = louder ? Phrasebook.volumeAtMax : Phrasebook.volumeAtMin
+            text = louder ? words.volumeAtMax : words.volumeAtMin
         } else {
-            text = (target == .media ? Phrasebook.mediaVolumeSet(level) : Phrasebook.voiceVolumeSet(level))
-            if clamped { text = Phrase(zh: text.zh + Phrasebook.volumeNoLower.zh, en: text.en + Phrasebook.volumeNoLower.en) }
+            text = target == .media ? words.mediaVolumeSet(level: String(level)) : words.voiceVolumeSet(level: String(level))
+            if clamped { text += words.volumeNoLower }
         }
         if limitReached, level == VolumeLevels.maximum, let phoneVolume, phoneVolume < Self.lowPhoneVolume {
-            text = Phrase(zh: text.zh + Phrasebook.volumeSideKeys.zh, en: text.en + Phrasebook.volumeSideKeys.en)
+            text += words.volumeSideKeys
         }
-        return text.text(language)
+        return text
     }
 
     /// §7: `volume set target=<media|voice> from=<n> to=<n> by=tool|settings limit=<bool>`. Numbers and codes only (I-8).

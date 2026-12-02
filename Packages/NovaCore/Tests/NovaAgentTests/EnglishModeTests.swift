@@ -50,17 +50,17 @@ struct EnglishModeTests {
                                           false, language: .en) == "All the windows are closed")
         #expect(ActionAnnouncement.seat("adjust_height", .driver, 4, false, -1, language: .en) == "The seat went down 1 level, now at level 4")
         // A refusal's next, rebuilt from may/must_not.
-        let refused = ResultLanguage.localize(ToolFailureAdvice.reply(.vehicleBlocked, facts: ["detail": "x"]), language: .en)
+        let refused = ResultLanguage.localize(ToolFailureAdvice.reply(.vehicleBlocked, facts: ["detail": "x"]), pack: .en)
         let next = refused.data["next"]?.stringValue ?? ""
         #expect(next.hasPrefix("Say it briefly in your own words.") && next.contains("Do not: say it has started; say it is done."))
         #expect(!Self.hasHan(next))
         // Fixed instruction and code-table words.
-        let ok = ResultLanguage.localize(.success(["instruction": .string(Phrasebook.announceInstruction.zh), "weekday": "星期一",
-                                                   "days": .array([["weather_day": "小毛毛雨", "name": "珠海"]])]), language: .en)
-        #expect(ok.data["instruction"]?.stringValue == Phrasebook.announceInstruction.en)
+        let ok = ResultLanguage.localize(.success(["instruction": .string(LanguagePack.zh.result.announceInstruction), "weekday": "星期一",
+                                                   "days": .array([["weather_day": "小毛毛雨", "name": "珠海"]])]), pack: .en)
+        #expect(ok.data["instruction"]?.stringValue == LanguagePack.en.result.announceInstruction)
         #expect(ok.data["weekday"] == "Monday")
         #expect(ok.data["days"] == .array([["weather_day": "light drizzle", "name": "珠海"]]))
-        #expect(ResultLanguage.localize(ok, language: .zh) == ok)
+        #expect(ResultLanguage.localize(ok, pack: .zh) == ok)
         // Corrections, the re-ask and the app's own lines.
         for reason in CorrectionReason.allCases { #expect(!Self.hasHan(reason.instruction(.en)), "\(reason)") }
         #expect(CorrectionReason.wrongLanguage.instruction(.en)

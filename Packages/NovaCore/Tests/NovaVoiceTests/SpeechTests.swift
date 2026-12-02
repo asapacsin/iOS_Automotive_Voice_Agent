@@ -26,19 +26,19 @@ struct SegmenterTests {
 
     @Test("F-07 wait cues at 3, 7 and 12 s, once each; a late wake says only the delay")
     func cues() {
-        var t = WaitCueTurn()
+        var t = WaitCueTurn(pack: .zh)
         #expect(t.due(.seconds(2)) == nil)
         #expect(t.due(.seconds(3))?.code == .visual)
         #expect(t.due(.seconds(7)) == WaitCue(code: .progress, text: "收到，正在处理。"))
         #expect(t.due(.seconds(8)) == nil)
-        #expect(t.due(.seconds(12))?.text == WaitCues.delay)
-        var late = WaitCueTurn()
+        #expect(t.due(.seconds(12))?.text == WaitCues(pack: .zh).delay)
+        var late = WaitCueTurn(pack: .zh)
         _ = late.due(.seconds(13))
         #expect(late.due(.seconds(13))?.code == .delay)
-        var quiet = WaitCueTurn()
+        var quiet = WaitCueTurn(pack: .zh)
         quiet.suspiciousAudio = true
         #expect(quiet.due(.seconds(20)) == nil)
         #expect(WaitCues.nextThreshold(after: .seconds(7)) == .seconds(12))
-        #expect(WaitCues.toolPhrase("query_live_info") == "正在查询，稍等一下。")
+        #expect(WaitCues(pack: .zh).toolPhrase("query_live_info") == "正在查询，稍等一下。")
     }
 }

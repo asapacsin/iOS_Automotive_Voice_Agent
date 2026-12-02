@@ -8,9 +8,9 @@ struct PermissionCoordinatorTests {
         let needs: [(PermissionNeed, AppPermission)] = [(.firstTalk, .microphone), (.navigationOrWeatherHere, .location),
                                                         (.firstCall, .contacts), (.firstCameraQuestion, .camera)]
         for (need, permission) in needs {
-            #expect(PermissionCoordinator.action(for: need, status: .notDetermined) == .request(permission))
-            #expect(PermissionCoordinator.action(for: need, status: .granted) == .proceed)
-            guard case .explain(let p, let message) = PermissionCoordinator.action(for: need, status: .denied) else {
+            #expect(PermissionCoordinator.action(for: need, status: .notDetermined, pack: .zh) == .request(permission))
+            #expect(PermissionCoordinator.action(for: need, status: .granted, pack: .zh) == .proceed)
+            guard case .explain(let p, let message) = PermissionCoordinator.action(for: need, status: .denied, pack: .zh) else {
                 Issue.record("no explanation")
                 continue
             }

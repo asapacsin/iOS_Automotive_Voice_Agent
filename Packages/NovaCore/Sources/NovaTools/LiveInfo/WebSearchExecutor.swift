@@ -28,22 +28,22 @@ public struct WebSearchExecutor: ToolExecutor {
     public static let tool = "web_search"
     public static let maxAnswer = 600
     public static let maxSources = 3
-    public static let next = Phrasebook.webSearchNext.zh
+    public static let next = LanguagePack.zh.result.webSearchNext
     /// F-09b §21 item 1 (T-031zf): with `show_places` declared, every ok result asks her to show named places as cards.
-    public static let placesNext = Phrasebook.webSearchPlacesNext.zh
+    public static let placesNext = LanguagePack.zh.result.webSearchPlacesNext
     /// §19 item 5: a future day's answer says the date.
-    public static let dateNext = Phrasebook.webSearchDateNext.zh
-    static let advice = Phrasebook.webSearchAdvice.zh
+    public static let dateNext = LanguagePack.zh.result.webSearchDateNext
+    static let advice = LanguagePack.zh.result.webSearchAdvice
     /// F-18 §32 item 4, §33 item 7: the budget refused the call (in the app only `quota`); one honest sentence, no
     /// retry, and no network wording: the network is fine.
-    static let budgetAdvice = Phrasebook.webSearchBudgetAdvice.zh
+    static let budgetAdvice = LanguagePack.zh.result.webSearchBudgetAdvice
 
     /// §21 item 4: what she is told when the place may have been misheard.
     public static func placeNext(_ destination: String) -> String {
-        Phrasebook.webSearchPlaceNext(destination).zh
+        LanguagePack.zh.result.webSearchPlaceNext(destination: destination)
     }
     public static func placeAdvice(_ destination: String) -> String {
-        Phrasebook.webSearchPlaceAdvice(destination).zh
+        LanguagePack.zh.result.webSearchPlaceAdvice(destination: destination)
     }
 
     private let service: any WebSearchService
@@ -115,7 +115,7 @@ public struct WebSearchExecutor: ToolExecutor {
         let query = call.arguments["query"]?.stringValue ?? ""
         // F-26 §5 item 4 (T-095b review): every text she says or follows in the app language.
         let l = call.language
-        let advice = Phrasebook.webSearchAdvice.text(l)
+        let advice = LanguagePack.of(l).result.webSearchAdvice
         let start = clock.now
         func elapsed() -> Int { Int((clock.now - start).milliseconds) }
         // §18 item 4: no path is silent.
@@ -126,12 +126,12 @@ public struct WebSearchExecutor: ToolExecutor {
         // §25 item 7: the current time, date or weekday never goes to search.
         if CurrentTimeQuery.matches(query) {
             onOutcome(.blocked(reason: "current_time"))
-            return .failure(.invalidArgument, advice: Phrasebook.currentTimeQueryAdvice.text(l))
+            return .failure(.invalidArgument, advice: LanguagePack.of(l).result.currentTimeQueryAdvice)
         }
         // §26 item 9: a forecast within 10 days (F-18 §31 item 4) goes to query_live_info, not search.
         if WeatherForecastQuery.matches(query, now: now(), zone: zone()) {
             onOutcome(.blocked(reason: "weather"))
-            return .failure(.invalidArgument, advice: Phrasebook.weatherQueryAdvice.text(l))
+            return .failure(.invalidArgument, advice: LanguagePack.of(l).result.weatherQueryAdvice)
         }
         let place = SearchPlace.clean(destination())
         let substituted = SearchPlace.substitute(query, destination: place)
@@ -161,7 +161,7 @@ public struct WebSearchExecutor: ToolExecutor {
             onOutcome(.failed(reason: "cancelled", ms: ms))
             return .failure(.liveInfoUnavailable, advice: advice)
         }
-        let failureAdvice = hint ? advice + place.map { Phrasebook.webSearchPlaceAdvice($0).text(l) }! : advice
+        let failureAdvice = hint ? advice + place.map { LanguagePack.of(l).result.webSearchPlaceAdvice(destination: $0) }! : advice
         switch attempted {
         case .ok(let reply, let attempts)?:
             var hosts: [String] = []
@@ -169,15 +169,15 @@ public struct WebSearchExecutor: ToolExecutor {
             let answer = String(reply.answer.prefix(Self.maxAnswer))
             let sources = Array(hosts.prefix(Self.maxSources))
             onOutcome(.used(ms: ms, attempts: attempts, query: query, answer: answer, sources: sources))
-            var next = (resolved.future ? Phrasebook.webSearchDateNext : Phrasebook.webSearchNext).text(l)
+            var next = resolved.future ? LanguagePack.of(l).result.webSearchDateNext : LanguagePack.of(l).result.webSearchNext
             var data: [String: JSONValue] = ["answer": .string(answer), "sources": .array(sources.map { .string($0) })]
             if resolved.future, let target = resolved.target { data["target_date"] = .string(target.short) }
             if hint, let place {
-                next += Phrasebook.webSearchPlaceNext(place).text(l)
+                next += LanguagePack.of(l).result.webSearchPlaceNext(destination: place)
                 data["current_destination"] = .string(place)
             }
             // §21 item 1: code does not judge whether the answer names places; she does.
-            if showPlaces { next += Phrasebook.webSearchPlacesNext.text(l) }
+            if showPlaces { next += LanguagePack.of(l).result.webSearchPlacesNext }
             data["next"] = .string(next)
             return .success(data)
         case .failed(let reason, let code, let cause?)?:
@@ -187,7 +187,7 @@ public struct WebSearchExecutor: ToolExecutor {
         case .failed(let reason, let code, _)? where reason.hasPrefix("budget_"):
             // §32 item 4: `reason=budget|repeat|quota`; the turn makes no further paid call (CallBudget).
             onOutcome(.failed(reason: reason, ms: ms, code: code))
-            return .failure(.liveInfoUnavailable, advice: Phrasebook.webSearchBudgetAdvice.text(l),
+            return .failure(.liveInfoUnavailable, advice: LanguagePack.of(l).result.webSearchBudgetAdvice,
                             data: ["reason": .string(String(reason.dropFirst("budget_".count)))])
         case .failed(let reason, let code, _)?:
             onOutcome(.failed(reason: reason, ms: ms, code: code))

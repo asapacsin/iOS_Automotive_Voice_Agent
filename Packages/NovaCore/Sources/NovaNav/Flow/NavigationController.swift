@@ -1433,7 +1433,7 @@ public actor NavigationController: ToolExecutor {
     /// F-09b §13 item 5 (T-031n): the cards were put away; the plan stays.
     /// F-15b §72 item 2 (T-040zy review): no `show_command` (a command nothing carried out); `next` points to
     /// `trip_plans action=show`, as the `TRIP_HIDDEN` `next` does.
-    public static let cardsHiddenNext = Phrasebook.cardsHiddenNext.zh
+    public static let cardsHiddenNext = LanguagePack.zh.result.cardsHiddenNext
     static let cardsHidden: [String: JSONValue] = {
         var data = ToolReply.success(facts: ["trip_cards": "hidden", "plan_kept": true]).result.data
         data["next"] = .string(cardsHiddenNext)
@@ -1454,7 +1454,7 @@ public actor NavigationController: ToolExecutor {
             }
         case .destinationList where snapshot.alongRouteList:
             closeAlongRouteList()
-            return .success(["status": "list_closed_guidance_kept", "next": .string(Phrasebook.guidanceKeptNext.zh)])
+            return .success(["status": "list_closed_guidance_kept", "next": .string(LanguagePack.zh.result.guidanceKeptNext)])
         case .destinationList, .routePicking, .routeCalculating:
             if selecting.contains(snapshot.phase) { return await exit() }
         default:
@@ -1468,14 +1468,14 @@ public actor NavigationController: ToolExecutor {
         if snapshot.alongRouteList {
             // Cancel with a list over kept guidance closes the list only.
             closeAlongRouteList()
-            return .success(["status": "list_closed_guidance_kept", "next": .string(Phrasebook.guidanceKeptNext.zh)])
+            return .success(["status": "list_closed_guidance_kept", "next": .string(LanguagePack.zh.result.guidanceKeptNext)])
         }
         switch snapshot.phase {
         case .navigating, .arrived:
             let generation = snapshot.generation
             reset()
             await engine.stop(generation: generation)
-            return .success(["status": "navigation_stopped", "next": .string(Phrasebook.navigationStoppedNext.zh)])
+            return .success(["status": "navigation_stopped", "next": .string(LanguagePack.zh.result.navigationStoppedNext)])
         case .awaitingDestinationSelection, .awaitingRouteSelection, .resolvingDestination, .planningRoute,
              .calculatingRoute, .routeReady:
             let generation = snapshot.generation
@@ -1607,7 +1607,7 @@ public actor NavigationController: ToolExecutor {
         do {
             places = try await search.polygon(keywords, vertices: polygon)
         } catch {
-            return LiveInfoFailure.result(error, what: "沿途的\(keywords)")
+            return LiveInfoFailure.result(error, what: LanguagePack.of(language).fact.what.alongRoute(keywords: keywords))
         }
         guard generation == snapshot.generation, snapshot.navigating else { return .failure(.optionsStale) }
         let top = Array(places.prefix(tuning.maxCandidates))
@@ -1663,7 +1663,7 @@ public actor NavigationController: ToolExecutor {
             // A saved 家/公司 is not an Amap POI: only what was saved is known about it.
             detail = place.id.hasPrefix("saved_") ? place : try await search.detail(id: place.id)
         } catch {
-            return LiveInfoFailure.result(error, what: "\(place.name)的详情")
+            return LiveInfoFailure.result(error, what: LanguagePack.of(language).fact.what.placeDetail(name: place.name))
         }
         guard let detail else {
             return LookupReply.notFound(.noResults, what: "details", facts: ["place": .string(place.name)])

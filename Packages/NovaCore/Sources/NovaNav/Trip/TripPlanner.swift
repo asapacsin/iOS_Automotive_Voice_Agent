@@ -496,7 +496,7 @@ public actor TripPlanner: ToolExecutor {
         return ToolResult(ok: r.ok, code: r.code, data: data, advice: r.advice)
     }()
     /// §72 item 2: the `TRIP_HIDDEN` `next`.
-    public static let tripHiddenNextText = Phrasebook.tripHiddenNext.zh
+    public static let tripHiddenNextText = LanguagePack.zh.result.tripHiddenNext
     /// The `next` of that refusal.
     public static var tripHiddenNext: String { tripHiddenResult.data["next"]?.stringValue ?? "" }
 
@@ -578,7 +578,7 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// §69 item 1: what a cancelled write returns; the agent core drops it (as F-18 §37 for `web_search`).
-    public static let supersededResult = ToolResult.failure(.superseded, advice: Phrasebook.tripSupersededAdvice.zh)
+    public static let supersededResult = ToolResult.failure(.superseded, advice: LanguagePack.zh.result.tripSupersededAdvice)
 
     private func tracked(_ call: ToolCall) async -> ToolResult {
         let id = nextChange
@@ -1464,7 +1464,7 @@ public actor TripPlanner: ToolExecutor {
             // §49 item 6's round limit: within it she fixes the plan and sends it again without a word.
             if planCheckRounds <= Self.maxFixRounds {
                 var data = result.data
-                data["next"] = .string(Phrasebook.tripPlanCheckNext.zh)
+                data["next"] = .string(LanguagePack.zh.result.tripPlanCheckNext)
                 result = ToolResult(ok: false, code: .planCheck, data: data, advice: result.advice)
             }
             return result
@@ -3271,10 +3271,10 @@ public actor TripPlanner: ToolExecutor {
     /// F-15b §57 item 5 (T-040zj): the line she gets for a tap on 「去下一站」 (queued like the screen line).
     public static let nextTapLine = Phrasebook.navTapNext.zh
     /// §57 item 3: the `next` of `ALREADY_NAVIGATING`, exactly as §57 gives it.
-    public static func alreadyNavigatingNext(_ name: String) -> String { Phrasebook.alreadyNavigatingNext(name).zh }
+    public static func alreadyNavigatingNext(_ name: String) -> String { LanguagePack.zh.result.alreadyNavigatingNext(name: name) }
     static func alreadyNavigating(_ name: String, language: AppLanguage = .zh) -> ToolResult {
         var data = ToolFailureAdvice.reply(.alreadyNavigating, facts: ["name": .string(name), "navigating": true]).data
-        data["next"] = .string(Phrasebook.alreadyNavigatingNext(name).text(language))
+        data["next"] = .string(LanguagePack.of(language).result.alreadyNavigatingNext(name: name))
         return ToolResult(ok: false, code: .alreadyNavigating, data: data, advice: nil)
     }
     public static func editAdded(_ name: String) -> Phrase { Phrasebook.editAdded(name) }

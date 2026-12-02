@@ -59,7 +59,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             let result = await navigation.placeDetails(target: call.arguments["target"])
             return webSearch ? Self.searchFallback(result) : result
         default:
-            return .failure(.liveInfoUnavailable, advice: Phrasebook.liveInfoNoSourceAdvice.zh)
+            return .failure(.liveInfoUnavailable, advice: LanguagePack.zh.result.liveInfoNoSourceAdvice)
         }
     }
 
@@ -110,7 +110,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             place = await placeName(nil, parsed, here)
         case "destination":
             guard let destination = await navigation.current.destination else {
-                return .failure(.noDestination, advice: Phrasebook.noDestinationAdvice.zh)
+                return .failure(.noDestination, advice: LanguagePack.zh.result.noDestinationAdvice)
             }
             // As before §31: a regeo key error is a key failure; no adcode is "the destination was not found".
             let noDestination = LookupReply.notFound(.noLocation, what: "destination_location")
@@ -343,7 +343,7 @@ public struct LiveInfoExecutor: ToolExecutor {
         }
     }
 
-    static func failure(_ error: any Error) -> ToolResult { LiveInfoFailure.result(error, what: "天气") }
+    static func failure(_ error: any Error) -> ToolResult { LiveInfoFailure.result(error, what: LanguagePack.zh.fact.what.weather) }
 
     /// F-18 §23 item 2: no `casts` entry for the asked date.
     static let noForecastAdvice = "天气没有查到。请如实说明，不要编造。"
@@ -392,7 +392,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             if let road = address.road, !road.isEmpty { data["road"] = .string(road) }
             return .success(data)
         } catch let error as AmapWebError where error != .timeout && error != .failed {
-            return LiveInfoFailure.result(error, what: "地址")
+            return LiveInfoFailure.result(error, what: LanguagePack.zh.fact.what.address)
         } catch {
             // F-18 §8: a failed regeo is "no location", not a generic outage.
             return LookupReply.failed(.noLocation, what: "address", cause: .network, mustNot: [.guessLocation])
