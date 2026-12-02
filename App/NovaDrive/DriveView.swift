@@ -129,10 +129,16 @@ final class RuntimeHolder: ObservableObject {
     static let shared = RuntimeHolder()
     /// F-26 §9 item 3 (T-095g): the app language, read once at launch from `app_language` (none or anything but
     /// `zh` → English), and passed explicitly from here.
-    let runtime = AgentRuntime(language: AppLanguage.launch)
+    let runtime: AgentRuntime
     /// F-27 (T-096a): the language pack of this run's language, chosen once here; views and the runtime's parts take
     /// their words from it (passed explicitly, no global).
-    let pack = LanguagePack.of(AppLanguage.launch)
+    let pack: LanguagePack
+
+    private init() {
+        let language = AppLanguage.launch
+        pack = LanguagePack.of(language)
+        runtime = AgentRuntime(language: language, pack: pack)
+    }
 }
 
 /// F-09b §22 items 1-3 (T-031zg): a panel's 「×」, top-right, white on a dark disc, tap area 44 pt. The tap closes the
