@@ -9,6 +9,11 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 dest="${1:-$root/App/NovaDrive/SherpaModels}"
 sha_file="${SHERPA_SHA_FILE:-$root/scripts/sherpa/models.sha256}"
 hf="https://huggingface.co"
+# SHA-256 of a file on Linux (GNU sha256sum) and macOS (shasum; the Codemagic Mac's BSD sha256sum has no --check
+# --strict --quiet, found 2026-12-02).
+hash_of() {
+  if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1"; else sha256sum "$1"; fi | awk '{print $1}'
+}
 
 # ASR: streaming zipformer small CTC zh int8, 2025-04-01 (Apache-2.0).
 asr_repo="csukuangfj/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01"
@@ -57,7 +62,7 @@ for f in encoder-epoch-99-avg-1.int8.onnx decoder-epoch-99-avg-1.int8.onnx joine
   fetch "$hf/$asr_en_repo/resolve/$asr_en_rev/$f" "$staging/asr-en/$f"
 done
 fetch "$kws_en_url" "$staging/kws-en.tar.bz2"
-echo "$kws_en_tar_sha  $staging/kws-en.tar.bz2" | sha256sum --check --strict --quiet \
+[ "$(hash_of "$staging/kws-en.tar.bz2")" = "$kws_en_tar_sha" ] \
   || { echo "fetch_sherpa_models: CHECKSUM MISMATCH for the English KWS tarball; nothing installed" >&2; exit 1; }
 tar -xjf "$staging/kws-en.tar.bz2" -C "$staging"
 for f in "$kws_enc" "$kws_dec" "$kws_join" tokens.txt; do
@@ -73,7 +78,12 @@ if [ "$listed" != "$present" ]; then
   diff <(echo "$listed") <(echo "$present") >&2 || true
   exit 1
 fi
-if ! (cd "$staging" && sha256sum --check --strict --quiet "$sha_file"); then
+bad=0
+while read -r want file; do
+  [ -n "$file" ] || continue
+  [ "$(hash_of "$staging/$file")" = "$want" ] || { echo "mismatch: $file" >&2; bad=1; }
+done < "$sha_file"
+if [ "$bad" != 0 ]; then
   echo "fetch_sherpa_models: CHECKSUM MISMATCH against $sha_file; nothing installed" >&2
   exit 1
 fi
