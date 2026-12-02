@@ -14,7 +14,7 @@ struct EnglishModeTests {
 
     @Test("T-095b F-26 row 4: agent setup 15.0.0 has both languages; English base per §8, item 3's sentence, tools unchanged but the place-tool sentence")
     func row4() throws {
-        #expect(AgentSetup.version == "15.0.0")
+        #expect(AgentSetup.version == "15.1.0")
         let gentle = PersonaInstruction.instruction(.en, webSearch: true, style: .gentle)
         let section8 = try String(contentsOf: AgentRegistry.root().appendingPathComponent("specs/features/app-language.md"), encoding: .utf8)
         let block = try #require(section8.components(separatedBy: "## 8.").last?.components(separatedBy: "```text\n").last?
