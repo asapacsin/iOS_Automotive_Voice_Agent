@@ -43,3 +43,4 @@ One file per feature. Load one file plus the contracts it lists under "Depends o
 | F-24 | [Network recovery](network-recovery.md) | IMPLEMENTED (JVM; fault injection `NetworkFaults |
 | F-25 | [Main screen, assistant overlay and choice overlay](ui-overlay.md) | IMPLEMENTED (JVM for models; EMU screenshots) |
 | F-26 | [App language: English by default, 中文 when chosen in the app (应用语言)](app-language.md) | iOS only, APPROVED (2026-12-02; §9 English default 2026-12-02); tasks T-095a–g |
+| F-27 | [Language packs: every word the app uses comes from the pack of the chosen language](language-packs.md) | iOS only, APPROVED (2026-12-02); tasks T-096a–h |

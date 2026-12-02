@@ -1079,6 +1079,103 @@
       "depends_on": [],
       "notes": "Builds on T-095a's code (on main since 236bf47; T-095a waits only on device rows). Owner 2026-12-02: the app's main language is English; it opens in English unless 中文 is chosen for NovaDrive. iOS's per-app language (AppleLanguages) is not API, so the choice moves into the app.",
       "evidence": "Spec at the commit that adds F-26 §9."
+    },
+    {
+      "id": "T-096a",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-27 §2, §3, §4 items 1–2, §5 items 1–4: Language packs: pack format in specs/contracts/languages/{en,zh}/, both packs started, generator scripts/codegen/language_packs.py → LanguagePack+Generated.swift, pack check, check_language_packs.py with a shrink-only allow-list, English sweep test, han-out record line; F-27 rows 1–3, 12.",
+      "depends_on": [
+        "T-095g"
+      ],
+      "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
+      "evidence": "Spec at the commit that adds F-27."
+    },
+    {
+      "id": "T-096b",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-27 §3, §6: Her texts from the packs: agent.json, tools.json (base instruction per tone, name, [System] notes, corrections, tool and schema descriptions); agent setup 16.0.0 built from the packs; F-27 row 4.",
+      "depends_on": [
+        "T-096a"
+      ],
+      "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none. Agent setup 16.0.0.",
+      "evidence": "Spec at the commit that adds F-27."
+    },
+    {
+      "id": "T-096c",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-27 §3, §6: Tool results and spoken lines from the packs: results.json, spoken.json (next, failure advice, facts labels, what, wait cues, fallback and permission lines); F-27 row 8.",
+      "depends_on": [
+        "T-096a"
+      ],
+      "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
+      "evidence": "Spec at the commit that adds F-27."
+    },
+    {
+      "id": "T-096d",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 2,
+      "action": "F-27 §3, §4 item 5, §6: Prompts to other models from the packs: prompts/ (trip planner, event search and extraction, vision, card intro, web search) with the output-language check for shown fields; F-27 row 9.",
+      "depends_on": [
+        "T-096a"
+      ],
+      "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none. Qwen PC test ~25,000 tokens needs the owner's OK first.",
+      "evidence": "Spec at the commit that adds F-27."
+    },
+    {
+      "id": "T-096e",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 2,
+      "action": "F-27 §3, §4 item 1, §6: Screens from the packs: screen.json; Localizable.xcstrings, InfoPlist.xcstrings and the Phrasebook generated; F-27 rows 10–11.",
+      "depends_on": [
+        "T-096a"
+      ],
+      "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
+      "evidence": "Spec at the commit that adds F-27."
+    },
+    {
+      "id": "T-096f",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 2,
+      "action": "F-27 §3, §4 item 3, §6: Driver phrases and service settings from the packs: phrases.json (wake, stop, intents, claim words, fillers, dates; alsoUnderstands), services.json (KWS, ASR, voice, map options, route templates, formats); allow-list empty, gate strict; F-27 row 7.",
+      "depends_on": [
+        "T-096a"
+      ],
+      "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
+      "evidence": "Spec at the commit that adds F-27."
+    },
+    {
+      "id": "T-096g",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 2,
+      "action": "F-27 §4 item 4: PlaceName { display, search } through the search, trip and show tools; F-27 row 9.",
+      "depends_on": [
+        "T-096a"
+      ],
+      "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
+      "evidence": "Spec at the commit that adds F-27."
+    },
+    {
+      "id": "T-096h",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-27 §4 item 5, §5 item 5: Reply-language block (Chinese reply in English mode re-asked in English) and the English PC replay set; F-27 rows 5–6, 10.",
+      "depends_on": [
+        "T-096b",
+        "T-096c"
+      ],
+      "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
+      "evidence": "Spec at the commit that adds F-27."
     }
   ]
 }
