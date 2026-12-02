@@ -12,7 +12,7 @@ import pathlib
 import re
 import sys
 
-FIELDS = ["session", "turn", "ms", "kind", "fields", "legacy", "agentVersion", "agentHash", "model", "setup"]
+FIELDS = ["session", "turn", "ms", "kind", "fields", "legacy", "agentVersion", "agentHash", "model", "setup", "appLanguage"]
 PARTS_DIR = pathlib.Path(__file__).resolve().parents[2] / "specs" / "contracts" / "agent-setup-parts"
 EVENT = re.compile(r"^(\d+) (\S+) ?(.*)$")
 TURN = re.compile(r"\bturn=(\d+)\b")
@@ -181,6 +181,16 @@ def read_format_10(session: str, lines: list[str]) -> list[dict]:
 
 
 
+def read_format_20(session: str, lines: list[str]) -> list[dict]:
+    """F-26 §5 item 1 (T-095a): as format 19; the header gains `appLanguage zh|en` after `voiceModel`. It fills each
+    row's `appLanguage`."""
+    rows = read_format_19(session, lines)
+    lang = next((l.split(" ", 1)[1] for l in lines[:16] if l.startswith("appLanguage ")), "")
+    for row in rows:
+        row["appLanguage"] = lang
+    return rows
+
+
 def read_format_19(session: str, lines: list[str]) -> list[dict]:
     """F-18 §47 item 6 (T-046zj): as format 18; `search-request` and `search-response` start with
     `provider=<tavily|qwen>`, and `search-result failed …` may end with `cause=<search_quota|search_key>`; kept as
@@ -253,7 +263,7 @@ READERS = {0: read_format_0, 1: read_format_1, 2: read_format_2, 3: read_format_
            5: read_format_5, 6: read_format_6, 7: read_format_7, 8: read_format_8, 9: read_format_9,
            10: read_format_10, 11: read_format_11, 12: read_format_12, 13: read_format_13, 14: read_format_14,
            15: read_format_15, 16: read_format_16, 17: read_format_17, 18: read_format_18,
-           19: read_format_19}
+           19: read_format_19, 20: read_format_20}
 
 
 def read(path: pathlib.Path) -> list[dict]:
@@ -265,7 +275,11 @@ def read(path: pathlib.Path) -> list[dict]:
     n = record_format(lines)
     if n not in READERS:
         raise UnknownFormat(n)
-    return READERS[n](path.stem, lines)
+    rows = READERS[n](path.stem, lines)
+    # F-26 (T-095a): formats before 20 have no app language.
+    for row in rows:
+        row.setdefault("appLanguage", "")
+    return rows
 
 
 def main(argv=None) -> int:

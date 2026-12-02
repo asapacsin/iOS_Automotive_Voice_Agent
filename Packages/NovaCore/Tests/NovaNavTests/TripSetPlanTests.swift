@@ -209,7 +209,7 @@ struct TripPlanScreenTests {
         let plan = await rig.planner.currentPlan
         #expect(plan.currentDay == 2 && plan.revision == revision)
         #expect(TripScreen.of(plan: plan, moving: false) == .emptyDay)
-        #expect(TripScreen.of(plan: plan, moving: true) == .strip(TripScreen.emptyDayText) && TripScreen.emptyDayText == "这一天还没有安排")
+        #expect(TripScreen.of(plan: plan, moving: true) == .strip(TripScreen.emptyDayText.zh) && TripScreen.emptyDayText.zh == "这一天还没有安排")
         #expect(await !rig.planner.cardsHidden)
         #expect(rig.lines.withLock { $0 }.contains("trip day-view day=2"))
         #expect(!rig.lines.withLock { $0 }.contains { $0.hasPrefix("trip tap action=day") })

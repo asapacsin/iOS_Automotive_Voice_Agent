@@ -81,3 +81,27 @@ struct TripPlansShowTests {
         #expect(!TripPlanner.blockedWhileHidden(show))
     }
 }
+
+@Suite("T-095a F-26 §5 item 2 trip cards in the app language")
+struct TripCardsLanguageTests {
+    @Test("T-095a F-26 §5 item 2: TripScreen.of with en shows unplaced, tags, empty day and event texts in English; names as the source gives them")
+    func english() {
+        let hotel = TripStop(index: 0, asked: "珠海度假村酒店", place: mapPlace("珠海度假村酒店", 22.2, city: "珠海市"),
+                             distanceMeters: nil, role: .hotel)
+        let open = TripStop(index: 0, asked: "情侣路", place: mapPlace("情侣路", 22.2, city: "珠海市"), distanceMeters: nil,
+                            placed: false)
+        var show = TripStop(index: 0, asked: "灯光秀", place: mapPlace("珠海大剧院", 22.2, city: "珠海市"), distanceMeters: nil)
+        show.event = TripEvent(title: "灯光秀", start: "2026-12-05", end: "2026-12-06", imageNote: "未找到图片", time: "19:30")
+        var list = TripList()
+        list.arrange([open, show, hotel])
+        guard case .cards(let cards) = TripScreen.of(list, moving: false, language: .en) else { Issue.record("no cards"); return }
+        #expect(cards[0].name == "情侣路" && cards[0].district == "Location to confirm")
+        #expect(cards[1].event == "灯光秀 · 2026-12-05～2026-12-06 · starts 19:30" && cards[1].imageNote == "No picture found")
+        #expect(cards[2].tag == "Stay")
+        guard case .cards(let zh) = TripScreen.of(list, moving: false) else { Issue.record("no cards"); return }
+        #expect(zh[0].district == "位置待确认" && zh[2].tag == "住" && zh[1].imageNote == "未找到图片")
+        var plan = TripPlan(name: nil, days: [list, TripList()])
+        plan.show(2)
+        #expect(TripScreen.of(plan: plan, moving: true, language: .en) == .strip("Nothing planned for this day yet"))
+    }
+}

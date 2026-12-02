@@ -36,34 +36,35 @@ public struct WorkProgress: Sendable, Equatable {
     /// `set_trip_plan` call always returns, §52 item 11 limits it).
     public static let maxOpen = NovaDuration.seconds(120)
 
-    public static let tripFind = "查找景点和酒店"
-    public static let tripCheck = "检查地点位置"
-    public static let tripTimes = "计算开车时间"
-    public static func outOfArea(_ n: Int) -> String { "\(n) 个地方在范围外，正在换" }
+    // F-26 §5 item 2 (T-095a): the step texts are `Phrasebook` phrases; the board shows them in its app language.
+    public static let tripFind = Phrasebook.tripFind
+    public static let tripCheck = Phrasebook.tripCheck
+    public static let tripTimes = Phrasebook.tripTimes
+    public static func outOfArea(_ n: Int) -> Phrase { Phrasebook.outOfArea(n) }
     /// F-15b §58 item 5 (T-040zk): the steps of a trip edit (a `set_trip_plan` that keeps the plan's ids).
-    public static let tripEdit = "正在改行程"
-    public static func tripFinding(_ name: String) -> String { "正在找\(name)" }
-    public static func tripAdded(_ names: [String]) -> String { "已加入" + names.joined(separator: "、") }
+    public static let tripEdit = Phrasebook.tripEdit
+    public static func tripFinding(_ name: String) -> Phrase { Phrasebook.tripFinding(name) }
+    public static func tripAdded(_ names: [String]) -> Phrase { Phrasebook.tripAdded(names) }
     /// F-15b §61 item 5 (T-040zn): a saved edit (was 「已改好」), a refused write (was 「没改成：…」), and the panel while
     /// `check_trip_plan` runs. The words say what happened (stored, not stored), never that the trip is done.
-    public static let tripUpdated = "行程已更新"
-    public static func tripNotSaved(_ line: String) -> String { "没保存：\(line)" }
-    public static let tripChecking = "正在核对行程"
+    public static let tripUpdated = Phrasebook.tripUpdated
+    public static func tripNotSaved(_ line: String) -> Phrase { Phrasebook.tripNotSaved(line) }
+    public static let tripChecking = Phrasebook.tripChecking
     /// F-15b §62 items 9, 12 (T-040zo): `plan_trip`'s steps on the spinner row, exactly as §62 gives them.
-    public static let handedOver = "已交给规划助手"
-    public static let tripPlanning = "正在规划行程"
-    public static func tripCounting(_ round: Int) -> String { "正在核对路线（第\(round)轮）" }
-    public static func tripRevising(_ round: Int) -> String { "正在修改行程（第\(round)轮）" }
+    public static let handedOver = Phrasebook.handedOver
+    public static let tripPlanning = Phrasebook.tripPlanning
+    public static func tripCounting(_ round: Int) -> Phrase { Phrasebook.tripCounting(round) }
+    public static func tripRevising(_ round: Int) -> Phrase { Phrasebook.tripRevising(round) }
     /// §62 item 12: `web_search`, `query_live_info` and `show_place` on the same row while they run.
-    public static func lookingUp(_ what: String) -> String { "正在查：\(what)" }
+    public static func lookingUp(_ what: String) -> Phrase { Phrasebook.lookingUp(what) }
     /// §58 item 5: an edit's ok line stays 3 s; its refusal line until the next step or 5 s.
     public static let editDoneKeep = NovaDuration.seconds(3)
     public static let editFailedKeep = NovaDuration.seconds(5)
 
     /// The step for a search tool: `web_search` or `query_live_info` with its `kind`.
-    public static func searchTitle(tool: String, kind: String?) -> String {
-        if tool == "web_search" { return "正在搜索…" }
-        return kind == "weather" ? "正在查天气…" : "正在查…"
+    public static func searchTitle(tool: String, kind: String?) -> Phrase {
+        if tool == "web_search" { return Phrasebook.searching }
+        return kind == "weather" ? Phrasebook.checkingWeather : Phrasebook.checking
     }
 
     public private(set) var kind: Kind?
@@ -162,11 +163,22 @@ public final class WorkProgressBoard: Sendable {
     private let state = Mutex(WorkProgress())
     private let clock: any NovaClock
     private let onLog: @Sendable (String) -> Void
+    /// F-26 §5 item 2 (T-095a): the language the step phrases are shown in.
+    public let language: AppLanguage
 
-    public init(clock: any NovaClock, onLog: @escaping @Sendable (String) -> Void = { _ in }) {
+    public init(clock: any NovaClock, language: AppLanguage = .zh, onLog: @escaping @Sendable (String) -> Void = { _ in }) {
         self.clock = clock
+        self.language = language
         self.onLog = onLog
     }
+
+    /// F-26 §5 item 2: a phrase step, shown in the board's language.
+    public func start(_ kind: WorkProgress.Kind, step phrase: Phrase, immediate: Bool = false) {
+        start(kind, step: phrase.text(language), immediate: immediate)
+    }
+    public func step(_ phrase: Phrase) { step(phrase.text(language)) }
+    public func fail(_ phrase: Phrase) { fail(phrase.text(language)) }
+    public func finish(_ phrase: Phrase, failed: Bool) { finish(phrase.text(language), failed: failed) }
 
     public func start(_ kind: WorkProgress.Kind, step title: String? = nil, immediate: Bool = false) {
         let now = clock.now

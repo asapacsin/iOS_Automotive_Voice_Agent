@@ -17,7 +17,7 @@ struct TripWorkProgressTests {
         for _ in 0..<2000 where rig.search.waiting == 0 { try? await Task.sleep(for: .milliseconds(1)) }
         #expect(board.panel == nil)
         clock.advance(by: .milliseconds(1_200))
-        #expect(board.panel?.steps.first?.title == WorkProgress.tripCheck)
+        #expect(board.panel?.steps.first?.title == WorkProgress.tripCheck.zh)
         rig.search.release()
         #expect(await made.value.ok)
         #expect(board.panel == nil)

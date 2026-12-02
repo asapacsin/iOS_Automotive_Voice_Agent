@@ -79,8 +79,8 @@ struct TripReviewTests {
         #expect(rig.line("trip check round=").isEmpty)
         // Fixture over every text code writes for a trip result and the trip panel (the review `next` and the catalog
         // sentence are §61's own texts and ask her to fix her plan, so they are not claims and are not in it).
-        let texts = [WorkProgress.tripUpdated, WorkProgress.tripNotSaved("x"), WorkProgress.tripChecking, WorkProgress.tripEdit,
-                     WorkProgress.tripAdded(["x"]), TripPlanner.stopRevisingNext, TripPlanner.askedMissing,
+        let texts = [WorkProgress.tripUpdated.zh, WorkProgress.tripNotSaved("x").zh, WorkProgress.tripChecking.zh, WorkProgress.tripEdit.zh,
+                     WorkProgress.tripAdded(["x"]).zh, TripPlanner.stopRevisingNext, TripPlanner.askedMissing,
                      r.data["plan_text"]?.stringValue ?? "", r.data["status"]?.stringValue ?? ""]
         for t in texts { #expect(!doneWords.contains { t.contains($0) }, "\(t)") }
     }

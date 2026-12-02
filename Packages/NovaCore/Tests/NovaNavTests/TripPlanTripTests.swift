@@ -161,7 +161,7 @@ struct TripPlanTripTests {
         // §63 (T-040zp): day 2's start hotel and the resort sight are one stop.
         #expect(counts.contains("第2天：1个景点；景点300分＋开车0分（各段[]）＝300分"), "\(counts)")
         let titles: [String] = rig.board.panel?.steps.map(\.title) ?? []
-        let timesShown = titles.contains(WorkProgress.tripTimes)
+        let timesShown = titles.contains(WorkProgress.tripTimes.zh)
         #expect(!timesShown && titles.count == 6, "\(titles)")
     }
 
@@ -245,7 +245,7 @@ struct TripPlanTripTests {
         let t = await task.value
         #expect(t.code == .plannerFailed && slow.line("trip planner failed reason=timeout").count == 1, "\(t)")
         // The panel says it was not saved.
-        #expect(slow.board.panel?.line == WorkProgress.tripNotSaved("规划没做成"))
+        #expect(slow.board.panel?.line == WorkProgress.tripNotSaved("规划没做成").zh)
     }
 
     @Test("T-040zo F-15b row 283: plan_trip with change 第二天去掉沙面 on an open plan: the planner gets the plan in item 2's shape with lookup facts, the saved asked and the change words; saved; removed lists 沙面岛; asked kept")
@@ -312,28 +312,28 @@ struct TripPlanTripTests {
         let r = await rig.run(newPlan(days: 1))
         #expect(r.ok)
         let panel = rig.board.panel
-        #expect(panel?.kind == .handoff && panel?.spinning == false && panel?.line == WorkProgress.tripUpdated)
+        #expect(panel?.kind == .handoff && panel?.spinning == false && panel?.line == WorkProgress.tripUpdated.zh)
         #expect(panel?.steps.map(\.title) == ["已交给规划助手", "正在规划行程", "正在核对路线（第1轮）", "正在修改行程（第2轮）",
                                              "正在核对路线（第2轮）", "行程已更新"])
         // A running row: shown at once (no 1 s wait), spinning, with the current step.
         let board = WorkProgressBoard(clock: rig.clock)
-        board.start(.handoff, step: WorkProgress.handedOver, immediate: true)
+        board.start(.handoff, step: WorkProgress.handedOver.zh, immediate: true)
         #expect(board.panel?.line == "已交给规划助手" && board.panel?.spinning == true)
         // Row 290: the trip screen closing does not take it away.
         board.tripScreen(on: false)
         #expect(board.panel?.line == "已交给规划助手")
-        board.step(WorkProgress.tripCounting(1))
+        board.step(WorkProgress.tripCounting(1).zh)
         #expect(board.panel?.line == "正在核对路线（第1轮）")
         // Review: a search that starts and ends while plan_trip runs leaves its row; the next step and the result show.
-        board.start(.search, step: WorkProgress.lookingUp("广州天气"), immediate: true)
+        board.start(.search, step: WorkProgress.lookingUp("广州天气").zh, immediate: true)
         #expect(board.panel?.line == "正在核对路线（第1轮）")
         board.clear(.search)
-        board.step(WorkProgress.tripRevising(2))
+        board.step(WorkProgress.tripRevising(2).zh)
         #expect(board.panel?.line == "正在修改行程（第2轮）" && board.panel?.kind == .handoff)
-        board.finish(WorkProgress.tripUpdated, failed: false)
-        #expect(board.panel?.line == WorkProgress.tripUpdated)
+        board.finish(WorkProgress.tripUpdated.zh, failed: false)
+        #expect(board.panel?.line == WorkProgress.tripUpdated.zh)
         // With no plan_trip running, a search shows the same row with 正在查：<query>.
-        board.start(.search, step: WorkProgress.lookingUp("广州天气"), immediate: true)
+        board.start(.search, step: WorkProgress.lookingUp("广州天气").zh, immediate: true)
         #expect(board.panel?.line == "正在查：广州天气" && board.panel?.spinning == true)
         // The handoff lines the app says (item 12).
         #expect(TripPlannerShape.handoffLine(rawTrip("plan_trip", ["asked": asked])) == "好，我交给规划助手了，大概半分钟，好了告诉你。")
@@ -680,7 +680,7 @@ struct TripEventPlanTests {
         let seen = rig.board.panel?.steps.map(\.title) ?? []
         #expect(r.ok, "\(r)")
         #expect(ran.withLock { $0 } >= 1)
-        let a = seen.firstIndex(of: TripPlanner.eventsStep), b = seen.firstIndex(of: WorkProgress.tripPlanning)
+        let a = seen.firstIndex(of: TripPlanner.eventsStep), b = seen.firstIndex(of: WorkProgress.tripPlanning.zh)
         #expect(a != nil && b != nil && a! < b!, "\(seen)")
         // Without an event wish nothing is read.
         let plain = await PlanTripRig([plan, plan], table: zhuhai)

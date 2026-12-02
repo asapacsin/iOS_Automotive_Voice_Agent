@@ -67,6 +67,13 @@ class RecordScriptsTests(unittest.TestCase):
             n = int(f.stem.rsplit("-", 1)[1])
             self.assertIn(n, read.READERS, f"read.py has no reader for format {n}")
 
+    def test_t095a_row13_app_language_header(self):
+        """T-095a F-26 row 13: the header's `appLanguage en` fills every row; an older format reads as empty."""
+        rows = read.read(FIX / "record-format-20.txt")
+        self.assertTrue(rows and all(r["appLanguage"] == "en" for r in rows))
+        self.assertEqual(set(rows[0].keys()), set(read.FIELDS))
+        self.assertTrue(all(r["appLanguage"] == "" for r in read.read(FIX / "record-format-19.txt")))
+
     def test_t016q_voice_model_header_fills_model(self):
         """T-016q F-05 §15 item 6 (review): the header's `voiceModel` is the session's model in every row."""
         rows = read.read(FIX / "record-format-17.txt")

@@ -624,17 +624,21 @@ public struct TripEvent: Sendable, Hashable, Codable {
     /// §64 item 6: 「<title> · <start>～<end>」 under the venue on its card; §44 item 3: 「<title> · 日期未找到」 when no
     /// source states the dates. F-15b §67 item 7 (T-040zs): an event with no list entry has no dates: the title only.
     /// §66 item 8: 「 · <HH:MM>开始」 after it when the start time is known.
-    public var cardText: String {
-        var text = datesFound == false ? "\(title) · \(Self.datesMissing)"
+    /// F-26 §5 item 2 (T-095a): in the app language.
+    public func cardText(_ language: AppLanguage = .zh) -> String {
+        var text = datesFound == false ? "\(title) · \(Phrasebook.datesMissing.text(language))"
             : start.isEmpty && end.isEmpty ? title : "\(title) · \(start)～\(end)"
-        if let time, !time.isEmpty { text += " · \(time)开始" }
+        if let time, !time.isEmpty { text += " · " + Phrasebook.startsAt(time).text(language) }
         return text
     }
+    public var cardText: String { cardText(.zh) }
     /// §66 item 6: 「场馆未找到 · <city>」 on the card of a linked event with no confirmed venue; nil otherwise.
-    public var venueMissingText: String? {
+    public func venueMissingText(_ language: AppLanguage = .zh) -> String? {
         guard linked == true, venueFound == false else { return nil }
-        return city.map { "\(Self.venueMissing) · \($0)" } ?? Self.venueMissing
+        let missing = Phrasebook.venueMissing.text(language)
+        return city.map { "\(missing) · \($0)" } ?? missing
     }
+    public var venueMissingText: String? { venueMissingText(.zh) }
     public static let venueMissing = "场馆未找到"
     public static let datesMissing = "日期未找到"
     /// §66 item 4: 「11-28–11-29」 (month and day of `start` and `end`), or 「日期未找到」.
