@@ -69,6 +69,17 @@ class AgentVersionGateTests(unittest.TestCase):
             self.assertIn("1.0.1: a row needs a note and a spec section",
                           self.rig(tmp, lambda p: p.__setitem__("tuning.x", "1"), "1.0.1", note=""))
 
+    def test_t096b_tool_description_rewritten_is_major(self):
+        """T-096b F-27 §8 item 2: a tool description replaced as a whole (a translation) needs a major bump."""
+        def translate(p):
+            k = next(n for n in sorted(p) if n.startswith("tool.") and n.endswith(".description"))
+            p[k] = "An entirely different text in another language."
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.rig(tmp, translate, "1.1.0"),
+                             ["1.1.0: the change needs a major bump, row is minor (F-09b §15 item 4)"])
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.rig(tmp, translate, "2.0.0"), [])
+
     def test_nested_parameter_added_is_major(self):
         import json as j
         def nest(p):

@@ -13,8 +13,7 @@ App/NovaDrive/Wake/AIKitWakeEngine.swift  1
 Packages/NovaAsrSherpa/Sources/NovaAsrSherpa/SherpaTranscriber.swift  1
 Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift  20
 Packages/NovaCore/Sources/NovaAgent/Permissions/PermissionCoordinator.swift  4
-Packages/NovaCore/Sources/NovaAgent/Persona/AgentSetup.swift  1
-Packages/NovaCore/Sources/NovaAgent/Persona/SpeakingStyle.swift  18
+Packages/NovaCore/Sources/NovaAgent/Persona/SpeakingStyle.swift  6
 Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift  3
 Packages/NovaCore/Sources/NovaAgent/Settings/VoiceModel.swift  2
 Packages/NovaCore/Sources/NovaKit/ConnectionNotice.swift  3
@@ -37,7 +36,7 @@ Packages/NovaCore/Sources/NovaNav/Trip/TripChecks.swift  8
 Packages/NovaCore/Sources/NovaNav/Trip/TripGround.swift  1
 Packages/NovaCore/Sources/NovaNav/Trip/TripIntro.swift  2
 Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift  22
-Packages/NovaCore/Sources/NovaNav/Trip/TripPlanJSON.swift  16
+Packages/NovaCore/Sources/NovaNav/Trip/TripPlanJSON.swift  8
 Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift  53
 Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift  47
 Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift  35
@@ -49,7 +48,7 @@ Packages/NovaCore/Sources/NovaTools/Context/ContextResolver.swift  19
 Packages/NovaCore/Sources/NovaTools/Dispatch/PanelCloseTap.swift  9
 Packages/NovaCore/Sources/NovaTools/Dispatch/ScreenConfirmedExecutor.swift  5
 Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCallGuards.swift  45
-Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift  59
+Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift  20
 Packages/NovaCore/Sources/NovaTools/Dispatch/ToolDispatcher.swift  1
 Packages/NovaCore/Sources/NovaTools/Events/EventPicture.swift  1
 Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift  23
@@ -69,7 +68,7 @@ Packages/NovaCore/Sources/NovaVoice/Guidance/GuidanceRelay.swift  1
 Packages/NovaCore/Sources/NovaVoice/Lifecycle/ListeningIntent.swift  53
 Packages/NovaCore/Sources/NovaVoice/Lifecycle/StopPhrases.swift  7
 Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift  164
-Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift  62
+Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift  48
 Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift  2
 Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift  3
 Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift  2

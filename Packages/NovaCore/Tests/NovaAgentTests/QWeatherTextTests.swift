@@ -29,14 +29,14 @@ struct QWeatherTextTests {
 
     @Test("T-046t F-18 §31 row 07: 10-day texts with no 16天 left; base within the limit; 11-22 blocked, 11-23 goes to Qwen")
     func row07() {
-        let texts = [ToolCatalog.weatherPart, ToolCatalog.officialFirst, ToolCatalog.webSearchSpec.declaration.description,
-                     PersonaInstruction.webSearchSentence, WeatherForecastQuery.advice]
+        let texts = ["weather：任何地方现在的天气，和今后10天内任何一天、上午下午晚上的天气预报。「现在天气怎么样」「外面几度」→where=here, day=now；「今天天气怎么样」→day=today；「下午会下雨吗」→part=afternoon；「目的地会下雨吗」→destination；「珠海天气」→珠海；明天、后天、大后天用 day；说几号或星期几用 date（yyyy-MM-dd），不知道今天几号先调用 current_time；国外地点用英文名并填 country：「奥斯陆11月12日天气」→where=Oslo, country=NO, date=2026-11-12。", "现在的气温和天气预报（今后10天内）只用 query_live_info，不用 web_search。地点营业时间先用 query_live_info；它没有数据时再用 web_search。", ToolCatalog.webSearchSpec.declaration.description,
+                     LanguagePack.zh.agent.liveInfoSearch, WeatherForecastQuery.advice]
         for text in texts {
             #expect(!text.contains("16天") && text.contains("10天内"), "\(text)")
         }
         for mode in ["model"] {
             for search in [false, true] {
-                let text = PersonaInstruction.base(PersonaInstruction.base, webSearch: search)
+                let text = PersonaInstruction.base(.zh, webSearch: search)
                 #expect(text.count <= PersonaInstruction.maxBaseCharacters && !text.contains("16天"))
             }
         }

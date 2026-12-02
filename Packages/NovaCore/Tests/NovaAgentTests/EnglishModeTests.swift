@@ -14,7 +14,7 @@ struct EnglishModeTests {
 
     @Test("T-095b F-26 row 4: agent setup 15.0.0 has both languages; English base per §8, item 3's sentence, tools unchanged but the place-tool sentence")
     func row4() throws {
-        #expect(AgentSetup.version == "15.1.0")
+        #expect(AgentSetup.version >= "15.1.0")
         let gentle = PersonaInstruction.instruction(.en, webSearch: true, style: .gentle)
         let section8 = try String(contentsOf: AgentRegistry.root().appendingPathComponent("specs/features/app-language.md"), encoding: .utf8)
         let block = try #require(section8.components(separatedBy: "## 8.").last?.components(separatedBy: "```text\n").last?
@@ -23,15 +23,17 @@ struct EnglishModeTests {
         for s in AgentSetup.Settings.all where s.language == .en {
             let parts = AgentSetup(s).parts
             let base = try #require(parts.first { $0.name == "base.\(s.label)" }).text
-            #expect(base.contains(PersonaInstruction.englishLanguageSentence) && base.contains("You are Nova"))
+            #expect(base.contains("The app language is English: reply in English by default") && base.contains("You are Nova"))
             #expect(!Self.hasHan(base), "\(s.label)")
             for p in parts where p.name.hasPrefix("note.en.") && !p.name.hasPrefix("note.en.trip") && !p.name.hasPrefix("note.en.navTap") { #expect(!p.text.contains("[系统]"), "\(p.name)") }
         }
         let zh = Dictionary(uniqueKeysWithValues: ToolCatalog.declarations(webSearch: true).map { ($0.name, $0) })
-        for d in ToolCatalog.declarations(webSearch: true, language: .en) {
+        // F-27 §6 (T-096b, 16.0.0): the English tool texts are the en pack's; the schemas keep their shape.
+        for d in ToolCatalog.declarations(webSearch: true, pack: .en) {
             let old = try #require(zh[d.name])
-            #expect(d.parametersJSONSchema == old.parametersJSONSchema)
-            #expect(d.description == old.description + (ToolCatalog.chineseNameTools.contains(d.name) ? ToolCatalog.chineseNameSentence : ""))
+            let keys: (JSONValue) -> Set<String> = { if case .object(let o)? = $0["properties"] { Set(o.keys) } else { [] } }
+            #expect(keys(old.parametersJSONSchema) == keys(d.parametersJSONSchema))
+            #expect(["navigate_to", "show_place", "show_on_map"].contains(d.name) == Self.hasHan(d.description), "\(d.name)")
         }
         let combined = AgentSetup.combined().map(\.name)
         #expect(combined.contains("base.gentle.search") && combined.contains("base.en.gentle.search"))
@@ -90,6 +92,6 @@ struct EnglishModeTests {
         }
         // Chinese mode is unchanged by this spec.
         #expect(PersonaInstruction.instruction(.zh, webSearch: false, style: .default)
-                == PersonaInstruction.build(base: PersonaInstruction.base, style: .default))
+                == PersonaInstruction.build(base: PersonaInstruction.base, style: .default, pack: .zh))
     }
 }

@@ -8,7 +8,7 @@ struct BaseInstructionTests {
     @Test("T-031q F-09b §14 row 5: four parts; no quoted driver phrase mapped to a tool; no 不要反问; length recorded")
     func row5() {
         for search in [false, true] {
-            let base = PersonaInstruction.base(PersonaInstruction.base, webSearch: search)
+            let base = PersonaInstruction.base(.zh, webSearch: search)
             let parts = ["【你是谁】", "【你有什么】", "【怎么决定】", "【安全】"]
             let at = parts.map { base.range(of: $0)?.lowerBound }
             #expect(at.allSatisfy { $0 != nil })

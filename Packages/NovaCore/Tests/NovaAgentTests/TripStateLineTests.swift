@@ -31,7 +31,7 @@ struct TripStateLineTests {
         let plan = twoDays()
         func snapshot(open: Bool = false) -> ContextSnapshot {
             ContextSnapshot(place: nil, onHighway: nil, localTime: "12月2日 星期三 10:00", tripPlan: gate.noteLine(plan),
-                            tripState: gate.stateLine(plan, screenOpen: open))
+                            tripState: gate.stateLine(plan, screenOpen: open, pack: .zh))
         }
         let first = snapshot()
         let line = "[系统] 已保存行程：2 天，12月5日 起。第1天：珠海渔女、情侣路，住珠海度假村酒店；第2天：大三巴牌坊。行程屏幕：已关闭。这句不用回答"
@@ -46,10 +46,10 @@ struct TripStateLineTests {
         #expect(after.tripState == nil && after.tripPlan != nil)
         #expect(after.fields.contains(.trip) && !after.fields.contains(.tripState))
         // A plan without stops has no state line; a plan without a start date has no 「起」.
-        #expect(TripPlanJSON.stateLine(TripPlan(), screenOpen: false) == nil)
+        #expect(TripPlanJSON.stateLine(TripPlan(), screenOpen: false, pack: .zh) == nil)
         var noStart = plan
         noStart.asked = nil
-        #expect(TripPlanJSON.stateLine(noStart, screenOpen: false)?.hasPrefix("[系统] 已保存行程：2 天。第1天：") == true)
+        #expect(TripPlanJSON.stateLine(noStart, screenOpen: false, pack: .zh)?.hasPrefix("[系统] 已保存行程：2 天。第1天：") == true)
     }
 
     @Test("T-040zy F-15b §72 item 1: trip_plans show with a plan turns the full line on (reason=tool:trip_plans); NO_TRIP_LIST does not")

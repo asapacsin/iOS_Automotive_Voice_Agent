@@ -97,8 +97,8 @@ struct TripDaysTests {
         #expect(ToolCatalog.tripAsked["required"] == ["text", "when", "days", "events", "city"])
         #expect(ToolCatalog.tripAsked["properties"]?["days"]?["minimum"] == 0)
         let line = "asked 每一项都要填，新行程和改行程都一样：when 照司机说过的日期原话写（比如「下个星期周末」「这周六」），司机没说过日期写「没说」；days 填司机说的天数，没说填 0（改行程时 0 表示天数不变）；events 填 find_events 的 id，没有活动填 []；city 填城市，没说写「没说」。"
-        #expect(ToolCatalog.planTripDescription.contains(line + ToolCatalog.planTripHandoff))
-        #expect(!ToolCatalog.planTripDescription.contains("没说就不写"))
+        #expect(LanguagePack.zh.tool.planTrip.description.contains(line + "调用后不用说话，系统会告诉司机已经交给规划助手，等结果。"))
+        #expect(!LanguagePack.zh.tool.planTrip.description.contains("没说就不写"))
         let a = TripAsked(["text": "x", "when": "没说", "days": 0, "events": [], "city": "没说"])
         #expect(a?.when == nil && a?.days == nil && a?.city == nil && a?.events == [])
     }

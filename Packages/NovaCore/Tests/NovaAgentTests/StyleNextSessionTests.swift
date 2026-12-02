@@ -76,8 +76,8 @@ struct StyleNextSessionTests {
     func newSessionCarriesTone() {
         let settings = StyleSettings()
         settings.set(SpeakingStyle.gentle.rawValue, for: SettingsKey.personaStyle)
-        let built = PersonaInstruction.build(base: PersonaInstruction.base, style: SpeakingStyle.saved(in: settings))
-        #expect(built == PersonaInstruction.base + "\n" + SpeakingStyle.gentle.block)
+        let built = PersonaInstruction.build(base: PersonaInstruction.base, style: SpeakingStyle.saved(in: settings), pack: .zh)
+        #expect(built == PersonaInstruction.base + "\n" + SpeakingStyle.gentle.block(.zh))
         var state = AgentState()
         let connects = providerCommands(state.handle(.start, at: .zero))
         #expect(connects.contains { if case .connect(_, nil) = $0 { true } else { false } })
