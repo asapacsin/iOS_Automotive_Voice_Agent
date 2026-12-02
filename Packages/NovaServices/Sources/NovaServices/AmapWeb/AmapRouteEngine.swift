@@ -38,6 +38,8 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
     private let progressTuning: RouteProgressTuning
     private let abroadSource: (any RouteSource)?
     private let onLine: @Sendable (String) -> Void
+    /// F-26 §5 item 8 (T-095e): `en` asks 高德 v5 in English and builds the sentence in code (`EnglishGuidance`).
+    private let language: AppLanguage
     private let state = Mutex(State())
 
     private struct State {
@@ -64,7 +66,7 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
                 transport: any HTTPTransport = URLSessionTransport(), speedKmh: Double = 60,
                 location: (any LocationUpdates)? = nil, clock: any NovaClock = SystemClock(),
                 progressTuning: RouteProgressTuning = RouteProgressTuning(),
-                abroadSource: (any RouteSource)? = nil,
+                abroadSource: (any RouteSource)? = nil, language: AppLanguage = .zh,
                 onLine: @escaping @Sendable (String) -> Void = { _ in },
                 onGeometry: @escaping @Sendable (RouteGeometry) -> Void = { _ in }) {
         (events, continuation) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(64))
@@ -76,6 +78,7 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
         self.clock = clock
         self.progressTuning = progressTuning
         self.abroadSource = abroadSource
+        self.language = language
         self.onLine = onLine
         self.onGeometry = onGeometry
     }
@@ -309,7 +312,7 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
                 let limiterOpen = lastReroute.map { fix.timestamp - $0 >= progressTuning.rerouteMinInterval } ?? true
                 if snap.offRouteConfirmed, rerouting == nil, limiterOpen {
                     lastReroute = fix.timestamp
-                    say("已偏离路线，正在重新规划。", generation: generation)
+                    say(Phrasebook.offRoute.text(language), generation: generation)
                     continuation.yield(NaviEngineEnvelope(generation: generation, event: .rerouting))
                     let from = fix.coordinate
                     rerouting = Task { [weak self] in
@@ -319,14 +322,14 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
                 }
             case .tick(let now):
                 if case .lost(announce: true) = progress.tick(at: now) {
-                    say("定位信号弱，导航暂停更新。", generation: generation)
+                    say(Phrasebook.signalWeak.text(language), generation: generation)
                 }
             case .rerouted(let routes):
                 rerouting = nil
                 guard let fresh = routes?.first, fresh.points.count >= 2 else {
                     // Keep the old route; the next try comes 15 s after this failure (§8).
                     if let lastFixTime { lastReroute = lastFixTime }
-                    say("重新规划失败，继续按原路线。", generation: generation)
+                    say(Phrasebook.rerouteFailed.text(language), generation: generation)
                     continuation.yield(NaviEngineEnvelope(generation: generation, event: .rerouted(nil)))
                     continue
                 }
@@ -375,7 +378,11 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
                         name: String) async throws -> [PlannedRoute] {
         if let source { return try await source.routes(from: from, to: to, destinationName: name) }
         guard let key = key(), !key.isEmpty else { throw AmapWebError.keyMissing }
-        return try await fetch(from: from, to: to, key: key)
+        guard language == .en else { return try await fetch(from: from, to: to, key: key) }
+        let (routes, han) = try await fetchEnglish(from: from, to: to, key: key)
+        // §5 item 8: one record line per field a Chinese word was replaced in (field name only, I-8).
+        for field in han { onLine("guidance-han field=\(field)") }
+        return routes
     }
 
     private func elapsed(since started: NovaInstant) -> Int64 { max(0, (clock.now - started).milliseconds) }
@@ -418,6 +425,69 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
         }
         guard body["status"] as? String == "1" else { throw AmapWebClient.error(infocode: body["infocode"] as? String) }
         return Self.routes(body)
+    }
+
+    /// F-26 §5 item 8 (T-095e): English mode asks `/v5/direction/driving` with `language=en` and
+    /// `show_fields=cost,navi,polyline` (v3 ignores `language`).
+    static func englishRequest(from: GeoCoordinate, to: GeoCoordinate, key: String) -> URLRequest {
+        var components = URLComponents(string: AmapWebClient.host + "/v5/direction/driving")!
+        components.queryItems = [
+            URLQueryItem(name: "key", value: key),
+            URLQueryItem(name: "origin", value: AmapWebClient.lngLat(from)),
+            URLQueryItem(name: "destination", value: AmapWebClient.lngLat(to)),
+            URLQueryItem(name: "language", value: "en"),
+            URLQueryItem(name: "show_fields", value: "cost,navi,polyline"),
+        ]
+        var request = URLRequest(url: components.url!)
+        request.timeoutInterval = 8
+        return request
+    }
+
+    private func fetchEnglish(from: GeoCoordinate, to: GeoCoordinate, key: String) async throws
+        -> (routes: [PlannedRoute], han: [String]) {
+        let response = try await transport.send(Self.englishRequest(from: from, to: to, key: key))
+        guard response.status == 200,
+              let body = try? JSONSerialization.jsonObject(with: response.body) as? [String: Any] else {
+            throw AmapWebError.failed
+        }
+        guard body["status"] as? String == "1" else { throw AmapWebClient.error(infocode: body["infocode"] as? String) }
+        return Self.englishRoutes(body)
+    }
+
+    /// v5 paths: the summary from the path's `distance` and `cost` (`duration`, `tolls`, `traffic_lights`), the line
+    /// from the steps' `polyline`; each step's sentence and HUD road from `EnglishGuidance` (never `instruction`).
+    /// `han`: the fields (`road`, `action`) a Chinese word was replaced in, each once.
+    static func englishRoutes(_ body: [String: Any]) -> (routes: [PlannedRoute], han: [String]) {
+        let paths = ((body["route"] as? [String: Any])?["paths"] as? [[String: Any]]) ?? []
+        var han: [String] = []
+        let number: (Any?) -> Int = { value in
+            if let s = value as? String { return Int(Double(s) ?? 0) }
+            return (value as? NSNumber)?.intValue ?? 0
+        }
+        let routes = paths.prefix(3).enumerated().map { index, path in
+            var points: [GeoCoordinate] = []
+            var steps: [PlannedRoute.Step] = []
+            for step in (path["steps"] as? [[String: Any]]) ?? [] {
+                let navi = step["navi"] as? [String: Any]
+                let text: (Any?) -> String? = { ($0 as? String).flatMap { $0.isEmpty ? nil : $0 } }
+                let sentence = EnglishGuidance.sentence(distanceMeters: number(step["step_distance"]),
+                                                        action: text(navi?["action"]),
+                                                        assistantAction: text(navi?["assistant_action"]),
+                                                        road: text(step["road_name"]))
+                for field in sentence.hanFields where !han.contains(field) { han.append(field) }
+                steps.append(PlannedRoute.Step(instruction: sentence.text, road: sentence.road, startIndex: points.count))
+                for pair in (step["polyline"] as? String ?? "").split(separator: ";") {
+                    let v = pair.split(separator: ",").compactMap { Double($0) }
+                    if v.count == 2 { points.append(GeoCoordinate(latitude: v[1], longitude: v[0], datum: .gcj02)) }
+                }
+            }
+            let cost = path["cost"] as? [String: Any]
+            let summary = RouteSummary(id: RouteID(index + 1), lengthMeters: number(path["distance"]),
+                                       durationSeconds: number(cost?["duration"]), tollYuan: number(cost?["tolls"]),
+                                       trafficLights: number(cost?["traffic_lights"]), label: nil, polyline: points)
+            return PlannedRoute(summary: summary, points: points, steps: steps)
+        }
+        return (routes, han)
     }
 
     static func routes(_ body: [String: Any]) -> [PlannedRoute] {

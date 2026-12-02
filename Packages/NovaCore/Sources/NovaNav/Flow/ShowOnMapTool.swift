@@ -62,8 +62,8 @@ public struct ShowOnMapTool: ToolExecutor {
                 cityCode: @escaping @Sendable () async -> String? = { nil },
                 car: @escaping @Sendable () async -> GeoCoordinate? = { nil },
                 pin: @escaping @Sendable (MapPin) async -> Bool, clock: any NovaClock,
-                onLine: @escaping @Sendable (String) -> Void = { _ in }) {
-        finder = PlaceFinder(onScreen: onScreen, search: search, cityCode: cityCode)
+                shownPlaces: ShownPlaces? = nil, onLine: @escaping @Sendable (String) -> Void = { _ in }) {
+        finder = PlaceFinder(onScreen: onScreen, search: search, cityCode: cityCode, shownPlaces: shownPlaces)
         self.car = car
         self.pin = pin
         self.clock = clock

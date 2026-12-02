@@ -14,13 +14,19 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
     private let key: @Sendable () -> String?
     private let transport: any HTTPTransport
     private let timeout: TimeInterval
+    /// F-26 §5 item 9 (T-095e): in English, `language=en` on the requests that return names or addresses.
+    private let language: AppLanguage
+
+    /// F-26 §5 item 9: the paths that get `language=en` in English; the keyword is sent unchanged.
+    static let englishPaths: Set<String> = ["/v3/place/text", "/v3/place/around", "/v3/place/polygon", "/v3/geocode/regeo"]
 
     /// `key` is read per request, so a key saved in 设置 works without a restart.
     public init(key: @escaping @Sendable () -> String?, transport: any HTTPTransport = URLSessionTransport(),
-                timeout: NovaDuration = .seconds(4)) {
+                timeout: NovaDuration = .seconds(4), language: AppLanguage = .zh) {
         self.key = key
         self.transport = transport
         self.timeout = Double(timeout.milliseconds) / 1000
+        self.language = language
     }
 
     // MARK: PlaceSearch
@@ -177,6 +183,8 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
     /// The JSON body, whatever its `status`; transport and parse errors as `AmapWebError`.
     private func fetch(_ path: String, _ query: [String: String]) async throws -> [String: Any] {
         guard let key = key(), !key.isEmpty else { throw AmapWebError.keyMissing }
+        var query = query
+        if language == .en, Self.englishPaths.contains(path) { query["language"] = "en" }
         var components = URLComponents(string: Self.host + path)!
         components.queryItems = (query.merging(["key": key, "output": "JSON"]) { a, _ in a })
             .sorted { $0.key < $1.key }

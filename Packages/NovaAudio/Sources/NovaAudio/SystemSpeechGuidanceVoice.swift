@@ -6,7 +6,8 @@ import os
 
 public struct GuidanceVoiceUnavailable: Error, Sendable {}
 
-/// F-14 fallback voice (T-050, ios-architecture §9.5): `AVSpeechSynthesizer` zh-CN rendered to PCM, so
+/// F-14 fallback voice (T-050, ios-architecture §9.5): `AVSpeechSynthesizer` zh-CN (F-26 §5 item 8, T-095e: en-US in
+/// English, where the sentence is English) rendered to PCM, so
 /// the guidance lane plays it inside the echo reference and the arbiter sees it. Offline.
 /// OQ-IOS-10 stays open until a device run compares it with Amap's internal TTS.
 public final class SystemSpeechGuidanceVoice: FallbackGuidanceVoice, @unchecked Sendable {
@@ -14,7 +15,11 @@ public final class SystemSpeechGuidanceVoice: FallbackGuidanceVoice, @unchecked 
     /// Synthesizers alive until their write finishes (`write` does not retain itself).
     private var active: [ObjectIdentifier: AVSpeechSynthesizer] = [:]
 
-    public init() {}
+    private let voiceLanguage: String
+
+    public init(language: AppLanguage = .zh) {
+        voiceLanguage = language == .en ? "en-US" : "zh-CN"
+    }
 
     public func render(_ text: String) async throws -> PCMBuffer {
         let synthesizer = AVSpeechSynthesizer()
@@ -22,7 +27,7 @@ public final class SystemSpeechGuidanceVoice: FallbackGuidanceVoice, @unchecked 
         lock.withLock { active[key] = synthesizer }
         defer { lock.withLock { _ = active.removeValue(forKey: key) } }
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
+        utterance.voice = AVSpeechSynthesisVoice(language: voiceLanguage)
         let collector = SampleCollector()
         return try await withCheckedThrowingContinuation { continuation in
             // F-05 §14 item 3: an Apple callback; a second completion is dropped and logged, never a crash.

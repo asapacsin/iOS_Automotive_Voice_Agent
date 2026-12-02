@@ -68,4 +68,15 @@ public enum Phrasebook {
     // MARK: Driver line (F-05a §16)
 
     public static let unclearDriverLine = Phrase(zh: "（没听清）", en: "(didn't catch that)")
+
+    // MARK: Guidance (F-26 §5 item 8, T-095e)
+
+    /// The route engine's own spoken lines (F-15a §8) and the OSRM attribution (F-15b §47 item 8).
+    public static let offRoute = Phrase(zh: "已偏离路线，正在重新规划。", en: "You are off the route. Recalculating.")
+    public static let signalWeak = Phrase(zh: "定位信号弱，导航暂停更新。",
+                                          en: "The location signal is weak. Guidance is paused.")
+    public static let rerouteFailed = Phrase(zh: "重新规划失败，继续按原路线。",
+                                             en: "Recalculating failed. Continuing on the current route.")
+    public static let osrmAttribution = Phrase(zh: "路线 © OSRM · 地图数据 © OpenStreetMap",
+                                               en: "Route © OSRM · Map data © OpenStreetMap")
 }

@@ -42,8 +42,8 @@ public struct ShowPlaceTool: ToolExecutor {
     public init(onScreen: @escaping @Sendable () async -> [Place], search: any PlaceSearch,
                 cityCode: @escaping @Sendable () async -> String? = { nil },
                 present: @escaping @Sendable (TripCard) async -> Shown, clock: any NovaClock,
-                onLine: @escaping @Sendable (String) -> Void = { _ in }) {
-        finder = PlaceFinder(onScreen: onScreen, search: search, cityCode: cityCode)
+                shownPlaces: ShownPlaces? = nil, onLine: @escaping @Sendable (String) -> Void = { _ in }) {
+        finder = PlaceFinder(onScreen: onScreen, search: search, cityCode: cityCode, shownPlaces: shownPlaces)
         self.present = present
         self.clock = clock
         self.onLine = onLine
@@ -181,18 +181,29 @@ public struct PlaceFinder: Sendable {
     private let onScreen: @Sendable () async -> [Place]
     private let search: any PlaceSearch
     private let cityCode: @Sendable () async -> String?
+    /// F-26 §5 item 9 (T-095e): English mode's shown names; a match is the shown place, no search. Sure results are
+    /// remembered.
+    private let shownPlaces: ShownPlaces?
 
     public init(onScreen: @escaping @Sendable () async -> [Place], search: any PlaceSearch,
-                cityCode: @escaping @Sendable () async -> String?) {
+                cityCode: @escaping @Sendable () async -> String?, shownPlaces: ShownPlaces? = nil) {
         self.onScreen = onScreen
         self.search = search
         self.cityCode = cityCode
+        self.shownPlaces = shownPlaces
     }
 
     public func find(name: String, city: String, next: String) async -> Outcome {
+        let outcome = await lookUp(name: name, city: city, next: next)
+        if case .sure(let place, _, _) = outcome { shownPlaces?.remember([place]) }
+        return outcome
+    }
+
+    private func lookUp(name: String, city: String, next: String) async -> Outcome {
         if let match = await onScreen().first(where: { ShowPlaceTool.matches($0.name, name) }) {
             return .sure(match, .screen, found: 0)
         }
+        if let entry = shownPlaces?.match(name) { return .sure(entry.place, .screen, found: 0) }
         let via: ShowPlaceTool.Via = city.isEmpty ? .near : .city
         var searchCity = city
         if city.isEmpty {
