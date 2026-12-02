@@ -25,9 +25,10 @@ public struct ScreenConfirmedExecutor: ToolExecutor {
 
     /// F-09b §17 item 4 (T-031zb): the panels `exit_navigation_mode` closes itself through `close` when one is the top
     /// (the navigation panels and `tripScreen` go through the navigation flow, as before), with the name her `next` uses.
-    public static let ownClose: [ScreenPanel: String] = [
-        .tripDetail: "地方卡片", .tripPlans: "我的行程", .camera: "摄像头画面", .musicCard: "音乐卡片",
-        .mapPin: "地图标记",
+    public static let ownClose: [ScreenPanel: Phrase] = [
+        .tripDetail: Phrase(zh: "地方卡片", en: "the place card"), .tripPlans: Phrase(zh: "我的行程", en: "the trips list"),
+        .camera: Phrase(zh: "摄像头画面", en: "the camera view"), .musicCard: Phrase(zh: "音乐卡片", en: "the music card"),
+        .mapPin: Phrase(zh: "地图标记", en: "the map pin"),
     ]
 
     private let inner: any ToolExecutor
@@ -76,7 +77,7 @@ public struct ScreenConfirmedExecutor: ToolExecutor {
             }
             let now = await screen.current.top
             return .success(["status": "panel_closed", "closed": .string(top.rawValue),
-                             "top": .string(now?.rawValue ?? "none"), "next": .string("说一句：\(name)收起来了。")])
+                             "top": .string(now?.rawValue ?? "none"), "next": .string(Phrasebook.panelClosedNext(name).text(call.language))])
         }
         // F-09b §22 (T-031zg): a named navigation-flow panel goes to the flow with its name, so only that panel closes
         // (the trip cards never end guidance); 「收起来」 and `navigation` go without one, as before.

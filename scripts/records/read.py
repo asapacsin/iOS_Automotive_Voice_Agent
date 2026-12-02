@@ -12,7 +12,7 @@ import pathlib
 import re
 import sys
 
-FIELDS = ["session", "turn", "ms", "kind", "fields", "legacy", "agentVersion", "agentHash", "model", "setup", "appLanguage"]
+FIELDS = ["session", "turn", "ms", "kind", "fields", "legacy", "agentVersion", "agentHash", "model", "setup", "appLanguage", "voice"]
 PARTS_DIR = pathlib.Path(__file__).resolve().parents[2] / "specs" / "contracts" / "agent-setup-parts"
 EVENT = re.compile(r"^(\d+) (\S+) ?(.*)$")
 TURN = re.compile(r"\bturn=(\d+)\b")
@@ -289,6 +289,8 @@ def read(path: pathlib.Path) -> list[dict]:
     # F-26 (T-095a): formats before 20 have no app language.
     for row in rows:
         row.setdefault("appLanguage", "")
+        # F-26 §5 item 4a (T-095b): formats before 21 have no session voice.
+        row.setdefault("voice", "")
     return rows
 
 

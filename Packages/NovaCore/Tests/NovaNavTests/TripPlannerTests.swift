@@ -186,13 +186,13 @@ struct TripRig {
          notes: TripLines? = nil, here: GeoCoordinate? = nil, abroad: (any PlaceSearch)? = nil,
          handoff: (@Sendable (Place) async -> Bool)? = nil,
          center: (@Sendable (String) async -> GeoCoordinate?)? = nil, abroadTimes: TripTimes? = nil,
-         area: (@Sendable (String) async -> TripArea?)? = nil) async {
+         area: (@Sendable (String) async -> TripArea?)? = nil, language: AppLanguage = .zh) async {
         self.search = search
         let engine = engine ?? ScriptedNaviEngine(routes: [route(1, meters: 156_000, seconds: 14_640, toll: 20)])
         self.engine = engine
         let lines = self.lines
         nav = NavigationController(search: search, engine: other ?? engine, location: NoLocation(), clock: clock, tuning: tuning,
-                                   onTripLine: { line in lines.append(line) })
+                                   language: language, onTripLine: { line in lines.append(line) })
         await nav.start()
         var t = TripTuning()
         t.nameLimit = nameLimit
@@ -200,7 +200,7 @@ struct TripRig {
         planner = TripPlanner(search: search, navigation: nav, origin: { noOrigin ? nil : start }, clock: clock, tuning: t,
                               picker: picker, onLine: { line in lines.append(line) }, times: times,
                               onNote: { note in notes?.append(note) }, abroadSearch: abroad, onHandoff: handoff, abroadCenter: center,
-                              abroadTimes: abroadTimes, abroadArea: area)
+                              abroadTimes: abroadTimes, abroadArea: area, language: language)
         await planner.connectCards()
     }
 

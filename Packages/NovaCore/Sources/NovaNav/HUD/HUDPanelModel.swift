@@ -1,3 +1,4 @@
+import NovaKit
 import NovaPorts
 
 /// One Amap manoeuvre icon (F-17, contracts/navigation.md HUD fields: icon type 2–16).
@@ -13,31 +14,29 @@ public struct TurnIndicator: Sendable, Hashable {
     /// PROPOSED table from the public `AMapNaviIconType` enum; pending the Android
     /// `TextNavigationPanelModel.kt:56-87` table via EVIDENCE_REQUEST. Unknown types (the simulated engine
     /// sends 0) give nil: the panel shows distance and road only, never an invented manoeuvre (§8).
-    public static func forIconType(_ iconType: Int) -> TurnIndicator? {
+    public static func forIconType(_ iconType: Int, language: AppLanguage = .zh) -> TurnIndicator? {
+        let arrow: String
         switch iconType {
-        case 2: TurnIndicator(word: "左转", arrow: "←")
-        case 3: TurnIndicator(word: "右转", arrow: "→")
-        case 4: TurnIndicator(word: "靠左", arrow: "↖")
-        case 5: TurnIndicator(word: "靠右", arrow: "↗")
-        case 6: TurnIndicator(word: "左后转", arrow: "↙")
-        case 7: TurnIndicator(word: "右后转", arrow: "↘")
-        case 8: TurnIndicator(word: "掉头", arrow: "↶")
-        case 9: TurnIndicator(word: "直行", arrow: "↑")
-        case 10: TurnIndicator(word: "到达途经点", arrow: "●")
-        case 11: TurnIndicator(word: "进入环岛", arrow: "↻")
-        case 12: TurnIndicator(word: "驶出环岛", arrow: "↗")
-        case 13: TurnIndicator(word: "到达服务区", arrow: "●")
-        case 14: TurnIndicator(word: "到达收费站", arrow: "●")
-        case 15: TurnIndicator(word: "到达目的地", arrow: "●")
-        case 16: TurnIndicator(word: "进入隧道", arrow: "↑")
-        default: nil
+        case 2: arrow = "←"
+        case 3: arrow = "→"
+        case 4: arrow = "↖"
+        case 5, 12: arrow = "↗"
+        case 6: arrow = "↙"
+        case 7: arrow = "↘"
+        case 8: arrow = "↶"
+        case 9, 16: arrow = "↑"
+        case 11: arrow = "↻"
+        case 10, 13, 14, 15: arrow = "●"
+        default: return nil
         }
+        guard let word = Phrasebook.turnWords[iconType] else { return nil }
+        return TurnIndicator(word: word.text(language), arrow: arrow)
     }
 }
 
 /// F-17 text navigation panel. Pure value built from the latest navi data.
 public struct HUDPanelModel: Sendable, Hashable {
-    public static let waitingText = "等待导航数据…"
+    public static let waitingText = Phrasebook.hudWaiting.zh
 
     public let title: String
     /// nil before the first `naviInfo` (the view shows `waitingText`) or for an unknown icon type.
@@ -51,32 +50,34 @@ public struct HUDPanelModel: Sendable, Hashable {
     public let lastGuidance: String?
     public let statusText: String?
 
-    public init(destinationName: String, naviInfo: NaviInfo?, lastGuidance: String? = nil, speedLimitKmh: Int = 0) {
-        title = "导航中 → \(destinationName)"
+    /// F-26 §5 item 2 (T-095a review): every text in the app language; the road and destination as the source gives them.
+    public init(destinationName: String, naviInfo: NaviInfo?, lastGuidance: String? = nil, speedLimitKmh: Int = 0,
+                language: AppLanguage = .zh) {
+        title = Phrasebook.hudTitle(destinationName).text(language)
         self.lastGuidance = lastGuidance
-        speedLimitText = speedLimitKmh > 0 ? "限速 \(speedLimitKmh) km/h" : nil
+        speedLimitText = speedLimitKmh > 0 ? Phrasebook.hudSpeedLimit(speedLimitKmh).text(language) : nil
         guard let info = naviInfo else {
             turn = nil
             stepDistanceText = nil
             nextRoadText = nil
             remainingText = nil
-            statusText = Self.waitingText
+            statusText = Phrasebook.hudWaiting.text(language)
             return
         }
         statusText = nil
-        turn = TurnIndicator.forIconType(info.iconType)
-        stepDistanceText = Self.stepDistance(info.stepDistanceMeters)
+        turn = TurnIndicator.forIconType(info.iconType, language: language)
+        stepDistanceText = Self.stepDistance(info.stepDistanceMeters, language: language)
         if let road = info.nextRoadName?.trimmingSpaces, !road.isEmpty {
-            nextRoadText = "进入 \(road)"
+            nextRoadText = Phrasebook.hudEnterRoad(road).text(language)
         } else {
             nextRoadText = nil
         }
-        remainingText = "剩余 \(Self.kilometres(info.remainingMeters)) km · \(Self.minutes(info.remainingSeconds)) 分钟"
+        remainingText = Phrasebook.hudRemaining(km: Self.kilometres(info.remainingMeters), minutes: Self.minutes(info.remainingSeconds)).text(language)
     }
 
     /// ≥ 1 000 m → 「x.x 公里」, else 「N 米」.
-    static func stepDistance(_ meters: Int) -> String {
-        meters >= 1_000 ? "\(kilometres(meters)) 公里" : "\(max(meters, 0)) 米"
+    static func stepDistance(_ meters: Int, language: AppLanguage = .zh) -> String {
+        (meters >= 1_000 ? Phrasebook.hudKilometres(kilometres(meters)) : Phrasebook.hudMetres(max(meters, 0))).text(language)
     }
 
     /// One decimal, rounded half up, locale-free.

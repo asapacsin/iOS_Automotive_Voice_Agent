@@ -105,6 +105,12 @@ public enum Pinyin {
     /// The pinyin line under a shown name (§5 item 9); nil when the name has no Chinese character.
     public static func subtitle(_ name: String) -> String? { hasHan(name) ? latin(name) : nil }
 
+    /// F-26 §5 item 9 (T-095e review): the line under a shown name in the app language: pinyin in English mode for a
+    /// name that still has a Chinese character; nil in Chinese mode or for a name with none.
+    public static func subtitle(_ name: String, language: AppLanguage) -> String? {
+        language == .en ? subtitle(name) : nil
+    }
+
     static func toneless(_ han: String) -> String {
         let latin = han.applyingTransform(.mandarinToLatin, reverse: false) ?? ""
         let plain = latin.applyingTransform(.stripDiacritics, reverse: false) ?? latin

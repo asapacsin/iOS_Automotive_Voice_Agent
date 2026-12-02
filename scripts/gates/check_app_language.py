@@ -23,6 +23,12 @@ ALLOW = "scripts/gates/app_language_allow.txt"
 CORE_SCREEN = [
     "Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift",
     "Packages/NovaCore/Sources/NovaKit/WorkProgress.swift",
+    # Review of T-095a (2026-12-02): the HUD, the background-work caption, and the connection notices
+    # texts were shown in Chinese in English mode; their files are checked too. TripPlan.swift's day labels are item
+    # 10's (T-095f) and join the list with it.
+    "Packages/NovaCore/Sources/NovaNav/HUD/HUDPanelModel.swift",
+    "Packages/NovaCore/Sources/NovaKit/BackgroundWork.swift",
+    "Packages/NovaCore/Sources/NovaKit/ConnectionNotice.swift",
 ]
 USAGE = ["NSMicrophoneUsageDescription", "NSCameraUsageDescription", "NSContactsUsageDescription",
          "NSLocationWhenInUseUsageDescription"]

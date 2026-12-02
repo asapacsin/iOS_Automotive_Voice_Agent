@@ -67,6 +67,8 @@ public struct TripCard: Sendable, Hashable, Identifiable {
     public var kind: PlaceKind = .other
     /// §52 item 9 (T-040zc): false for a stop not on the map yet; the card shows `unplacedText` instead of the place.
     public var placed = true
+    /// F-26 §5 item 9 (T-095e review): pinyin under a name that still has Chinese characters, English mode only.
+    public var pinyin: String? = nil
     public static let unplacedText = Phrasebook.unplaced
     /// F-15b §64 item 6 (T-040zq): 「<title> · <start>～<end>」 under the venue of an event stop; nil otherwise.
     public var event: String? = nil
@@ -151,6 +153,12 @@ public enum TripScreen: Sendable, Hashable {
     }
 
     private static func card(_ stop: TripStop, _ language: AppLanguage) -> TripCard {
+        var card = baseCard(stop, language)
+        card.pinyin = Pinyin.subtitle(card.name, language: language)
+        return card
+    }
+
+    private static func baseCard(_ stop: TripStop, _ language: AppLanguage) -> TripCard {
             // F-15b §67 item 4 (T-040zt): the title is the stop's name; the map's name goes on the line under it.
             TripCard(index: stop.index, placeID: stop.place.id, name: stop.title,
                      // F-15b §66 item 6 (T-040zs): a linked event with no venue is not 「位置待确认」: it is never looked up.

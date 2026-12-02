@@ -15,8 +15,9 @@ import SwiftUI
 /// Everything the drive screen shows. Updated on the main actor only.
 @MainActor
 final class DriveModel: ObservableObject {
-    /// F-26 §5 item 1 (T-095b): resolved once at launch and passed to every part that needs it (no global).
-    let appLanguage = AppLanguage.resolve(preferredLocalizations: Bundle.main.preferredLocalizations)
+    /// F-26 §5 item 1 (T-095b): resolved once at launch (`RuntimeHolder`) and passed to every part that needs it.
+    let appLanguage: AppLanguage
+    init(appLanguage: AppLanguage) { self.appLanguage = appLanguage }
     @Published var view = AgentViewState()
     @Published var nav = NavigationFlowState()
     @Published var geometry = RouteGeometry()
@@ -519,7 +520,7 @@ struct LookingUpExecutor: ToolExecutor {
 /// The composition root (ios-architecture §4): one live session with every adapter wired.
 @MainActor
 final class AgentRuntime {
-    let model = DriveModel()
+    let model: DriveModel
     /// F-15b §50 item 6 (T-040w): the steps shown while a trip is planned or a live-info search runs (DriveView).
     let work: WorkProgressBoard
     /// F-26 §5 item 1 (T-095a): the app language, resolved once at launch (`RuntimeHolder`) and passed to every part
@@ -579,9 +580,10 @@ final class AgentRuntime {
     /// F-05a §12 item 7: the bundled speech models start loading when the app starts, off the main actor.
     init(language: AppLanguage) {
         self.language = language
+        model = DriveModel(appLanguage: language)
         work = WorkProgressBoard(clock: SystemClock(), language: language,
                                  onLog: { line in RuntimeLog.agent.notice("\(line, privacy: .public)") })
-        LocalSpeechModels.shared.load()
+        LocalSpeechModels.shared.load(language: language)
     }
 
     /// F-26 §5 item 4a (T-095b): this session's voice name, for the record's session line.
@@ -1482,7 +1484,7 @@ final class AgentRuntime {
         // F-05a §12: the driver's words from the bundled sherpa-onnx recognizer (loaded once per app run);
         // Gemini's guess only as a checked fallback (§5 S3) until it is loaded or if it fails.
         let speechModels = LocalSpeechModels.shared
-        speechModels.load()
+        speechModels.load(language: language)
         // F-05a §16 item 3 (T-016n): the bytes the one-time SenseVoice removal freed, in the next record only.
         if let record, let bytes = SenseVoiceRemoval.takePending() { record.submit(.asrModelRemoved(bytes: bytes)) }
         // The gate's marks and the driver's words reach the core through one stream, in the order they happened
@@ -1791,9 +1793,9 @@ final class AgentRuntime {
         let model = model
         let navigationClock = self.navigationClock
         let amapKey: @Sendable () -> String? = { try? KeychainCredentialStore().value(for: .amapWebKey) }
-        // F-26 §5 items 8-9 (T-095e): the app language, read once (iOS restarts the app when it changes). English:
+        // F-26 §5 items 8-9 (T-095e): the app language resolved at launch (iOS restarts the app when it changes). English:
         // 高德 names and routes in English, OSRM's en.json, Photon lang=en, and the shown names kept for the session.
-        let language = AppLanguage.resolve(preferredLocalizations: Bundle.main.preferredLocalizations)
+        let language = self.language
         let shownPlaces: ShownPlaces? = language == .en ? ShownPlaces() : nil
         let web = AmapWebClient(key: amapKey, language: language)
         // Only a usable fix (F-16 §3) starts a route; the demo origin otherwise, but never in 真实导航
@@ -1856,7 +1858,7 @@ final class AgentRuntime {
         }
         let navigation = NavigationController(search: web, engine: engine, location: location, clock: navigationClock,
                                               saved: savedPlaces, mode: { DriveSettings.naviMode() },
-                                              nearFirst: nearFirst, onTripLine: tripLine) { snapshot in
+                                              nearFirst: nearFirst, language: language, onTripLine: tripLine) { snapshot in
             screen.continuation.yield(snapshot)
             // The running session, if any, gets the flags.
             listeners.yield(snapshot)
@@ -1916,7 +1918,9 @@ final class AgentRuntime {
                                   // F-15b §52 item 13 (T-040ze): clearing the whole trip waits for the driver's next turn.
                                   driverTurns: { await tripSession.driverTurns() },
                                   // F-15b §62 item 10 (T-040zo): plan_trip's planner model, the search model's key.
-                                  plannerModel: QwenTripPlannerClient(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) }))
+                                  plannerModel: QwenTripPlannerClient(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) }),
+                                  // F-26 §5 items 3-4 (T-095b review): her notes and texts in the app language.
+                                  language: language)
         await planner.restore()
         // §50 item 6 (T-040w): trip steps on screen.
         await planner.setWork(work)

@@ -224,6 +224,9 @@ everything the app shows or says by itself.
      「turned off」, 「opened」, 「closed」, 「set to」, 「now playing」, 「started navigation」,
      「navigation has started」.
    - Matching is case-insensitive on whole words.
+   - Note (implementation, T-095c 2026-12-02; owner to confirm): the plain forms (「is on」, 「turned off」, 「opened」, 「set
+     to」 …) count as a claim only when the reply also names a car topic (window, climate, fan, music); without one
+     they are ordinary English and do not trigger the check. The starting phrases count on their own.
    - Why tables and not the README's B1 rebuild: B1 (confirmations from read-back state) is not specced yet. Until
      it is, English must have the same protection as Chinese; B1 later replaces both tables.
    - When the driver speaks Chinese in English mode (or English in Chinese mode), both tables are checked: her

@@ -18,7 +18,7 @@ public struct MusicToolHandler: ToolExecutor {
         }
         return fold(a) == fold(b)
     }
-    public static let previewNext = "只按 now_playing 说正在放哪首，并说是 30 秒试听。"
+    public static let previewNext = Phrasebook.musicPreviewNext.zh
 
     public struct Tuning: Sendable, Hashable {
         /// Now-playing poll (F-13 §9).
@@ -68,7 +68,7 @@ public struct MusicToolHandler: ToolExecutor {
     private func stop() async -> ToolResult {
         await music.stop()
         guard await !music.isPlaying else { return ToolDispatcher.failure(.musicStillPlaying) }
-        return .success(["status": "stopped", "next": "说一句：音乐已关掉。"])
+        return .success(["status": "stopped", "next": .string(Phrasebook.musicStoppedNext.zh)])
     }
 
     private func playNamed(_ args: JSONValue) async -> ToolResult {
@@ -107,7 +107,7 @@ public struct MusicToolHandler: ToolExecutor {
                 if let artist = playing.artist { nowPlaying["artist"] = .string(artist) }
                 guard let started else {
                     return .success(["status": "playing", "now_playing": .object(nowPlaying),
-                                     "next": "只按 now_playing 说正在放哪首。"])
+                                     "next": .string(Phrasebook.musicPlayingNext.zh)])
                 }
                 // F-13 §14 item 5: a preview's success also says what it is.
                 var data: [String: JSONValue] = ["status": "playing", "now_playing": .object(nowPlaying),

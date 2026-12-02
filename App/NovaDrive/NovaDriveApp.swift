@@ -68,10 +68,12 @@ final class VehicleModel: ObservableObject {
 
     func run(_ tool: String, _ args: [String: JSONValue]) async {
         let outcome: VehicleToolOutcome
+        // F-26 §5 item 2 (T-095a review): the chip in the app language.
+        let language = RuntimeHolder.shared.runtime.language
         switch tool {
-        case "climate": outcome = await ClimateToolHandler(port: vehicle).handle(args)
-        case "seat": outcome = await SeatToolHandler(port: vehicle).handle(args)
-        default: outcome = await WindowToolHandler(port: vehicle).handle(args)
+        case "climate": outcome = await ClimateToolHandler(port: vehicle).handle(args, language: language)
+        case "seat": outcome = await SeatToolHandler(port: vehicle).handle(args, language: language)
+        default: outcome = await WindowToolHandler(port: vehicle).handle(args, language: language)
         }
         let line = outcome.chip ?? "✗ \(outcome.result.code?.rawValue ?? "failed")"
         log.insert(line, at: 0)

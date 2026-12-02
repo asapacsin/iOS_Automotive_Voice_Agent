@@ -28,6 +28,9 @@ struct TripPlansShowTests {
     func row346() async {
         let rig = await twoDayRig()
         #expect(await rig.planner.currentPlan.dayCount == 2)
+        // Review of T-040zy: the screen was on day 2 when the cards were hidden; show returns to day 1.
+        _ = await rig.planner.tap(.day(2), moving: false)
+        #expect(await rig.planner.currentPlan.currentDay == 2)
         #expect(await rig.planner.hideCards())
         let asked = rig.search.asked.count
         let calls = rig.model.count
@@ -44,6 +47,11 @@ struct TripPlansShowTests {
         // A `name` is ignored; any other field is refused.
         #expect(ToolCatalog.validate(ToolCall(id: CallID("s2")!, name: "trip_plans", arguments: ["action": "show", "name": "x"])) == nil)
         #expect(ToolCatalog.validate(ToolCall(id: CallID("s3")!, name: "trip_plans", arguments: ["action": "show", "new_name": "x"])) == .invalidFields)
+        // Review of T-040zy: the name check never runs for show (a long or non-text name is ignored too).
+        #expect(ToolCatalog.validate(ToolCall(id: CallID("s4")!, name: "trip_plans",
+                                              arguments: ["action": "show", "name": .string(String(repeating: "行", count: 30))])) == nil)
+        #expect(ToolCatalog.validate(ToolCall(id: CallID("s5")!, name: "trip_plans", arguments: ["action": "show", "name": 3])) == nil)
+        #expect(ToolCatalog.validate(ToolCall(id: CallID("s6")!, name: "trip_plans", arguments: ["action": "show", "name": ""])) == nil)
     }
 
     @Test("T-040zy F-15b §72 row 347: no current plan; show: NO_TRIP_LIST, nothing opens")
@@ -61,6 +69,24 @@ struct TripPlansShowTests {
         let running = Task { await rig.run(planCall("珠海两天", days: 2)) }
         for _ in 0..<200 where rig.model.count == 0 { try await Task.sleep(for: .milliseconds(10)) }
         #expect(rig.model.count == 1)
+        let r = await rig.run(show)
+        #expect(r.ok && r.data["working"] == .bool(true) && r.data["shown"] == .bool(true), "\(r)")
+        #expect(await !rig.planner.cardsHidden)
+        #expect(rig.line("trip plan action=show ok=yes").first?.hasSuffix("working=yes") == true)
+        running.cancel()
+    }
+
+    @Test("T-040zy F-15b §72 row 348 (review): a saved plan's cards closed with × while a new plan_trip runs; show opens the working state")
+    func row348Hidden() async throws {
+        let day1: [JSONValue] = [["name": "珠海渔女", "city": "珠海", "minutes": 60], ["name": "情侣路", "city": "珠海", "minutes": 60]]
+        let rig = await LookupRig([plannerAnswer([day1]), plannerAnswer([day1]), .hang], search: AmapLookupSearch(zhuhai))
+        _ = await rig.run(planCall("珠海一天", days: 1))
+        let before = rig.model.count
+        let running = Task { await rig.run(planCall("珠海两天", days: 2)) }
+        for _ in 0..<200 where rig.model.count == before { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(rig.model.count == before + 1)
+        #expect(await rig.planner.hideCards())
+        #expect(await rig.planner.cardsHidden)
         let r = await rig.run(show)
         #expect(r.ok && r.data["working"] == .bool(true) && r.data["shown"] == .bool(true), "\(r)")
         #expect(await !rig.planner.cardsHidden)

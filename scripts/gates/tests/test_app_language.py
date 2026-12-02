@@ -52,6 +52,19 @@ class AppLanguageGateTests(unittest.TestCase):
         whole = gate.problems(self.tree('Text("调试")\n', {}, allow="App/NovaDrive/V.swift  # debug view\n"))
         self.assertEqual(whole, [])
 
+    def test_t095a_review_hud_and_caption_files_checked(self):
+        """Review of T-095a: the HUD panel and the background-work caption were Chinese in English mode; their files are
+        now in CORE_SCREEN, so a Chinese literal there fails the gate."""
+        for rel in ["Packages/NovaCore/Sources/NovaNav/HUD/HUDPanelModel.swift",
+                    "Packages/NovaCore/Sources/NovaKit/BackgroundWork.swift"]:
+            self.assertIn(rel, gate.CORE_SCREEN)
+            root = self.tree("", {})
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('let title = "导航中 → \\(name)"\n', encoding="utf-8")
+            bad = gate.problems(root)
+            self.assertTrue(any(rel in p and "导航中" in p for p in bad), bad)
+
     def test_t095a_row2_missing_english(self):
         bad = gate.problems(self.tree('Text("设置")\n', {"设置": {"zh-Hans": "设置", "en": ""}}))
         self.assertTrue(any("no en value" in p for p in bad))

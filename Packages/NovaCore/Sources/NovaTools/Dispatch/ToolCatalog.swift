@@ -621,11 +621,11 @@ public enum ToolCatalog {
         case "trip_plans":
             // F-15b §16 item 5: the fields each action needs, 1–20 characters.
             guard let action = str("action"), tripPlanActions.contains(action) else { return .invalidFields }
+            // F-15b §72 item 1 (T-040zy): `show` takes no fields; a `name` is ignored (whatever its length or type).
+            if action == "show" { return keys.subtracting(["name"]) == ["action"] ? nil : .invalidFields }
             for k in ["name", "new_name"] where keys.contains(k) {
                 guard let v = str(k), !trimmed(v).isEmpty, v.utf16.count <= 20 else { return .invalidFields }
             }
-            // F-15b §72 item 1 (T-040zy): `show` takes no fields; a `name` is ignored.
-            if action == "show" { return keys.subtracting(["name"]) == ["action"] ? nil : .invalidFields }
             let need: Set<String> = switch action {
             case "list": ["action"]
             case "rename": ["action", "name", "new_name"]

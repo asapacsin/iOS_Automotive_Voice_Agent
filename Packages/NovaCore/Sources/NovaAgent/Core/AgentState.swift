@@ -489,8 +489,8 @@ public struct AgentState: Sendable {
             .sorted { ($0.1.at, $0.0.rawValue) < ($1.1.at, $1.0.rawValue) }
             .compactMap { _, c in
                 switch c.tool {
-                case .findEvents: "后台在查：活动（已过\((handledAt.milliseconds - c.at.milliseconds) / 1000)秒）"
-                case .planTrip: "后台在查：行程"
+                case .findEvents: Phrasebook.runningEvents(seconds: "\((handledAt.milliseconds - c.at.milliseconds) / 1000)").text(language)
+                case .planTrip: Phrasebook.runningTrip.text(language)
                 default: nil
                 }
             }

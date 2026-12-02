@@ -63,7 +63,7 @@ public struct ClimateToolHandler: Sendable {
     let port: any VehicleControlPort
     public init(port: any VehicleControlPort) { self.port = port }
 
-    public func handle(_ args: [String: JSONValue]) async -> VehicleToolOutcome {
+    public func handle(_ args: [String: JSONValue], language: AppLanguage = .zh) async -> VehicleToolOutcome {
         guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, "action is required") }
         let value = args["value"]
         let result: VehicleActionResult<ClimateState>
@@ -99,11 +99,11 @@ public struct ClimateToolHandler: Sendable {
             "fan_range": .string("\(ClimateLimits.minFanLevel)-\(ClimateLimits.maxFanLevel)"),
             "limit_reached": .bool(limited),
         ]
-        return VehicleToolOutcome(result: .success(data), chip: Self.chip(state))
+        return VehicleToolOutcome(result: .success(data), chip: Self.chip(state, language: language))
     }
 
-    public static func chip(_ s: ClimateState) -> String {
-        "✓ 空调\(s.powerOn ? "开" : "关") · \(formatTemperature(s.targetTemperatureCelsius))°C · 风\(s.fanLevel)"
+    public static func chip(_ s: ClimateState, language: AppLanguage = .zh) -> String {
+        Phrasebook.climateChip(on: s.powerOn, temperature: formatTemperature(s.targetTemperatureCelsius), fan: s.fanLevel).text(language)
     }
 
     /// 24.0 → "24", 22.5 → "22.5".
@@ -147,11 +147,11 @@ public struct SeatToolHandler: Sendable {
             "announce": .string(ActionAnnouncement.seat(action, seat, level, limited, delta, language: language)),
             "instruction": .string(Phrasebook.announceInstruction.text(language)),
         ]
-        return VehicleToolOutcome(result: .success(data), chip: Self.chip(seat, level))
+        return VehicleToolOutcome(result: .success(data), chip: Self.chip(seat, level, language: language))
     }
 
-    public static func chip(_ seat: SeatID, _ level: Int) -> String {
-        seat == .driver ? "✓ 座椅 \(level)档" : "✓ 副驾座椅 \(level)档"
+    public static func chip(_ seat: SeatID, _ level: Int, language: AppLanguage = .zh) -> String {
+        Phrasebook.seatChip(driver: seat == .driver, level: level).text(language)
     }
 }
 
@@ -202,16 +202,16 @@ public struct WindowToolHandler: Sendable {
             "announce": .string(ActionAnnouncement.window(action, targets, state, limited, delta, language: language)),
             "instruction": .string(Phrasebook.announceInstruction.text(language)),
         ]
-        return VehicleToolOutcome(result: .success(data), chip: Self.chip(state))
+        return VehicleToolOutcome(result: .success(data), chip: Self.chip(state, language: language))
     }
 
     /// 「✓ 车窗 50%」 when all agree, 「✓ 车窗 前50% 后0%」 by row, else every window.
-    public static func chip(_ state: CabinState) -> String {
+    public static func chip(_ state: CabinState, language: AppLanguage = .zh) -> String {
         let w = state.windows
         let fl = w[.frontLeft] ?? 0, fr = w[.frontRight] ?? 0, rl = w[.rearLeft] ?? 0, rr = w[.rearRight] ?? 0
-        if Set([fl, fr, rl, rr]).count == 1 { return "✓ 车窗 \(fl)%" }
-        if fl == fr && rl == rr { return "✓ 车窗 前\(fl)% 后\(rl)%" }
-        return "✓ 车窗 左前\(fl)% 右前\(fr)% 左后\(rl)% 右后\(rr)%"
+        if Set([fl, fr, rl, rr]).count == 1 { return Phrasebook.windowsChipAll(fl).text(language) }
+        if fl == fr && rl == rr { return Phrasebook.windowsChipRows(front: fl, rear: rl).text(language) }
+        return Phrasebook.windowsChipEach(fl, fr, rl, rr).text(language)
     }
 }
 
@@ -338,7 +338,7 @@ public struct VehicleToolExecutor: ToolExecutor {
     public func outcome(_ call: ToolCall) async -> VehicleToolOutcome {
         guard case .object(let args) = call.arguments else { return VehicleArgs.rejected(.malformedJson, "arguments") }
         switch call.name {
-        case "control_climate": return await climate.handle(args)
+        case "control_climate": return await climate.handle(args, language: call.language)
         case "control_seat": return await seat.handle(args, language: call.language)
         case "control_window": return await window.handle(args, language: call.language)
         default: return VehicleArgs.rejected(.unknownTool, call.name)

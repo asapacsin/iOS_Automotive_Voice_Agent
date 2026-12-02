@@ -74,6 +74,21 @@ class RecordScriptsTests(unittest.TestCase):
         self.assertEqual(set(rows[0].keys()), set(read.FIELDS))
         self.assertTrue(all(r["appLanguage"] == "" for r in read.read(FIX / "record-format-19.txt")))
 
+    def test_t095b_format21_voice_field_and_csv(self):
+        """T-095b F-26 §5 item 4a (review): a format-21 record reads, every row carries the session `voice`, and the CSV
+        writer accepts the rows (before the fix every format-21 record crashed on the unknown `voice` field)."""
+        import contextlib
+        import io
+        rows = read.read(FIX / "record-format-21.txt")
+        self.assertTrue(rows and all(r["voice"] == "Ava_v3.1" for r in rows))
+        self.assertIn("voice", read.FIELDS)
+        self.assertTrue(all(r["voice"] == "" for r in read.read(FIX / "record-format-20.txt")))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            status = read.main([str(FIX / "record-format-21.txt"), str(FIX / "record-format-20.txt")])
+        self.assertEqual(status, 0)
+        self.assertIn("Ava_v3.1", out.getvalue())
+
     def test_t016q_voice_model_header_fills_model(self):
         """T-016q F-05 §15 item 6 (review): the header's `voiceModel` is the session's model in every row."""
         rows = read.read(FIX / "record-format-17.txt")

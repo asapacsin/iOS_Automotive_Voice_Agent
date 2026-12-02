@@ -43,13 +43,19 @@ public enum TripPlanJSON {
                     sights.append(s.title)
                 }
             }
-            var text = "第\(d + 1)天：" + (sights.isEmpty ? "（空）" : sights.joined(separator: "、"))
-            if let hotel { text += "，住" + hotel }
-            return text
+            return dayText("\(d + 1)", sights: sights.isEmpty ? "（空）" : sights.joined(separator: "、"), hotel: hotel)
         }
-        let start = plan.asked?.start.flatMap(EventDay.init).map { "，\($0.month)月\($0.day)日 起" } ?? ""
-        return "[系统] 已保存行程：\(plan.dayCount) 天\(start)。" + days.joined(separator: "；")
-            + "。行程屏幕：\(screenOpen ? "已打开" : "已关闭")。这句不用回答"
+        let start = plan.asked?.start.flatMap(EventDay.init).map { startText(month: "\($0.month)", day: "\($0.day)") } ?? ""
+        return stateText(count: "\(plan.dayCount)", start: start, days: days, screen: screenOpen ? "已打开" : "已关闭")
+    }
+
+    /// The pieces of `stateLine`, so the agent setup lists the line with placeholders (T-040zy review: in the hash).
+    public static func dayText(_ n: String, sights: String, hotel: String?) -> String {
+        "第\(n)天：" + sights + (hotel.map { "，住" + $0 } ?? "")
+    }
+    public static func startText(month: String, day: String) -> String { "，\(month)月\(day)日 起" }
+    public static func stateText(count: String, start: String, days: [String], screen: String) -> String {
+        "[系统] 已保存行程：\(count) 天\(start)。" + days.joined(separator: "；") + "。行程屏幕：\(screen)。这句不用回答"
     }
 
     private static func build(_ plan: TripPlan, minutes: Bool) -> JSONValue {

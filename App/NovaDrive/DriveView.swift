@@ -350,6 +350,8 @@ private struct DriveContent: View {
             Image(systemName: "mappin.circle.fill").foregroundStyle(.green).font(.title3)
             VStack(alignment: .leading, spacing: 2) {
                 Text(pin.name).font(.subheadline.weight(.semibold)).lineLimit(2)
+                // F-26 §5 item 9 (T-095e review): pinyin under a name still in Chinese (English mode).
+                if let pinyin = Pinyin.subtitle(pin.name, language: model.appLanguage) { Text(pinyin).font(.caption2).foregroundStyle(.secondary) }
                 if !pin.detail.isEmpty { Text(pin.detail).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
@@ -503,7 +505,8 @@ private struct DriveContent: View {
     /// F-17 panel from `HUDPanelModel`; the limit stays hidden until an engine reports one (limit 0 = no data).
     private var hud: some View {
         let panel = HUDPanelModel(destinationName: model.nav.destination?.name ?? "", naviInfo: model.nav.info,
-                                  lastGuidance: model.nav.lastGuidance, speedLimitKmh: model.nav.info?.facilityLimitKmh ?? 0)
+                                  lastGuidance: model.nav.lastGuidance, speedLimitKmh: model.nav.info?.facilityLimitKmh ?? 0,
+                                  language: model.appLanguage)
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text(panel.title).font(.headline)
@@ -597,6 +600,9 @@ private struct DriveContent: View {
                         Text("\(index + 1)").font(.headline).frame(width: 22)
                         VStack(alignment: .leading) {
                             Text(place.name).font(.subheadline.weight(.semibold))
+                            if let pinyin = Pinyin.subtitle(place.name, language: model.appLanguage) {
+                                Text(pinyin).font(.caption2).foregroundStyle(.secondary)
+                            }
                             // F-16 §15 item 2 (T-042d): what the place is, from the search answer.
                             if let about = model.nav.about(place) { Text(about).font(.caption) }
                             if let address = place.address { Text(address).font(.caption2).foregroundStyle(.secondary) }
@@ -661,7 +667,7 @@ private struct DriveContent: View {
     /// read every 0.25 s (on/off follow the calls only, no keep time).
     private var backgroundWorkCaption: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-            if let caption = runtime.background.current.caption {
+            if let caption = runtime.background.current.caption(model.appLanguage) {
                 Text(caption)
                     .font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, 6).padding(.vertical, 2)

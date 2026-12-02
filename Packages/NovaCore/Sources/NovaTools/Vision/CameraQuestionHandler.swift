@@ -166,7 +166,7 @@ public actor CameraQuestionHandler: ToolExecutor {
         }
     }
 
-    private static let dropped = ToolResult.failure(.superseded, advice: "这个问题已被新的问题取代，不要回答它。")
+    private static let dropped = ToolResult.failure(.superseded, advice: Phrasebook.cameraSupersededAdvice.zh)
 
     /// The vision answer, or nil when the deadline passes first. Returns at the deadline even if the
     /// backend ignores cancellation (a task group would wait for it).

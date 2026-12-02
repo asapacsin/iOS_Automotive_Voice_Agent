@@ -4030,6 +4030,57 @@
       "archived_on": "2026-12-02",
       "archive_reason": "summarized: Finished; open dependent keeps it live, long notes shortened.",
       "summarized": true
+    },
+    {
+      "id": "T-031p",
+      "owner": "AUTONOMOUS",
+      "status": "PASS",
+      "priority": 1,
+      "depends_on": [
+        "T-031o"
+      ],
+      "action": "F-09b §14 stage A (items 1, 5, 8): [系统] 现在 context note (city/district, highway, local time, navigating, trip shown); AskOrActEval and complaint set; baseline eval on Gemini; rows 1-4.",
+      "notes": "Code PASS; row 4 baseline eval and device rows pending (T-031q, T-031z).",
+      "evidence": [
+        "Gates green at f337210 on Linux Swift 6.1.2 (NovaCore 1027 tests, 1 pre-existing known issue; NovaRealtime 52; NovaServices 110; spec-trace 153 ids, 0 missing)",
+        "Independent high-effort review FAIL at cb052c1 (pick question scored askedWhenDecided) -> fixed in f337210 -> medium re-check PASS",
+        "Row 4 (PC baseline eval, live Gemini) NOT RUN: needs GEMINI_API_KEY and a PC harness; App files read, not compiled"
+      ],
+      "archived_on": "2026-12-02",
+      "archive_reason": "PASS 2026-11-20, superseded by F-09b §15/§16 notes; open rows are NOT_VERIFIED device/eval rows kept in the archive; dependents only need the id stub"
+    },
+    {
+      "id": "T-031y",
+      "owner": "AUTONOMOUS",
+      "status": "PASS",
+      "priority": 1,
+      "depends_on": [
+        "T-031u"
+      ],
+      "action": "F-09b §15 items 1-8: AgentSetup (model, base instruction, tool names/descriptions/schemas, note templates, marked Tuning values) -> agentHash; specs/contracts/agent-versions.md registry with major/minor/patch bump rules; gate test + check_agent_version.py; record header agentVersion/agentHash/model/model-served (recordFormat +1) and RuntimeLog line; PC reader columns; rows 1-8.",
+      "notes": "Code PASS; row 8 device and model-served NOT_VERIFIED (T-031z).",
+      "evidence": [
+        "scripts/gates/run_all.sh green on a clean clone of 88723be (Linux Swift 6.1.2; NovaCore 1044 tests; spec-trace 156 ids, 0 missing; check_agent_version OK); spec-reviewer high effort FAIL (note-template branches and fragments not hashed) -> fixed in 2034d5d -> medium re-check PASS; agent-versions 1.0.0 = 6dbbd9c5d47e; rows 1-7 unit/gate; row 8 device NOT_VERIFIED; model-served not written (no served-model name exposed) NOT_VERIFIED"
+      ],
+      "archived_on": "2026-12-02",
+      "archive_reason": "PASS 2026-11-20; agent setup registry now at 15.1.0, its rows checked by AgentSetupTests every run; dependents need only the stub"
+    },
+    {
+      "id": "T-046z",
+      "owner": "AUTONOMOUS",
+      "status": "PASS",
+      "priority": 1,
+      "depends_on": [
+        "T-046x"
+      ],
+      "action": "F-18 §37 items 1-4: a newer web_search supersedes an older running one (older result held, dropped if the newer is ok, sent if it fails); the 现在 note lists running find_events/plan_trip with seconds; RESULT_PENDING tool=<name> correction generalising TRIP_RESULT_PENDING; a result whose call predates a reconnect is sent as a text turn when idle; results older than 10 min not spoken; rows 37-41.",
+      "notes": "Code PASS; row 41 device NOT_VERIFIED (T-046za).",
+      "evidence": [
+        "41704d3: Linux gates green in a clean worktree (NovaCore 1135 tests; ios_spec_check, spec_trace PASS); spec-reviewer high effort FAIL (carried calls kept RESULT_PENDING; a third overlapping search leaked a held result) -> 457a700, 41704d3 -> medium re-check PASS 2026-11-24; rows 37-40 unit; agent 11.1.0, record format 12",
+        "row 41 device NOT_VERIFIED; App not compiled; noteIdle now lets notes go while only background calls run (F-09b §21 item 2 wording not yet amended)"
+      ],
+      "archived_on": "2026-12-02",
+      "archive_reason": "PASS 2026-11-24; superseding web_search behaviour covered by tests; device row 41 NOT_VERIFIED kept in the archive"
     }
   ]
 }

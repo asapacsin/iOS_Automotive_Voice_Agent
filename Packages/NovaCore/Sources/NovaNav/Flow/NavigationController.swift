@@ -225,9 +225,10 @@ public actor NavigationController: ToolExecutor {
 
     public init(search: any PlaceSearch, engine: any NaviEngine, location: any LocationProvider,
                 clock: any NovaClock, tuning: NavigationTuning = NavigationTuning(), saved: SavedPlaces? = nil,
-                mode: (@Sendable () -> NaviMode)? = nil, nearFirst: NearFirstSearch? = nil,
+                mode: (@Sendable () -> NaviMode)? = nil, nearFirst: NearFirstSearch? = nil, language: AppLanguage = .zh,
                 onTripLine: @escaping @Sendable (String) -> Void = { _ in },
                 onChange: @escaping @Sendable (NavigationFlowState) -> Void = { _ in }) {
+        self.language = language
         self.onTripLine = onTripLine
         self.nearFirst = nearFirst
         self.saved = saved
@@ -251,6 +252,8 @@ public actor NavigationController: ToolExecutor {
     }
 
     public var current: NavigationFlowState { snapshot }
+    /// F-26 §5 items 3-4 (T-095b review): the app language of the lines the flow builds for her.
+    public let language: AppLanguage
 
     public func execute(_ call: ToolCall) async -> ToolResult {
         switch call.name {
@@ -1416,7 +1419,7 @@ public actor NavigationController: ToolExecutor {
     // MARK: exit_navigation_mode
 
     /// F-15b §57 item 5 (T-040zj): the line she gets for a tap on 「结束导航」 (queued like the screen line).
-    public static let stopTapLine = "[系统] 司机点了「结束导航」。这句不用回答。"
+    public static let stopTapLine = Phrasebook.navTapStop.zh
 
     /// F-15b §57 items 1, 6 (T-040zj): a tap on 「结束导航」 does what `exit_navigation_mode` does (guidance stops, the
     /// route panels close; the trip keeps its plan and marks), while moving too and without a confirmation.
@@ -1424,15 +1427,18 @@ public actor NavigationController: ToolExecutor {
     public func stopTap() async -> String {
         _ = await exit()
         onTripLine("nav tap action=stop")
-        return Self.stopTapLine
+        return Phrasebook.navTapStop.text(language)
     }
 
     /// F-09b §13 item 5 (T-031n): the cards were put away; the plan stays.
-    public static let cardsHiddenNext = ToolReply.success(
-        facts: ["trip_cards": "hidden", "plan_kept": true, "show_command": "打开我的行程"], may: [.nameCommand])
-        .result.data["next"]?.stringValue ?? ""
-    static let cardsHidden = ToolReply.success(
-        facts: ["trip_cards": "hidden", "plan_kept": true, "show_command": "打开我的行程"], may: [.nameCommand]).result.data
+    /// F-15b §72 item 2 (T-040zy review): no `show_command` (a command nothing carried out); `next` points to
+    /// `trip_plans action=show`, as the `TRIP_HIDDEN` `next` does.
+    public static let cardsHiddenNext = Phrasebook.cardsHiddenNext.zh
+    static let cardsHidden: [String: JSONValue] = {
+        var data = ToolReply.success(facts: ["trip_cards": "hidden", "plan_kept": true]).result.data
+        data["next"] = .string(cardsHiddenNext)
+        return data
+    }()
 
     /// F-09b §22 items 1-2 (T-031zg): a named panel (a 「×」 tap, or her `panel=`) closes only that panel, with the
     /// branch `exit()` uses for it: the trip cards are put away (guidance untouched); a list or a route choice is
@@ -1448,7 +1454,7 @@ public actor NavigationController: ToolExecutor {
             }
         case .destinationList where snapshot.alongRouteList:
             closeAlongRouteList()
-            return .success(["status": "list_closed_guidance_kept", "next": "说一句：好的，继续按原路线导航。"])
+            return .success(["status": "list_closed_guidance_kept", "next": .string(Phrasebook.guidanceKeptNext.zh)])
         case .destinationList, .routePicking, .routeCalculating:
             if selecting.contains(snapshot.phase) { return await exit() }
         default:
@@ -1462,14 +1468,14 @@ public actor NavigationController: ToolExecutor {
         if snapshot.alongRouteList {
             // Cancel with a list over kept guidance closes the list only.
             closeAlongRouteList()
-            return .success(["status": "list_closed_guidance_kept", "next": "说一句：好的，继续按原路线导航。"])
+            return .success(["status": "list_closed_guidance_kept", "next": .string(Phrasebook.guidanceKeptNext.zh)])
         }
         switch snapshot.phase {
         case .navigating, .arrived:
             let generation = snapshot.generation
             reset()
             await engine.stop(generation: generation)
-            return .success(["status": "navigation_stopped", "next": "说一句：已结束导航。"])
+            return .success(["status": "navigation_stopped", "next": .string(Phrasebook.navigationStoppedNext.zh)])
         case .awaitingDestinationSelection, .awaitingRouteSelection, .resolvingDestination, .planningRoute,
              .calculatingRoute, .routeReady:
             let generation = snapshot.generation

@@ -78,20 +78,20 @@ public struct VolumeChange: Sendable, Hashable {
     public static let lowPhoneVolume = 0.5
 
     /// §4 item 5: her one line, built in code. `phoneVolume` is `AVAudioSession.outputVolume` (nil when unknown).
-    public func announce(phoneVolume: Double?) -> String {
-        var text: String
+    public func announce(phoneVolume: Double?, language: AppLanguage = .zh) -> String {
+        var text: Phrase
         if target == .voice && action == .mute && level > target.minimum {
-            text = "我说话的声音不能关掉，最小可以调到 \(target.minimum)"
+            text = Phrasebook.voiceMuteRefused(target.minimum)
         } else if limitReached && level == previous {
-            text = louder ? "已经是最大了" : "已经是最小了"
+            text = louder ? Phrasebook.volumeAtMax : Phrasebook.volumeAtMin
         } else {
-            text = (target == .media ? "音乐音量调到 \(level) 了" : "我说话的声音调到 \(level) 了")
-            if clamped { text += "，不能再小了" }
+            text = (target == .media ? Phrasebook.mediaVolumeSet(level) : Phrasebook.voiceVolumeSet(level))
+            if clamped { text = Phrase(zh: text.zh + Phrasebook.volumeNoLower.zh, en: text.en + Phrasebook.volumeNoLower.en) }
         }
         if limitReached, level == VolumeLevels.maximum, let phoneVolume, phoneVolume < Self.lowPhoneVolume {
-            text += "，可以按手机侧面的音量键再调大"
+            text = Phrase(zh: text.zh + Phrasebook.volumeSideKeys.zh, en: text.en + Phrasebook.volumeSideKeys.en)
         }
-        return text
+        return text.text(language)
     }
 
     /// §7: `volume set target=<media|voice> from=<n> to=<n> by=tool|settings limit=<bool>`. Numbers and codes only (I-8).
@@ -100,8 +100,8 @@ public struct VolumeChange: Sendable, Hashable {
     }
 
     /// §4 item 5: the tool result. Always ok for a valid call; the end of the range is `limit_reached`.
-    public func result(phoneVolume: Double?) -> ToolResult {
-        let announce = announce(phoneVolume: phoneVolume)
+    public func result(phoneVolume: Double?, language: AppLanguage = .zh) -> ToolResult {
+        let announce = announce(phoneVolume: phoneVolume, language: language)
         return .success([
             "target": .string(target.rawValue),
             "level": .int(Int64(level)),
@@ -171,6 +171,6 @@ public final class VolumeController: ToolExecutor {
         default: nil
         }
         if action == .set && value == nil { return ToolDispatcher.failure(.missingValue) }
-        return change(target, action, value: value, by: .tool).result(phoneVolume: output.phoneVolume)
+        return change(target, action, value: value, by: .tool).result(phoneVolume: output.phoneVolume, language: call.language)
     }
 }

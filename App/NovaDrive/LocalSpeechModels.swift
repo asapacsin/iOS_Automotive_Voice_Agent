@@ -9,9 +9,10 @@ import os
 /// app run off the main actor from `SherpaModels/asr` and `SherpaModels/kws`, and kept loaded.
 final class LocalSpeechModels: @unchecked Sendable {
     static let shared = LocalSpeechModels()
-    /// F-26 §5 items 6-7 (T-095d): only the app language's models load (`asr`/`kws`, or `asr-en`/`kws-en`). Resolved
-    /// once at launch, as `RuntimeHolder` does.
-    let language = AppLanguage.resolve(preferredLocalizations: Bundle.main.preferredLocalizations)
+    /// F-26 §5 items 6-7 (T-095d): only the app language's models load (`asr`/`kws`, or `asr-en`/`kws-en`). The
+    /// language is the one `RuntimeHolder` resolved at launch, passed in by `load(language:)` (review of T-095a).
+    private var chosen = AppLanguage.zh
+    var language: AppLanguage { lock.withLock { chosen } }
     static func folder(_ base: String, _ language: AppLanguage) -> String { language == .en ? base + "-en" : base }
 
     enum State { case loading, ready, failed }
@@ -25,9 +26,10 @@ final class LocalSpeechModels: @unchecked Sendable {
     private var subscriber: AsyncStream<LocalTranscript>.Continuation?
 
     /// Idempotent; returns at once. Loading runs on a background task.
-    func load() {
+    func load(language: AppLanguage) {
         let first = lock.withLock { () -> Bool in
             defer { started = true }
+            if !started { chosen = language }
             return !started
         }
         guard first else { return }

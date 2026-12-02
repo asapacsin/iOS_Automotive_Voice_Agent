@@ -262,6 +262,8 @@ private struct TripCardView: View {
             // F-18 §43 item 4, §44 item 3: 「网络图片」 under a searched picture, 「未找到图片」 when the event has none.
             if let note = card.imageNote { Text(note).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
             Text(card.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+            // F-26 §5 item 9 (T-095e review): pinyin under a name still in Chinese (English mode).
+            if let pinyin = card.pinyin { Text(pinyin).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
             // F-15b §67 item 4 (T-040zt): the map's place name under the stop's name when they differ.
             if let place = card.place { Text(place).font(.caption2).lineLimit(1) }
             // F-15b §75 item 4 (T-040zzb): 高德's status tag, in small text under the name.
@@ -401,6 +403,7 @@ struct TripDetailSheet: View {
                 .frame(height: 180)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
             Text("\(card.index) \(card.name)").font(.title3.weight(.bold))
+            if let pinyin = card.pinyin { Text(pinyin).font(.subheadline).foregroundStyle(.secondary) }
             if let mapName = card.place { Text(mapName).font(.subheadline).foregroundStyle(.secondary) }
             // §21 items 2, 4: 「介绍」 under the name; none for a saved 家/公司 stop.
             if !card.placeID.hasPrefix("saved_") {

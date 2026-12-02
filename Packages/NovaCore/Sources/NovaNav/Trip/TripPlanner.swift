@@ -305,7 +305,8 @@ public actor TripPlanner: ToolExecutor {
                 grounder: (any TripGrounder)? = nil,
                 abroadArea: (@Sendable (String) async -> TripArea?)? = nil,
                 driverTurns: (@Sendable () async -> Int)? = nil,
-                plannerModel: (any TripPlannerModel)? = nil) {
+                plannerModel: (any TripPlannerModel)? = nil, language: AppLanguage = .zh) {
+        self.language = language
         self.plannerModel = plannerModel
         self.driverTurns = driverTurns
         self.grounder = grounder
@@ -333,6 +334,8 @@ public actor TripPlanner: ToolExecutor {
         self.onChange = onChange
     }
 
+    /// F-26 §5 items 3-4 (T-095b review): the app language of the notes and texts the planner builds for her.
+    public let language: AppLanguage
     public var current: TripList { list }
     /// §36 item 2d (T-040p): the city of an `abroad` trip in progress, for `navigate_to`; nil when there is none.
     public var abroadCity: String? {
@@ -493,7 +496,7 @@ public actor TripPlanner: ToolExecutor {
         return ToolResult(ok: r.ok, code: r.code, data: data, advice: r.advice)
     }()
     /// §72 item 2: the `TRIP_HIDDEN` `next`.
-    public static let tripHiddenNextText = "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。"
+    public static let tripHiddenNextText = Phrasebook.tripHiddenNext.zh
     /// The `next` of that refusal.
     public static var tripHiddenNext: String { tripHiddenResult.data["next"]?.stringValue ?? "" }
 
@@ -575,7 +578,7 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// §69 item 1: what a cancelled write returns; the agent core drops it (as F-18 §37 for `web_search`).
-    public static let supersededResult = ToolResult.failure(.superseded, advice: "这个行程请求已被新的请求取代，不要回答它。")
+    public static let supersededResult = ToolResult.failure(.superseded, advice: Phrasebook.tripSupersededAdvice.zh)
 
     private func tracked(_ call: ToolCall) async -> ToolResult {
         let id = nextChange
@@ -1461,7 +1464,7 @@ public actor TripPlanner: ToolExecutor {
             // §49 item 6's round limit: within it she fixes the plan and sends it again without a word.
             if planCheckRounds <= Self.maxFixRounds {
                 var data = result.data
-                data["next"] = "先不要跟司机说话，按 problems 改好整份行程，再调用 set_trip_plan。"
+                data["next"] = .string(Phrasebook.tripPlanCheckNext.zh)
                 result = ToolResult(ok: false, code: .planCheck, data: data, advice: result.advice)
             }
             return result
@@ -2376,7 +2379,7 @@ public actor TripPlanner: ToolExecutor {
         let running = await navigation.current
         if running.navigating, running.destination?.id == target.place.id {
             onLine("trip next index=\(target.index) day=\(plan.currentDay) ok=no code=ALREADY_NAVIGATING")
-            return Self.alreadyNavigating(target.place.name)
+            return Self.alreadyNavigating(target.place.name, language: language)
         }
         // §47 item 1 (T-040s): an `abroad` trip's stop is routed by OSRM inside the app.
         // F-15b §71 item 5 (T-040zx): a stop in Macau or Hong Kong is guided in the app on an OSRM route too.
@@ -2470,12 +2473,12 @@ public actor TripPlanner: ToolExecutor {
         let rest = plan.days[day - 1].stops.first { $0.index > stop.index && $0.mark == nil }
         let note: String
         if let rest {
-            let minutes = rest.legSeconds.map { Self.minutesText("\(max(1, ($0 + 59) / 60))") } ?? ""
-            note = Self.arrivedNextNote(index: "\(stop.index)", name: stop.place.name, next: rest.place.name, minutes: minutes)
+            let minutes = rest.legSeconds.map { Self.minutesText("\(max(1, ($0 + 59) / 60))") }
+            note = Self.arrivedNextNote(index: "\(stop.index)", name: stop.place.name, next: rest.place.name, minutes: minutes).text(language)
         } else {
             note = stop.role == .hotel
-                ? Self.arrivedHotelNote(name: stop.place.name, nextDay: "\(min(day + 1, plan.dayCount))")
-                : Self.arrivedDayDoneNote(index: "\(stop.index)", name: stop.place.name)
+                ? Self.arrivedHotelNote(name: stop.place.name, nextDay: "\(min(day + 1, plan.dayCount))").text(language)
+                : Self.arrivedDayDoneNote(index: "\(stop.index)", name: stop.place.name).text(language)
         }
         onNote(note)
     }
@@ -3234,10 +3237,10 @@ public actor TripPlanner: ToolExecutor {
         // F-15b §57 items 5–6 (T-040zj): a tap on 「去下一站」 reaches her as one line, whatever its result.
         if case .next = tap {
             onLine("nav tap action=next")
-            return (result, Self.nextTapLine)
+            return (result, Phrasebook.navTapNext.text(language))
         }
         guard result.ok else { return (result, nil) }
-        let what: String
+        let what: Phrase
         switch tap {
         case .day, .deletePlan:
             // Only the screen changed (a day tab, a saved plan gone): no note.
@@ -3245,44 +3248,37 @@ public actor TripPlanner: ToolExecutor {
         case .openPlan(let name): what = Self.editOpened(result.data["name"]?.stringValue ?? name)
         case .remove(let index): what = Self.editRemoved("\(index)", Self.removedName(result) ?? "")
         case .move(let from, let to): what = Self.editMoved("\(from)", "\(to)")
-        case .next: return (result, Self.nextTapLine)
+        case .next: return (result, Phrasebook.navTapNext.text(language))
         case .add(let place):
             // An already listed place changed nothing: no note.
             if result.data["changed"] == "none" { return (result, nil) }
             what = Self.editAdded(place.name)
         }
-        return (result, Self.screenEditNote(what: what, count: "\(list.count)"))
+        return (result, Self.screenEditNote(what: what, count: "\(list.count)").text(language))
     }
 
-    // F-09b §15 item 1 (T-031y): the note templates, so `AgentSetup` can list them with placeholders.
-    public static func arrivedNextNote(index: String, name: String, next: String, minutes: String) -> String {
-        "[系统] 已到达第\(index)站\(name)。下一站是\(next)\(minutes)。问司机要不要现在去下一站。"
+    // F-09b §15 item 1 (T-031y): the note templates, so `AgentSetup` can list them with placeholders. F-26 §5 item 3
+    // (T-095b review): each in both app languages (Phrasebook); the planner sends the one of `language`.
+    public static func arrivedNextNote(index: String, name: String, next: String, minutes: Phrase?) -> Phrase {
+        Phrasebook.arrivedNext(index: index, name: name, next: next, minutes: minutes)
     }
-    public static func arrivedHotelNote(name: String, nextDay: String) -> String {
-        "[系统] 已到达酒店\(name)，今天的行程结束了。用一句话告诉司机，明天说「开始第\(nextDay)天」。"
-    }
-    public static func arrivedDayDoneNote(index: String, name: String) -> String {
-        "[系统] 已到达第\(index)站\(name)。这一天的地点都去完了。问司机要不要开始下一天。"
-    }
-    public static func minutesText(_ minutes: String) -> String { "，约\(minutes)分钟" }
-    public static func editOpened(_ name: String) -> String { "打开了行程「\(name)」" }
-    public static func editRemoved(_ index: String, _ name: String) -> String { "去掉了第\(index)个：\(name)" }
-    public static func editMoved(_ from: String, _ to: String) -> String { "把第\(from)个移到了第\(to)个" }
+    public static func arrivedHotelNote(name: String, nextDay: String) -> Phrase { Phrasebook.arrivedHotel(name: name, nextDay: nextDay) }
+    public static func arrivedDayDoneNote(index: String, name: String) -> Phrase { Phrasebook.arrivedDayDone(index: index, name: name) }
+    public static func minutesText(_ minutes: String) -> Phrase { Phrasebook.aboutMinutes(minutes) }
+    public static func editOpened(_ name: String) -> Phrase { Phrasebook.editOpened(name) }
+    public static func editRemoved(_ index: String, _ name: String) -> Phrase { Phrasebook.editRemoved(index, name) }
+    public static func editMoved(_ from: String, _ to: String) -> Phrase { Phrasebook.editMoved(from, to) }
     /// F-15b §57 item 5 (T-040zj): the line she gets for a tap on 「去下一站」 (queued like the screen line).
-    public static let nextTapLine = "[系统] 司机点了「去下一站」。这句不用回答。"
+    public static let nextTapLine = Phrasebook.navTapNext.zh
     /// §57 item 3: the `next` of `ALREADY_NAVIGATING`, exactly as §57 gives it.
-    public static func alreadyNavigatingNext(_ name: String) -> String {
-        "已经在去\(name)的路上了。司机要是想停，调用 exit_navigation_mode。"
-    }
-    static func alreadyNavigating(_ name: String) -> ToolResult {
+    public static func alreadyNavigatingNext(_ name: String) -> String { Phrasebook.alreadyNavigatingNext(name).zh }
+    static func alreadyNavigating(_ name: String, language: AppLanguage = .zh) -> ToolResult {
         var data = ToolFailureAdvice.reply(.alreadyNavigating, facts: ["name": .string(name), "navigating": true]).data
-        data["next"] = .string(alreadyNavigatingNext(name))
+        data["next"] = .string(Phrasebook.alreadyNavigatingNext(name).text(language))
         return ToolResult(ok: false, code: .alreadyNavigating, data: data, advice: nil)
     }
-    public static func editAdded(_ name: String) -> String { "加入了\(name)" }
-    public static func screenEditNote(what: String, count: String) -> String {
-        "[系统] 司机在屏幕上\(what)，现在清单有\(count)个地点。这句不用回答。"
-    }
+    public static func editAdded(_ name: String) -> Phrase { Phrasebook.editAdded(name) }
+    public static func screenEditNote(what: Phrase, count: String) -> Phrase { Phrasebook.screenEdit(what: what, count: count) }
 
     /// §13 item 3: an already-found place added at the end, with no new lookup.
     /// §52 item 9 (T-040zc): the day in front becomes `day` (clamped to the plan's days); hidden cards are shown

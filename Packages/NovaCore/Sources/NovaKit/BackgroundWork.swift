@@ -23,22 +23,25 @@ public struct BackgroundWork: Sendable, Equatable {
     /// Item 2: on exactly while a call runs.
     public var on: Bool { !calls.isEmpty }
 
-    /// Item 1: one call's text.
-    public static func text(tool: String, kind: String?) -> String {
-        switch tool {
-        case "web_search": "正在搜索…"
-        case "query_live_info": kind == "weather" ? "正在查天气…" : "正在查…"
-        case "plan_trip": "正在规划行程…"
-        case "find_events": "正在查活动"
-        default: "正在处理…"
+    /// Item 1: one call's text, in the app language (F-26 §5 item 2, T-095a review).
+    public static func text(tool: String, kind: String?, language: AppLanguage = .zh) -> String {
+        let phrase: Phrase = switch tool {
+        case "web_search": Phrasebook.workSearching
+        case "query_live_info": kind == "weather" ? Phrasebook.checkingWeather : Phrasebook.checking
+        case "plan_trip": Phrasebook.workPlanning
+        case "find_events": Phrasebook.workEvents
+        default: Phrasebook.workOther
         }
+        return phrase.text(language)
     }
 
     /// Item 1: the newest call's text; with two or more running, 「等 N 项」 (N = how many run). nil when none runs.
-    public var caption: String? {
+    public var caption: String? { caption(.zh) }
+
+    public func caption(_ language: AppLanguage) -> String? {
         guard let newest = calls.last else { return nil }
-        let text = Self.text(tool: newest.tool, kind: newest.kind)
-        return calls.count >= 2 ? "\(text) 等 \(calls.count) 项" : text
+        let text = Self.text(tool: newest.tool, kind: newest.kind, language: language)
+        return calls.count >= 2 ? Phrasebook.workMore(text, count: calls.count).text(language) : text
     }
 
     /// A call started. Returns true when the list changed.
