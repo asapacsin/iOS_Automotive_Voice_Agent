@@ -43,7 +43,7 @@ enum AgentRegistry {
 struct AgentSetupTests {
     @Test("T-031y F-09b §15 row 1: parts in item 1's order for every setting; no audio, UI or key parts")
     func row1() {
-        #expect(AgentSetup.Settings.all.count == SpeakingStyle.allCases.count * 2)
+        #expect(AgentSetup.Settings.all.count == SpeakingStyle.allCases.count * 4)
         for s in AgentSetup.Settings.all {
             let names = AgentSetup(s).parts.map(\.name)
             let rank: (String) -> Int = { n in
@@ -53,8 +53,9 @@ struct AgentSetupTests {
             #expect(names.map(rank) == names.map(rank).sorted(), "\(s.label)")
             #expect(!names.contains { $0.contains("audio") || $0.contains("key") || $0.contains("ui.") })
             #expect(names.contains("base.\(s.label)"))
-            #expect(names.contains { $0.hasPrefix("note.now") } && names.contains { $0.hasPrefix("note.tripArrived") })
-            #expect(names.contains("tool.search.web_search.description") == s.webSearch)
+            let lang = s.language == .en ? "en." : ""
+            #expect(names.contains { $0.hasPrefix("note.\(lang)now") } && names.contains { $0.hasPrefix("note.\(lang)tripArrived") })
+            #expect(names.contains("tool.\(lang)search.web_search.description") == s.webSearch)
         }
         #expect(SHA256Digest.hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
         #expect(SHA256Digest.hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
@@ -113,6 +114,6 @@ struct AgentSetupTests {
             agentLines: a.headerLines()))!
         let w = MemoryWriter()
         record.drain(to: w)
-        #expect(Array(w.lines.withLock { $0 }.prefix(5)) == ["recordFormat 20", "app 0.1.0(1) abcdef0"] + a.headerLines())
+        #expect(Array(w.lines.withLock { $0 }.prefix(5)) == ["recordFormat 21", "app 0.1.0(1) abcdef0"] + a.headerLines())
     }
 }

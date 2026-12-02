@@ -41,10 +41,12 @@ public struct ContextPlace: Sendable, Hashable {
         return head.isEmpty || district == nil ? nil : head
     }
 
-    var text: String {
-        let area = [city, district].compactMap { $0 }.joined()
-        if let trip { return "行程位置（\(trip)）" + (area.isEmpty ? "" : "，\(area)") }
-        return area.isEmpty ? "不知道" : area
+    var text: String { text(.zh) }
+
+    func text(_ language: AppLanguage) -> String {
+        let area = [city, district].compactMap { $0 }.joined(separator: language == .zh ? "" : ", ")
+        if let trip { return Phrasebook.tripPlace(trip).text(language) + (area.isEmpty ? "" : (language == .zh ? "，" : ", ") + area) }
+        return area.isEmpty ? Phrasebook.placeUnknown.text(language) : area
     }
 }
 
@@ -92,13 +94,27 @@ public struct ContextSnapshot: Sendable, Hashable {
     }
 
     /// Item 1, exact form.
-    public var note: String {
-        var parts = ["位置：\(place?.text ?? "不知道")"]
-        if let onHighway { parts.append(onHighway ? "在高速上" : "不在高速上") }
-        parts.append("当地时间 \(localTime)")
+    public var note: String { note(.zh) }
+
+    /// F-26 §5 item 3 (T-095b): the note in the app language (the trip and running lines stay as their sources give them).
+    public func note(_ language: AppLanguage) -> String {
+        var parts = [Phrasebook.notePlace(place?.text(language) ?? Phrasebook.placeUnknown.text(language)).text(language)]
+        if let onHighway { parts.append((onHighway ? Phrasebook.onHighway : Phrasebook.offHighway).text(language)) }
+        parts.append(Phrasebook.localTime(language == .zh ? localTime : Self.englishTime(localTime)).text(language))
         if let tripPlan { parts.append(tripPlan) }
         parts += running
-        return "[系统] 现在：" + parts.joined(separator: "；") + "。这句不用回答。" + (tripState.map { "\n" + $0 } ?? "")
+        return Phrasebook.nowNote(parts).text(language) + (tripState.map { "\n" + $0 } ?? "")
+    }
+
+    /// 「11月20日 星期五 14:05」 → 「Friday 20 November 14:05」 (weekday from the Phrasebook).
+    static func englishTime(_ zh: String) -> String {
+        let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                      "November", "December"]
+        let parts = zh.split(separator: " ").map(String.init)
+        guard parts.count == 3, let m = parts[0].split(separator: "月").first.flatMap({ Int($0) }), (1...12).contains(m),
+              let d = parts[0].split(separator: "月").last.map({ $0.replacingOccurrences(of: "日", with: "") }),
+              let day = Phrasebook.weekdays.first(where: { $0.zh == parts[1] }) else { return zh }
+        return "\(day.en) \(d) \(months[m - 1]) \(parts[2])"
     }
 }
 

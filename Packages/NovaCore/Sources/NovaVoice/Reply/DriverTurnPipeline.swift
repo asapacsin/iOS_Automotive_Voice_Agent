@@ -49,6 +49,31 @@ public enum CorrectionReason: String, Sendable, Hashable, CaseIterable {
     public static func wrongLanguage(heard words: String) -> String {
         "[系统] WRONG_LANGUAGE：刚才的回答不是中文、英文或日语，已作废。司机刚才说的是「\(words)」。请用中文回答这句话。"
     }
+
+    /// F-26 §5 item 4 (T-095b): the correction in the app language, from the Phrasebook.
+    public var phrase: Phrase {
+        switch self {
+        case .actionAskedNoToolCall: Phrasebook.correctionActionAskedNoToolCall
+        case .claimAfterFailure: Phrasebook.correctionClaimAfterFailure
+        case .partialScenario: Phrasebook.correctionPartialScenario
+        case .navigationNotStarted: Phrasebook.correctionNavigationNotStarted
+        case .musicNotConfirmed: Phrasebook.correctionMusicNotConfirmed
+        case .clarifyReferent: Phrasebook.correctionClarifyReferent
+        case .unverifiedClaim: Phrasebook.correctionUnverifiedClaim
+        case .wrongLanguage: Phrasebook.correctionWrongLanguage
+        case .tripResultPending: Phrase(zh: instruction, en: "[System] TRIP_RESULT_PENDING: \(Phrasebook.tripPendingNext.en).")
+        case .eventsResultPending: Phrasebook.correctionEventsResultPending
+        case .networkBlamed: Phrasebook.correctionNetworkBlamed
+        case .tripClaimAfterFailure: Phrasebook.correctionTripClaimAfterFailure
+        case .tripUnverifiedClaim: Phrasebook.correctionTripUnverifiedClaim
+        }
+    }
+
+    public func instruction(_ language: AppLanguage) -> String { language == .zh ? instruction : phrase.en }
+
+    public static func wrongLanguage(heard words: String, language: AppLanguage) -> String {
+        language == .zh ? wrongLanguage(heard: words) : Phrasebook.correctionWrongLanguageHeard(words).en
+    }
 }
 
 public enum PipelineInput: Sendable, Hashable {
@@ -194,9 +219,22 @@ public struct DriverTurnPipeline: Sendable {
     private var timers: [PipelineTimer.Kind: Epoch] = [:]
 
     public init(tuning: TruthfulnessTuning = TruthfulnessTuning(),
-                detector: any LanguageIdentifier = NoLanguageIdentifier()) {
+                detector: any LanguageIdentifier = NoLanguageIdentifier(), language: AppLanguage = .zh) {
         self.tuning = tuning
         self.detector = detector
+        self.language = language
+    }
+
+    /// F-26 §5 item 4 (T-095b): the app language of the re-ask text.
+    public let language: AppLanguage
+
+    /// F-26 §5 item 4: the fallback line in the app language.
+    public static func fallbackLine(_ language: AppLanguage) -> String { Phrasebook.fallbackLine.text(language) }
+
+    /// F-26 §5 item 4: the re-ask in the app language.
+    public static func reaskText(newest: String, language: AppLanguage) -> String {
+        guard language == .en else { return reaskText(newest: newest) }
+        return newest.allSatisfy(\.isWhitespace) ? Phrasebook.reask.en : Phrasebook.reaskNewest(newest).en
     }
 
     /// §58 item 3 (review): a call cancelled or dropped at a reconnect never sends a result; it is no longer running,
@@ -696,7 +734,7 @@ public struct DriverTurnPipeline: Sendable {
             reaskedThisUtterance = true
             freshUtterance = true
             let giveUpAfter = tuning.emptyResponseGiveUp - tuning.emptyResponseReask
-            return [.reask(Self.reaskText(newest: lastUtterance)), .diagnostic(.emptyResponseReask)] + schedule(.giveUp, at: now + giveUpAfter)
+            return [.reask(Self.reaskText(newest: lastUtterance, language: language)), .diagnostic(.emptyResponseReask)] + schedule(.giveUp, at: now + giveUpAfter)
         case .giveUp:
             return [.gaveUp]
         case .language:

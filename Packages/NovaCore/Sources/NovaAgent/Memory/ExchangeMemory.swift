@@ -5,13 +5,12 @@ import NovaKit
 /// Pure.
 public struct ExchangeMemory: Sendable {
     /// F-09b §15 item 1 (T-031y): the summary note template.
-    public static func summaryLine(driver: String, reply: String, tools: [String]) -> String {
-        let named = tools.isEmpty ? "" : "（" + tools.joined(separator: "，") + "）"
-        return "司机「\(driver)」→ 你「\(reply)」" + named
+    public static func summaryLine(driver: String, reply: String, tools: [String], language: AppLanguage = .zh) -> String {
+        Phrasebook.summaryLine(driver: driver, reply: reply, tools: tools).text(language)
     }
 
-    public static func summaryText(_ lines: String) -> String {
-        "[系统] 接着之前的对话。最近几句：" + lines + "。这句不用回答。"
+    public static func summaryText(_ lines: String, language: AppLanguage = .zh) -> String {
+        Phrasebook.summary(lines).text(language)
     }
 
     public static let capacity = 6
@@ -43,7 +42,7 @@ public struct ExchangeMemory: Sendable {
 
     /// §6 item 2: the note for a new session without a handle; nil when nothing is kept or the last exchange is
     /// older than 30 minutes (which also drops what is kept).
-    public mutating func summary(at now: NovaInstant) -> SessionSummary? {
+    public mutating func summary(at now: NovaInstant, language: AppLanguage = .zh) -> SessionSummary? {
         guard let lastAt, !kept.isEmpty else { return nil }
         let age = now - lastAt
         guard age <= Self.window else {
@@ -51,9 +50,9 @@ public struct ExchangeMemory: Sendable {
             return nil
         }
         let lines = kept.map { e -> String in
-            Self.summaryLine(driver: e.driver, reply: e.reply, tools: e.tools)
+            Self.summaryLine(driver: e.driver, reply: e.reply, tools: e.tools, language: language)
         }
-        let text = Self.summaryText(lines.joined(separator: "；"))
+        let text = Self.summaryText(lines.joined(separator: language == .zh ? "；" : "; "), language: language)
         return SessionSummary(text: text, exchanges: kept.count, ageS: Int(age.milliseconds / 1000))
     }
 }

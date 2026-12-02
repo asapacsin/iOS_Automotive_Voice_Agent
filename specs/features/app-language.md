@@ -212,6 +212,10 @@ everything the app shows or says by itself.
    - Qwen-Audio: in English mode the session's `voice` is an English voice from Alibaba's voice list for
      `qwen-audio-3.1-realtime-*`, chosen by T-095b with that page as its source; Chinese mode keeps `longanqian_v3.1`.
      If the realtime model has no English voice, T-095b stops and reports; Qwen-Audio then keeps `longanqian_v3.1`.
+     Chosen (T-095b, 2026-12-02): `Ava_v3.1`, female, American English. Source: the Qwen-Audio realtime guide says the
+     3.1 realtime models take `longanqian_v3.1` and the voices of the qwen-audio-3.1-tts lists
+     (https://help.aliyun.com/en/model-studio/qwen-audio-realtime-user-guides); the qwen-audio-3.1-tts-flash list names
+     `Ava_v3.1` among its English-only voices (https://help.aliyun.com/en/model-studio/qwen-audio-tts-voice-list).
    - The record's session line gains `voice=<name>`.
 5. **The claim check (I-1) in English.**
    - `ClaimLexicon` gets English tables for the same kinds and topics (action done, navigation started, music

@@ -17,11 +17,15 @@ public struct ToolCall: Sendable, Hashable {
     public let id: CallID
     public let name: String
     public let arguments: JSONValue
+    /// F-26 §5 item 4 (T-095b): the app language the result's texts are built in; the agent sets it before a call
+    /// runs (the provider never does).
+    public var language: AppLanguage
 
-    public init(id: CallID, name: String, arguments: JSONValue) {
+    public init(id: CallID, name: String, arguments: JSONValue, language: AppLanguage = .zh) {
         self.id = id
         self.name = name
         self.arguments = arguments
+        self.language = language
     }
 }
 
@@ -94,6 +98,8 @@ public struct SessionConfig: Sendable, Hashable {
     public var activityDetection: ActivityDetectionConfig
     public var inputTranscription: Bool
     public var outputTranscription: Bool
+    /// F-26 §5 item 4a (T-095b): the app language; picks the Qwen-Audio voice (Gemini keeps `voiceName`).
+    public var appLanguage: AppLanguage = .zh
 
     public static let defaultModel = "gemini-3.8-live"
 

@@ -511,6 +511,22 @@ public enum ToolCatalog {
         return base.map { $0.name == "query_live_info" ? liveInfo : $0 } + [webSearchSpec.declaration, showPlacesSpec.declaration, findEventsSpec.declaration]
     }
 
+    /// F-26 §5 item 3 (T-095b): the sentence added in English mode only to the place tools (§3 en_names, 12/12).
+    public static let chineseNameSentence = "在中国大陆、香港和澳门，地点名填它的中文名，司机说的是英文名也一样（比如 Zhuhai railway station 填 珠海站）。"
+    public static let chineseNameTools: Set<String> = ["navigate_to", "show_place", "show_on_map"]
+
+    /// F-26 §5 item 3: the declarations in the app language. Descriptions and schemas stay as they are (Chinese) in
+    /// both; English mode appends `chineseNameSentence` to `navigate_to`, `show_place` and `show_on_map`.
+    public static func declarations(webSearch: Bool, language: AppLanguage) -> [ToolDeclaration] {
+        let base = declarations(webSearch: webSearch)
+        guard language == .en else { return base }
+        return base.map { d in
+            guard chineseNameTools.contains(d.name) else { return d }
+            return ToolDeclaration(name: d.name, description: d.description + chineseNameSentence,
+                                   parametersJSONSchema: d.parametersJSONSchema)
+        }
+    }
+
     /// Rule-violation code, `UNKNOWN_TOOL`, `ARGUMENTS_TOO_LARGE`, or nil when the call may proceed.
     public static func validate(_ call: ToolCall) -> ToolErrorCode? {
         guard spec(call.name) != nil else { return .unknownTool }

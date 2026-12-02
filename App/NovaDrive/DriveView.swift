@@ -460,10 +460,10 @@ private struct DriveContent: View {
             ("等待网络…", .orange)
         } else if model.running, model.connectionShow == .reconnecting {
             // F-24 §17 item 2 (T-016o): a retryable drop, after 1 s.
-            (ConnectionNotice.reconnectingText, .orange)
+            (ConnectionNotice.reconnectingText(model.appLanguage), .orange)
         } else if model.running, model.connectionShow == .back {
             // F-24 §17 item 3: for 3 s after the next setupComplete.
-            (ConnectionNotice.backText, .green)
+            (ConnectionNotice.backText(model.appLanguage), .green)
         } else { nil }
         // F-04b §6 item 11 (T-013e): 声纹锁定 failed closed.
         let speaker: (String, Color)? = model.speakerUnavailable && model.running
@@ -480,7 +480,7 @@ private struct DriveContent: View {
                         .accessibilityIdentifier("stop-hint")
                 }
                 // F-01 §14 item 8: only while the wake listener is armed and no session runs.
-                if let hint = WakePhrase.hint(armed: model.wakeArmed, sessionRunning: model.running) {
+                if let hint = WakePhrase.hint(armed: model.wakeArmed, sessionRunning: model.running, language: model.appLanguage) {
                     Text(hint).font(.caption2).foregroundStyle(.secondary)
                         .accessibilityIdentifier("wake-hint")
                 }
@@ -755,7 +755,7 @@ private struct DriveContent: View {
                 }
                 .opacity(phase == .fading ? 0.4 : 1)
                 // F-24 §17 items 1, 4: the other notice is unchanged; a non-retryable failure adds 连接失败，点按重试.
-                if let notice = model.notice ?? (model.connectionShow == .failed ? ConnectionNotice.failedText : nil) {
+                if let notice = model.notice ?? (model.connectionShow == .failed ? ConnectionNotice.failedText(model.appLanguage) : nil) {
                     Text(notice).font(.footnote).foregroundStyle(.red)
                 }
             }

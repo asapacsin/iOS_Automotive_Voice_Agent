@@ -7,6 +7,16 @@ import NovaPorts
 public enum QwenRealtimeCodec {
     /// Vendor default voice of the 3.1 models (first `session.update` only).
     public static let defaultVoice = "longanqian_v3.1"
+    /// F-26 §5 item 4a (T-095b): the English-mode voice. The 3.1 realtime models take the voices of the
+    /// qwen-audio-3.1-tts lists (https://help.aliyun.com/en/model-studio/qwen-audio-realtime-user-guides);
+    /// `Ava_v3.1` is a female American English voice of qwen-audio-3.1-tts-flash
+    /// (https://help.aliyun.com/en/model-studio/qwen-audio-tts-voice-list).
+    public static let englishVoice = "Ava_v3.1"
+
+    /// Item 4a: the session's voice for the app language (Chinese mode keeps the default voice).
+    public static func voice(_ language: AppLanguage) -> String {
+        language == .en ? englishVoice : defaultVoice
+    }
     /// Item 3: the most turns the server keeps (1–50).
     public static let maxHistoryTurns = 50
 
@@ -17,7 +27,7 @@ public enum QwenRealtimeCodec {
     public static func sessionUpdate(_ config: SessionConfig) -> JSONValue {
         var session: [String: JSONValue] = [
             "instructions": .string(config.systemInstruction),
-            "voice": .string(defaultVoice),
+            "voice": .string(voice(config.appLanguage)),
             "turn_detection": ["type": "smart_turn_v2"],
             "max_history_turns": .int(Int64(maxHistoryTurns)),
             "modalities": ["text", "audio"],
