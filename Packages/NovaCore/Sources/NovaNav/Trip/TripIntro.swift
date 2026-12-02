@@ -17,20 +17,24 @@ public actor TripIntro {
     private let search: any WebSearchService
     private let clock: any NovaClock
     private let onLine: @Sendable (String) -> Void
+    /// F-27 §4 item 2 (T-096d): the pack the query comes from (`prompt.cardIntro`).
+    private let pack: LanguagePack
     private var kept: [String: String] = [:]
 
-    public init(search: any WebSearchService, clock: any NovaClock, onLine: @escaping @Sendable (String) -> Void = { _ in }) {
+    public init(search: any WebSearchService, clock: any NovaClock, pack: LanguagePack,
+                onLine: @escaping @Sendable (String) -> Void = { _ in }) {
+        self.pack = pack
         self.search = search
         self.clock = clock
         self.onLine = onLine
     }
 
-    /// 「介绍一下<城市><名字>」; the city is left out when unknown or already at the start of the name.
-    public static func query(name: String, city: String?) -> String {
+    /// 「介绍一下<城市><名字>」 (en: 「Tell me about <name>, <city>」, F-26 §5 item 10); the city is left out when unknown or
+    /// already at the start of the name. F-27 T-096d: the words are the pack's `prompt.cardIntro`.
+    public static func query(name: String, city: String?, pack: LanguagePack) -> String {
         var c = (city ?? "").trimmingCharacters(in: .whitespaces)
         if c.hasSuffix("市") { c.removeLast() }
-        let prefix = c.isEmpty || name.hasPrefix(c) ? "" : c
-        return "介绍一下\(prefix)\(name)"
+        return c.isEmpty || name.hasPrefix(c) ? pack.prompt.cardIntroNoCity(name: name) : pack.prompt.cardIntro(city: c, name: name)
     }
 
     public func answer(for card: TripCard) async -> Answer {
@@ -40,7 +44,7 @@ public actor TripIntro {
             return .text(text)
         }
         let started = clock.now
-        let reply = try? await search.search(Self.query(name: card.name, city: card.city), attempt: 1)
+        let reply = try? await search.search(Self.query(name: card.name, city: card.city, pack: pack), attempt: 1)
         let ms = max(0, Int((clock.now - started).milliseconds))
         let text = reply?.answer.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !text.isEmpty else {

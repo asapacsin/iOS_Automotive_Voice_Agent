@@ -96,9 +96,9 @@ struct TripStopQueryTests {
         #expect(TripPlanner.pickCandidatesLine(query: "Q", places: many) == "trip pick candidates query=Q n=7 names=P1｜P2｜P3｜P4｜P5")
     }
 
-    @Test("T-040zz F-15b §73 item 6, row 358: TripPlannerShape.system has exactly item 6's two changes")
+    @Test("T-040zz F-15b §73 item 6, row 358: TripPlannerShape.system(.zh) has exactly item 6's two changes")
     func row358() {
-        let s = TripPlannerShape.system
+        let s = TripPlannerShape.system(.zh)
         #expect(s.contains(#"{"name": "司机怎么叫它", "location": "地图上要搜的地点全名", "query": "在地图App搜索框里会输入的最短地点名", "city": "所在城市", "minutes": 停留分钟,"#))
         #expect(s.contains(#""stay": {"name": "当晚住的地方全名", "query": "在地图App搜索框里会输入的最短地点名", "city": "城市"} 或 null"#))
         let lines = s.components(separatedBy: "\n")

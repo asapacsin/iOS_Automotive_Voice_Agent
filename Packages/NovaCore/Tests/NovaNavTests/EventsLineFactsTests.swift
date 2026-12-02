@@ -11,12 +11,12 @@ struct EventsLineFactsTests {
         let at = Date(timeIntervalSince1970: 1_795_579_200)
         var e = EventEntry(name: "2026横琴马拉松", start: "2026-12-27", end: "2026-12-27", datesText: "", venue: "", city: "珠海",
                            sourceURL: "u", sourceSite: "", fetchedAt: at)
-        let none = TripPlannerShape.eventsLine([e])
+        let none = TripPlannerShape.eventsLine([e], pack: .zh)
         #expect(none.contains("未找到") && !none.contains("2026-12-27"))
         e.venue = "珠海国际会展中心"
         e.venueVia = "page"
         e.datesVia = "search"
-        let kept = TripPlannerShape.eventsLine([e])
+        let kept = TripPlannerShape.eventsLine([e], pack: .zh)
         #expect(kept.contains("珠海国际会展中心") && kept.contains("2026-12-27") && !kept.contains("未找到"))
     }
 }

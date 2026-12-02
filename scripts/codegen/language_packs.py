@@ -11,7 +11,8 @@ Pack format (specs/contracts/languages/<code>/, `<code>` two or three lowercase 
   `services.json`, any other `<area>.json`): an object of id → entry. An entry is a text (string), a list of texts
   (array of strings, e.g. driver phrases), or {"text": <string or array>, "han": "<reason>"}.
 - `prompts/<name>.txt`: a whole prompt, id `prompt.<name in lowerCamel>` (`trip-planner.txt` → `prompt.tripPlanner`);
-  one trailing line feed is dropped.
+  one trailing line feed is dropped. `prompts/han.json` (optional, T-096d): {"<file name without .txt>": "<reason>"},
+  the "han" mark of those prompt files (a text file has no room for it).
 - Ids are dotted lowerCamel segments, at least two (`settings.language`, `result.navigation.cancelled.next`). The first
   segment is the namespace; a namespace belongs to one area file (so areas never collide). Placeholders are
   `{name}` (lowerCamel); a literal brace that is not a placeholder is kept as it is.
@@ -140,10 +141,23 @@ def load_pack(folder: pathlib.Path, errors: list[str], root: pathlib.Path = ROOT
             continue
         for ident, raw in data.items():
             add(ident, raw, path.stem, file)
-    for path in sorted((folder / "prompts").glob("*.txt")) if (folder / "prompts").is_dir() else []:
+    prompts = folder / "prompts"
+    han_reasons: dict = {}
+    if (prompts / "han.json").is_file():
+        try:
+            han_reasons = json.loads((prompts / "han.json").read_text(encoding="utf-8"))
+        except ValueError as e:
+            errors.append(f"{rel}/prompts/han.json: {e}")
+        if not isinstance(han_reasons, dict) or not all(isinstance(v, str) for v in han_reasons.values()):
+            errors.append(f"{rel}/prompts/han.json: not an object of prompt file name → reason")
+            han_reasons = {}
+        for stem in sorted(set(han_reasons) - {p.stem for p in prompts.glob("*.txt")}):
+            errors.append(f"{rel}/prompts/han.json: {stem!r} has no prompts/{stem}.txt")
+    for path in sorted(prompts.glob("*.txt")) if prompts.is_dir() else []:
         text = path.read_text(encoding="utf-8")
-        add(f"prompt.{camel(path.stem)}", text[:-1] if text.endswith("\n") else text, "prompts",
-            f"{rel}/prompts/{path.name}")
+        text = text[:-1] if text.endswith("\n") else text
+        raw = {"text": text, "han": han_reasons[path.stem]} if path.stem in han_reasons else text
+        add(f"prompt.{camel(path.stem)}", raw, "prompts", f"{rel}/prompts/{path.name}")
     return {"meta": meta, "entries": entries}
 
 

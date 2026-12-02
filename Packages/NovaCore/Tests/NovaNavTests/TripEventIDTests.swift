@@ -105,7 +105,7 @@ struct TripEventIDTests {
         #expect(result.data["asked"]?["start"]?.stringValue == "2026-12-05", "\(result)")
         #expect(r.line("trip when ") == ["trip when text=下个星期周末 start=2026-12-05"])
         let first = firstMessage(r)
-        #expect(first.contains(TripPlannerShape.eventsHead) && first.contains("AIE电子展"), "\(first)")
+        #expect(first.contains(TripPlannerShape.eventsHead(.zh)) && first.contains("AIE电子展"), "\(first)")
         let stop = try #require(await r.planner.currentPlan.days[0].stops.first)
         #expect(stop.location == "澳门威尼斯人金光会展中心" && stop.placed && TripPlannerShape.cityOf(stop.place) == "澳门", "\(stop)")
         #expect(stop.event?.start == "2026-12-03" && stop.event?.end == "2026-12-05")
@@ -154,7 +154,7 @@ struct TripEventIDTests {
         let (r, _) = await rig([plannerAnswer(days), plannerAnswer(days)], listed: false)
         let result = await r.run(call(["text": "去横琴AI嘉年华", "days": 1, "city": "珠海", "must": ["横琴AI嘉年华"]]))
         #expect(result.ok, "\(result)")
-        #expect(firstMessage(r).contains(TripPlannerShape.eventsHead), "\(firstMessage(r))")
+        #expect(firstMessage(r).contains(TripPlannerShape.eventsHead(.zh)), "\(firstMessage(r))")
         #expect(r.line("trip events read ") == ["trip events read start=none cities=珠海 entries=2 ids=0"])
         let text = result.data["plan_text"]?.stringValue ?? ""
         #expect(text.hasPrefix("第1天：") && !text.contains("月"), "\(text)")
@@ -199,7 +199,7 @@ struct TripEventIDTests {
         let result = await r.run(call(["text": "帮我规划珠海两天", "days": 1, "city": "珠海"]))
         #expect(result.ok, "\(result)")
         #expect(r.line("trip events").isEmpty && r.line("trip when").isEmpty, "\(r.line("trip events"))")
-        #expect(!firstMessage(r).contains(TripPlannerShape.eventsHead))
+        #expect(!firstMessage(r).contains(TripPlannerShape.eventsHead(.zh)))
         let line = "司机说喜欢或问某个活动时只回答，不调用；司机要你做行程时，行程里有 find_events 查到的活动，asked.events 填那个活动的 id；同一个活动有几个场馆时，填司机说的那个场馆的 id，司机没说哪个场馆就先问他。"
         // §76 item 4 replaced the `when` sentence.
         #expect(LanguagePack.zh.tool.planTrip.description.contains(line + "asked 每一项都要填，新行程和改行程都一样：when 照司机说过的日期原话写（比如「下个星期周末」「这周六」），司机没说过日期写「没说」；days 填司机说的天数，没说填 0（改行程时 0 表示天数不变）；events 填 find_events 的 id，没有活动填 []；city 填城市，没说写「没说」。" + "调用后不用说话"))

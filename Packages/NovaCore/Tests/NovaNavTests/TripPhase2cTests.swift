@@ -29,17 +29,17 @@ struct TripPhase2cTests {
     @Test("F-15b row 54: the sheet's introduction is the search answer; the query is 介绍一下广州陈家祠")
     func row54() async {
         let search = IntroSearch(["陈家祠是岭南祠堂。"])
-        let intro = TripIntro(search: search, clock: ManualClock())
+        let intro = TripIntro(search: search, clock: ManualClock(), pack: .zh)
         #expect(await intro.answer(for: introCard("B1", "陈家祠", city: "广州市")) == .text("陈家祠是岭南祠堂。"))
         #expect(search.queries.withLock { $0 } == ["介绍一下广州陈家祠"])
-        #expect(TripIntro.query(name: "广州塔", city: "广州") == "介绍一下广州塔")
+        #expect(TripIntro.query(name: "广州塔", city: "广州", pack: .zh) == "介绍一下广州塔")
     }
 
     @Test("F-15b row 55: a failure is not kept; the next open searches and shows; the third is cached")
     func row55() async {
         let search = IntroSearch([nil, "陈家祠是岭南祠堂。"])
         let lines = TripLines()
-        let intro = TripIntro(search: search, clock: ManualClock(), onLine: { lines.append($0) })
+        let intro = TripIntro(search: search, clock: ManualClock(), pack: .zh, onLine: { lines.append($0) })
         let card = introCard("B2", "陈家祠", city: "广州")
         #expect(await intro.answer(for: card) == .failed)
         #expect(await intro.answer(for: card) == .text("陈家祠是岭南祠堂。"))
@@ -47,23 +47,27 @@ struct TripPhase2cTests {
         #expect(search.queries.withLock { $0 }.count == 2)
         #expect(lines.withLock { $0 } == ["trip intro ok=no ms=0", "trip intro ok=yes ms=0", "trip intro ok=cached ms=0"])
         // An empty answer is a failure too.
-        let empty = TripIntro(search: IntroSearch(["  "]), clock: ManualClock())
+        let empty = TripIntro(search: IntroSearch(["  "]), clock: ManualClock(), pack: .zh)
         #expect(await empty.answer(for: card) == .failed)
     }
 
     @Test("F-15b row 56: a saved 家 stop makes no search and has no introduction")
     func row56() async {
         let search = IntroSearch(["x"])
-        let intro = TripIntro(search: search, clock: ManualClock())
+        let intro = TripIntro(search: search, clock: ManualClock(), pack: .zh)
         #expect(await intro.answer(for: introCard("saved_home", "家", city: "广州")) == TripIntro.Answer.none)
         #expect(search.queries.withLock { $0 }.isEmpty)
     }
 
     @Test("F-15b row 57: 珠海环宇城 with city 珠海 is not doubled; no city leaves it out")
     func row57() {
-        #expect(TripIntro.query(name: "珠海环宇城", city: "珠海") == "介绍一下珠海环宇城")
-        #expect(TripIntro.query(name: "珠海环宇城", city: "珠海市") == "介绍一下珠海环宇城")
-        #expect(TripIntro.query(name: "广州塔", city: nil) == "介绍一下广州塔")
+        #expect(TripIntro.query(name: "珠海环宇城", city: "珠海", pack: .zh) == "介绍一下珠海环宇城")
+        #expect(TripIntro.query(name: "珠海环宇城", city: "珠海市", pack: .zh) == "介绍一下珠海环宇城")
+        #expect(TripIntro.query(name: "广州塔", city: nil, pack: .zh) == "介绍一下广州塔")
+        // T-096d, F-26 §5 item 10: the en pack asks 「Tell me about <name>, <city>」, city left out as in zh.
+        #expect(TripIntro.query(name: "Canton Tower", city: "Guangzhou", pack: .en) == "Tell me about Canton Tower, Guangzhou")
+        #expect(TripIntro.query(name: "Canton Tower", city: nil, pack: .en) == "Tell me about Canton Tower")
+        #expect(!LanguagePack.hasHan(TripIntro.query(name: "Canton Tower", city: "Guangzhou", pack: .en)))
     }
 
     func exit() -> ToolCall { trip("exit_navigation_mode") }
