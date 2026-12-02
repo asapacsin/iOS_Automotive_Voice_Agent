@@ -12,7 +12,7 @@ Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift  3
 Packages/NovaCore/Sources/NovaAgent/Settings/VoiceModel.swift  2
 Packages/NovaCore/Sources/NovaKit/ConnectionNotice.swift  3
 Packages/NovaCore/Sources/NovaKit/Diagnostics.swift  1
-Packages/NovaCore/Sources/NovaKit/Phrasebook.swift  131
+Packages/NovaCore/Sources/NovaKit/Phrasebook.swift  88
 Packages/NovaCore/Sources/NovaKit/ScreenState.swift  2
 Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift  67
 Packages/NovaCore/Sources/NovaNav/Flow/NearCentre.swift  19
