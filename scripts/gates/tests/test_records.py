@@ -156,6 +156,14 @@ class RecordScriptsTests(unittest.TestCase):
         self.assertEqual({r["agentVersion"] for r in read.read(FIX / "record-format-1.txt")}, {""})
 
 
+    def test_t096a_han_out_lines_counted(self):
+        """F-27 §5 item 4: read.py counts `han-out kind=… id=…` lines by kind."""
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "r.txt"
+            path.write_text("x\n12:00 han-out kind=model id=result.weather\nhan-out kind=screen id=a.b\n"
+                            "han-out kind=model id=c.d\nhan-out kind=other id=e\n", encoding="utf-8")
+            self.assertEqual(read.han_out(path), {"model": 2, "screen": 1})
+
     def test_t031u_row5_format_without_notes_row_fails(self):
         """T-031u F-12 §21 row 5: formatVersion n+1 with no row in record-format.md fails check_record_format."""
         import re

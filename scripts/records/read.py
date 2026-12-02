@@ -6,6 +6,7 @@ legacy ("true" for format 0), agentVersion, agentHash, model (F-09b §15 item 7;
 ("unregistered" when the agentHash is not a session hash of its agentVersion in specs/contracts/agent-setup-parts/). Usage: read.py <record.txt> [...] prints CSV rows. A format with no reader raises
 UnknownFormat; it is never parsed by guessing.
 """
+import collections
 import csv
 import json
 import pathlib
@@ -294,6 +295,15 @@ def read(path: pathlib.Path) -> list[dict]:
     return rows
 
 
+HAN_OUT = re.compile(r"\bhan-out kind=(screen|model|prompt) id=(\S+)")
+
+
+def han_out(path: pathlib.Path) -> collections.Counter:
+    """F-27 §5 item 4 (T-096a): `han-out kind=<screen|model|prompt> id=<id>` lines, counted by kind."""
+    text = path.read_bytes().decode("utf-8", errors="replace")
+    return collections.Counter(m.group(1) for m in HAN_OUT.finditer(text))
+
+
 def main(argv=None) -> int:
     paths = [pathlib.Path(p) for p in (sys.argv[1:] if argv is None else argv)]
     w = csv.DictWriter(sys.stdout, fieldnames=FIELDS)
@@ -302,6 +312,10 @@ def main(argv=None) -> int:
     for p in paths:
         try:
             w.writerows(read(p))
+            leaks = han_out(p)
+            if leaks:
+                print(f"{p.name}: han-out {sum(leaks.values())} (" + ", ".join(f"{k}={v}" for k, v in sorted(leaks.items()))
+                      + ")", file=sys.stderr)
         except UnknownFormat as e:
             print(f"{p.name}: {e}", file=sys.stderr)
             status = 1

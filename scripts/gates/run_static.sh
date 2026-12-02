@@ -15,6 +15,7 @@ python3 "$root/scripts/gates/check_agent_version.py"  # F-09b §15 item 5 (T-031
 python3 "$root/scripts/gates/check_single_types.py"  # F-09b §16 item 10 (T-031z)
 python3 "$root/scripts/gates/check_panel_tools.py"  # F-09b §17 item 3 (T-031zb)
 python3 "$root/scripts/gates/check_app_language.py"  # F-26 §5 item 2 (T-095a)
+python3 "$root/scripts/gates/check_language_packs.py"  # F-27 §5 items 1-2 (T-096a)
 # F-09b §13 item 8: strict from the end of stage 3 (T-031n).
 python3 "$root/scripts/gates/check_scripts.py" --strict
 python3 "$root/scripts/history.py" check

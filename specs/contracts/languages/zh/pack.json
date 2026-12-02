@@ -1,0 +1,10 @@
+{
+  "code": "zh",
+  "name": "中文",
+  "bcp47": "zh-Hans",
+  "replyLanguage": "zh",
+  "alsoUnderstands": [
+    "en",
+    "ja"
+  ]
+}

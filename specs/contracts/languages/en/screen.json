@@ -1,0 +1,5 @@
+{
+  "settings.language": "Language",
+  "settings.languageSwitchNotice": "NovaDrive switches to English the next time it opens. Close it from the app switcher and open it again.",
+  "progress.tripFinding": "Finding {name}"
+}
