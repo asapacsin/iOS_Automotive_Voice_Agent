@@ -89,6 +89,8 @@ public enum ContextNoteField: String, Sendable, Hashable, CaseIterable {
     case place, highway, time
     /// F-15b §52 item 2 (T-040zb): the trip line (the whole plan).
     case trip
+    /// F-15b §72 item 3 (T-040zy): the short trip state line (names only) while the full line is off.
+    case tripState
 }
 
 /// F-09b §5 item 2 (T-031j): why a car-state note is sent.

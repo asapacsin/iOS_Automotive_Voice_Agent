@@ -49,6 +49,12 @@ public final class TripContextGate: Sendable {
     /// §65 items 1–2: the context note's trip line, nil while off (the snapshot then has no `trip` field).
     public func noteLine(_ plan: TripPlan) -> String? { isOn ? TripPlanJSON.noteLine(plan) : nil }
 
+    /// F-15b §72 item 3 (T-040zy, changes §65 item 1): while the full line is off, the short state line of a plan with
+    /// stops (names only, no `asked`); nil once the full line is on or without stops.
+    public func stateLine(_ plan: TripPlan, screenOpen: Bool) -> String? {
+        isOn ? nil : TripPlanJSON.stateLine(plan, screenOpen: screenOpen)
+    }
+
     /// §65 item 2: the tool call that uses the trip, or nil. `onTripScreen`: the trip screen was shown when the call came.
     public static func reason(_ call: ToolCall, _ result: ToolResult, onTripScreen: Bool) -> Reason? {
         switch call.name {
@@ -56,6 +62,8 @@ public final class TripContextGate: Sendable {
         case "set_trip_plan": return .setTripPlan
         case "trip_next": return .tool("trip_next")
         case "trip_plans" where call.arguments["action"]?.stringValue == "open": return .tool("trip_plans")
+        // F-15b §72 item 1 (T-040zy): `show` of a plan turns the full line on.
+        case "trip_plans" where call.arguments["action"]?.stringValue == "show" && result.ok: return .tool("trip_plans")
         case "exit_navigation_mode" where onTripScreen: return .tool("exit_navigation_mode")
         default: break
         }

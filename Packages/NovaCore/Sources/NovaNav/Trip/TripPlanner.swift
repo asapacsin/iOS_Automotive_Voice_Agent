@@ -443,6 +443,8 @@ public actor TripPlanner: ToolExecutor {
             onLine("trip blocked tool=\(call.name) reason=hidden")
             return withPlan(Self.tripHiddenResult)
         }
+        // F-15b §72 item 1 (T-040zy): `trip_plans show` shows the current plan; it never waits for a running write.
+        if call.name == "trip_plans", call.arguments["action"]?.stringValue == "show" { return withPlan(show()) }
         // Shows the cards: a new plan (§55 item 1), trip_plans open.
         if Self.showsCards(call) { setHidden(false) }
         switch call.name {
@@ -483,9 +485,15 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// §51 item 2, F-09b §13 item 4 (T-031m): a trip command refused while the cards are hidden; nothing ran.
-    public static let tripHiddenResult = ToolReply.notDone(
-        .tripHidden, facts: ["trip_cards": "hidden", "plan_kept": true, "show_command": "打开我的行程"],
-        may: [.nameCommand]).result
+    /// F-15b §72 item 2 (T-040zy): `next` points to `trip_plans action=show`; no `show_command`.
+    public static let tripHiddenResult: ToolResult = {
+        let r = ToolReply.notDone(.tripHidden, facts: ["trip_cards": "hidden", "plan_kept": true]).result
+        var data = r.data
+        data["next"] = .string(tripHiddenNextText)
+        return ToolResult(ok: r.ok, code: r.code, data: data, advice: r.advice)
+    }()
+    /// §72 item 2: the `TRIP_HIDDEN` `next`.
+    public static let tripHiddenNextText = "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。"
     /// The `next` of that refusal.
     public static var tripHiddenNext: String { tripHiddenResult.data["next"]?.stringValue ?? "" }
 
@@ -3059,6 +3067,28 @@ public actor TripPlanner: ToolExecutor {
     }
 
     // MARK: trip_plans (§16)
+
+    /// F-15b §72 item 1 (T-040zy): `trip_plans show`: the current plan's cards and trip screen on day 1, no lookups and
+    /// no model call; `NO_TRIP_LIST` without stops; while a `plan_trip` runs, the screen opens on its working state.
+    private func show() -> ToolResult {
+        let working = !changes.isEmpty
+        let result: ToolResult
+        if working {
+            setHidden(false)
+            publish()
+            result = .success(["status": "plan_shown", "shown": true, "working": true]
+                .merging(Self.said(["shown": true, "working": true])) { $1 })
+        } else if plan.stopCount == 0 {
+            result = failure(.noTripList)
+        } else {
+            _ = viewDay(1)
+            result = .success(["status": "plan_shown", "shown": true, "working": false,
+                               "days": .int(Int64(plan.dayCount)), "stops": .int(Int64(plan.stopCount))]
+                .merging(Self.said(["shown": true, "days": .int(Int64(plan.dayCount))])) { $1 })
+        }
+        onLine("trip plan action=show ok=\(result.ok ? "yes" : "no") days=\(plan.dayCount) stops=\(plan.stopCount) working=\(working ? "yes" : "no")")
+        return result
+    }
 
     private func plans(_ args: JSONValue) async -> ToolResult {
         let action = args["action"]?.stringValue ?? ""

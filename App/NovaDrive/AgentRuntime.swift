@@ -1434,9 +1434,13 @@ final class AgentRuntime {
                 if place != nil { lastPlace = place }
                 // F-15b §52 item 2 (T-040zb): the trip line carries the whole plan; §65 (T-040zr): only once the trip
                 // is used in this conversation.
-                let tripPlan = tripContext.noteLine(await trip.planner.currentPlan)
+                let current = await trip.planner.currentPlan
+                let tripPlan = tripContext.noteLine(current)
+                // F-15b §72 item 3 (T-040zy): while the full line is off, the short state line (names only).
+                let tripState = tripContext.stateLine(current, screenOpen: await screen.current.isOn(.tripScreen))
                 await core.send(.context(ContextSnapshot(place: place, onHighway: nil,
-                                                         localTime: ContextSnapshot.localTime(Date()), tripPlan: tripPlan)))
+                                                         localTime: ContextSnapshot.localTime(Date()), tripPlan: tripPlan,
+                                                         tripState: tripState)))
                 try? await Task.sleep(for: .seconds(15))
             }
         })

@@ -104,8 +104,10 @@ struct ToolReplyStage2Tests {
         #expect(along.code == .notNavigating && replyValues(along.data["may"]) == ["offer_nearby"])
         expectNotDone(along, "along route")
         let hidden = TripPlanner.tripHiddenResult
-        #expect(hidden.code == .tripHidden && hidden.data["facts"]?["show_command"] == "打开我的行程")
-        expectNotDone(hidden, "trip hidden")
+        // F-15b §72 item 2 (T-040zy): no show_command; next points to trip_plans action=show.
+        #expect(hidden.code == .tripHidden && hidden.data["facts"]?["show_command"] == nil)
+        #expect(hidden.data["next"]?.stringValue == TripPlanner.tripHiddenNextText)
+        #expect(replyValues(hidden.data["must_not"]).contains("claim_started") && replyValues(hidden.data["must_not"]).contains("claim_done"))
         let denied = LiveInfoExecutor.permissionDenied
         #expect(denied.data["facts"]?["cause"] == "permission_denied")
         expectNotDone(denied, "permission")

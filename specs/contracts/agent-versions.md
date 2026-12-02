@@ -15,6 +15,7 @@ description or a note template; **patch** — a marked `Tuning` value changed. T
 
 | Version | agentSetupHash | Date | First commit | Note | Spec |
 |---|---|---|---|---|---|
+| 14.2.0 | 75963d754c85 | 2026-12-02 | (T-040zy) | minor: tool `trip_plans` `action` enum gains `show` first (no new parameter); its description starts with §72 item 2's line; the 现在 note may carry the trip state line 「[系统] 已保存行程：…这句不用回答」 after it; `TRIP_HIDDEN` `next` (result, not setup) points to `trip_plans action=show` | F-15b §72 items 2-3 |
 | 14.1.0 | 7772358e750b | 2026-11-29 | (T-040zzc) | minor: tool `plan_trip` `asked` requires `text`, `when`, `days`, `events`, `city`; `days` minimum 0 (not said); its description replaces §74 item 3's `when` sentence with §76 item 4's line | F-15b §76 item 4 |
 | 14.0.0 | 7da179d02122 | 2026-11-27 | (T-040zza) | major: tool `plan_trip` `asked` gains parameters `events` (array of ids, ≤ 5) and `when` (string, ≤ 30); its description adds item 3's line before 「调用后不用说话」; `find_events` items gain `id` and its `next` a sentence (results, not setup) | F-15b §74 items 1-3 |
 | 13.0.0 | 30c8336bbe4a | 2026-11-25 | (T-046zf) | major: tool `find_events` gains parameter `name` (string, ≤ 30; its description adds 「司机说了某个活动的名字时填 name。」) | F-18 §43 item 2 |

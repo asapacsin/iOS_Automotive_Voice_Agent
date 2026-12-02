@@ -325,8 +325,9 @@ public enum ToolCatalog {
     }
     /// F-15b §29 item 1, §31 (T-040n): one stop at a time.
     public static let tripNextDescription = "行程按站导航：「开始第一天」「去下一站」「先去长隆」→trip_next（day、stop 可选）。一次只导航到一个地点。按 next 说一句；DAY_DONE=问要不要开始下一天。已在苹果地图打开=告诉司机，到了说「已经到了」。"
-    public static let tripPlansDescription = "保存、打开、列出、删除、改名行程：「把这个行程存成天津一日游」→save name=天津一日游；「打开天津一日游」→open；「我存了哪些行程」→list；「删掉天津那个行程」→delete；「改名叫周末出游」→rename。打开后要导航就调用 trip_next。按结果答：一句话说做了什么；list 只说有几个和名字；ok=false 按 error：NO_TRIP_LIST=还没有清单，PLAN_NOT_FOUND=没有这个行程，PLANS_FULL=最多存20个，AMBIGUOUS=有多个请说全名。"
-    public static let tripPlanActions = ["save", "open", "list", "delete", "rename"]
+    public static let tripPlansDescription = "司机要看现在这份行程（「行程呢」「给我看一下行程」「把行程打开」）→show，不填 name；保存、打开、列出、删除、改名行程：「把这个行程存成天津一日游」→save name=天津一日游；「打开天津一日游」→open；「我存了哪些行程」→list；「删掉天津那个行程」→delete；「改名叫周末出游」→rename。打开后要导航就调用 trip_next。按结果答：一句话说做了什么；list 只说有几个和名字；ok=false 按 error：NO_TRIP_LIST=还没有清单，PLAN_NOT_FOUND=没有这个行程，PLANS_FULL=最多存20个，AMBIGUOUS=有多个请说全名。"
+    /// F-15b §72 item 2 (T-040zy): `show` first.
+    public static let tripPlanActions = ["show", "save", "open", "list", "delete", "rename"]
     public static let tripDay: JSONValue = ["type": "integer", "minimum": 1, "maximum": 5]
 
     public static let tripSpecs: [ToolSpec] = [
@@ -607,6 +608,8 @@ public enum ToolCatalog {
             for k in ["name", "new_name"] where keys.contains(k) {
                 guard let v = str(k), !trimmed(v).isEmpty, v.utf16.count <= 20 else { return .invalidFields }
             }
+            // F-15b §72 item 1 (T-040zy): `show` takes no fields; a `name` is ignored.
+            if action == "show" { return keys.subtracting(["name"]) == ["action"] ? nil : .invalidFields }
             let need: Set<String> = switch action {
             case "list": ["action"]
             case "rename": ["action", "name", "new_name"]

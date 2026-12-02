@@ -1,5 +1,6 @@
 import Foundation
 import NovaKit
+import NovaTools
 
 /// F-15b §52 item 2 (T-040zb): the whole plan as the model reads it, in every trip tool result and in the trip line
 /// of the state note: `{"days":[[{"id","name","role","placed","picked_by","minutes"}…]…]}`, every day. A visited or
@@ -23,6 +24,32 @@ public enum TripPlanJSON {
     /// The state note's trip line: `行程：{…}`; nil when the plan has no stop.
     public static func noteLine(_ plan: TripPlan) -> String? {
         plan.isEmpty ? nil : "行程：" + text(value(plan))
+    }
+
+    /// F-15b §72 item 3 (T-040zy): 「[系统] 已保存行程：<n> 天，<start> 起。第1天：<stop names>，住<hotel>；第2天：…。
+    /// 行程屏幕：<已打开|已关闭>。这句不用回答」. Stop and hotel names only: no `asked` text, times or coordinates (the
+    /// start date only when the plan has one). nil when the plan has no stop.
+    public static func stateLine(_ plan: TripPlan, screenOpen: Bool) -> String? {
+        guard !plan.isEmpty else { return nil }
+        let days = plan.days.enumerated().map { d, day -> String in
+            var sights: [String] = []
+            var hotel: String?
+            for (i, s) in day.stops.enumerated() where s.role != .start && s.role != .end {
+                if s.role == .hotel {
+                    // The morning hotel of a later day is the night before's; it was named there.
+                    if d > 0, i == 0 { continue }
+                    hotel = s.title
+                } else {
+                    sights.append(s.title)
+                }
+            }
+            var text = "第\(d + 1)天：" + (sights.isEmpty ? "（空）" : sights.joined(separator: "、"))
+            if let hotel { text += "，住" + hotel }
+            return text
+        }
+        let start = plan.asked?.start.flatMap(EventDay.init).map { "，\($0.month)月\($0.day)日 起" } ?? ""
+        return "[系统] 已保存行程：\(plan.dayCount) 天\(start)。" + days.joined(separator: "；")
+            + "。行程屏幕：\(screenOpen ? "已打开" : "已关闭")。这句不用回答"
     }
 
     private static func build(_ plan: TripPlan, minutes: Bool) -> JSONValue {

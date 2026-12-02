@@ -119,7 +119,7 @@ struct TripNavSeparateTests {
         #expect(await rig.order() == before)
         #expect(await rig.planner.cardsHidden)
         #expect(await !rig.nav.current.navigating)
-        #expect(ToolFailureAdvice.forCode(.tripHidden) == nil && TripPlanner.tripHiddenNext.hasPrefix("用自己的话简短地说。"))
+        #expect(ToolFailureAdvice.forCode(.tripHidden) == nil && TripPlanner.tripHiddenNext == "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。")
     }
 
     @Test("F-15b §51 row 166: cards hidden: trip_plans open and a new plan (set_trip_plan, §55 item 1) each run and show the cards")

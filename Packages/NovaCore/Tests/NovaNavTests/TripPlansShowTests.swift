@@ -1,0 +1,83 @@
+import Foundation
+import Testing
+@testable import NovaKit
+@testable import NovaNav
+@testable import NovaPorts
+@testable import NovaTools
+
+/// F-15b §72 items 1, 2, 4 (T-040zy): `trip_plans` action `show` shows the current plan.
+
+private let zhuhai: [String: [Place]] = [
+    "珠海渔女": [mapPlace("珠海渔女", 22.27, city: "珠海市")],
+    "情侣路": [mapPlace("情侣路", 22.26, city: "珠海市")],
+    "圆明新园": [mapPlace("圆明新园", 22.24, city: "珠海市")],
+]
+private let show = ToolCall(id: CallID("show")!, name: "trip_plans", arguments: ["action": "show"])
+
+private func twoDayRig() async -> LookupRig {
+    let day1: [JSONValue] = [["name": "珠海渔女", "city": "珠海", "minutes": 60], ["name": "情侣路", "city": "珠海", "minutes": 60]]
+    let day2: [JSONValue] = [["name": "圆明新园", "city": "珠海", "minutes": 90]]
+    let rig = await LookupRig([plannerAnswer([day1, day2]), plannerAnswer([day1, day2])], search: AmapLookupSearch(zhuhai))
+    _ = await rig.run(planCall("珠海两天", days: 2))
+    return rig
+}
+
+@Suite("T-040zy F-15b §72 trip_plans action show")
+struct TripPlansShowTests {
+    @Test("T-040zy F-15b §72 row 346: a 2-day plan, cards hidden; show: cards shown on day 1; ok, shown, days 2, the plan; trip plan action=show ok=yes")
+    func row346() async {
+        let rig = await twoDayRig()
+        #expect(await rig.planner.currentPlan.dayCount == 2)
+        #expect(await rig.planner.hideCards())
+        let asked = rig.search.asked.count
+        let calls = rig.model.count
+        let r = await rig.run(show)
+        #expect(r.ok, "\(r)")
+        #expect(await !rig.planner.cardsHidden)
+        #expect(await rig.planner.currentPlan.currentDay == 1)
+        #expect(r.data["shown"] == .bool(true) && r.data["days"] == .int(2) && r.data["working"] == .bool(false))
+        #expect(r.data["plan"] != nil)
+        #expect(rig.line("trip plan action=show ok=yes days=2 stops=3 working=no").count == 1, "\(rig.lines.withLock { $0 })")
+        #expect(rig.line("trip day-view day=1").count >= 1)
+        // §72 item 1: no lookups, no model call.
+        #expect(rig.search.asked.count == asked && rig.model.count == calls)
+        // A `name` is ignored; any other field is refused.
+        #expect(ToolCatalog.validate(ToolCall(id: CallID("s2")!, name: "trip_plans", arguments: ["action": "show", "name": "x"])) == nil)
+        #expect(ToolCatalog.validate(ToolCall(id: CallID("s3")!, name: "trip_plans", arguments: ["action": "show", "new_name": "x"])) == .invalidFields)
+    }
+
+    @Test("T-040zy F-15b §72 row 347: no current plan; show: NO_TRIP_LIST, nothing opens")
+    func row347() async {
+        let rig = await LookupRig([], search: AmapLookupSearch([:]))
+        let r = await rig.run(show)
+        #expect(!r.ok && r.code == .noTripList)
+        #expect(rig.line("trip plan action=show ok=no days=").count == 1)
+        #expect(rig.line("trip day-view").isEmpty && rig.line("trip cards hidden=no").isEmpty)
+    }
+
+    @Test("T-040zy F-15b §72 row 348: plan_trip running; show: the screen opens on the working state; working: true")
+    func row348() async throws {
+        let rig = await LookupRig([.hang], search: AmapLookupSearch(zhuhai))
+        let running = Task { await rig.run(planCall("珠海两天", days: 2)) }
+        for _ in 0..<200 where rig.model.count == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(rig.model.count == 1)
+        let r = await rig.run(show)
+        #expect(r.ok && r.data["working"] == .bool(true) && r.data["shown"] == .bool(true), "\(r)")
+        #expect(await !rig.planner.cardsHidden)
+        #expect(rig.line("trip plan action=show ok=yes").first?.hasSuffix("working=yes") == true)
+        running.cancel()
+    }
+
+    @Test("T-040zy F-15b §72 row 350: catalog: action enum starts with show; description starts with item 2's line; TRIP_HIDDEN next as item 2, no show_command")
+    func row350() throws {
+        let spec = try #require(ToolCatalog.tripSpecs.first { $0.declaration.name == "trip_plans" })
+        let actions = spec.declaration.parametersJSONSchema["properties"]?["action"]?["enum"]
+        #expect(actions == .array(["show", "save", "open", "list", "delete", "rename"]))
+        #expect(spec.declaration.description.hasPrefix("司机要看现在这份行程（「行程呢」「给我看一下行程」「把行程打开」）→show，不填 name；"))
+        let hidden = TripPlanner.tripHiddenResult
+        #expect(hidden.data["next"] == "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。")
+        #expect(hidden.data["facts"]?["show_command"] == nil)
+        // §51 item 2: show is not blocked while the cards are hidden.
+        #expect(!TripPlanner.blockedWhileHidden(show))
+    }
+}

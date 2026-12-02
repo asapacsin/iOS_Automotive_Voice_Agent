@@ -58,15 +58,19 @@ public struct ContextSnapshot: Sendable, Hashable {
     public var localTime: String
     /// F-15b §52 item 2 (T-040zb): the trip line, the whole plan (`TripPlanJSON.noteLine`); nil without a plan.
     public var tripPlan: String?
+    /// F-15b §72 item 3 (T-040zy): the short state line (`TripPlanJSON.stateLine`) while the full line is off; sent
+    /// as its own line after the note.
+    public var tripState: String?
     /// F-18 §37 item 2 (T-046z): 「后台在查：活动（已过40秒）」, 「后台在查：行程」 per running background job; set by the
     /// agent when the note is sent, never part of `key`.
     public var running: [String] = []
 
-    public init(place: ContextPlace?, onHighway: Bool?, localTime: String, tripPlan: String? = nil) {
+    public init(place: ContextPlace?, onHighway: Bool?, localTime: String, tripPlan: String? = nil, tripState: String? = nil) {
         self.place = place
         self.onHighway = onHighway
         self.localTime = localTime
         self.tripPlan = tripPlan
+        self.tripState = tripPlan == nil ? tripState : nil
     }
 
     /// The local date and time as the note says it (「11月20日 星期五 14:05」).
@@ -84,7 +88,7 @@ public struct ContextSnapshot: Sendable, Hashable {
 
     /// Item 8: the field names the note carries (no values, I-8).
     public var fields: [ContextNoteField] {
-        [.place] + (onHighway == nil ? [] : [.highway]) + [.time] + (tripPlan == nil ? [] : [.trip])
+        [.place] + (onHighway == nil ? [] : [.highway]) + [.time] + (tripPlan == nil ? [] : [.trip]) + (tripState == nil ? [] : [.tripState])
     }
 
     /// Item 1, exact form.
@@ -94,7 +98,7 @@ public struct ContextSnapshot: Sendable, Hashable {
         parts.append("当地时间 \(localTime)")
         if let tripPlan { parts.append(tripPlan) }
         parts += running
-        return "[系统] 现在：" + parts.joined(separator: "；") + "。这句不用回答。"
+        return "[系统] 现在：" + parts.joined(separator: "；") + "。这句不用回答。" + (tripState.map { "\n" + $0 } ?? "")
     }
 }
 
