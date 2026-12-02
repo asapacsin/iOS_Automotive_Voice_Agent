@@ -1,4 +1,5 @@
 import Foundation
+import NovaKit
 import NovaPorts
 
 /// F-01 §14 item 5 (T-060a): which wake engine the app uses. One constant selects it; iFlytek AIKit stays in the
@@ -58,6 +59,11 @@ public enum WakePhrase {
     /// Shown only while armed and no session runs; not when wake is unavailable or off (never armed then).
     public static func hint(armed: Bool, sessionRunning: Bool) -> String? {
         armed && !sessionRunning ? hint : nil
+    }
+
+    /// F-26 §5 item 4 (T-095b): the hint in the app language, from the Phrasebook.
+    public static func hint(armed: Bool, sessionRunning: Bool, language: AppLanguage) -> String? {
+        armed && !sessionRunning ? Phrasebook.wakeHint.text(language) : nil
     }
 }
 

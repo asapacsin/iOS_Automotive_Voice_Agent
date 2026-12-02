@@ -99,7 +99,14 @@ public struct ScreenState: Sendable, Hashable {
         }
         // §17 item 5: one field at the end, the top panel.
         parts.append("top \(top?.rawValue ?? "none")")
-        return "[系统] 屏幕：" + parts.joined(separator: "；") + "。这句不用回答。"
+        return Phrasebook.screenNote(parts).zh
+    }
+
+    /// F-26 §5 item 3 (T-095b): the same keys and values (codes) in the app language's frame.
+    public func line(_ language: AppLanguage) -> String {
+        guard language == .en else { return line }
+        let body = line.dropFirst("[系统] 屏幕：".count).dropLast("。这句不用回答。".count)
+        return Phrasebook.screenNote(body.components(separatedBy: "；")).en
     }
 
     /// Item 9: the record form, `screen <key>=<on|off> … musicVolume=<n>` (codes only, I-8).

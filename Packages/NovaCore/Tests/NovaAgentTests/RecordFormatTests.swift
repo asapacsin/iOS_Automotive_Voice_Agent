@@ -18,6 +18,8 @@ enum RecordFormatSession {
     /// One event per kind, in a fixed order with fixed times. Fake text only (no real place or person).
     static let events: [RecordEvent] = [
         .session("connected"),
+        // F-26 §5 item 4a (T-095b, format 21): the session-start line names her voice.
+        .session(ConversationRecord.sessionStartLine(format: "playback rate=24000", voice: "Ava_v3.1")),
         .wakeToListening(ms: 420),
         .wakeUnused,
         .speakerCheck(SpeakerCheckLine(utterance: 1, kind: .speech, score: 0.81, threshold: 0.5, result: .accepted,
@@ -135,8 +137,8 @@ struct RecordFormatTests {
         let w = MemoryWriter()
         record.drain(to: w)
         let lines = w.lines.withLock { $0 }
-        #expect(ConversationRecord.formatVersion == 20)
-        #expect(Array(lines.prefix(2)) == ["recordFormat 20", "app 0.1.0(1) abcdef0"])
+        #expect(ConversationRecord.formatVersion == 21)
+        #expect(Array(lines.prefix(2)) == ["recordFormat 21", "app 0.1.0(1) abcdef0"])
     }
 
     @Test("T-031u F-12 §21 rows 2-3: the fixed session encodes exactly to record-format-<formatVersion>.txt")
@@ -225,7 +227,7 @@ struct RecordOneLineTests {
         #expect(r.add(.toolResult(name: "web_search", ok: true, code: nil, data: ["answer": "x"], elapsedMs: nil), atMs: 4)
                     .allSatisfy { !$0.contains("\n") })
         let all = RecordFormatSession.encoded().split(separator: "\n", omittingEmptySubsequences: false).dropLast()
-        let header = Set(["recordFormat 20", "app 0.1.0(1) abcdef0"])
+        let header = Set(["recordFormat 21", "app 0.1.0(1) abcdef0"])
         #expect(all.allSatisfy { !$0.contains("\r") })
         // Every line after the header starts with its time (row 23's check, on the fixed session).
         let events = all.drop { !($0.first?.isNumber ?? false) || header.contains(String($0)) }

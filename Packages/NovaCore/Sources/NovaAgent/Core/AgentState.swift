@@ -86,11 +86,15 @@ public struct CarStateSnapshot: Sendable, Hashable {
     var cabin: CarStateSnapshot { var c = self; c.speedKmh = nil; c.musicPlaying = false; return c }
 
     /// §5 item 1, exact form.
-    public var note: String {
+    public var note: String { note(.zh) }
+
+    /// F-26 §5 item 3 (T-095b): the note in the app language.
+    public func note(_ language: AppLanguage) -> String {
         func t(_ c: Double) -> String { c == c.rounded() ? String(Int(c)) : String(format: "%.1f", c) }
         func w(_ id: WindowID) -> Int { windows[id] ?? 0 }
-        let speed = speedKmh.map { String(Int($0.rounded())) } ?? "未知"
-        return "[系统] 车内状态：空调\(acOn ? "开" : "关")，\(t(temperatureC))度，风量\(fanLevel)；车窗 主驾\(w(.frontLeft))% 副驾\(w(.frontRight))% 后左\(w(.rearLeft))% 后右\(w(.rearRight))%；座椅 主驾\(driverSeat)档；车速\(speed)公里。这句不用回答。"
+        return Phrasebook.carStateNote(ac: acOn, temperature: t(temperatureC), fan: fanLevel,
+                                       windows: [w(.frontLeft), w(.frontRight), w(.rearLeft), w(.rearRight)],
+                                       seat: driverSeat, speed: speedKmh.map { String(Int($0.rounded())) }).text(language)
     }
 }
 
@@ -364,10 +368,11 @@ public struct AgentState: Sendable {
     private var contextSent: ContextSnapshot?
     private var contextPending = false
     /// F-15b §52 item 12: `next` gains 「结果还没回来，不要说已经做好」.
-    static func withTripPending(_ result: ToolResult) -> ToolResult {
+    static func withTripPending(_ result: ToolResult, language: AppLanguage = .zh) -> ToolResult {
         var data = result.data
         let next = data["next"]?.stringValue ?? ""
-        data["next"] = .string(next.isEmpty ? AsyncTool.tripPendingNext : next + "；" + AsyncTool.tripPendingNext)
+        let pending = Phrasebook.tripPendingNext.text(language)
+        data["next"] = .string(next.isEmpty ? pending : next + (language == .zh ? "；" : "; ") + pending)
         return ToolResult(ok: result.ok, code: result.code, data: data, advice: result.advice)
     }
 
@@ -395,6 +400,9 @@ public struct AgentState: Sendable {
     /// Connects asked for by this session; a later one without a handle is a fresh reconnect.
     private var connects = 0
 
+    /// F-26 §5 item 4 (T-095b): the app language of every text the agent builds or puts in her mouth.
+    public private(set) var language: AppLanguage = .zh
+
     public init() {}
 
     /// F-18 §15 item 5: the session's no-answer times (web search on waits longer before the re-ask).
@@ -404,11 +412,13 @@ public struct AgentState: Sendable {
     /// `summary`: F-09b §6 (T-016p), the earlier exchanges for a session started without a handle (nil: none).
     public init(truthfulness: TruthfulnessTuning, destinationNotes: Bool = false, resume: SessionResume? = nil,
                 languageIdentifier: any LanguageIdentifier = NoLanguageIdentifier(),
-                summary: SessionSummary? = nil, backgroundTools: Bool = true, freshReconnect: ExchangeMemory? = nil) {
+                summary: SessionSummary? = nil, backgroundTools: Bool = true, freshReconnect: ExchangeMemory? = nil,
+                language: AppLanguage = .zh) {
+        self.language = language
         self.summary = resume == nil ? summary : nil
         self.backgroundTools = backgroundTools
         self.freshReconnect = freshReconnect
-        pipeline = DriverTurnPipeline(tuning: truthfulness, detector: languageIdentifier)
+        pipeline = DriverTurnPipeline(tuning: truthfulness, detector: languageIdentifier, language: language)
         detector = languageIdentifier
         if let resume { session = VoiceSession(resume: resume) }
         self.destinationNotes = destinationNotes
@@ -417,14 +427,14 @@ public struct AgentState: Sendable {
     /// F-09b §15 item 1 (T-031y): the screen-pick note template.
     public static func screenPickIndex(_ index: String) -> String { " index=\(index)" }
 
-    public static func screenPickNote(tool: String, index: String, result: String) -> String {
-        "[系统] 用户在屏幕上点选了 \(tool)\(index)，" + "结果：\(result)。只按这个结果用一句话告诉用户，不要再调用工具。"
+    public static func screenPickNote(tool: String, index: String, result: String, language: AppLanguage = .zh) -> String {
+        Phrasebook.screenPick(tool: tool, index: index, result: result).text(language)
     }
 
     /// F-18 §21 item 2: the note texts.
-    public static func destinationNote(_ name: String?) -> String {
-        guard let name else { return "[系统] 导航已结束，现在没有目的地。这句不用回答。" }
-        return "[系统] 现在的导航目的地是「\(name)」。司机没说清地点时，指的可能是这里。这句不用回答。"
+    public static func destinationNote(_ name: String?, language: AppLanguage = .zh) -> String {
+        guard let name else { return Phrasebook.destinationNone.text(language) }
+        return Phrasebook.destination(name).text(language)
     }
 
     public mutating func handle(_ event: AgentEvent, at now: NovaInstant) -> [AgentEffect] {
@@ -446,7 +456,7 @@ public struct AgentState: Sendable {
         var data = late.result.data
         let next = data.removeValue(forKey: "next")?.stringValue ?? late.result.advice ?? ""
         let body = ToolResult(ok: late.result.ok, code: late.result.code, data: data, advice: late.result.advice)
-        let text = "（刚才\(late.call.name)的结果：\(Self.payloadJSON(body))）" + next
+        let text = Phrasebook.lateResult(tool: late.call.name, payload: Self.payloadJSON(body)).text(language) + next
         answerOwed = true
         return [.provider(.text([TextTurn(role: .user, text: text)], turnComplete: true)),
                 .diagnostic(.asyncResultViaText(tool: late.tool))]
@@ -455,12 +465,13 @@ public struct AgentState: Sendable {
     /// F-05 §15 item 5 (T-016q): the immediate result of a background tool on a voice model without background tools.
     /// `plan_trip` and `find_events` have their handoff line said by the app, so she says nothing; for the others she says
     /// it is being looked up (no sentence is scripted, F-09b §13 item 8).
-    public static func handoffResult(_ tool: AsyncTool) -> ToolResult {
+    public static func handoffResult(_ tool: AsyncTool, language: AppLanguage = .zh) -> ToolResult {
         let next = switch tool {
-        case .planTrip, .findEvents: "已经交给后台去做，系统会告诉司机。现在不用说话，结果稍后发给你。"
-        case .webSearch, .queryLiveInfo, .showPlace: "已经在后台查，结果稍后发给你。告诉司机在查，好了告诉他。"
+        case .planTrip, .findEvents: Phrasebook.handoffBackground
+        case .webSearch, .queryLiveInfo, .showPlace: Phrasebook.handoffLookup
         }
-        return ToolResult.success(["status": "running", "next": .string(next + AsyncTool.tripPendingNext)])
+        return ToolResult.success(["status": "running",
+                                   "next": .string(next.text(language) + Phrasebook.tripPendingNext.text(language))])
     }
 
     /// A result as the JSON the model reads in a text turn (`ok`, `data`, `code`, `advice`).
@@ -553,7 +564,7 @@ public struct AgentState: Sendable {
               ![.disconnected, .connecting, .reconnecting, .error].contains(session.state) else { return nil }
         screenPending = false
         screenSent = screen
-        return (screen.line, .diagnostic(.screenLine(screen)))
+        return (screen.line(language), .diagnostic(.screenLine(screen)))
     }
 
     /// §17 item 6: the owed line as a text turn (`turnComplete: false`, as the idle notes) before the driver's audio.
@@ -593,20 +604,20 @@ public struct AgentState: Sendable {
             contextSent = now.key
             var note = now
             note.running = runningParts()
-            texts.append(note.note)
+            texts.append(note.note(language))
             diagnostics.append(.diagnostic(.contextNote(fields: now.fields)))
         }
         if screenPending, let screen = screenNow {
             screenPending = false
             screenSent = screen
-            texts.append(screen.line)
+            texts.append(screen.line(language))
             diagnostics.append(.diagnostic(.screenLine(screen)))
         }
         if let reason = pendingState, let state = carState, reason == .connect || !stateSinceTurn {
             pendingState = nil
             carChanged = false
             stateSinceTurn = true
-            texts.append(state.note)
+            texts.append(state.note(language))
             diagnostics.append(.diagnostic(.stateNote(reason: reason)))
         }
         guard !texts.isEmpty else { return [] }
@@ -625,7 +636,7 @@ public struct AgentState: Sendable {
         lastNote = .some(pending)
         turnSinceNote = false
         noteOnConnect = false
-        return Self.destinationNote(pending)
+        return Self.destinationNote(pending, language: language)
     }
 
     private mutating func dispatch(_ event: AgentEvent, at now: NovaInstant) -> [AgentEffect] {
@@ -924,7 +935,7 @@ public struct AgentState: Sendable {
         answerOwed = true
         // The tap is the driver's own request: she may answer it while navigating (R6).
         arbiter.driverSpoke(at: now)
-        let note = Self.screenPickNote(tool: call.name, index: call.arguments["index"].map { Self.screenPickIndex("\($0)") } ?? "", result: json)
+        let note = Self.screenPickNote(tool: call.name, index: call.arguments["index"].map { Self.screenPickIndex("\($0)") } ?? "", result: json, language: language)
         return [.provider(.text([TextTurn(role: .user, text: note)], turnComplete: true))]
     }
 
@@ -1110,7 +1121,7 @@ public struct AgentState: Sendable {
                 connects += 1
                 // F-05 §15 item 5 (T-016q): no resume on Qwen; the reconnect gets the summary note as its first text.
                 if connects > 1, resume == nil, var memory = freshReconnect {
-                    summary = memory.summary(at: now)
+                    summary = memory.summary(at: now, language: language)
                     freshReconnect = memory
                     effects.append(.diagnostic(.qwenReconnect))
                 }
@@ -1211,11 +1222,11 @@ public struct AgentState: Sendable {
         context.record(call, ok: result.ok, at: now)
         // F-15b §56 item 4 (T-040zi): a refused `set_trip_plan` is not run again with the same arguments.
         dispatcher.noteResult(call, result)
-        var finished = dispatcher.finish(call, result)
+        var finished = ResultLanguage.localize(dispatcher.finish(call, result), language: language)
         // F-15b §52 item 12 (T-040ze): while a trip tool's result has not come back, any other result's `next`
         // says so: she must not say the trip change is done.
         if AsyncTool(name: call.name)?.isTrip != true, asyncCalls.values.contains(where: { $0.tool.isTrip }) {
-            finished = Self.withTripPending(finished)
+            finished = Self.withTripPending(finished, language: language)
         }
         // F-09b §17 item 6 (T-031zb): an owed 屏幕 line rides on the next tool result as `screen`.
         var screenSent: [AgentEffect] = []
@@ -1461,7 +1472,8 @@ public struct AgentState: Sendable {
                                                 guidanceRunning: navigation.guidanceRunning,
                                                 listOpen: navigation.listOpen)
                 switch dispatcher.decide(call, context: guardContext) {
-                case .execute(let running):
+                case .execute(var running):
+                    running.language = language
                     runningTools += 1
                     if running.name == "web_search" {
                         // F-18 §37 item 1 (T-046z): every running search is superseded by this newer one.
@@ -1481,7 +1493,7 @@ public struct AgentState: Sendable {
                             // Gemini); the call runs on as a background call and its result goes as a text turn.
                             handedOff.insert(running.id)
                             handoffResponse = ToolResponse(id: running.id, name: running.name,
-                                                           result: Self.handoffResult(tool))
+                                                           result: Self.handoffResult(tool, language: language))
                         }
                         // §37 item 2: the 现在 note says what runs in the background.
                         if tool == .findEvents || tool == .planTrip, contextNow != nil { contextPending = true }
@@ -1636,7 +1648,7 @@ public struct AgentState: Sendable {
                 effects.append(.publish(view))
             case .sendCorrection(let reason):
                 answerOwed = true
-                effects.append(.provider(.text([TextTurn(role: .user, text: reason.instruction)], turnComplete: true)))
+                effects.append(.provider(.text([TextTurn(role: .user, text: reason.instruction(language))], turnComplete: true)))
             case .languageReask:
                 // F-05a §15 item 4: sent at once, not after the correction grace. F-15b §40 (T-040o): with the
                 // driver's words when there are any (local final, then Gemini's); the bare form only without text.
@@ -1646,13 +1658,13 @@ public struct AgentState: Sendable {
                 let text: String
                 if !local.isEmpty {
                     reaskHeard = .local
-                    text = CorrectionReason.wrongLanguage(heard: local)
+                    text = CorrectionReason.wrongLanguage(heard: local, language: language)
                 } else if !gemini.isEmpty {
                     reaskHeard = .gemini
-                    text = CorrectionReason.wrongLanguage(heard: gemini)
+                    text = CorrectionReason.wrongLanguage(heard: gemini, language: language)
                 } else {
                     reaskHeard = nil
-                    text = CorrectionReason.wrongLanguage.instruction
+                    text = CorrectionReason.wrongLanguage.instruction(language)
                 }
                 effects.append(.provider(.text([TextTurn(role: .user, text: text)], turnComplete: true)))
             case .fallbackLine:
@@ -1660,9 +1672,9 @@ public struct AgentState: Sendable {
                 answerOwed = false
                 fallbackLines += 1
                 resetSubtitle()
-                effects += subtitle(adding: DriverTurnPipeline.fallbackLineText, .reply)
+                effects += subtitle(adding: DriverTurnPipeline.fallbackLine(language), .reply)
                 effects.append(.publish(view))
-                effects.append(.speakGuidance(DriverTurnPipeline.fallbackLineText, GuidanceID(UInt64.max - fallbackLines)))
+                effects.append(.speakGuidance(DriverTurnPipeline.fallbackLine(language), GuidanceID(UInt64.max - fallbackLines)))
             case .languageLine(let line):
                 if case .correction = line, let source = reaskHeard {
                     effects.append(.languageLine(.correctionHeard(source)))
@@ -1695,7 +1707,7 @@ public struct AgentState: Sendable {
     }
 
     private mutating func refuse(_ turn: TurnID, _ call: ToolCall, _ result: ToolResult, at now: NovaInstant) -> [AgentEffect] {
-        let response = ToolResponse(id: call.id, name: call.name, result: result)
+        let response = ToolResponse(id: call.id, name: call.name, result: ResultLanguage.localize(result, language: language))
         answerOwed = true
         return [.diagnostic(.toolRefused(code: result.code ?? .invalidValue)), .provider(.toolResponses([response]))]
             + pipeline(.toolResult(turn, response), at: now)

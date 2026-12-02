@@ -199,12 +199,15 @@ public struct ToolReply: Sendable, Hashable {
     }
 
     /// 「用自己的话简短地说。可以：…。不要：…。」
-    public var next: String {
+    public var next: String { Self.next(may: may, mustNot: mustNot, language: .zh) }
+
+    /// F-26 §5 item 4 (T-095b): the same `next` in the app language, from the Phrasebook.
+    public static func next(may: [ReplyMay], mustNot: [ReplyMustNot], language: AppLanguage) -> String {
         // F-09b §13 item 6 (T-031o): a turn she must not answer gets no prefix asking her to say it.
-        var text = mustNot.contains(.speak) ? "" : "用自己的话简短地说。"
-        if !may.isEmpty { text += "可以：" + may.map(\.gloss).joined(separator: "；") + "。" }
-        if !mustNot.isEmpty { text += "不要：" + mustNot.map(\.gloss).joined(separator: "；") + "。" }
-        return text
+        var text = mustNot.contains(.speak) ? "" : Phrasebook.sayBriefly.text(language)
+        if !may.isEmpty { text += Phrasebook.may(may.map { Phrasebook.gloss($0).text(language) }).text(language) }
+        if !mustNot.isEmpty { text += Phrasebook.mustNot(mustNot.map { Phrasebook.gloss($0).text(language) }).text(language) }
+        return language == .en ? text.trimmingCharacters(in: .whitespaces) : text
     }
 
     /// The payload the model reads: `facts`, `may`, `must_not` (raw values) and `next`; no `advice`.

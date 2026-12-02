@@ -18,11 +18,4 @@ extension WakePhrase {
             .map { "\($0.element.tokens.joined(separator: " ")) :\(boost) #\(threshold) @\(labelPrefix)\($0.offset)" }
             .joined(separator: "\n") + "\n"
     }
-
-    /// §14 item 8, F-26 §5 item 6: the idle line in the app language.
-    public static let hintPhrase = NovaKit.Phrase(zh: hint, en: "Say “Hey Nova” to wake me")
-
-    public static func hint(armed: Bool, sessionRunning: Bool, language: AppLanguage) -> String? {
-        armed && !sessionRunning ? hintPhrase.text(language) : nil
-    }
 }

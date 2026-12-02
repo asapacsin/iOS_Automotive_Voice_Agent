@@ -25,6 +25,11 @@ public struct ConnectionNotice: Sendable {
     public static let backText = "已重新连接"
     public static let failedText = "连接失败，点按重试"
 
+    /// F-26 §5 item 4 (T-095b): the three texts in the app language, from the Phrasebook.
+    public static func reconnectingText(_ language: AppLanguage) -> String { Phrasebook.reconnecting.text(language) }
+    public static func backText(_ language: AppLanguage) -> String { Phrasebook.reconnected.text(language) }
+    public static func failedText(_ language: AppLanguage) -> String { Phrasebook.connectionFailed.text(language) }
+
     private enum Phase: Sendable { case idle, reconnecting, failed }
 
     private var phase = Phase.idle

@@ -15,6 +15,8 @@ import SwiftUI
 /// Everything the drive screen shows. Updated on the main actor only.
 @MainActor
 final class DriveModel: ObservableObject {
+    /// F-26 §5 item 1 (T-095b): resolved once at launch and passed to every part that needs it (no global).
+    let appLanguage = AppLanguage.resolve(preferredLocalizations: Bundle.main.preferredLocalizations)
     @Published var view = AgentViewState()
     @Published var nav = NavigationFlowState()
     @Published var geometry = RouteGeometry()
@@ -581,6 +583,9 @@ final class AgentRuntime {
                                  onLog: { line in RuntimeLog.agent.notice("\(line, privacy: .public)") })
         LocalSpeechModels.shared.load()
     }
+
+    /// F-26 §5 item 4a (T-095b): this session's voice name, for the record's session line.
+    private var sessionVoice = "Aoede"
 
     /// T-061: 你好小诺 while idle starts a session (off in the simulator drive test).
     /// F-01 §14: the armed state drives the idle hint; a wake that could not start a session listens again.
@@ -1224,10 +1229,11 @@ final class AgentRuntime {
         let speechOutput = SpeechOutputSwitch()
         executors[SpeechOutputHandler.tool] = SpeechOutputHandler(output: speechOutput)
         // F-21: the saved tone is read once here, at session start.
-        let instruction = PersonaInstruction.build(base: PersonaInstruction.base(PersonaInstruction.base, webSearch: webSearch),
-                                                   style: SpeakingStyle.saved(in: settings))
+        // F-26 §5 item 3 (T-095b): the instruction, notes and tool texts in the app language.
+        let appLanguage = model.appLanguage
+        let instruction = PersonaInstruction.instruction(appLanguage, webSearch: webSearch, style: SpeakingStyle.saved(in: settings))
         // F-09b §15 item 6 (T-031y): the setup's version and this session's fingerprint, from the same texts sent below.
-        let agentSetup = AgentSetup(.init(style: SpeakingStyle.saved(in: settings), webSearch: webSearch))
+        let agentSetup = AgentSetup(.init(style: SpeakingStyle.saved(in: settings), webSearch: webSearch, language: appLanguage))
         RuntimeLog.agent.notice("\(agentSetup.logLine(model: voiceModel.modelID), privacy: .public)")
         // F-12 §17 (T-031f): off by default; when off nothing is created and nothing below changes.
         let info = Bundle.main.infoDictionary
@@ -1249,7 +1255,7 @@ final class AgentRuntime {
             searchKey: webSearch ? searchKeySaved : nil, startedBy: origin.startedBy,
             declaredTools: ToolCatalog.declarations(webSearch: webSearch).map(\.name),
             agentLines: agentSetup.headerLines(model: voiceModel.modelID), voiceModel: voiceModel.modelID,
-            appLanguage: language))
+            appLanguage: appLanguage))
         if let record, let recordFile { tasks.append(ConversationRecordFile.drainLoop(record, to: recordFile)) }
         voiceLines.record = record
         sessionRecord = record
@@ -1333,8 +1339,12 @@ final class AgentRuntime {
         }
         exitTap = executors["exit_navigation_mode"]  // F-09b §22 item 2 (T-031zg): the 「×」 uses the same close.
         // The live model closes 1007 "Thinking level is not supported for this model." for any level (fixture close1007).
-        var config = SessionConfig(systemInstruction: instruction, tools: ToolCatalog.declarations(webSearch: webSearch),
+        var config = SessionConfig(systemInstruction: instruction,
+                                   tools: ToolCatalog.declarations(webSearch: webSearch, language: appLanguage),
                                    thinkingLevel: nil)
+        // F-26 §5 item 4a (T-095b): Qwen-Audio's voice follows the app language; Gemini stays Aoede.
+        config.appLanguage = appLanguage
+        sessionVoice = voiceModel.isQwen ? QwenRealtimeCodec.voice(appLanguage) : config.voiceName
         // F-05 §15 item 2 (T-016q): the same instruction and tools; only the model id differs.
         if voiceModel.isQwen { config.model = voiceModel.modelID }
         // gemini-3.8-live does no server-side speech detection: the local gate marks each utterance.
@@ -1361,7 +1371,7 @@ final class AgentRuntime {
             Task { await ids.reset() }
         }
         // F-09b §6 item 2 (T-016p): a session without a handle gets the last exchanges, within 30 minutes.
-        let summary = resume == nil ? exchanges.summary(at: navigationClock.now) : nil
+        let summary = resume == nil ? exchanges.summary(at: navigationClock.now, language: appLanguage) : nil
         let core = AgentCore(clock: SystemClock(), sink: sink, tools: ToolRunner(executors: executors, background: background),
                              state: AgentState(truthfulness: .session(webSearch: webSearch),
                                                destinationNotes: webSearch && DriveSettings.destinationNotes,
@@ -1372,7 +1382,8 @@ final class AgentRuntime {
                                                // the core keeps this session's exchanges on its own clock for the
                                                // reconnect's summary note.
                                                backgroundTools: voiceModel.backgroundTools,
-                                               freshReconnect: voiceModel.resumes ? nil : ExchangeMemory()))
+                                               freshReconnect: voiceModel.resumes ? nil : ExchangeMemory(),
+                                               language: appLanguage))
         ended.core = core
         carState.core = core
         // F-09b §5 item 2: the state at start (the connect note), then every 5 s for the speed and the music;
@@ -1767,7 +1778,8 @@ final class AgentRuntime {
         // F-07 §16 item 2 (T-020c): how her reply is played this session.
         let format = audio.playbackFormat.line
         RuntimeLog.agent.notice("\(format, privacy: .public)")
-        sessionRecord?.submit(.session(format))
+        // F-26 §5 item 4a (T-095b, record format 21): the session line names her voice.
+        sessionRecord?.submit(.session(ConversationRecord.sessionStartLine(format: format, voice: sessionVoice)))
         await core.send(.start)
         model.running = true
     }
