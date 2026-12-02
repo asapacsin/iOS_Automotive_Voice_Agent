@@ -358,7 +358,7 @@ private struct DriveContent: View {
             Button { runtime.closePanel(.mapPin) } label: {
                 Image(systemName: "xmark").font(.subheadline.weight(.bold)).padding(6)
             }
-            .accessibilityLabel("关掉地图标记")
+            .accessibilityLabel(Text("关掉地图标记", bundle: L10n.bundle))
             .accessibilityIdentifier("map-pin-close")
         }
         .padding(10)
@@ -415,7 +415,7 @@ private struct DriveContent: View {
                     .font(.title3).frame(width: 44, height: 44)
                     .background(.regularMaterial, in: Circle())
             }
-            .accessibilityLabel("回到我的位置")
+            .accessibilityLabel(Text("回到我的位置", bundle: L10n.bundle))
             .accessibilityIdentifier("locate-me")
         }
     }

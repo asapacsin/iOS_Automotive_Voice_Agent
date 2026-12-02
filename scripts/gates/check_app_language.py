@@ -133,7 +133,7 @@ def allow_entries(root: pathlib.Path) -> tuple[set[str], set[tuple[str, str]]]:
     return files, lines
 
 
-LOOKUP = re.compile(r'\b(?:Text|Button|Label|Toggle|Picker|LabeledContent|Section|navigationTitle|confirmationDialog|alert)\("'
+LOOKUP = re.compile(r'\b(?:Text|NavigationLink|accessibilityLabel|Button|Label|Toggle|Picker|LabeledContent|Section|navigationTitle|confirmationDialog|alert)\("'
                     r'|\bString\(localized: "')
 
 

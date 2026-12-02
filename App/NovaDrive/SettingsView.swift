@@ -31,6 +31,8 @@ struct SettingsView: View {
     @AppStorage(AppLanguage.defaultsKey) private var storedLanguage = AppLanguage.en.rawValue
     /// F-26 §9 item 2: the language just picked, while its alert is shown.
     @State private var pickedLanguage: AppLanguage?
+    /// The alert's language; kept after dismissal so the text does not switch during the dismiss animation.
+    @State private var alertLanguage: AppLanguage?
     private let store = KeychainCredentialStore()
     private static let allKeys: [(CredentialKey, String)] = [
         (.geminiAPIKey, "Gemini API key"),
@@ -127,7 +129,7 @@ struct SettingsView: View {
                 }
                 // F-12 §14 item 4 (T-031a); F-09b §3 item 1 (T-031c): the model decides, no setting.
                 Section(String(localized: "舒适场景", bundle: L10n.bundle)) {
-                    NavigationLink("舒适场景测试") { ComfortEvalView() }
+                    NavigationLink(String(localized: "舒适场景测试", bundle: L10n.bundle)) { ComfortEvalView() }
                 }
                 // F-18 §15 item 1, §17 item 2 (T-046e).
                 // F-13 §14 item 2 (T-032b).
@@ -158,8 +160,8 @@ struct SettingsView: View {
                 // F-07 §16 item 1 (T-020c).
                 Section(String(localized: "开发", bundle: L10n.bundle)) {
                     // F-25 §14 item 3 (T-090): the measurement screens, moved out of the tab bar.
-                    NavigationLink("音频测试") { AudioSpikeView() }
-                    NavigationLink("录制") { RecorderView() }
+                    NavigationLink(String(localized: "音频测试", bundle: L10n.bundle)) { AudioSpikeView() }
+                    NavigationLink(String(localized: "录制", bundle: L10n.bundle)) { RecorderView() }
                     Toggle(String(localized: "保存她的原声", bundle: L10n.bundle), isOn: $keepReplyAudio)
                     Text("开：她每句回答收到的原始声音（24 kHz）存成手机上的 WAV 文件，和对话记录放在一起，用来对比她的声音。下次开始对话时生效。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
@@ -234,20 +236,22 @@ struct SettingsView: View {
     /// the next launch; after a change an alert in the newly picked language says so. The app never quits itself.
     private var languageSection: some View {
         Section {
-            Picker(String(localized: "语言 / Language", bundle: L10n.bundle), selection: $storedLanguage) {
+            Picker(String(localized: "Language / 语言", bundle: L10n.bundle), selection: $storedLanguage) {
                 Text(verbatim: "English").tag(AppLanguage.en.rawValue)
                 Text(verbatim: "中文").tag(AppLanguage.zh.rawValue)
             }
             .accessibilityIdentifier("app-language")
             .onChange(of: storedLanguage) { _, picked in
-                pickedLanguage = AppLanguage.resolve(stored: picked)
+                let language = AppLanguage.resolve(stored: picked)
+                alertLanguage = language
+                pickedLanguage = language
             }
         }
         .alert(
-            Text("下次打开 NovaDrive 时切换为中文。请从多任务界面关闭后重新打开。", bundle: (pickedLanguage ?? language).bundle()),
+            Text("下次打开 NovaDrive 时切换为中文。请从多任务界面关闭后重新打开。", bundle: (alertLanguage ?? language).bundle()),
             isPresented: Binding(get: { pickedLanguage != nil }, set: { if !$0 { pickedLanguage = nil } })
         ) {
-            Button(String(localized: "好", bundle: (pickedLanguage ?? language).bundle())) { pickedLanguage = nil }
+            Button(String(localized: "好", bundle: (alertLanguage ?? language).bundle())) { pickedLanguage = nil }
         }
     }
 

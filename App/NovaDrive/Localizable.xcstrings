@@ -120,6 +120,23 @@
         }
       }
     },
+    "Language / 语言": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language / 语言"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language / 语言"
+          }
+        }
+      }
+    },
     "Qwen：%@": {
       "extractionState": "manual",
       "localizations": {
@@ -2902,23 +2919,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "语气"
-          }
-        }
-      }
-    },
-    "语言 / Language": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "语言 / Language"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "语言 / Language"
           }
         }
       }

@@ -252,7 +252,7 @@ private struct TripCardView: View {
                         Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.palette)
                             .foregroundStyle(.white, .black.opacity(0.6))
                     }
-                    .accessibilityLabel("去掉第\(card.index)个")
+                    .accessibilityLabel(Text("去掉第\(card.index)个", bundle: L10n.bundle))
                     .accessibilityIdentifier("trip-remove-\(card.index)")
                 }
                 .padding(4)

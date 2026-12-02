@@ -85,7 +85,7 @@ class AppLanguageGateTests(unittest.TestCase):
         good = ('Text("设置", bundle: L10n.bundle)\nButton(String(localized: "开始", bundle: L10n.bundle)) {}\n'
                 'Text("\\(f("x")) 分钟", bundle: L10n.bundle)\nText("plain")\n// Text("设置")\n')
         self.assertEqual(gate.problems(self.tree(good, keys)), [])
-        for bad_src in ['Text("设置")\n', 'Button("开始") {}\n', '.navigationTitle("设置")\n',
+        for bad_src in ['Text("设置")\n', 'Button("开始") {}\n', '.navigationTitle("设置")\n', 'NavigationLink("设置") {}\n', '.accessibilityLabel("设置")\n',
                         'let s = String(localized: "开始")\n', 'Text("\\(n) 分钟").font(.caption)\n']:
             bad = gate.problems(self.tree(bad_src, keys))
             self.assertTrue(any("without bundle" in p for p in bad), (bad_src, bad))
