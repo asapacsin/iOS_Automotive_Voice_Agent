@@ -1069,6 +1069,16 @@
       "notes": "Owner 2026-12-01: the text shown in trip planning should also be English. §3b planner PC test (planner_english_poc.py, deepseek-v4.1-flash, ~25K tokens) not run yet: waits for the owner's OK.",
       "evidence": "Spec at the commit that adds F-26 §5 item 10.",
       "blocked_by": "F-26 §3b planner PC test and owner approval"
+    },
+    {
+      "id": "T-095g",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-26 §9: English by default. Settings first row Language picker English (default) / 中文 stored in UserDefaults app_language; AppLanguage.resolve(stored:) zh only for \"zh\"; applied at next launch with an alert in the picked language; every catalog lookup in App/NovaDrive passes the chosen .lproj bundle; project.yml developmentLanguage en, CFBundleDevelopmentRegion en, English usage descriptions; check_app_language.py fails on a lookup without bundle:; rows 28-32.",
+      "depends_on": [],
+      "notes": "Builds on T-095a's code (on main since 236bf47; T-095a waits only on device rows). Owner 2026-12-02: the app's main language is English; it opens in English unless 中文 is chosen for NovaDrive. iOS's per-app language (AppleLanguages) is not API, so the choice moves into the app.",
+      "evidence": "Spec at the commit that adds F-26 §9."
     }
   ]
 }

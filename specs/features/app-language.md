@@ -1,6 +1,8 @@
-# F-26 App language: 中文 or English, chosen in iOS Settings (应用语言)
+# F-26 App language: English by default, 中文 when chosen in the app (应用语言)
 
 iOS only. APPROVED 2026-12-02 by the owner (all of it, including the §3b PC test, at most three runs per case). Tasks T-095a–f.
+§9 (English by default, the choice moves into the app) APPROVED 2026-12-02 by the owner; task T-095g. Where §9 and
+item 1 or rows 1, 15, 20, 21 differ, §9 wins.
 
 Depends on: F-05a §14–§16 (reply and driver-line language), F-01 §14 (wake word), F-08 §14 (stop phrase),
 F-14 (guidance relay), F-15b §47 item 4 (OSRM sentences), F-21 (persona), F-22 (设置), F-09b §15
@@ -155,7 +157,7 @@ everything the app shows or says by itself.
 
 ## 5. Items
 
-1. **The choice.**
+1. **The choice.** (Replaced by §9: English by default, chosen in the app. The rest of this item stays.)
    - The app declares two localizations: `zh-Hans` (development region, as today) and `en`. A phone whose preferred
      languages match neither gets `zh-Hans`, as iOS does for the development region.
    - `AppLanguage` (`zh`, `en`) in NovaKit. The App resolves it once at launch from
@@ -357,3 +359,61 @@ T-095e (both touch place names).
 [Safety] Never say something is done when no tool was called or the tool failed; say what was not done. Driving comes first: keep it shorter while guidance is speaking or a turn is near; stop at once when the driver says stop. The app language is English: reply in English by default, also when tool results or [System] messages are in Chinese; Chinese place names may be said as they are. If the driver speaks Chinese, reply in Mandarin; Japanese, in Japanese; use only these three languages.
 Tone: gentle, soft, caring. Tone changes only how you say things, never what you do: tool rules always come first; call tools for car and travel matters and answer only from their results.
 ```
+
+## 9. English by default, chosen in the app (2026-12-02)
+
+Owner 2026-12-02: 「now i already left my company, this app main language should be english」, then 「Yes, English
+default」 to: the app opens in English unless Chinese is chosen for NovaDrive itself.
+
+**Why item 1 cannot do it.** iOS gives an app the first of the user's preferred languages it has, and the
+development region when none matches ([QA1828](https://developer.apple.com/library/archive/qa/qa1828/_index.html)).
+A phone whose language is Chinese therefore opens NovaDrive in Chinese, whatever the development region is. The
+per-app language in iOS Settings ([WWDC19 session 403](https://developer.apple.com/videos/play/wwdc2019/403/)) is kept
+by iOS under `AppleLanguages`, which Apple calls an implementation detail, not API
+([Apple forums 769769](https://developer.apple.com/forums/thread/769769)), so the app cannot tell "the user chose 中文
+for NovaDrive" from "the phone is Chinese". The documented way to show a chosen language is to look each string up
+in that language's bundle: SwiftUI `Text(_:tableName:bundle:comment:)` and `String(localized:table:bundle:…)`.
+
+**Items.**
+1. **The choice is the app's.** 设置's first row 「Language / 语言」 is a picker: 「English」 (default) and 「中文」.
+   It is stored in `UserDefaults` under `app_language` (`en` or `zh`). No value, or any other value, is `en`.
+   The iOS Settings button and its hint line from item 1 are removed.
+2. **It applies at the next launch,** like item 1 (one language per run). After a change, an alert in the newly
+   picked language: en 「NovaDrive switches to English the next time it opens. Close it from the app switcher and open
+   it again.」, zh 「下次打开 NovaDrive 时切换为中文。请从多任务界面关闭后重新打开。」 with one button 「OK」 / 「好」.
+   The app never quits itself.
+3. **Resolution.** `AppLanguage.resolve(stored: String?) -> AppLanguage`: `"zh"` → `zh`, anything else → `en`.
+   `resolve(preferredLocalizations:)` is removed; `DriveView` reads `app_language` once at launch.
+4. **Screen text in the chosen language.** `AppLanguage.bundle` is the app's `en.lproj` or `zh-Hans.lproj` bundle.
+   Every catalog lookup in `App/NovaDrive` passes it: `Text(key, bundle:)`, `Button`, `Label`, `Toggle`, `Picker`,
+   `.navigationTitle`, `.alert`, `.confirmationDialog`, `.accessibilityLabel` with a `Text` built that way, and
+   `String(localized:bundle:)`. The `Phrasebook` already takes `AppLanguage` and does not change.
+5. **English is the development language.** `App/project.yml`: `developmentLanguage: en`, `CFBundleDevelopmentRegion:
+   en`, `CFBundleLocalizations: [en, zh-Hans]`. Each `INFOPLIST_KEY_NS…UsageDescription` holds the English text (row 21
+   amended); `InfoPlist.xcstrings` keeps both.
+6. **What still follows iOS, not the app.** The permission prompts and other text iOS shows itself (alerts iOS
+   draws, the share sheet) come from iOS's choice of localization: English on an English phone, Chinese on a Chinese
+   phone unless the iOS per-app language says otherwise. This is the one documented limit; nothing works around it.
+7. **Existing installs** have no `app_language` and open in English after the update. Keys, Voice ID and saved trips
+   are kept.
+8. **Gate.** `check_app_language.py` also fails on a catalog lookup in `App/NovaDrive` without the bundle: a
+   `Text("…")`, `Button("…")`, `Label("…"`, `Toggle("…"`, `.navigationTitle("…")`, `.alert("…"` or
+   `String(localized:` whose string is a catalog key and that has no `bundle:`.
+
+**Acceptance.**
+
+| # | Given / when | Then | Test |
+|---|---|---|---|
+| 28 | `app_language` absent, `"en"`, `"zh"`, `"ja"`, `""` | `AppLanguage` en, en, zh, en, en (replaces row 1) | unit |
+| 29 | Source tree | No catalog lookup in `App/NovaDrive` without `bundle:`; `project.yml` development language `en` and English usage descriptions | gate |
+| 30 | Device, iPhone language Chinese, the update installed over the current app | NovaDrive opens in English: Drive and Settings screens, idle hint 「Say “Hey Nova” to wake me」; her first reply in English; keys and saved trips still there (replaces row 15) | D |
+| 31 | Device: Settings → Language → 中文, close and reopen | The alert in Chinese; after reopening everything is Chinese, 你好小诺 and 别说了 work (replaces row 20) | D |
+| 32 | Device: back to English the same way | Everything English again | D |
+
+**Task.**
+
+| Task | Scope | Verify |
+|---|---|---|
+| T-095g | §9 items 1–8; rows 28–32 | unit, gate, build, D |
+
+Add `T-095g: F-26` to `specs/trace-ids.txt` with the first `@Test` naming it.
