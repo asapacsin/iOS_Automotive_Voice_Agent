@@ -53,9 +53,9 @@ struct NovaDriveApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $navigation.tab) {
-                DriveView().tabItem { Label("驾驶", systemImage: "steeringwheel") }.tag(AppTab.drive)
-                ContentView().tabItem { Label("车辆", systemImage: "car") }.tag(AppTab.vehicle)
-                SettingsView(language: RuntimeHolder.shared.runtime.language).screenPanel(.settings).tabItem { Label("设置", systemImage: "key") }.tag(AppTab.settings)
+                DriveView().tabItem { Label("驾驶", bundle: .app, systemImage: "steeringwheel") }.tag(AppTab.drive)
+                ContentView().tabItem { Label("车辆", bundle: .app, systemImage: "car") }.tag(AppTab.vehicle)
+                SettingsView().screenPanel(.settings).tabItem { Label("设置", bundle: .app, systemImage: "key") }.tag(AppTab.settings)
             }
         }
     }
@@ -99,20 +99,20 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("模拟车辆") {
+                Section("模拟车辆", bundle: .app) {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]) {
                         ForEach(actions, id: \.0) { title, tool, args in
-                            Button(LocalizedStringKey(title)) { Task { await model.run(tool, args) } }
+                            Button(LocalizedStringKey(title), bundle: .app) { Task { await model.run(tool, args) } }
                                 .buttonStyle(.bordered)
                                 .frame(maxWidth: .infinity)
                         }
                     }
                 }
-                Section("结果") {
+                Section("结果", bundle: .app) {
                     ForEach(Array(model.log.enumerated()), id: \.offset) { Text($0.element) }
                 }
             }
-            .navigationTitle("Nova Drive")
+            .navigationTitle(Text("Nova Drive", bundle: .app))
         }
     }
 }

@@ -1,0 +1,7 @@
+{
+  "code": "en",
+  "name": "English",
+  "bcp47": "en-US",
+  "replyLanguage": "en",
+  "alsoUnderstands": ["zh"]
+}

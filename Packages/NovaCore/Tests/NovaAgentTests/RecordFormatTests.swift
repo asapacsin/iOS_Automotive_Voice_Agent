@@ -86,6 +86,8 @@ enum RecordFormatSession {
         .sessionResume(handle: true, result: SessionResumeResult.allCases[0]),
         .sessionGaveUp(ms: 3000, attempts: 3, code: RetryableErrorCode.allCases[0]),
         .sessionClosed(SessionClosedLine(code: 1000, reason: "test")),
+        // F-27 §5 item 4 (T-096a, format 22).
+        .hanOut(kind: .model, id: "result.navigation.cancelled.next"),
     ]
 
     /// The whole file text: format line, header, every event's lines, the closing lines.
@@ -137,8 +139,8 @@ struct RecordFormatTests {
         let w = MemoryWriter()
         record.drain(to: w)
         let lines = w.lines.withLock { $0 }
-        #expect(ConversationRecord.formatVersion == 21)
-        #expect(Array(lines.prefix(2)) == ["recordFormat 21", "app 0.1.0(1) abcdef0"])
+        #expect(ConversationRecord.formatVersion == 22)
+        #expect(Array(lines.prefix(2)) == ["recordFormat 22", "app 0.1.0(1) abcdef0"])
     }
 
     @Test("T-031u F-12 §21 rows 2-3: the fixed session encodes exactly to record-format-<formatVersion>.txt")
@@ -227,7 +229,7 @@ struct RecordOneLineTests {
         #expect(r.add(.toolResult(name: "web_search", ok: true, code: nil, data: ["answer": "x"], elapsedMs: nil), atMs: 4)
                     .allSatisfy { !$0.contains("\n") })
         let all = RecordFormatSession.encoded().split(separator: "\n", omittingEmptySubsequences: false).dropLast()
-        let header = Set(["recordFormat 21", "app 0.1.0(1) abcdef0"])
+        let header = Set(["recordFormat 22", "app 0.1.0(1) abcdef0"])
         #expect(all.allSatisfy { !$0.contains("\r") })
         // Every line after the header starts with its time (row 23's check, on the fixed session).
         let events = all.drop { !($0.first?.isNumber ?? false) || header.contains(String($0)) }

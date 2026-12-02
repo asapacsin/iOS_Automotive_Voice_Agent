@@ -400,6 +400,18 @@ in that language's bundle: SwiftUI `Text(_:tableName:bundle:comment:)` and `Stri
    `Text("…")`, `Button("…")`, `Label("…"`, `Toggle("…"`, `.navigationTitle("…")`, `.alert("…"` or
    `String(localized:` whose string is a catalog key and that has no `bundle:`.
 
+**Implementation notes (T-095g, 2026-12-02).**
+- `AppLanguage.launch` (App target) reads `app_language` once per run; `Bundle.app` is `AppLanguage.launch.bundle`.
+  SwiftUI's `Button`, `Toggle`, `Label`, `Picker`, `Section` and `LabeledContent` have no `bundle:` parameter, so
+  `App/NovaDrive/AppLanguageBundle.swift` adds initialisers `(_ key:, bundle:, …)` that build the same view with a
+  `Text(key, bundle:)` label; `.navigationTitle`, `.confirmationDialog` and `.accessibilityLabel` take that `Text`.
+- The picker rows show each language in itself (「English」, 「中文」) and the row title 「Language / 语言」 in both, in
+  every language (not looked up). The alert is one catalog entry looked up in the newly picked language's bundle.
+- The gate (item 8) also covers `Section(`, `Picker(`, `LabeledContent(`, `.confirmationDialog(` and
+  `.accessibilityLabel(` with a literal key (item 4 names them).
+- The String Catalogs keep `sourceLanguage` `zh-Hans` (their keys are the Chinese text, each with an explicit `en`
+  value); T-096e generates them from the packs.
+
 **Acceptance.**
 
 | # | Given / when | Then | Test |

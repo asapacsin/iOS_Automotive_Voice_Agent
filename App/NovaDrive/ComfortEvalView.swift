@@ -194,7 +194,7 @@ struct ComfortEvalView: View {
                 }
             }
         }
-        .navigationTitle("舒适场景测试")
+        .navigationTitle(Text("舒适场景测试", bundle: .app))
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { eval.foregrounded() } else { eval.backgrounded() }
         }

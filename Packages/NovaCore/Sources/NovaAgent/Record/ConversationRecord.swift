@@ -65,6 +65,9 @@ public enum RecordEvent: Sendable, Hashable {
     case voiceGemini(GeminiVoiceLine)
     /// F-24 §16 item 3 (T-020b): `session closed code= reason=`.
     case sessionClosed(SessionClosedLine)
+    /// F-27 §5 item 4 (T-096a, format 22): `han-out kind=<screen|model|prompt> id=<id>`, Chinese sent in a non-Chinese
+    /// pack from a dynamic value.
+    case hanOut(kind: HanOutKind, id: String)
     /// F-07 §15 item 8 (T-020b): `claim-cut turn= played_ms=`.
     case claimCut(turn: Int, playedMs: Int)
     /// F-13 §17 item 6 (T-032e): a `music …` line (search, preview start/playing/failed/cut/ended); numbers and codes.
@@ -301,6 +304,7 @@ public struct ConversationRecorder: Sendable {
             let rest = text.hasPrefix("music ") ? String(text.dropFirst("music ".count)) : text
             return [line("music", rest)]
         case .sessionClosed(let c): return lines(.session("closed \(c.fields)"), atMs: ms)
+        case .hanOut(let kind, let id): return [line("han-out", "kind=\(kind.rawValue) id=\(id)")]
         case .sessionGaveUp(let since, let attempts, let code):
             return lines(.session("gave-up ms=\(since) attempts=\(attempts) code=\(code.rawValue)"), atMs: ms)
         case .sessionResume(let handle, let result):
@@ -460,7 +464,7 @@ public final class ConversationRecord: Sendable {
     public static let capacity = 2000
     /// F-12 §21 item 1 (T-031u): the record's line format. Any change to a line's text, or an event kind added or
     /// removed, needs this +1, a new `record-format-<n>.txt` fixture and a line in specs/contracts/record-format.md.
-    public static let formatVersion = 21
+    public static let formatVersion = 22
     /// F-26 §5 item 4a (T-095b, format 21): the session-start line, the playback format then `voice=<name>`.
     public static func sessionStartLine(format: String, voice: String) -> String { "\(format) voice=\(voice)" }
     /// §21 item 1: the first line of every new file. A file without it is format 0.

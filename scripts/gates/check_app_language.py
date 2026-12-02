@@ -3,7 +3,11 @@
 
 - Every key of App/NovaDrive/Localizable.xcstrings and InfoPlist.xcstrings has a non-empty `zh-Hans` and `en` value.
 - InfoPlist.xcstrings has the four usage descriptions in both languages; App/project.yml keeps each key (iOS needs it
-  in Info.plist) with the zh-Hans text (row 21 as amended 2026-12-02).
+  in Info.plist) with the English text, and English is the development language (rows 21 and 29, §9 item 5).
+- §9 item 8 (T-095g, row 29): every catalog lookup in App/NovaDrive passes the chosen language's bundle: a `Text("…")`,
+  `Button("…"`, `Label("…"`, `Toggle("…"`, `Section("…"`, `Picker("…"`, `LabeledContent("…"`, `.navigationTitle("…")`,
+  `.alert("…"`, `.confirmationDialog("…"`, `.accessibilityLabel("…")` or `String(localized: "…"` whose string is a
+  catalog key and whose argument list has no `bundle:` fails.
 - No Swift string literal with a Han character is shown on screen outside the catalog and the `Phrasebook`: every such
   literal (comments skipped) in App/NovaDrive and in NovaCore's screen-text files is a catalog key or matches an entry
   of the allow-list (scripts/gates/app_language_allow.txt): `<path>: <literal text>  # why` or `<path>  # why`.
@@ -79,6 +83,79 @@ def literals(source: str) -> list[str]:
     return out
 
 
+LOOKUP = re.compile(r'(?<![\w.])(?:Text|Button|Label|Toggle|Section|Picker|LabeledContent)\(\s*(?=")'
+                    r'|\.(?:navigationTitle|alert|confirmationDialog|accessibilityLabel)\(\s*(?=")'
+                    r'|(?<![\w.])String\(\s*localized:\s*(?=")')
+
+
+def code_only(source: str) -> str:
+    """The source with comments blanked (same length; string literals kept), so lookups in comments do not count."""
+    out, i, n = list(source), 0, len(source)
+    while i < n:
+        if source.startswith("//", i):
+            j = source.find("\n", i)
+            j = n if j < 0 else j
+        elif source.startswith("/*", i):
+            j = source.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+        elif source[i] == '"':
+            i = _literal_end(source, i)
+            continue
+        else:
+            i += 1
+            continue
+        for k in range(i, j):
+            if out[k] != "\n":
+                out[k] = " "
+        i = j
+    return "".join(out)
+
+
+def _literal_end(source: str, i: int) -> int:
+    """Index just past the (single- or triple-quoted) literal that starts at `source[i] == '"'`."""
+    quote = '"""' if source.startswith('"""', i) else '"'
+    j, depth, n = i + len(quote), 0, len(source)
+    while j < n:
+        c = source[j]
+        if depth == 0:
+            if source.startswith(quote, j):
+                return j + len(quote)
+            if c == "\\":
+                if source.startswith("\\(", j):
+                    depth, j = 1, j + 2
+                    continue
+                j += 2
+                continue
+        elif c == '"':
+            j = _literal_end(source, j)
+            continue
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        j += 1
+    return n
+
+
+def unbundled(source: str) -> list[str]:
+    """§9 item 8: the first literal of each lookup call (Text, Button, …, String(localized:)) whose argument list has no
+    `bundle:`."""
+    code, out = code_only(source), []
+    for m in LOOKUP.finditer(code):
+        start = m.end()
+        end = _literal_end(code, start)
+        j, depth = end, 1
+        while j < len(code) and depth:
+            if code[j] == '"':
+                j = _literal_end(code, j)
+                continue
+            depth += {"(": 1, ")": -1}.get(code[j], 0)
+            j += 1
+        if not re.search(r"\bbundle:", code[end:j]):
+            out.append(code[start + 1:end - 1])
+    return out
+
+
 def shape(text: str) -> str:
     """Interpolations and format placeholders both become `%`, so `\\(n) 分钟` matches the key `%lld 分钟`; a key's `%%`
     is a literal percent sign."""
@@ -135,15 +212,20 @@ def problems(root: pathlib.Path = ROOT) -> list[str]:
     out += plist_out
     out += [f"{INFOPLIST}: no {k}" for k in USAGE if (root / INFOPLIST).exists() and k not in plist_keys]
     project = (root / PROJECT).read_text(encoding="utf-8") if (root / PROJECT).exists() else ""
-    # Row 21 (amended): iOS needs each key in Info.plist; project.yml's base text equals the catalog's zh-Hans value.
+    # Row 21 (amended): iOS needs each key in Info.plist; project.yml's base text equals the catalog's en value (§9 item 5).
     plist = json.loads((root / INFOPLIST).read_text(encoding="utf-8")) if (root / INFOPLIST).exists() else {}
     for k in USAGE:
         m = re.search(rf"^\s*INFOPLIST_KEY_{k}:\s*(.+?)\s*$", project, re.M)
-        zh = plist.get("strings", {}).get(k, {}).get("localizations", {}).get("zh-Hans", {}).get("stringUnit", {}).get("value")
+        en = plist.get("strings", {}).get(k, {}).get("localizations", {}).get("en", {}).get("stringUnit", {}).get("value")
         if not m:
             out.append(f"{PROJECT}: no INFOPLIST_KEY_{k} (iOS needs the key in Info.plist)")
-        elif zh is not None and m.group(1) != zh:
-            out.append(f"{PROJECT}: INFOPLIST_KEY_{k} differs from the zh-Hans value in {INFOPLIST}")
+        elif en is not None and m.group(1) != en:
+            out.append(f"{PROJECT}: INFOPLIST_KEY_{k} differs from the en value in {INFOPLIST}")
+    # §9 item 5 (T-095g, row 29): English is the development language.
+    for setting in ("developmentLanguage", "CFBundleDevelopmentRegion"):
+        m = re.search(rf"^\s*{setting}:\s*(\S+)\s*$", project, re.M)
+        if not m or m.group(1) != "en":
+            out.append(f"{PROJECT}: {setting} is not en (F-26 §9 item 5)")
     shaped = {shape(k) for k in keys}
     allow_files, allow_lines = allow_entries(root)
     files = sorted((root / APP).rglob("*.swift")) + [root / p for p in CORE_SCREEN]
@@ -157,6 +239,11 @@ def problems(root: pathlib.Path = ROOT) -> list[str]:
             if text in keys or shape(text) in shaped or (rel, text) in allow_lines:
                 continue
             out.append(f"{rel}: Chinese text shown outside the catalog and Phrasebook: {text!r}")
+    for f in sorted((root / APP).rglob("*.swift")):
+        rel = f.relative_to(root).as_posix()
+        for text in unbundled(f.read_text(encoding="utf-8")):
+            if text in keys or shape(text) in shaped:
+                out.append(f"{rel}: catalog lookup without bundle: (F-26 §9 item 8): {text!r}")
     return out
 
 

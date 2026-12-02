@@ -1,0 +1,7 @@
+{
+  "code": "zh",
+  "name": "中文",
+  "bcp47": "zh-CN",
+  "replyLanguage": "zh",
+  "alsoUnderstands": ["en", "ja"]
+}

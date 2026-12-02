@@ -42,7 +42,7 @@ struct TripCardsView: View {
         case .cards where model.tripCardsHidden, .emptyDay where model.tripCardsHidden:
             // §22 item 1: one 「行程」 button; a tap is the current day's read (shows the cards again).
             HStack {
-                Button("行程") { Task { await runtime.tripTap(.day(model.tripPlans?.currentDay ?? 1)) } }
+                Button("行程", bundle: .app) { Task { await runtime.tripTap(.day(model.tripPlans?.currentDay ?? 1)) } }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("trip-show")
                 Spacer()
@@ -91,7 +91,7 @@ struct TripCardsView: View {
                                                 navigating: model.nav.navigating) {
                     case .some(.next(let name)):
                         Button { Task { await runtime.tripTap(.next) } } label: {
-                            Label("去下一站：\(name)", systemImage: "location.north.line.fill")
+                            Label("去下一站：\(name)", bundle: .app, systemImage: "location.north.line.fill")
                         }
                         .buttonStyle(.borderedProminent)
                         .lineLimit(1)
@@ -99,7 +99,7 @@ struct TripCardsView: View {
                         .screenPanel(.tripNextButton)
                     case .some(.stop):
                         Button { Task { await runtime.stopNavigationTap() } } label: {
-                            Label("结束导航", systemImage: "xmark.circle").frame(minHeight: 44)
+                            Label("结束导航", bundle: .app, systemImage: "xmark.circle").frame(minHeight: 44)
                         }
                         .buttonStyle(.bordered)
                         .tint(.red)
@@ -149,7 +149,7 @@ extension TripCardsView {
     }
 
     private var plansButton: some View {
-        Button("我的行程") { model.tripPlansOpen = true }
+        Button("我的行程", bundle: .app) { model.tripPlansOpen = true }
             .buttonStyle(.bordered)
             .accessibilityIdentifier("trip-plans")
     }
@@ -172,22 +172,22 @@ struct TripPlansSheet: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(plan.name).font(.headline)
-                            Text("\(plan.days)天 · \(plan.stops)个地点").font(.caption).foregroundStyle(.secondary)
+                            Text("\(plan.days)天 · \(plan.stops)个地点", bundle: .app).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     .swipeActions {
-                        Button("删除", role: .destructive) { deleting = plan }
+                        Button("删除", bundle: .app, role: .destructive) { deleting = plan }
                     }
                 }
             }
             .overlay {
-                if model.tripPlans?.saved.isEmpty ?? true { Text("还没有存过行程").foregroundStyle(.secondary) }
+                if model.tripPlans?.saved.isEmpty ?? true { Text("还没有存过行程", bundle: .app).foregroundStyle(.secondary) }
             }
-            .navigationTitle("我的行程")
-            .toolbar { Button("完成") { model.tripPlansOpen = false } }
-            .confirmationDialog("删除这个行程？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            .navigationTitle(Text("我的行程", bundle: .app))
+            .toolbar { Button("完成", bundle: .app) { model.tripPlansOpen = false } }
+            .confirmationDialog(Text("删除这个行程？", bundle: .app), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                                 titleVisibility: .visible) {
-                Button("删除「\(deleting?.name ?? "")」", role: .destructive) {
+                Button("删除「\(deleting?.name ?? "")」", bundle: .app, role: .destructive) {
                     if let name = deleting?.name { Task { await runtime.tripTap(.deletePlan(name)) } }
                     deleting = nil
                 }
@@ -240,7 +240,7 @@ private struct TripCardView: View {
                 TripPhotoView(url: card.photoURL, kind: card.kind)
                     .frame(width: 132, height: 84)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
-                Text("\(card.index)")
+                Text("\(card.index)", bundle: .app)
                     .font(.title2.weight(.heavy))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 7)
@@ -252,7 +252,7 @@ private struct TripCardView: View {
                         Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.palette)
                             .foregroundStyle(.white, .black.opacity(0.6))
                     }
-                    .accessibilityLabel("去掉第\(card.index)个")
+                    .accessibilityLabel(Text("去掉第\(card.index)个", bundle: .app))
                     .accessibilityIdentifier("trip-remove-\(card.index)")
                 }
                 .padding(4)
@@ -272,12 +272,12 @@ private struct TripCardView: View {
             if let event = card.event { Text(event).font(.caption2).foregroundStyle(.purple).lineLimit(1) }
             HStack(spacing: 4) {
                 if let district = card.district { Text(district) }
-                if let km = card.km { Text(String(format: String(localized: "%.1f 公里"), km)) }
-                if let minutes = card.minutes { Text("车程\(minutes)分钟") }
+                if let km = card.km { Text(String(format: String(localized: "%.1f 公里", bundle: .app), km)) }
+                if let minutes = card.minutes { Text("车程\(minutes)分钟", bundle: .app) }
                 // F-15b §71 item 6 (T-040zx): a leg across the Macau/Hong Kong border.
                 if let border = card.border { Text(border).foregroundStyle(.orange) }
-                if card.mark == .visited { Text("已到").foregroundStyle(.green) }
-                if card.mark == .skipped { Text("跳过").foregroundStyle(.secondary) }
+                if card.mark == .visited { Text("已到", bundle: .app).foregroundStyle(.green) }
+                if card.mark == .skipped { Text("跳过", bundle: .app).foregroundStyle(.secondary) }
             }
             .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }
@@ -402,17 +402,17 @@ struct TripDetailSheet: View {
             TripPhotoView(url: place?.photoURL ?? card.photoURL, kind: card.kind)
                 .frame(height: 180)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-            Text("\(card.index) \(card.name)").font(.title3.weight(.bold))
+            Text("\(card.index) \(card.name)", bundle: .app).font(.title3.weight(.bold))
             if let pinyin = card.pinyin { Text(pinyin).font(.subheadline).foregroundStyle(.secondary) }
             if let mapName = card.place { Text(mapName).font(.subheadline).foregroundStyle(.secondary) }
             // §21 items 2, 4: 「介绍」 under the name; none for a saved 家/公司 stop.
             if !card.placeID.hasPrefix("saved_") {
-                Text("介绍").font(.headline)
+                Text("介绍", bundle: .app).font(.headline)
                 switch intro {
                 case .text(let text)?: Text(text)
-                case .failed?: Text("没有查到介绍").foregroundStyle(.secondary)
+                case .failed?: Text("没有查到介绍", bundle: .app).foregroundStyle(.secondary)
                 case .none?: EmptyView()
-                case nil: Text("正在查介绍…").foregroundStyle(.secondary)
+                case nil: Text("正在查介绍…", bundle: .app).foregroundStyle(.secondary)
                 }
             }
             if let place {
@@ -422,7 +422,7 @@ struct TripDetailSheet: View {
             } else if loading {
                 ProgressView()
             } else {
-                Text("没有查到详情").foregroundStyle(.secondary)
+                Text("没有查到详情", bundle: .app).foregroundStyle(.secondary)
             }
         }
         .font(.subheadline)

@@ -1,17 +1,29 @@
+import Foundation
 import Testing
 @testable import NovaKit
 
 /// F-26 §5 items 1-2 (T-095a): the app language and the Phrasebook.
 @Suite("T-095a F-26 app language and Phrasebook")
 struct AppLanguageTests {
-    @Test("T-095a F-26 row 1: preferredLocalizations en, en-GB, zh-Hans, ja give AppLanguage en, en, zh, zh")
-    func row1() {
-        #expect(AppLanguage.resolve(preferredLocalizations: ["en"]) == .en)
-        #expect(AppLanguage.resolve(preferredLocalizations: ["en-GB"]) == .en)
-        #expect(AppLanguage.resolve(preferredLocalizations: ["zh-Hans"]) == .zh)
-        #expect(AppLanguage.resolve(preferredLocalizations: ["ja"]) == .zh)
-        #expect(AppLanguage.resolve(preferredLocalizations: []) == .zh)
-        #expect(AppLanguage.resolve(preferredLocalizations: ["english"]) == .zh)
+    @Test("T-095g F-26 row 28: app_language absent, en, zh, ja, empty give AppLanguage en, en, zh, en, en")
+    func row28() {
+        #expect(AppLanguage.resolve(stored: nil) == .en)
+        #expect(AppLanguage.resolve(stored: "en") == .en)
+        #expect(AppLanguage.resolve(stored: "zh") == .zh)
+        #expect(AppLanguage.resolve(stored: "ja") == .en)
+        #expect(AppLanguage.resolve(stored: "") == .en)
+        #expect(AppLanguage.defaultsKey == "app_language")
+    }
+
+    @Test("T-095g F-26 §9 item 4: the bundle is the language's lproj folder, the main bundle when it is missing")
+    func bundle() throws {
+        #expect(AppLanguage.en.lproj == "en" && AppLanguage.zh.lproj == "zh-Hans")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lang-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("zh-Hans.lproj"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let main = try #require(Bundle(path: dir.path))
+        #expect(AppLanguage.zh.bundle(in: main).bundlePath.hasSuffix("zh-Hans.lproj"))
+        #expect(AppLanguage.en.bundle(in: main).bundlePath == main.bundlePath)
     }
 
     @Test("T-095a F-26 row 3: every Phrasebook entry has both languages (the initializer requires both; none empty or Chinese in en)")

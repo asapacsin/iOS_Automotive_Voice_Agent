@@ -84,6 +84,33 @@ reply in Chinese, a weather failure handed to her as `{"what":"天气"}`.
 5. **PC replay before an English build:** the English agent setup on Gemini with fixed driver turns (greeting,
    navigate, weather, trip, events, a failed tool), 5 runs each, 0 Chinese replies. About 150 Gemini calls.
 
+**Implementation notes (T-096a, 2026-12-02): the pack contract T-096b-g follow.**
+1. **Files.** `specs/contracts/languages/<code>/pack.json` plus one JSON file per area (`screen.json`, `agent.json`,
+   `tools.json`, `results.json`, `spoken.json`, `phrases.json`, `services.json`) and `prompts/<name>.txt`. An area file
+   is an object id → entry; an entry is a text, a list of texts (phrases), or `{"text": …, "han": "<reason>"}`. Each
+   task adds its own area file to both packs; the generator merges every file it finds.
+2. **Ids.** Dotted lowerCamel, two segments or more. The first segment is the namespace and belongs to one area file
+   (two files using one namespace fail), so parallel areas cannot collide; an id lives in one file. A prompt's id is
+   `prompt.<file name in lowerCamel>` (`trip-planner.txt` → `prompt.tripPlanner`; one trailing line feed dropped).
+   `en` is the reference pack: every other pack has exactly its ids, the same shape (text or list) and placeholders.
+3. **Swift.** `scripts/codegen/language_packs.py` writes one file, `LanguagePack+Generated.swift` (sorted, so two areas
+   added in parallel merge; on a conflict in it, regenerate). `pack.<namespace>.<member>`; three or more segments put
+   the middle ones in a nested group (`result.navigation.cancelled.next` → `pack.result.navigationCancelled.next`). A
+   text with `{placeholders}` is a function with `String` parameters in alphabetical order
+   (`pack.note.tripState(days:start:)`); a list is `[String]`. Values are filled in one pass. `LanguagePack.of(_:)`
+   maps `AppLanguage` to its pack; `LanguagePack.all`, `.named(code)` list the folders (row 12).
+4. **Checks.** `run_static.sh` runs `language_packs.py --check` (§5 item 1, and the generated file must be current)
+   and `check_language_packs.py` (§5 item 2). Its allow-list `scripts/gates/language_packs_allow.txt` holds
+   `<path>  <count>`: a listed file may keep at most that many Chinese literals (a cap, not an exact count, so parallel
+   moves need not edit one line); `--tighten` lowers the caps. Tests, `Eval/`, `*Generated.swift` and the four
+   developer screens (AudioSpike, ComfortEval, Recorder, UITestDrive) are out of scope. Han in a pack is checked for
+   every pack whose `replyLanguage` is not `zh`.
+5. **Sweep.** `LanguagePackTests.row3` renders every text and list of `LanguagePack.en` with fixture values; a moved
+   area is swept with no test change. Builders that take the pack (T-096b-d) add their fixture outputs to the sweep.
+6. **han-out.** `LanguagePack.leaksHan(_:)` and `RecordEvent.hanOut(kind:id:)` (record format 22) exist; each area
+   records it where it sends a dynamic value. Row 12's "the app can run in it" needs an `AppLanguage` case for the new
+   code (F-26 §9 knows `en` and `zh`); the generator and the Swift build need no change.
+
 ## 6. Moving today's code into the packs
 
 Each task moves one kind of text into the packs and removes those files from the allow-list.

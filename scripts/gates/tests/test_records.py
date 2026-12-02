@@ -89,6 +89,21 @@ class RecordScriptsTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertIn("Ava_v3.1", out.getvalue())
 
+    def test_t096a_format22_han_out_counted(self):
+        """T-096a F-27 §5 item 4: a format-22 record reads; its `han-out` lines are counted per kind on stderr."""
+        import contextlib
+        import io
+        rows = read.read(FIX / "record-format-22.txt")
+        self.assertEqual(read.han_out(rows), {"model": 1})
+        self.assertTrue(any(r["kind"] == "han-out" and r["fields"] == "kind=model id=result.navigation.cancelled.next"
+                            for r in rows))
+        err, out = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            status = read.main([str(FIX / "record-format-22.txt")])
+        self.assertEqual(status, 0)
+        self.assertIn("han-out model=1", err.getvalue())
+        self.assertNotIn("han-out model=1", out.getvalue())
+
     def test_t016q_voice_model_header_fills_model(self):
         """T-016q F-05 §15 item 6 (review): the header's `voiceModel` is the session's model in every row."""
         rows = read.read(FIX / "record-format-17.txt")

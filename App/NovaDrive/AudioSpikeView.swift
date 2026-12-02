@@ -26,13 +26,13 @@ struct AudioSpikeView: View {
                         .disabled(running)
                 }
                 if let report {
-                    Section("结果") {
+                    Section("结果", bundle: .app) {
                         Text(report).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
                         ShareLink(item: report)
                     }
                 }
             }
-            .navigationTitle("音频测试")
+            .navigationTitle(Text("音频测试", bundle: .app))
         }
     }
 
