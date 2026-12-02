@@ -3,9 +3,10 @@ name: NovaDrive
 options:
   deploymentTarget:
     iOS: "18.0"
-  # F-26 §5 item 1 (T-095a): 中文 is the development region (a phone with neither language gets it); en is the second
-  # localization. The texts are in NovaDrive/Localizable.xcstrings and NovaDrive/InfoPlist.xcstrings.
-  developmentLanguage: zh-Hans
+  # F-26 §9 item 5 (T-095g): English is the development language; zh-Hans is the second localization. The app shows
+  # the language chosen in its own 设置 picker (`app_language`). The texts are in NovaDrive/Localizable.xcstrings and
+  # NovaDrive/InfoPlist.xcstrings.
+  developmentLanguage: en
 packages:
   NovaCore:
     path: ../Packages/NovaCore
@@ -41,9 +42,10 @@ targets:
       path: NovaDrive/Info.plist
       properties:
         UIFileSharingEnabled: true
-        # F-26 §5 item 1 (T-095a): the two localizations iOS offers under 设置 → NovaDrive → 语言.
-        CFBundleDevelopmentRegion: zh-Hans
-        CFBundleLocalizations: [zh-Hans, en]
+        # F-26 §9 item 5 (T-095g): English first; both localizations are bundled (each `.lproj` is looked up by
+        # the app's own language choice).
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, zh-Hans]
         # F-13a §10 item 1 (T-032i): the short commit, passed by codemagic.yaml; unset → 「unknown」 in 设置 and the record.
         NovaGitCommit: $(NOVA_GIT_COMMIT)
         # F-23 / OQ-IOS-4: used only while a voice session or route guidance is active (review notes).
@@ -88,12 +90,13 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Nova Drive
-        # F-26 row 21 (T-095a, amended): iOS needs each usage key in Info.plist itself; this base (zh-Hans) text must
-        # equal NovaDrive/InfoPlist.xcstrings, which carries both languages (check_app_language.py checks it).
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: Nova Drive 需要用麦克风听你的语音指令。
-        INFOPLIST_KEY_NSCameraUsageDescription: Nova Drive 需要用摄像头回答你关于画面的问题。
-        INFOPLIST_KEY_NSContactsUsageDescription: Nova Drive 需要读取通讯录，才能按名字帮你打电话。
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Nova Drive 用你的位置搜索附近的地点、规划路线和查询当地天气。
+        # F-26 row 21 (amended), §9 item 5 (T-095g): iOS needs each usage key in Info.plist itself; this base (English)
+        # text must equal the en value in NovaDrive/InfoPlist.xcstrings, which carries both languages
+        # (check_app_language.py checks it).
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Nova Drive listens to your voice commands.
+        INFOPLIST_KEY_NSCameraUsageDescription: Nova Drive uses the camera to answer your questions about what it sees.
+        INFOPLIST_KEY_NSContactsUsageDescription: Nova Drive reads your contacts to call people by name.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Nova Drive uses your location to find nearby places, plan routes and check the local weather.
         # F-26 §5 item 2 (T-095a, row 21): the microphone, camera, contacts and location usage descriptions are in
         # NovaDrive/InfoPlist.xcstrings, in zh-Hans and en.
         INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES

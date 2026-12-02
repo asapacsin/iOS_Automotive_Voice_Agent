@@ -42,3 +42,4 @@ App/NovaDrive/LocalSpeechModels.swift: 打断词：仅文字  # debug view
 App/NovaDrive/Wake/AIKitWakeEngine.swift: 你好小诺  # driver phrase table
 Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift: 机场  # map-name match word (finds an airport), not shown
 Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift: 空港  # map-name match word (finds an airport), not shown
+App/NovaDrive/SettingsView.swift: 中文  # language name in the 设置 picker, shown as itself in both languages (F-26 §9 item 1)

@@ -16,15 +16,15 @@ struct VoiceModelSection: View {
     }
 
     var body: some View {
-        Section("语音模型") {
-            Picker("语音模型", selection: selection) {
+        Section(String(localized: "语音模型", bundle: L10n.bundle)) {
+            Picker(String(localized: "语音模型", bundle: L10n.bundle), selection: selection) {
                 ForEach(VoiceModel.allCases, id: \.rawValue) { model in
                     Text(model.label).tag(model)
                         .disabled(!model.isAvailable(qwenKeySaved: qwenKeySaved))
                 }
             }
             if let reason = VoiceModel.qwenFlash.disabledReason(qwenKeySaved: qwenKeySaved) {
-                Text("Qwen：\(ScreenText.localized(reason))").font(.footnote).foregroundStyle(.secondary)
+                Text("Qwen：\(ScreenText.localized(reason))", bundle: L10n.bundle).font(.footnote).foregroundStyle(.secondary)
             }
             Text(ScreenText.localized(VoiceModel.nextConnectNote)).font(.footnote).foregroundStyle(.secondary)
         }

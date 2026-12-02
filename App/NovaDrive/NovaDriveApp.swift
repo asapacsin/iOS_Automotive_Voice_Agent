@@ -53,9 +53,9 @@ struct NovaDriveApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $navigation.tab) {
-                DriveView().tabItem { Label("驾驶", systemImage: "steeringwheel") }.tag(AppTab.drive)
-                ContentView().tabItem { Label("车辆", systemImage: "car") }.tag(AppTab.vehicle)
-                SettingsView(language: RuntimeHolder.shared.runtime.language).screenPanel(.settings).tabItem { Label("设置", systemImage: "key") }.tag(AppTab.settings)
+                DriveView().tabItem { Label(String(localized: "驾驶", bundle: L10n.bundle), systemImage: "steeringwheel") }.tag(AppTab.drive)
+                ContentView().tabItem { Label(String(localized: "车辆", bundle: L10n.bundle), systemImage: "car") }.tag(AppTab.vehicle)
+                SettingsView(language: RuntimeHolder.shared.runtime.language).screenPanel(.settings).tabItem { Label(String(localized: "设置", bundle: L10n.bundle), systemImage: "key") }.tag(AppTab.settings)
             }
         }
     }
@@ -99,16 +99,16 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("模拟车辆") {
+                Section(String(localized: "模拟车辆", bundle: L10n.bundle)) {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]) {
                         ForEach(actions, id: \.0) { title, tool, args in
-                            Button(LocalizedStringKey(title)) { Task { await model.run(tool, args) } }
+                            Button(String(localized: String.LocalizationValue(title), bundle: L10n.bundle)) { Task { await model.run(tool, args) } }
                                 .buttonStyle(.bordered)
                                 .frame(maxWidth: .infinity)
                         }
                     }
                 }
-                Section("结果") {
+                Section(String(localized: "结果", bundle: L10n.bundle)) {
                     ForEach(Array(model.log.enumerated()), id: \.offset) { Text($0.element) }
                 }
             }

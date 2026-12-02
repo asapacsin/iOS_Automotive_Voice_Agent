@@ -7,6 +7,10 @@
 - No Swift string literal with a Han character is shown on screen outside the catalog and the `Phrasebook`: every such
   literal (comments skipped) in App/NovaDrive and in NovaCore's screen-text files is a catalog key or matches an entry
   of the allow-list (scripts/gates/app_language_allow.txt): `<path>: <literal text>  # why` or `<path>  # why`.
+- F-26 §9 items 5 and 8 (T-095g), row 29: project.yml's development language is `en` and each usage description holds
+  the English text; no catalog lookup in App/NovaDrive (`Text("…"`, `Button("…"`, `Label("…"`, `Toggle("…"`,
+  `Picker("…"`, `LabeledContent("…"`, `Section("…"`, `.navigationTitle("…"`, `.confirmationDialog("…"`, `.alert("…"`,
+  `String(localized: "…"`) whose string is a catalog key lacks `bundle:`.
 """
 import json
 import pathlib
@@ -129,22 +133,74 @@ def allow_entries(root: pathlib.Path) -> tuple[set[str], set[tuple[str, str]]]:
     return files, lines
 
 
+LOOKUP = re.compile(r'\b(?:Text|Button|Label|Toggle|Picker|LabeledContent|Section|navigationTitle|confirmationDialog|alert)\("'
+                    r'|\bString\(localized: "')
+
+
+def literal_end(source: str, i: int) -> int:
+    """Index just past the literal whose opening quote is at `i`; nested literals inside `\\(…)` are skipped."""
+    i, depth = i + 1, 0
+    while i < len(source):
+        c = source[i]
+        if depth == 0 and c == '"':
+            return i + 1
+        if c == "\\":
+            depth += source.startswith("\\(", i)
+            i += 2
+            continue
+        if depth and c == '"':
+            i = literal_end(source, i)
+            continue
+        if depth and c == "(":
+            depth += 1
+        elif depth and c == ")":
+            depth -= 1
+        i += 1
+    return i
+
+
+def lookups_without_bundle(root: pathlib.Path, keys: set[str], shaped: set[str]) -> list[str]:
+    """§9 item 8: a catalog lookup in App/NovaDrive whose literal is a catalog key and has no `bundle:` right after it
+    (or, for a non-`Text` control, is not wrapped in `String(localized: …, bundle:)`)."""
+    out = []
+    for f in sorted((root / APP).rglob("*.swift")):
+        rel = f.relative_to(root).as_posix()
+        source = f.read_text(encoding="utf-8")
+        for m in LOOKUP.finditer(source):
+            line_start = source.rfind("\n", 0, m.start()) + 1
+            if source[line_start:m.start()].lstrip().startswith("//"):
+                continue
+            q = m.end() - 1
+            end = literal_end(source, q)
+            text = source[q + 1:end - 1]
+            if not (text in keys or shape(text) in shaped):
+                continue
+            if re.match(r"\s*,\s*bundle:", source[end:end + 40]):
+                continue
+            line = source.count("\n", 0, m.start()) + 1
+            out.append(f"{rel}:{line}: catalog lookup without bundle: {text!r} (F-26 §9 item 8)")
+    return out
+
+
 def problems(root: pathlib.Path = ROOT) -> list[str]:
     out, keys = catalog_problems(root / CATALOG, CATALOG)
     plist_out, plist_keys = catalog_problems(root / INFOPLIST, INFOPLIST)
     out += plist_out
     out += [f"{INFOPLIST}: no {k}" for k in USAGE if (root / INFOPLIST).exists() and k not in plist_keys]
     project = (root / PROJECT).read_text(encoding="utf-8") if (root / PROJECT).exists() else ""
-    # Row 21 (amended): iOS needs each key in Info.plist; project.yml's base text equals the catalog's zh-Hans value.
+    # Row 21 (amended), §9 item 5: iOS needs each key in Info.plist; project.yml's base text equals the catalog's en value.
     plist = json.loads((root / INFOPLIST).read_text(encoding="utf-8")) if (root / INFOPLIST).exists() else {}
     for k in USAGE:
         m = re.search(rf"^\s*INFOPLIST_KEY_{k}:\s*(.+?)\s*$", project, re.M)
-        zh = plist.get("strings", {}).get(k, {}).get("localizations", {}).get("zh-Hans", {}).get("stringUnit", {}).get("value")
+        en = plist.get("strings", {}).get(k, {}).get("localizations", {}).get("en", {}).get("stringUnit", {}).get("value")
         if not m:
             out.append(f"{PROJECT}: no INFOPLIST_KEY_{k} (iOS needs the key in Info.plist)")
-        elif zh is not None and m.group(1) != zh:
-            out.append(f"{PROJECT}: INFOPLIST_KEY_{k} differs from the zh-Hans value in {INFOPLIST}")
+        elif en is not None and m.group(1) != en:
+            out.append(f"{PROJECT}: INFOPLIST_KEY_{k} differs from the en value in {INFOPLIST}")
+    if project and not re.search(r"^\s*developmentLanguage:\s*en\s*$", project, re.M):
+        out.append(f"{PROJECT}: developmentLanguage is not en (F-26 §9 item 5)")
     shaped = {shape(k) for k in keys}
+    out += lookups_without_bundle(root, keys, shaped)
     allow_files, allow_lines = allow_entries(root)
     files = sorted((root / APP).rglob("*.swift")) + [root / p for p in CORE_SCREEN]
     for f in files:

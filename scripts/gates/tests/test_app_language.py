@@ -1,4 +1,4 @@
-"""T-095a F-26 rows 2 and 21: scripts/gates/check_app_language.py."""
+"""T-095a F-26 rows 2 and 21, T-095g row 29: scripts/gates/check_app_language.py."""
 import json
 import pathlib
 import sys
@@ -18,7 +18,7 @@ def catalog(entries: dict) -> str:
 class AppLanguageGateTests(unittest.TestCase):
     def tree(self, swift: str, keys: dict | None = None, plist: dict | None = None, project: str = "",
              allow: str = "") -> pathlib.Path:
-        project = project or "".join(f"INFOPLIST_KEY_{k}: 中\n" for k in gate.USAGE)
+        project = project or "developmentLanguage: en\n" + "".join(f"INFOPLIST_KEY_{k}: e\n" for k in gate.USAGE)
         root = pathlib.Path(self.tmp.name)
         app = root / "App" / "NovaDrive"
         app.mkdir(parents=True, exist_ok=True)
@@ -37,13 +37,12 @@ class AppLanguageGateTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    PROJECT = "".join(f"INFOPLIST_KEY_{k}: 中\n" for k in gate.USAGE)
 
     def test_t095a_row2_keys_and_literals(self):
         keys = {"设置": {"zh-Hans": "设置", "en": "Settings"}, "%lld 分钟": {"zh-Hans": "%lld 分钟", "en": "%lld min"}}
-        swift = 'Text("设置")\nText("\\(m) 分钟")\n// 注释里的中文\n/* 也是注释 */\nlet x = "Hello"\n'
+        swift = 'Text("设置", bundle: b)\nText("\\(m) 分钟", bundle: b)\n// 注释里的中文\n/* 也是注释 */\nlet x = "Hello"\n'
         self.assertEqual(gate.problems(self.tree(swift, keys)), [])
-        bad = gate.problems(self.tree(swift + 'Button("开始") {}\n', keys))
+        bad = gate.problems(self.tree(swift + 'Button(String(localized: "开始", bundle: b)) {}\n', keys))
         self.assertEqual(len(bad), 1)
         self.assertIn("开始", bad[0])
         allowed = gate.problems(self.tree(swift + 'note("[系统] 屏幕")\n', keys,
@@ -66,18 +65,35 @@ class AppLanguageGateTests(unittest.TestCase):
             self.assertTrue(any(rel in p and "导航中" in p for p in bad), bad)
 
     def test_t095a_row2_missing_english(self):
-        bad = gate.problems(self.tree('Text("设置")\n', {"设置": {"zh-Hans": "设置", "en": ""}}))
+        bad = gate.problems(self.tree('Text("设置", bundle: b)\n', {"设置": {"zh-Hans": "设置", "en": ""}}))
         self.assertTrue(any("no en value" in p for p in bad))
 
     def test_t095a_row21_usage_descriptions(self):
-        """Row 21 as amended: catalog has both languages; project.yml keeps each key with the zh-Hans text."""
-        good = "".join(f"        INFOPLIST_KEY_{k}: 中\n" for k in gate.USAGE)
+        """Row 21 as amended, §9 item 5: catalog has both languages; project.yml keeps each key with the en text."""
+        good = "developmentLanguage: en\n" + "".join(f"        INFOPLIST_KEY_{k}: e\n" for k in gate.USAGE)
         self.assertEqual(gate.problems(self.tree("", project=good)), [])
         bad = gate.problems(self.tree("", plist={}, project="INFOPLIST_KEY_NSCameraUsageDescription: 摄像头\n"))
         self.assertTrue(any("no NSMicrophoneUsageDescription" in p for p in bad))
         self.assertTrue(any("no INFOPLIST_KEY_NSMicrophoneUsageDescription" in p for p in bad))
-        differs = gate.problems(self.tree("", project=good.replace(": 中", ": 别的", 1)))
-        self.assertTrue(any("differs from the zh-Hans value" in p for p in differs))
+        differs = gate.problems(self.tree("", project=good.replace("Description: e", "Description: 别的", 1)))
+        self.assertTrue(any("differs from the en value" in p for p in differs))
+
+    def test_t095g_row29_lookups_need_bundle(self):
+        """§9 item 8: a catalog lookup without `bundle:` fails; with it, or a non-key string, passes."""
+        keys = {"设置": {"zh-Hans": "设置", "en": "Settings"}, "%lld 分钟": {"zh-Hans": "%lld 分钟", "en": "%lld min"},
+                "开始": {"zh-Hans": "开始", "en": "Start"}}
+        good = ('Text("设置", bundle: L10n.bundle)\nButton(String(localized: "开始", bundle: L10n.bundle)) {}\n'
+                'Text("\\(f("x")) 分钟", bundle: L10n.bundle)\nText("plain")\n// Text("设置")\n')
+        self.assertEqual(gate.problems(self.tree(good, keys)), [])
+        for bad_src in ['Text("设置")\n', 'Button("开始") {}\n', '.navigationTitle("设置")\n',
+                        'let s = String(localized: "开始")\n', 'Text("\\(n) 分钟").font(.caption)\n']:
+            bad = gate.problems(self.tree(bad_src, keys))
+            self.assertTrue(any("without bundle" in p for p in bad), (bad_src, bad))
+
+    def test_t095g_row29_development_language(self):
+        project = "developmentLanguage: zh-Hans\n" + "".join(f"INFOPLIST_KEY_{k}: e\n" for k in gate.USAGE)
+        bad = gate.problems(self.tree("", project=project))
+        self.assertTrue(any("developmentLanguage" in p for p in bad), bad)
 
     def test_literals_scanner(self):
         src = 'a = "x\\"中" + #"原"# + """\n多行\n""" + "\\(f("中")) 尾"'

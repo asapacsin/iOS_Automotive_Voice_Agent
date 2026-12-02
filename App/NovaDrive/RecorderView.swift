@@ -22,7 +22,7 @@ struct RecorderView: View {
                     ForEach(Array(lines.enumerated()), id: \.offset) { Text($0.element).font(.footnote.monospaced()) }
                 }
             }
-            .navigationTitle("录制")
+            .navigationTitle(String(localized: "录制", bundle: L10n.bundle))
         }
     }
 

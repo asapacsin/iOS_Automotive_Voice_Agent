@@ -4,14 +4,17 @@ import Testing
 /// F-26 §5 items 1-2 (T-095a): the app language and the Phrasebook.
 @Suite("T-095a F-26 app language and Phrasebook")
 struct AppLanguageTests {
-    @Test("T-095a F-26 row 1: preferredLocalizations en, en-GB, zh-Hans, ja give AppLanguage en, en, zh, zh")
-    func row1() {
-        #expect(AppLanguage.resolve(preferredLocalizations: ["en"]) == .en)
-        #expect(AppLanguage.resolve(preferredLocalizations: ["en-GB"]) == .en)
-        #expect(AppLanguage.resolve(preferredLocalizations: ["zh-Hans"]) == .zh)
-        #expect(AppLanguage.resolve(preferredLocalizations: ["ja"]) == .zh)
-        #expect(AppLanguage.resolve(preferredLocalizations: []) == .zh)
-        #expect(AppLanguage.resolve(preferredLocalizations: ["english"]) == .zh)
+    @Test("T-095g F-26 row 28: app_language absent, \"en\", \"zh\", \"ja\", \"\" give AppLanguage en, en, zh, en, en")
+    func row28() {
+        #expect(AppLanguage.resolve(stored: nil) == .en)
+        #expect(AppLanguage.resolve(stored: "en") == .en)
+        #expect(AppLanguage.resolve(stored: "zh") == .zh)
+        #expect(AppLanguage.resolve(stored: "ja") == .en)
+        #expect(AppLanguage.resolve(stored: "") == .en)
+        #expect(AppLanguage.resolve(stored: "zh-Hans") == .en)
+        #expect(AppLanguage.defaultsKey == "app_language")
+        #expect(AppLanguage.en.lprojName == "en")
+        #expect(AppLanguage.zh.lprojName == "zh-Hans")
     }
 
     @Test("T-095a F-26 row 3: every Phrasebook entry has both languages (the initializer requires both; none empty or Chinese in en)")

@@ -5,6 +5,6 @@ import Foundation
 /// (a name, a value) is shown as it is.
 enum ScreenText {
     static func localized(_ text: String) -> String {
-        String(localized: String.LocalizationValue(text))
+        String(localized: String.LocalizationValue(text), bundle: L10n.bundle)
     }
 }

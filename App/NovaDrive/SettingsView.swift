@@ -14,19 +14,23 @@ enum TonePicker {
     /// The names of F-21 §2.
     static func label(_ style: SpeakingStyle) -> String {
         switch style {
-        case .default: String(localized: "正常")
-        case .sweet: String(localized: "嗲")
-        case .tsundere: String(localized: "傲娇")
-        case .gentle: String(localized: "温柔")
-        case .lively: String(localized: "元气")
+        case .default: String(localized: "正常", bundle: L10n.bundle)
+        case .sweet: String(localized: "嗲", bundle: L10n.bundle)
+        case .tsundere: String(localized: "傲娇", bundle: L10n.bundle)
+        case .gentle: String(localized: "温柔", bundle: L10n.bundle)
+        case .lively: String(localized: "元气", bundle: L10n.bundle)
         }
     }
 }
 
 /// Keys are write-only: entered here, kept in the Keychain, never shown again (H-keys).
 struct SettingsView: View {
-    /// F-26 §5 item 1 (T-095a): the app language resolved at launch; the 「语言 / Language」 row shows it.
+    /// F-26 §9 (T-095g): the app language of this run (read at launch); the picker below changes the next run's.
     let language: AppLanguage
+    /// F-26 §9 item 1: the stored choice; absent → English (`AppLanguage.resolve(stored:)`).
+    @AppStorage(AppLanguage.defaultsKey) private var storedLanguage = AppLanguage.en.rawValue
+    /// F-26 §9 item 2: the language just picked, while its alert is shown.
+    @State private var pickedLanguage: AppLanguage?
     private let store = KeychainCredentialStore()
     private static let allKeys: [(CredentialKey, String)] = [
         (.geminiAPIKey, "Gemini API key"),
@@ -66,14 +70,14 @@ struct SettingsView: View {
 
     /// A write-only key field (H-keys): never shows a saved value.
     @ViewBuilder private func keyField(_ key: CredentialKey) -> some View {
-        SecureField(saved.contains(key) ? String(localized: "已保存，输入可替换") : String(localized: "未设置"),
+        SecureField(saved.contains(key) ? String(localized: "已保存，输入可替换", bundle: L10n.bundle) : String(localized: "未设置", bundle: L10n.bundle),
                     text: binding(key))
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
         HStack {
-            Button("保存") { save(key) }.disabled((drafts[key] ?? "").isEmpty)
+            Button(String(localized: "保存", bundle: L10n.bundle)) { save(key) }.disabled((drafts[key] ?? "").isEmpty)
             Spacer()
-            if saved.contains(key) { Button("删除", role: .destructive) { remove(key) } }
+            if saved.contains(key) { Button(String(localized: "删除", bundle: L10n.bundle), role: .destructive) { remove(key) } }
         }
     }
 
@@ -82,9 +86,9 @@ struct SettingsView: View {
             Form {
                 languageSection
                 if let readiness { statusSection(readiness) }
-                Section("Gemini 使用条款") {
-                    Toggle("同意 Gemini 使用条款", isOn: $geminiConsent)
-                    Text("开始对话后，你的语音会发送到 Google Gemini 处理。").font(.footnote).foregroundStyle(.secondary)
+                Section(String(localized: "Gemini 使用条款", bundle: L10n.bundle)) {
+                    Toggle(String(localized: "同意 Gemini 使用条款", bundle: L10n.bundle), isOn: $geminiConsent)
+                    Text("开始对话后，你的语音会发送到 Google Gemini 处理。", bundle: L10n.bundle).font(.footnote).foregroundStyle(.secondary)
                 }
                 ForEach(keys, id: \.0) { key, title in
                     Section(ScreenText.localized(title)) { keyField(key) }
@@ -93,119 +97,119 @@ struct SettingsView: View {
                 VoiceModelSection(qwenKeySaved: saved.contains(.qwenAPIKey))
                 // F-07 §18 item 3 (T-020e): 「她的声音」 is removed; her voice is the voice model's own.
                 // F-01 §14 item 6 (T-060a).
-                Section("唤醒词") {
-                    Toggle("唤醒词", isOn: $wakeWord)
-                    Text("开：应用在前台时用手机麦克风等「你好小诺」，声音只在手机上处理。")
+                Section(String(localized: "唤醒词", bundle: L10n.bundle)) {
+                    Toggle(String(localized: "唤醒词", bundle: L10n.bundle), isOn: $wakeWord)
+                    Text("开：应用在前台时用手机麦克风等「你好小诺」，声音只在手机上处理。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 // F-21 §4, §17 item 4 (T-034d): a pick only saves; a running session is sent nothing.
-                Section("说话语气") {
-                    Picker("语气", selection: $personaStyle) {
+                Section(String(localized: "说话语气", bundle: L10n.bundle)) {
+                    Picker(String(localized: "语气", bundle: L10n.bundle), selection: $personaStyle) {
                         ForEach(SpeakingStyle.allCases, id: \.rawValue) { Text(TonePicker.label($0)).tag($0.rawValue) }
                     }
-                    Text("下次对话开始生效。")
+                    Text("下次对话开始生效。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("声音") {
+                Section(String(localized: "声音", bundle: L10n.bundle)) {
                     // F-13a §6 (T-032g).
-                    VolumeSlider(String(localized: "音乐音量"), target: .media)
-                    VolumeSlider(String(localized: "小诺说话音量"), target: .voice)
-                    Text("只调这个 app 自己的声音，马上生效；手机侧面的音量键决定最大能有多响。")
+                    VolumeSlider(String(localized: "音乐音量", bundle: L10n.bundle), target: .media)
+                    VolumeSlider(String(localized: "小诺说话音量", bundle: L10n.bundle), target: .voice)
+                    Text("只调这个 app 自己的声音，马上生效；手机侧面的音量键决定最大能有多响。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
-                    Toggle("抗噪", isOn: $noiseSuppression)
-                    Text("开：只有人声才会打开麦克风或打断小诺，喇叭、音乐、路噪不会。切换后立即生效。")
+                    Toggle(String(localized: "抗噪", bundle: L10n.bundle), isOn: $noiseSuppression)
+                    Text("开：只有人声才会打开麦克风或打断小诺，喇叭、音乐、路噪不会。切换后立即生效。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
-                    Toggle("可以打断她（实验）", isOn: $interruptible)
-                    Text("开：她说话时你说出新的内容，她会先变小声，确认是你在说新问题后停下来回答你。关：只有「别说了」能让她停。导航播报不会被打断。")
+                    Toggle(String(localized: "可以打断她（实验）", bundle: L10n.bundle), isOn: $interruptible)
+                    Text("开：她说话时你说出新的内容，她会先变小声，确认是你在说新问题后停下来回答你。关：只有「别说了」能让她停。导航播报不会被打断。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
                     // F-04b §3 (T-013e).
                     SpeakerLockSection()
                 }
                 // F-12 §14 item 4 (T-031a); F-09b §3 item 1 (T-031c): the model decides, no setting.
-                Section("舒适场景") {
+                Section(String(localized: "舒适场景", bundle: L10n.bundle)) {
                     NavigationLink("舒适场景测试") { ComfortEvalView() }
                 }
                 // F-18 §15 item 1, §17 item 2 (T-046e).
                 // F-13 §14 item 2 (T-032b).
-                Section("音乐") {
-                    Picker("曲库地区", selection: $musicCountry) {
+                Section(String(localized: "音乐", bundle: L10n.bundle)) {
+                    Picker(String(localized: "曲库地区", bundle: L10n.bundle), selection: $musicCountry) {
                         ForEach(MusicCountry.allCases, id: \.rawValue) { Text(ScreenText.localized($0.label)).tag($0.rawValue) }
                     }
-                    Text("点名放歌时从 iTunes 播放 30 秒试听，按这里的地区找歌。")
+                    Text("点名放歌时从 iTunes 播放 30 秒试听，按这里的地区找歌。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("联网") {
-                    Toggle("联网搜索（实验）", isOn: $webSearch)
-                    Text("需要阿里云百炼 key。问题会发到阿里云北京。")
+                Section(String(localized: "联网", bundle: L10n.bundle)) {
+                    Toggle(String(localized: "联网搜索（实验）", bundle: L10n.bundle), isOn: $webSearch)
+                    Text("需要阿里云百炼 key。问题会发到阿里云北京。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
                     // F-18 §46 item 1 (T-046zi, replaces §42's Qiniu key): write-only, Keychain `tavily_api_key`.
                     Text("Tavily key").font(.subheadline)
                     keyField(.tavilyAPIKey)
-                    Text("填了 Tavily key：查活动走 Tavily，搜索词会发到 Tavily。不填：和现在一样。")
+                    Text("填了 Tavily key：查活动走 Tavily，搜索词会发到 Tavily。不填：和现在一样。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
-                    Text("开：天气、新闻、营业时间这类信息由她联网查，答案可能不准。车辆操作不变，仍只通过车辆工具。关：和现在一样。下次开始对话时生效。")
+                    Text("开：天气、新闻、营业时间这类信息由她联网查，答案可能不准。车辆操作不变，仍只通过车辆工具。关：和现在一样。下次开始对话时生效。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
                     // F-18 §36 item 4 (T-046y): Qwen models marked used up (quota 403) until 24 h pass or the app restarts.
                     let usedUp = QwenFallback.shared.usedUpModels()
-                    Text(usedUp.isEmpty ? String(localized: "千问额度：正常")
-                         : String(localized: "千问额度用完：\(usedUp.joined(separator: ", "))"))
+                    Text(usedUp.isEmpty ? String(localized: "千问额度：正常", bundle: L10n.bundle)
+                         : String(localized: "千问额度用完：\(usedUp.joined(separator: ", "))", bundle: L10n.bundle))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 // F-07 §16 item 1 (T-020c).
-                Section("开发") {
+                Section(String(localized: "开发", bundle: L10n.bundle)) {
                     // F-25 §14 item 3 (T-090): the measurement screens, moved out of the tab bar.
                     NavigationLink("音频测试") { AudioSpikeView() }
                     NavigationLink("录制") { RecorderView() }
-                    Toggle("保存她的原声", isOn: $keepReplyAudio)
-                    Text("开：她每句回答收到的原始声音（24 kHz）存成手机上的 WAV 文件，和对话记录放在一起，用来对比她的声音。下次开始对话时生效。")
+                    Toggle(String(localized: "保存她的原声", bundle: L10n.bundle), isOn: $keepReplyAudio)
+                    Text("开：她每句回答收到的原始声音（24 kHz）存成手机上的 WAV 文件，和对话记录放在一起，用来对比她的声音。下次开始对话时生效。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 // F-12 §17 (T-031f).
-                Section("测试") {
-                    Toggle("保存对话记录（测试用）", isOn: $conversationRecord)
-                    Text("开：每次对话把听到的话、她说的话和做的操作存成手机上的一个文件（文件 App 或电脑上可取），只保留最新 50 个。可能含有地址，只在测试时打开。下次开始对话时生效。")
+                Section(String(localized: "测试", bundle: L10n.bundle)) {
+                    Toggle(String(localized: "保存对话记录（测试用）", bundle: L10n.bundle), isOn: $conversationRecord)
+                    Text("开：每次对话把听到的话、她说的话和做的操作存成手机上的一个文件（文件 App 或电脑上可取），只保留最新 50 个。可能含有地址，只在测试时打开。下次开始对话时生效。", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
-                    Button("删除全部对话记录", role: .destructive) { confirmDeleteRecords = true }
-                        .confirmationDialog("删除全部对话记录？", isPresented: $confirmDeleteRecords, titleVisibility: .visible) {
-                            Button("删除", role: .destructive) { ConversationRecordFile.deleteAll() }
+                    Button(String(localized: "删除全部对话记录", bundle: L10n.bundle), role: .destructive) { confirmDeleteRecords = true }
+                        .confirmationDialog(String(localized: "删除全部对话记录？", bundle: L10n.bundle), isPresented: $confirmDeleteRecords, titleVisibility: .visible) {
+                            Button(String(localized: "删除", bundle: L10n.bundle), role: .destructive) { ConversationRecordFile.deleteAll() }
                         }
                 }
-                Section("位置来源") {
-                    Picker("位置来源", selection: $useDeviceLocation) {
-                        Text("手机定位").tag(true)
-                        Text("演示起点").tag(false)
+                Section(String(localized: "位置来源", bundle: L10n.bundle)) {
+                    Picker(String(localized: "位置来源", bundle: L10n.bundle), selection: $useDeviceLocation) {
+                        Text("手机定位", bundle: L10n.bundle).tag(true)
+                        Text("演示起点", bundle: L10n.bundle).tag(false)
                     }
                     .pickerStyle(.segmented)
-                    LabeledContent("定位权限", value: ScreenText.localized(locationPermission.label))
+                    LabeledContent(String(localized: "定位权限", bundle: L10n.bundle), value: ScreenText.localized(locationPermission.label))
                     if locationPermission.denied {
-                        Button("打开系统设置") {
+                        Button(String(localized: "打开系统设置", bundle: L10n.bundle)) {
                             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                         }
                     }
-                    Text(useDeviceLocation ? String(localized: "搜索附近、天气和路线起点用手机的真实位置。")
-                         : String(localized: "用固定的演示起点（录屏用），屏幕上显示「演示位置」。"))
+                    Text(useDeviceLocation ? String(localized: "搜索附近、天气和路线起点用手机的真实位置。", bundle: L10n.bundle)
+                         : String(localized: "用固定的演示起点（录屏用），屏幕上显示「演示位置」。", bundle: L10n.bundle))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .onChange(of: useDeviceLocation) { if useDeviceLocation { locationPermission.request() } }
                 // F-15a §2.1: read when guidance starts; 演示起点 locks it to 模拟导航.
-                Section("导航方式") {
+                Section(String(localized: "导航方式", bundle: L10n.bundle)) {
                     let locked = NavigationModeSetting.locked(source: useDeviceLocation ? .device : .demo)
-                    Picker("导航方式", selection: locked ? .constant(NavigationModeSetting.simulated.rawValue)
+                    Picker(String(localized: "导航方式", bundle: L10n.bundle), selection: locked ? .constant(NavigationModeSetting.simulated.rawValue)
                                                       : $navigationMode) {
-                        Text("真实导航").tag(NavigationModeSetting.real.rawValue)
-                        Text("模拟导航").tag(NavigationModeSetting.simulated.rawValue)
+                        Text("真实导航", bundle: L10n.bundle).tag(NavigationModeSetting.real.rawValue)
+                        Text("模拟导航", bundle: L10n.bundle).tag(NavigationModeSetting.simulated.rawValue)
                     }
                     .pickerStyle(.segmented)
                     .disabled(locked)
                     .accessibilityIdentifier("navigation-mode")
-                    Text(locked ? String(localized: "演示起点只能模拟导航。")
+                    Text(locked ? String(localized: "演示起点只能模拟导航。", bundle: L10n.bundle)
                          : navigationMode == NavigationModeSetting.simulated.rawValue
-                         ? String(localized: "模拟导航（演示 / 录屏）：一辆模拟车沿路线行驶，屏幕显示「模拟导航」。下次导航生效。")
-                         : String(localized: "真实导航：按手机定位走路线，偏离路线会重新规划。没有定位时不能开始。下次导航生效。"))
+                         ? String(localized: "模拟导航（演示 / 录屏）：一辆模拟车沿路线行驶，屏幕显示「模拟导航」。下次导航生效。", bundle: L10n.bundle)
+                         : String(localized: "真实导航：按手机定位走路线，偏离路线会重新规划。没有定位时不能开始。下次导航生效。", bundle: L10n.bundle))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Section("危险操作") {
-                    Button("清除所有密钥", role: .destructive) { confirmWipe = true }
+                Section(String(localized: "危险操作", bundle: L10n.bundle)) {
+                    Button(String(localized: "清除所有密钥", bundle: L10n.bundle), role: .destructive) { confirmWipe = true }
                 }
                 if let message { Section { Text(message) } }
                 // F-18 §26 item 10, §31 item 8: no about or data-source area, so the weather credit is at the bottom.
@@ -214,35 +218,41 @@ struct SettingsView: View {
                         .accessibilityIdentifier("weather-credit")
                 }
             }
-            .navigationTitle("设置")
+            .navigationTitle(String(localized: "设置", bundle: L10n.bundle))
             .onAppear(perform: refresh)
             .onChange(of: geminiConsent) { refresh() }
-            .confirmationDialog("清除所有密钥？", isPresented: $confirmWipe, titleVisibility: .visible) {
-                Button("清除所有密钥", role: .destructive) { wipe() }
-                Button("取消", role: .cancel) {}
+            .confirmationDialog(String(localized: "清除所有密钥？", bundle: L10n.bundle), isPresented: $confirmWipe, titleVisibility: .visible) {
+                Button(String(localized: "清除所有密钥", bundle: L10n.bundle), role: .destructive) { wipe() }
+                Button(String(localized: "取消", bundle: L10n.bundle), role: .cancel) {}
             } message: {
-                Text("所有已保存的 key、Gemini 同意状态和声纹都会被删除。")
+                Text("所有已保存的 key、Gemini 同意状态和声纹都会被删除。", bundle: L10n.bundle)
             }
         }
     }
 
-    /// F-26 §5 item 1 (T-095a): the first row, 「语言 / Language」 with the current language; a tap opens this app's
-    /// page in iOS Settings, where the language is chosen.
+    /// F-26 §9 items 1-2 (T-095g): the first row, a picker 「English」 / 「中文」 stored under `app_language`. It applies at
+    /// the next launch; after a change an alert in the newly picked language says so. The app never quits itself.
     private var languageSection: some View {
         Section {
-            Button {
-                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-            } label: {
-                LabeledContent("语言 / Language", value: language == .en ? "English" : "中文")
+            Picker(String(localized: "语言 / Language", bundle: L10n.bundle), selection: $storedLanguage) {
+                Text(verbatim: "English").tag(AppLanguage.en.rawValue)
+                Text(verbatim: "中文").tag(AppLanguage.zh.rawValue)
             }
             .accessibilityIdentifier("app-language")
-            Text("在 iOS 设置里选择。看不到“语言”时，先在 通用 → 语言与地区 里添加 English。")
-                .font(.footnote).foregroundStyle(.secondary)
+            .onChange(of: storedLanguage) { _, picked in
+                pickedLanguage = AppLanguage.resolve(stored: picked)
+            }
+        }
+        .alert(
+            Text("下次打开 NovaDrive 时切换为中文。请从多任务界面关闭后重新打开。", bundle: (pickedLanguage ?? language).bundle()),
+            isPresented: Binding(get: { pickedLanguage != nil }, set: { if !$0 { pickedLanguage = nil } })
+        ) {
+            Button(String(localized: "好", bundle: (pickedLanguage ?? language).bundle())) { pickedLanguage = nil }
         }
     }
 
     private func statusSection(_ ready: SettingsReadiness) -> some View {
-        Section("状态") {
+        Section(String(localized: "状态", bundle: L10n.bundle)) {
             statusRow("Gemini key", ready.geminiKey)
             statusRow("Gemini 同意", ready.geminiConsent)
             statusRow("高德 Web key", ready.amapWebKey)
@@ -253,13 +263,13 @@ struct SettingsView: View {
             // F-26 §5 item 2: NovaAgent's 「版本 <short> · <commit>」, with the word in the app language.
             let build = BuildStamp.settingsLabel(short: info?["CFBundleShortVersionString"] as? String,
                                                  commit: info?[BuildStamp.infoKey] as? String)
-            Text("版本 \(String(build.drop(while: { $0 != " " }).dropFirst()))")
+            Text("版本 \(String(build.drop(while: { $0 != " " }).dropFirst()))", bundle: L10n.bundle)
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
-    private func statusRow(_ title: LocalizedStringKey, _ isSet: Bool) -> some View {
-        LabeledContent(title, value: isSet ? "✓" : String(localized: "未设置"))
+    private func statusRow(_ title: String.LocalizationValue, _ isSet: Bool) -> some View {
+        LabeledContent(String(localized: title, bundle: L10n.bundle), value: isSet ? "✓" : String(localized: "未设置", bundle: L10n.bundle))
     }
 
     private func binding(_ key: CredentialKey) -> Binding<String> {
@@ -273,14 +283,14 @@ struct SettingsView: View {
 
     private func save(_ key: CredentialKey) {
         do {
-            if try SecretField.save(drafts[key] ?? "", for: key, in: store) { message = String(localized: "已保存") }
+            if try SecretField.save(drafts[key] ?? "", for: key, in: store) { message = String(localized: "已保存", bundle: L10n.bundle) }
             drafts[key] = nil
-        } catch { message = String(localized: "保存失败：\(String(describing: error))") }
+        } catch { message = String(localized: "保存失败：\(String(describing: error))", bundle: L10n.bundle) }
         refresh()
     }
 
     private func remove(_ key: CredentialKey) {
-        do { try store.remove(key); message = String(localized: "已删除") } catch { message = String(localized: "删除失败：\(String(describing: error))") }
+        do { try store.remove(key); message = String(localized: "已删除", bundle: L10n.bundle) } catch { message = String(localized: "删除失败：\(String(describing: error))", bundle: L10n.bundle) }
         refresh()
     }
 
@@ -291,7 +301,7 @@ struct SettingsView: View {
         geminiConsent = false
         drafts = [:]
         let names = failed.map(\.rawValue).joined(separator: ", ")
-        message = failed.isEmpty ? String(localized: "已清除所有密钥") : String(localized: "以下 key 清除失败：\(names)")
+        message = failed.isEmpty ? String(localized: "已清除所有密钥", bundle: L10n.bundle) : String(localized: "以下 key 清除失败：\(names)", bundle: L10n.bundle)
         refresh()
     }
 }

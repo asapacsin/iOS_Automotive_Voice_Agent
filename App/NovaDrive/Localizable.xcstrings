@@ -1,5 +1,5 @@
 {
-  "sourceLanguage": "zh-Hans",
+  "sourceLanguage": "en",
   "strings": {
     "%.1f 公里": {
       "extractionState": "manual",
@@ -150,6 +150,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "下次对话开始生效。"
+          }
+        }
+      }
+    },
+    "下次打开 NovaDrive 时切换为中文。请从多任务界面关闭后重新打开。": {
+      "comment": "F-26 §9 item 2: shown in the newly picked language",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NovaDrive switches to English the next time it opens. Close it from the app switcher and open it again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次打开 NovaDrive 时切换为中文。请从多任务界面关闭后重新打开。"
           }
         }
       }
@@ -953,23 +971,6 @@
         }
       }
     },
-    "在 iOS 设置里选择。看不到“语言”时，先在 通用 → 语言与地区 里添加 English。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chosen in iOS Settings. If “Language” is missing there, first add 中文 under General → Language & Region."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 iOS 设置里选择。看不到“语言”时，先在 通用 → 语言与地区 里添加 English。"
-          }
-        }
-      }
-    },
     "填了 Tavily key：查活动走 Tavily，搜索词会发到 Tavily。不填：和现在一样。": {
       "extractionState": "manual",
       "localizations": {
@@ -1153,6 +1154,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "她在说话"
+          }
+        }
+      }
+    },
+    "好": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
           }
         }
       }
@@ -1357,6 +1375,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已到"
+          }
+        }
+      }
+    },
+    "已录入 · 和 %lld 个公开声音比较，自动区分": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已录入 · 和 %lld 个公开声音比较，自动区分"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enrolled · compared with %lld public voices, told apart automatically"
           }
         }
       }
@@ -2156,6 +2190,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "正常"
+          }
+        }
+      }
+    },
+    "没听出是录入的声音，没有唤醒": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没听出是录入的声音，没有唤醒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn't sound like the enrolled voice, so I didn't wake"
+          }
+        }
+      }
+    },
+    "没听出是录入的声音，这句没有发送": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没听出是录入的声音，这句没有发送"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn't sound like the enrolled voice, so it wasn't sent"
           }
         }
       }
@@ -3584,54 +3650,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "麦克风启动失败"
-          }
-        }
-      }
-    },
-    "已录入 · 和 %lld 个公开声音比较，自动区分": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已录入 · 和 %lld 个公开声音比较，自动区分"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enrolled · compared with %lld public voices, told apart automatically"
-          }
-        }
-      }
-    },
-    "没听出是录入的声音，这句没有发送": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没听出是录入的声音，这句没有发送"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "That didn't sound like the enrolled voice, so it wasn't sent"
-          }
-        }
-      }
-    },
-    "没听出是录入的声音，没有唤醒": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没听出是录入的声音，没有唤醒"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "That didn't sound like the enrolled voice, so I didn't wake"
           }
         }
       }
