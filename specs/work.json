@@ -1072,8 +1072,9 @@
     },
     {
       "id": "T-095g",
-      "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "App build and device rows 30-32 NOT_VERIFIED",
       "priority": 1,
       "action": "F-26 §9 items 1-8: app_language picker (default en), next-launch alert, bundle: on every catalog lookup, English development language and usage descriptions, gate; rows 28-32 (implementation-plan T-095g).",
       "depends_on": [],
@@ -1085,8 +1086,9 @@
     },
     {
       "id": "T-096a",
-      "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "Build rows NOT_VERIFIED; row 12 owner question (third language needs an AppLanguage case)",
       "priority": 1,
       "action": "F-27 §2, §3, §4 items 1-2, §5 items 1-4: pack format, en/zh packs started, generator, pack check, check_language_packs.py (shrink-only allow-list), English sweep, han-out (format 22); rows 1-3, 12.",
       "depends_on": [
