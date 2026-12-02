@@ -6,6 +6,9 @@ import NovaKit
 /// Precedence, highest first: a task command → model; sleep phrases; shut-up phrases; contextual
 /// phrases (「不用了」「没事了」) sleep only when no picker is open and no task pends. 「算了」「取消」
 /// are in no set, so they always reach the model.
+///
+/// F-27 §4 item 3 (T-096f): the phrases come from the packs' `listen.*` lists (`phrases.json`), with the lists of every
+/// pack in `alsoUnderstands`, so in English mode 「别说了」 still stops her.
 public enum ListeningIntent: String, Sendable, Hashable, CaseIterable {
     case shutUp, goToSleep, passToModel
 
@@ -20,45 +23,68 @@ public enum ListeningIntent: String, Sendable, Hashable, CaseIterable {
         }
     }
 
-    static let sleep: Set<String> = [
-        "sleep", "gotosleep", "stoplistening", "thatsall", "thatisall",
-        "休眠", "进入休眠", "小诺休眠", "睡觉", "去睡觉", "睡吧", "去睡吧", "小诺睡觉", "小诺睡吧",
-        "关闭小诺", "小诺关闭", "关掉小诺", "别听了", "不要听了", "停止监听", "停止聆听",
-        "休息吧", "小诺休息吧", "你休息吧", "去休息吧", "小诺休息",
-    ]
-    /// F-08 §14 item 5: the stop set plus the transcript check's own extra phrases.
-    static let shutUpPhrases: Set<String> = Set(StopPhrases.all.map(\.text)).union(extraShutUpPhrases)
-    static let extraShutUpPhrases: Set<String> = [
-        "shutup", "bequiet", "keepquiet", "keepsilent", "staysilent", "stoptalking", "silence", "quiet",
-        "闭嘴", "小诺闭嘴", "安静", "安静点", "安静一点", "保持安静", "别说话", "不要说话", "别出声", "不要出声",
-        "别吵", "别吵了", "少说话", "别说了", "不要说了", "别讲了", "不要讲了",
-    ]
-    /// Could also mean "cancel this task"; they end listening only when no task could consume them.
-    static let contextual: Set<String> = ["close", "nevermind", "不用了", "不需要了", "没事了"]
-    static let politeSuffixes = ["谢谢你", "谢谢", "thanks", "thankyou", "please", "now", "吧", "啦", "了", "啊", "一下"]
-    static let politePrefixes = ["你好小诺", "小诺", "好的", "好", "ok", "okay", "hey"]
-    static let fillers = Set("嗯啊哦呃额唔哈呀噢喔诶欸ummhah")
+    /// The phrase lists of a pack and of every pack in its `alsoUnderstands`, normalised (entries are written as said,
+    /// 「go to sleep」「that's all」; matching compares `normalise`d text).
+    public struct Phrases: Sendable, Hashable {
+        public let sleep: Set<String>
+        /// F-08 §14 item 5: the stop set plus the transcript check's own extra phrases (`listen.shutUp` holds both).
+        public let shutUp: Set<String>
+        /// Could also mean "cancel this task"; they end listening only when no task could consume them.
+        public let contextual: Set<String>
+        public let politeSuffixes: [String]
+        public let politePrefixes: [String]
+        public let fillers: Set<Character>
 
-    public static func classify(_ utterance: String, context: Context = Context()) -> ListeningIntent {
+        /// `pack` and the packs it also understands.
+        public init(_ pack: LanguagePack) {
+            self.init(packs: [pack] + pack.alsoUnderstands.compactMap(LanguagePack.named))
+        }
+
+        init(packs: [LanguagePack]) {
+            func set(_ list: (LanguagePack) -> [String]) -> Set<String> { Set(packs.flatMap(list).map(normalise)) }
+            func ordered(_ list: (LanguagePack) -> [String]) -> [String] {
+                var out: [String] = []
+                for item in packs.flatMap(list).map(normalise) where !out.contains(item) { out.append(item) }
+                return out
+            }
+            sleep = set { $0.listen.sleep }
+            shutUp = set { $0.listen.shutUp }
+            contextual = set { $0.listen.contextual }
+            politeSuffixes = ordered { $0.listen.politeSuffixes }
+            politePrefixes = ordered { $0.listen.politePrefixes }
+            fillers = Set(packs.map(\.listen.fillers).joined())
+        }
+
+        /// Every pack's phrases, for the parts that classify without a pack of their own (the barge-in and post-stop
+        /// checks). Both packs understand each other today, so this equals `Phrases(.zh)` and `Phrases(.en)`.
+        public static let understood = Phrases(packs: LanguagePack.all)
+    }
+
+    static var shutUpPhrases: Set<String> { Phrases.understood.shutUp }
+    static var fillers: Set<Character> { Phrases.understood.fillers }
+
+    public static func classify(_ utterance: String, context: Context = Context(),
+                                phrases: Phrases = .understood) -> ListeningIntent {
         let phrase = normalise(utterance)
         if phrase.isEmpty { return .passToModel }
-        if matches(phrase, sleep) { return .goToSleep }
-        if matches(phrase, shutUpPhrases) { return .shutUp }
-        if matches(phrase, contextual) {
+        if matches(phrase, phrases.sleep, phrases) { return .goToSleep }
+        if matches(phrase, phrases.shutUp, phrases) { return .shutUp }
+        if matches(phrase, phrases.contextual, phrases) {
             return context.pickerOpen || context.taskPending ? .passToModel : .goToSleep
         }
         return .passToModel
     }
 
     /// A user turn that counts as activity for the inactivity timer; 「嗯」 or noise does not.
-    public static func isMeaningful(_ utterance: String) -> Bool {
+    public static func isMeaningful(_ utterance: String, phrases: Phrases = .understood) -> Bool {
         let p = normalise(utterance)
-        return p.count >= 2 && p.contains { !fillers.contains($0) }
+        return p.count >= 2 && p.contains { !phrases.fillers.contains($0) }
     }
 
     /// Also tries the phrase with a leading address / trailing courtesy removed (「小诺，别听了吧」).
-    static func matches(_ phrase: String, _ set: Set<String>) -> Bool {
+    static func matches(_ phrase: String, _ set: Set<String>, _ phrases: Phrases = .understood) -> Bool {
         if set.contains(phrase) { return true }
+        let politePrefixes = phrases.politePrefixes, politeSuffixes = phrases.politeSuffixes
         var p = phrase
         if let prefix = politePrefixes.first(where: { p.hasPrefix($0) && p.count > $0.count }) {
             p = String(p.dropFirst(prefix.count))

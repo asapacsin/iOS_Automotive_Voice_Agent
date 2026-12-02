@@ -16,22 +16,36 @@ public struct LanguagePack: Sendable, Hashable {
     public static let all: [LanguagePack] = [.en, .zh]
     /// Every text id and its placeholder names (alphabetical), for the English sweep (F-27 §5 item 3).
     public static let textPlaceholders: [String: [String]] = [
+        "listen.fillers": [],
+        "osrm.templates": [],
         "settings.language": [],
         "settings.languageNextLaunch": [],
         "settings.ok": [],
+        "wake.text": [],
     ]
-    public static let listIds: [String] = []
+    public static let listIds: [String] = ["listen.contextual", "listen.politePrefixes", "listen.politeSuffixes", "listen.shutUp", "listen.sleep", "stop.kwsTokens", "stop.phrases", "wake.forms", "wake.kwsTokens"]
 
     public static let en = LanguagePack(
         code: "en", name: "English", bcp47: "en-US", replyLanguage: "en",
         alsoUnderstands: ["zh"],
         texts: [
+            "listen.fillers": "ummhah",
+            "osrm.templates": "en",
             "settings.language": "Language / 语言",
             "settings.languageNextLaunch": "NovaDrive switches to English the next time it opens. Close it from the app switcher and open it again.",
             "settings.ok": "OK",
+            "wake.text": "Hey Nova",
         ],
         lists: [
-            :
+            "listen.contextual": ["close", "never mind"],
+            "listen.politePrefixes": ["ok", "okay", "hey"],
+            "listen.politeSuffixes": ["thanks", "thank you", "please", "now"],
+            "listen.shutUp": ["shut up", "be quiet", "keep quiet", "keep silent", "stay silent", "stop talking", "silence", "quiet"],
+            "listen.sleep": ["sleep", "go to sleep", "stop listening", "that's all", "that is all"],
+            "stop.kwsTokens": ["▁ST O P", "▁ST O P ▁TALK ING", "▁BE ▁QU I ET", "▁S H U T ▁UP", "▁THAT ' S ▁EN O UGH"],
+            "stop.phrases": ["stop", "stop talking", "be quiet", "shut up", "that's enough"],
+            "wake.forms": ["Hey Nova"],
+            "wake.kwsTokens": ["▁HE Y ▁NO V A"],
         ],
         hanIds: ["settings.language"]
     )
@@ -40,15 +54,49 @@ public struct LanguagePack: Sendable, Hashable {
         code: "zh", name: "中文", bcp47: "zh-CN", replyLanguage: "zh",
         alsoUnderstands: ["en", "ja"],
         texts: [
+            "listen.fillers": "嗯啊哦呃额唔哈呀噢喔诶欸",
+            "osrm.templates": "zh-Hans",
             "settings.language": "Language / 语言",
             "settings.languageNextLaunch": "下次打开 NovaDrive 时切换为中文。请从多任务界面关闭后重新打开。",
             "settings.ok": "好",
+            "wake.text": "你好小诺",
         ],
         lists: [
-            :
+            "listen.contextual": ["不用了", "不需要了", "没事了"],
+            "listen.politePrefixes": ["你好小诺", "小诺", "好的", "好"],
+            "listen.politeSuffixes": ["谢谢你", "谢谢", "吧", "啦", "了", "啊", "一下"],
+            "listen.shutUp": ["闭嘴", "小诺闭嘴", "安静", "安静点", "安静一点", "保持安静", "别说话", "不要说话", "别出声", "不要出声", "别吵", "别吵了", "少说话", "别说了", "不要说了", "别讲了", "不要讲了", "别说啦", "停", "停一下"],
+            "listen.sleep": ["休眠", "进入休眠", "小诺休眠", "睡觉", "去睡觉", "睡吧", "去睡吧", "小诺睡觉", "小诺睡吧", "关闭小诺", "小诺关闭", "关掉小诺", "别听了", "不要听了", "停止监听", "停止聆听", "休息吧", "小诺休息吧", "你休息吧", "去休息吧", "小诺休息"],
+            "stop.kwsTokens": ["b ié sh uō l e", "b ù y ào sh uō l e", "b ié sh uō l a", "t íng", "t íng y í x ià", "b ì z uǐ", "ān j ìng"],
+            "stop.phrases": ["别说了", "不要说了", "别说啦", "停", "停一下", "闭嘴", "安静"],
+            "wake.forms": ["你好小诺", "你好小诺"],
+            "wake.kwsTokens": ["n ǐ h ǎo x iǎo n uò", "n í h ǎo x iǎo n uò"],
         ],
         hanIds: []
     )
+}
+
+extension LanguagePack {
+    public var listen: Listen { Listen(pack: self) }
+
+    public struct Listen: Sendable {
+        let pack: LanguagePack
+        public var contextual: [Swift.String] { pack.list("listen.contextual") }
+        public var fillers: Swift.String { pack.text("listen.fillers") }
+        public var politePrefixes: [Swift.String] { pack.list("listen.politePrefixes") }
+        public var politeSuffixes: [Swift.String] { pack.list("listen.politeSuffixes") }
+        public var shutUp: [Swift.String] { pack.list("listen.shutUp") }
+        public var sleep: [Swift.String] { pack.list("listen.sleep") }
+    }
+}
+
+extension LanguagePack {
+    public var osrm: Osrm { Osrm(pack: self) }
+
+    public struct Osrm: Sendable {
+        let pack: LanguagePack
+        public var templates: Swift.String { pack.text("osrm.templates") }
+    }
 }
 
 extension LanguagePack {
@@ -59,6 +107,27 @@ extension LanguagePack {
         public var language: Swift.String { pack.text("settings.language") }
         public var languageNextLaunch: Swift.String { pack.text("settings.languageNextLaunch") }
         public var ok: Swift.String { pack.text("settings.ok") }
+    }
+}
+
+extension LanguagePack {
+    public var stop: Stop { Stop(pack: self) }
+
+    public struct Stop: Sendable {
+        let pack: LanguagePack
+        public var kwsTokens: [Swift.String] { pack.list("stop.kwsTokens") }
+        public var phrases: [Swift.String] { pack.list("stop.phrases") }
+    }
+}
+
+extension LanguagePack {
+    public var wake: Wake { Wake(pack: self) }
+
+    public struct Wake: Sendable {
+        let pack: LanguagePack
+        public var forms: [Swift.String] { pack.list("wake.forms") }
+        public var kwsTokens: [Swift.String] { pack.list("wake.kwsTokens") }
+        public var text: Swift.String { pack.text("wake.text") }
     }
 }
 

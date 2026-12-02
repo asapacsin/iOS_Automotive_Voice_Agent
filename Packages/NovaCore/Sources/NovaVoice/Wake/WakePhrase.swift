@@ -25,23 +25,35 @@ public enum WakeEngineKind: String, Sendable, Hashable, CaseIterable {
 /// F-01 §14 item 2 (T-060a): the fixed wake phrase, as sherpa-onnx Mandarin KWS tokens. Two lines because 你好 is
 /// usually said ní hǎo; both report one wake. `scripts/gates/check_kws_tokens.py` checks every token against the
 /// bundled model's token list. Changing it is a spec change.
+/// F-27 §4 item 1 (T-096f): the text and forms are the pack's `wake.text`, `wake.forms` and `wake.kwsTokens`
+/// (`phrases.json`; en: 「Hey Nova」 as the English model's `bpe.model` pieces). Only the app language's spotter is loaded.
 public enum WakePhrase {
     public typealias Phrase = StopPhrases.Phrase
 
-    public static let text = "你好小诺"
+    public static func text(pack: LanguagePack) -> String { pack.wake.text }
+    public static func forms(pack: LanguagePack) -> [Phrase] { StopPhrases.phrases(pack.wake.forms, pack.wake.kwsTokens) }
+    public static func forms(_ language: AppLanguage) -> [Phrase] { forms(pack: LanguagePack.of(language)) }
 
-    public static let forms: [Phrase] = [
-        Phrase(text: "你好小诺", tokens: ["n", "ǐ", "h", "ǎo", "x", "iǎo", "n", "uò"]),
-        Phrase(text: "你好小诺", tokens: ["n", "í", "h", "ǎo", "x", "iǎo", "n", "uò"]),
-    ]
+    /// The Mandarin phrase (the `zh` pack).
+    public static var text: String { text(pack: .zh) }
+    public static var forms: [Phrase] { forms(pack: .zh) }
 
     /// The keyword label prefix; a hit reports `wake<form index>`.
     static let labelPrefix = "wake"
 
-    /// The sherpa-onnx keywords file: `tokens :boost #threshold @wake<index>` per form.
-    public static func keywordsFile(boost: Float, threshold: Float) -> String {
-        forms.enumerated().map { "\($0.element.tokens.joined(separator: " ")) :\(boost) #\(threshold) @\(labelPrefix)\($0.offset)" }
+    /// The sherpa-onnx keywords file of `pack`'s spotter: `tokens :boost #threshold @wake<index>` per form.
+    public static func keywordsFile(boost: Float, threshold: Float, pack: LanguagePack) -> String {
+        forms(pack: pack).enumerated()
+            .map { "\($0.element.tokens.joined(separator: " ")) :\(boost) #\(threshold) @\(labelPrefix)\($0.offset)" }
             .joined(separator: "\n") + "\n"
+    }
+
+    public static func keywordsFile(boost: Float, threshold: Float, language: AppLanguage) -> String {
+        keywordsFile(boost: boost, threshold: threshold, pack: LanguagePack.of(language))
+    }
+
+    public static func keywordsFile(boost: Float, threshold: Float) -> String {
+        keywordsFile(boost: boost, threshold: threshold, pack: LanguagePack.zh)
     }
 
     /// The form a spotter hit names (`wake1` or `@wake1`), or nil for any other keyword.
@@ -54,7 +66,7 @@ public enum WakePhrase {
     }
 
     /// §14 item 8: the idle screen's line while the listener is armed.
-    public static let hint = "说“你好小诺”唤醒"
+    public static var hint: String { Phrasebook.wakeHint.text(.zh) }
 
     /// Shown only while armed and no session runs; not when wake is unavailable or off (never armed then).
     public static func hint(armed: Bool, sessionRunning: Bool) -> String? {

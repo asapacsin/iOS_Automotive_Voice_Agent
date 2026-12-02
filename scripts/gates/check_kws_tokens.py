@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
-"""F-08 §14, F-01 §14 item 2: every token of StopPhrases.all and of the WakePhrase lines must be in the bundled KWS
-model's tokens (scripts/sherpa/kws-tokens.txt). F-26 row 9 (T-095d): the English lines (StopPhrasesEn.swift,
-WakePhraseEn.swift) against the English model's tokens (scripts/sherpa/kws-en-tokens.txt).
+"""F-08 §14, F-01 §14 item 2, F-26 row 9: every token of the wake and stop KWS lines must be in the KWS model's tokens.
+F-27 §4 item 1 (T-096f): the lines are the packs' `wake.kwsTokens` and `stop.kwsTokens` (phrases.json), one line per
+text of `wake.forms` / `stop.phrases`; each pack is checked against its model's token list (MODELS).
 
 `--root DIR` checks another tree (used by the gate self-tests).
 """
+import json
 import pathlib
-import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-PHRASE = re.compile(r'Phrase\(text:\s*"([^"]+)",\s*tokens:\s*\[([^\]]*)\]\)')
-SOURCES = {
-    "stop phrases": "Packages/NovaCore/Sources/NovaVoice/Lifecycle/StopPhrases.swift",
-    "wake phrase lines": "Packages/NovaCore/Sources/NovaVoice/Wake/WakePhrase.swift",
-}
-SOURCES_EN = {
-    "English stop phrases": "Packages/NovaCore/Sources/NovaVoice/Lifecycle/StopPhrasesEn.swift",
-    "English wake phrase lines": "Packages/NovaCore/Sources/NovaVoice/Wake/WakePhraseEn.swift",
-}
-VOCABS = {"scripts/sherpa/kws-tokens.txt": SOURCES, "scripts/sherpa/kws-en-tokens.txt": SOURCES_EN}
+LANGS = "specs/contracts/languages"
+# Pack code → the bundled KWS model's token list. A pack without a model here fails (a new language needs its model).
+MODELS = {"zh": "scripts/sherpa/kws-tokens.txt", "en": "scripts/sherpa/kws-en-tokens.txt"}
+LINES = {"wake": ("wake.forms", "wake.kwsTokens"), "stop": ("stop.phrases", "stop.kwsTokens")}
+
+
+def entry(data: dict, ident: str):
+    value = data.get(ident)
+    return value.get("text") if isinstance(value, dict) else value
 
 
 def main(argv: list[str]) -> int:
@@ -28,20 +27,39 @@ def main(argv: list[str]) -> int:
         root = pathlib.Path(argv[1]).resolve()
     failed = False
     counts = []
-    for vocab_rel, sources in VOCABS.items():
-        vocab = {line.split()[0] for line in (root / vocab_rel).read_text(encoding="utf-8").splitlines() if line.strip()}
-        for what, rel in sources.items():
-            phrases = PHRASE.findall((root / rel).read_text(encoding="utf-8"))
-            if not phrases:
-                print(f"check_kws_tokens: no {what} found in {rel} (parser out of date?)")
+    folders = sorted(p for p in (root / LANGS).iterdir() if p.is_dir()) if (root / LANGS).is_dir() else []
+    if not folders:
+        print(f"check_kws_tokens: no packs in {LANGS}")
+        return 1
+    for folder in folders:
+        code = folder.name
+        rel = f"{LANGS}/{code}/phrases.json"
+        if code not in MODELS:
+            print(f"check_kws_tokens: {code}: no KWS model token list for this pack (MODELS)")
+            failed = True
+            continue
+        try:
+            data = json.loads((folder / "phrases.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            print(f"check_kws_tokens: {rel}: {e}")
+            failed = True
+            continue
+        vocab = {line.split()[0] for line in (root / MODELS[code]).read_text(encoding="utf-8").splitlines() if line.strip()}
+        for what, (texts_id, tokens_id) in LINES.items():
+            texts, lines = entry(data, texts_id), entry(data, tokens_id)
+            if not isinstance(texts, list) or not isinstance(lines, list) or not lines:
+                print(f"check_kws_tokens: {rel}: no {tokens_id} lines")
                 failed = True
                 continue
-            for text, toks in phrases:
-                for tok in re.findall(r'"([^"]+)"', toks):
+            if len(texts) != len(lines):
+                print(f"check_kws_tokens: {rel}: {len(texts)} {texts_id} but {len(lines)} {tokens_id}")
+                failed = True
+            for text, line in zip(texts, lines):
+                for tok in line.split():
                     if tok not in vocab:
-                        print(f"check_kws_tokens: {what}: {text}: token {tok!r} not in {vocab_rel}")
+                        print(f"check_kws_tokens: {code} {what}: {text}: token {tok!r} not in {MODELS[code]}")
                         failed = True
-            counts.append(f"{len(phrases)} {what}")
+            counts.append(f"{len(lines)} {code} {what}")
     if failed:
         return 1
     print(f"check_kws_tokens: {', '.join(counts)}, all tokens in KWS vocabulary")

@@ -178,9 +178,9 @@ struct OsrmRouteSourceTests {
         #expect(OsrmInstructions.compile(arrive, waypointName: "浅草寺") == "您已到达浅草寺")
         #expect(OsrmInstructions.compile(arrive) == "您已经到达您的个目的地")
         // Each sentence is the file's own text, filled in.
-        #expect(OsrmZhHans.json.contains(#""name": "右转，驶入{way_name}""#))
-        #expect(OsrmZhHans.json.contains(#""default": "进入环岛后从{exit_number}出口驶出""#))
-        #expect(OsrmZhHans.json.contains(#""named": "您已到达{waypoint_name}""#))
+        #expect(OsrmTemplates.json("zh-Hans").contains(#""name": "右转，驶入{way_name}""#))
+        #expect(OsrmTemplates.json("zh-Hans").contains(#""default": "进入环岛后从{exit_number}出口驶出""#))
+        #expect(OsrmTemplates.json("zh-Hans").contains(#""named": "您已到达{waypoint_name}""#))
     }
 
     @Test("F-15b §47 item 4: codes the templates do not cover use the library's fallback")

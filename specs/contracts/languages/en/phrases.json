@@ -1,0 +1,13 @@
+{
+  "wake.text": "Hey Nova",
+  "wake.forms": ["Hey Nova"],
+  "wake.kwsTokens": ["▁HE Y ▁NO V A"],
+  "stop.phrases": ["stop", "stop talking", "be quiet", "shut up", "that's enough"],
+  "stop.kwsTokens": ["▁ST O P", "▁ST O P ▁TALK ING", "▁BE ▁QU I ET", "▁S H U T ▁UP", "▁THAT ' S ▁EN O UGH"],
+  "listen.sleep": ["sleep", "go to sleep", "stop listening", "that's all", "that is all"],
+  "listen.shutUp": ["shut up", "be quiet", "keep quiet", "keep silent", "stay silent", "stop talking", "silence", "quiet"],
+  "listen.contextual": ["close", "never mind"],
+  "listen.politeSuffixes": ["thanks", "thank you", "please", "now"],
+  "listen.politePrefixes": ["ok", "okay", "hey"],
+  "listen.fillers": "ummhah"
+}
