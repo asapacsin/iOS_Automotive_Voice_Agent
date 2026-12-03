@@ -19,9 +19,10 @@ active runtime recovery to this skill, and this skill files verified heals to `.
 Not copied: `evals/` (upstream benchmark fixtures, including a package.json and a pnpm lockfile).
 
 How it runs here:
-- No hook of its own. `references/hooks.md` says not to chain its `detect-failure.sh` onto a second failure hook when
-  self-improvement is installed: self-improvement's `error-detector.sh` (`PostToolUseFailure`, Bash) already sends
-  active recovery here. `detect-failure.sh` is kept unchanged but is not registered.
+- No hook of its own. self-improvement's `error-detector.sh` (`PostToolUseFailure`, Bash) already sends active
+  recovery here, and `references/hooks.md` calls a second failure reminder unnecessary. `detect-failure.sh` is kept
+  unchanged but is not registered.
 - File a heal from the repo root: `.claude/skills/self-healing/scripts/new-heal.sh <name> [trigger]`; search first with
-  `.claude/skills/self-healing/scripts/find-similar-heals.sh`.
+  `.claude/skills/self-healing/scripts/find-similar-heals.sh`. The script creates `.learnings/HEALS.md`; do not create
+  a header-only one: upstream `new-heal.sh` line 25 (`grep -c ... || echo 0`) then yields "0\n0" and fails.
 - `scripts/hooks/learning_candidates.py` (SessionStart) counts `verified` heals toward promotion candidates.

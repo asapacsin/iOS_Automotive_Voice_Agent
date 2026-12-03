@@ -8,7 +8,8 @@ latest `Last-Seen` is within 30 days. Open means pending or in_progress; for a H
 (self-healing hands off verified heals; pending-verify and abandoned do not). Terminal statuses (promoted,
 promoted_to_skill, resolved, wont_fix) never count. "Seen across at least 2 distinct tasks" is left to the agent.
 It only reads; it never writes a learning, edits AGENTS.md or a skill. Prints nothing when there is no candidate.
-Any error of its own: silent, exit 0.
+Metadata fields are read only from their `- Field: value` bullet lines, never from prose. Any error of its own: silent,
+exit 0.
 """
 import datetime
 import json
@@ -26,9 +27,9 @@ OPEN_HEAL = {"verified"}
 
 HEADER = re.compile(r"^## \[((?:LRN|ERR|FEAT|HEAL)-[0-9]{8}-[0-9A-Za-z]{3})\]", re.M)
 STATUS = re.compile(r"^\*\*Status\*\*:\s*([a-z_\-]+)", re.M)
-RECURRENCE = re.compile(r"Recurrence-Count:\s*([0-9]+)")
-LAST_SEEN = re.compile(r"Last-Seen:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})")
-PATTERN = re.compile(r"Pattern-Key:\s*([A-Za-z0-9_.\-]+)")
+RECURRENCE = re.compile(r"^-\s*Recurrence-Count:\s*([0-9]+)", re.M)
+LAST_SEEN = re.compile(r"^-\s*Last-Seen:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})", re.M)
+PATTERN = re.compile(r"^-\s*Pattern-Key:\s*([A-Za-z0-9_.\-]+)", re.M)
 SUMMARY = re.compile(r"^### (?:Summary|Requested Capability|Failure)\s*\n+(.+)$", re.M)
 
 
@@ -69,6 +70,8 @@ def scan(root: str, today: datetime.date):
             except ValueError:
                 continue
             key = PATTERN.search(body)
+            if key and key.group(1) == "TODO":  # new-heal.sh's placeholder is not a pattern.
+                key = None
             summary = SUMMARY.search(body)
             group = groups.setdefault(key.group(1) if key else entry_id,
                                       {"ids": [], "count": 0, "last": last, "pattern": key.group(1) if key else None,

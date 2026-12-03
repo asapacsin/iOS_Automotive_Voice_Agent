@@ -128,6 +128,14 @@ task id (`git log --all --oneline --grep <id>`); if it is built elsewhere, say s
 - First-Seen: 2026-12-02
 - Last-Seen: 2026-12-03
 
+### Context Maintenance
+- Decay-Type: reality
+- Decay-Rate: medium (holds while frontier.py reads only the checked-out specs/work.json)
+- Authority: tools/ai-native/scripts/frontier.py; Owner: repository owner
+- Revalidation: invalid once T-095g reaches main or frontier.py looks at other branches; check when either changes
+- Validation: verified; Last-Validated: 2026-12-03; Evidence: Stop hook output this session; T-095g commits on youthful-curie-vuit5r
+- Disposition: retain; Application: proposed
+
 ---
 
 ## [LRN-20261203-002] correction
@@ -156,5 +164,13 @@ diff around the insertion point.
 - Recurrence-Count: 1
 - First-Seen: 2026-12-03
 - Last-Seen: 2026-12-03
+
+### Context Maintenance
+- Decay-Type: decision
+- Decay-Rate: slow
+- Authority: AGENTS.md layout; Owner: repository owner
+- Revalidation: none needed while AGENTS.md ends sections with owner-rule bullets
+- Validation: verified; Last-Validated: 2026-12-03; Evidence: git diff of AGENTS.md before commit 6a36e59
+- Disposition: retain; Application: proposed
 
 ---

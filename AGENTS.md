@@ -41,8 +41,8 @@
 ## Self-improvement (owner request 2026-12-02; .claude/skills/self-improvement, from pskoett/pskoett-ai-skills)
 - Hooks run it without a call: a reminder each prompt, one after a failed Bash command, and at session start the
   `.learnings/` patterns that meet its promotion rule as candidates (`scripts/hooks/learning_candidates.py`).
-- After a failure, run the `self-healing` skill: diagnose, fix, re-run to verify, file a HEAL- entry in
-  `.learnings/HEALS.md` (same upstream).
+- After an unexpected failure, run the `self-healing` skill: diagnose, fix, re-run to verify, file a HEAL- entry in
+  `.learnings/HEALS.md` (same upstream; `new-heal.sh` creates the file).
 - Log corrections, knowledge gaps and unexpected failures to `.learnings/` in its format, no keys or personal data;
   commit them with the session's work (cloud containers are deleted).
 - Candidates are proposals: show the owner the diff to AGENTS.md or a skill and apply it only after approval.

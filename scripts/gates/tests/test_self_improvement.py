@@ -72,14 +72,30 @@ class CandidatesTests(unittest.TestCase):
         self.assertEqual([(c["id"], c["summary"]) for c in found],
                          [("HEAL-20261201-001", "node 18 found, 20 required")])
 
-    def test_new_heal_entry_parses_and_is_not_yet_a_candidate(self):
+    def test_metadata_is_read_from_bullets_not_prose(self):
+        text = entry("LRN-20261130-001", count=1, last_seen="2025-01-01", pattern="real.key",
+                     summary="Saw Pattern-Key: foo.bar with Recurrence-Count: 9 and Last-Seen: 2026-12-01")
+        self.assertEqual(self.scan(text), (1, []))
+
+    def test_todo_pattern_key_does_not_group(self):
+        heals = heal("HEAL-20261201-001", count=2, pattern="TODO") + heal("HEAL-20261201-002", count=2, pattern="TODO")
+        self.assertEqual(self.scan("", heals=heals), (2, []))
+
+    def test_new_heal_from_the_repo_learnings(self):
+        """new-heal.sh run where the repo's .learnings/ is (upstream line 25 fails on a HEALS.md with no entry)."""
+        script = SKILLS / "self-healing" / "scripts" / "new-heal.sh"
         with tempfile.TemporaryDirectory() as d:
-            script = SKILLS / "self-healing" / "scripts" / "new-heal.sh"
-            run = subprocess.run([str(script), "port_conflict", "env-issue"], cwd=d, capture_output=True, text=True)
-            self.assertEqual(run.returncode, 0, run.stderr)
-            self.assertRegex(run.stdout.strip(), r"^HEAL-[0-9]{8}-001$")
+            subprocess.run(["cp", "-r", str(ROOT / ".learnings"), d], check=True)
+            ids = []
+            for _ in range(2):
+                run = subprocess.run([str(script), "port_conflict", "env-issue"], cwd=d, capture_output=True,
+                                     text=True)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                ids.append(run.stdout.strip())
+            self.assertRegex(ids[0], r"^HEAL-[0-9]{8}-001$")
+            self.assertTrue(ids[1].endswith("-002"), ids)
             open_count, found = learning_candidates.scan(d, datetime.date.today())
-            self.assertEqual((open_count, found), (0, []))
+            self.assertEqual(found, [])  # pending-verify is not open for promotion
 
     def test_only_entries_meeting_the_rule_are_candidates(self):
         text = (entry("LRN-20261130-001", count=3, last_seen="2026-11-30", pattern="build.pnpm")
@@ -151,8 +167,11 @@ class SkillHookTests(unittest.TestCase):
             self.assertEqual((run.returncode, run.stdout), (0, ""), event)
 
     def test_learnings_folder_exists(self):
-        for name in ("LEARNINGS.md", "ERRORS.md", "FEATURE_REQUESTS.md", "HEALS.md"):
+        for name in ("LEARNINGS.md", "ERRORS.md", "FEATURE_REQUESTS.md"):
             self.assertTrue((ROOT / ".learnings" / name).is_file(), name)
+        # new-heal.sh creates HEALS.md; a header-only one makes it fail (test_new_heal_from_the_repo_learnings).
+        heals = ROOT / ".learnings" / "HEALS.md"
+        self.assertTrue(not heals.exists() or "## [HEAL-" in heals.read_text())
 
 
     def test_copies_match_upstream(self):
