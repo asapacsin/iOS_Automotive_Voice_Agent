@@ -72,7 +72,7 @@ struct TripReviewTests {
         #expect(r.data["issues"] == nil && r.data["round"] == nil && r.data["facts"]?["ready"] == nil)
         // F-15b §68 item 4 (T-040zu): with stops not placed, the reason sentence follows.
         #expect(r.data["next"]?.stringValue == TripPlanner.reviewNext
-                || r.data["next"]?.stringValue == TripPlanner.reviewNext + TripPlanner.notPlacedNext(["not_found"]))
+                || r.data["next"]?.stringValue == TripPlanner.reviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
         let notPlaced = strings(r.data["facts"]?["not_placed"])
         #expect(notPlaced.contains("九龙湖公主酒店"))
         #expect(r.data["facts"]?["not_placed_range"] == "天津")
@@ -186,7 +186,7 @@ struct TripReviewTests {
         #expect(r.data["plan_text"] == "第1天：古文化街、五大道、住某酒店（没找到）\n第2天：住某酒店（没找到）、天津之眼\n第3天：（空）", "\(r)")
         // F-15b §68 item 4 (T-040zu): with stops not placed, the reason sentence follows.
         #expect(r.data["next"]?.stringValue == TripPlanner.reviewNext
-                || r.data["next"]?.stringValue == TripPlanner.reviewNext + TripPlanner.notPlacedNext(["not_found"]))
+                || r.data["next"]?.stringValue == TripPlanner.reviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
         #expect(r.data["plan"] != nil)
         let id = await ids(rig.planner)
         let same: ToolCall = rawTrip("set_trip_plan", ["days": days([[byID(id["古文化街"]), byID(id["五大道"])]])])
@@ -220,7 +220,7 @@ struct TripReviewTests {
         #expect(check.data["asked"]?["text"] == "天津两天，要去古文化街和咖啡馆")
         let plan = await rig.planner.currentPlan
         #expect(TripPlanJSON.value(plan)["asked"]?["text"] == "天津两天，要去古文化街和咖啡馆")
-        #expect(TripPlanJSON.noteLine(plan)?.contains("\"asked\":{") == true)
+        #expect(TripPlanJSON.noteLine(plan, pack: .zh)?.contains("\"asked\":{") == true)
         // Saved and reopened (我的行程, and the current-plan file).
         #expect(TripPlanFile.current(from: TripPlanFile.current(plan))?.asked == plan.asked)
         var saved = SavedTripPlans()

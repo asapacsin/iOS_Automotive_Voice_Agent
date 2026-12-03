@@ -30,7 +30,7 @@ struct TripStateLineTests {
         gate.reset()
         let plan = twoDays()
         func snapshot(open: Bool = false) -> ContextSnapshot {
-            ContextSnapshot(place: nil, onHighway: nil, localTime: "12月2日 星期三 10:00", tripPlan: gate.noteLine(plan),
+            ContextSnapshot(place: nil, onHighway: nil, localTime: "12月2日 星期三 10:00", tripPlan: gate.noteLine(plan, pack: .zh),
                             tripState: gate.stateLine(plan, screenOpen: open, pack: .zh))
         }
         let first = snapshot()

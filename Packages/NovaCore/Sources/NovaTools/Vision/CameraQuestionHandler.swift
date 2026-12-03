@@ -106,9 +106,9 @@ public actor CameraQuestionHandler: ToolExecutor {
             return Self.notDone(.authFailed, cause: "key_rejected")
         case .busy, nil:
             // F-20a §14 item 4: the deadline passing means the services were slow, not a blurry photo.
-            return .failure(.visionBusy, advice: Self.busyAdvice)
+            return .failure(.visionBusy, advice: pack.result.cameraBusyAdvice)
         case .failed:
-            return .failure(.visionFailed, advice: Self.failedAdvice)
+            return .failure(.visionFailed, advice: pack.result.cameraFailedAdvice)
         }
     }
 
@@ -159,8 +159,6 @@ public actor CameraQuestionHandler: ToolExecutor {
         generation += 1
     }
 
-    static let busyAdvice = "识图服务现在忙或者连不上，等一下再问我。请如实说明，不要描述画面。"
-    static let failedAdvice = "这次看图没有成功，再问我一次吧。请如实说明，不要描述画面。"
 
     /// F-09b §13 item 4 (T-031m): no picture was looked at: facts and rules, no sentence; never describe the view.
     private static func notDone(_ code: ToolErrorCode, cause: String, camera: CameraLens? = nil) -> ToolResult {

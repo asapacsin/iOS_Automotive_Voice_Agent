@@ -49,7 +49,7 @@ public struct MusicToolHandler: ToolExecutor {
             default: return ToolDispatcher.failure(.missingAction)
             }
         case "play_music":
-            return await playNamed(call.arguments)
+            return await playNamed(call.arguments, pack: .of(call.language))
         default:
             return .failure(.unknownTool)
         }
@@ -71,7 +71,7 @@ public struct MusicToolHandler: ToolExecutor {
         return .success(["status": "stopped", "next": .string(LanguagePack.zh.result.musicStoppedNext)])
     }
 
-    private func playNamed(_ args: JSONValue) async -> ToolResult {
+    private func playNamed(_ args: JSONValue, pack: LanguagePack) async -> ToolResult {
         // iOS cannot drive other apps' players; named music is iTunes previews (F-13 §14).
         guard let named else { return ToolDispatcher.failure(.musicHandoffUnavailable) }
         let request = NamedMusicRequest(title: args["title"]?.stringValue, artist: args["artist"]?.stringValue,
@@ -124,7 +124,7 @@ public struct MusicToolHandler: ToolExecutor {
         if started != nil {
             let failure = await named.lastFailure
             await named.stop()
-            return .failure(.notPlaying, advice: PreviewAdvice.text(for: failure))
+            return .failure(.notPlaying, advice: PreviewAdvice.text(for: failure, pack: pack))
         }
         // F-09b §13 item 5 (T-031n): asked, not yet seen playing.
         return .success(["status": "requested_unverified"].merging(ToolReply.success(

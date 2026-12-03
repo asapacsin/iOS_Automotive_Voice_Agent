@@ -104,7 +104,6 @@ struct TripChangeClaimTests {
 
     @Test("T-040zk F-15b row 256: async set_trip_plan started: her line says 我在改行程; no done claim until the result")
     func row256() {
-        #expect(ToolCatalog.tripEditWorkingLine == "先只说一句：好，我在改行程，好了告诉你。然后不要说话，等结果。")
         var h = PipelineHarness()
         h.driver("第二天加个咖啡馆")
         _ = h.call("t1", "plan_trip")

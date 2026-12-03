@@ -401,7 +401,7 @@ public actor NavigationController: ToolExecutor {
             let r = await listOverGuidance(destination)
             let found = Self.found(r)
             nearLine(.route, vendor: "amap", source: "route", found: found, dropped: 0, reason: "ok")
-            return Self.withFacts(r, ["searched_around": "路线沿途", "vendor": "amap", "found": .int(Int64(found))])
+            return Self.withFacts(r, ["searched_around": .string(pack.fact.searchedAroundRoute), "vendor": "amap", "found": .int(Int64(found))])
         case .place:
             guard let name, let country else {
                 return Self.nearInvalid(["near": "place", "missing": .array((name == nil ? ["near_name"] : [])
@@ -452,7 +452,7 @@ public actor NavigationController: ToolExecutor {
         let fix = await usableFix()
         let demo = location.source == .demo
         let source = demo ? "demo" : "fix"
-        let label = fix == nil ? "没有定位" : demo ? "演示位置" : "手机位置"
+        let label = fix == nil ? pack.fact.searchedAroundNoFix : demo ? pack.fact.searchedAroundDemo : pack.fact.searchedAroundPhone
         // The phone's country is known only inside China's box (CN); outside it, it is not guessed.
         let phoneAbroad = fix.map { CoordinateConverter.outOfChina($0.latitude, $0.longitude) } ?? false
         var facts: [String: JSONValue] = ["searched_around": .string(label)]
@@ -483,7 +483,7 @@ public actor NavigationController: ToolExecutor {
         let center = car ?? next.coordinate
         // The car drives inside the trip: the trip's country (never the China box, which holds Osaka and Seoul).
         let country = next.countryCode
-        let label = "行程位置（\(car == nil ? next.name : "模拟车")）"
+        let label = pack.fact.searchedAroundTrip(name: car == nil ? next.name : pack.fact.searchedAroundSimulatedCar)
         let abroad = Self.abroad(country: country, at: center) && abroadSearch != nil
         let result = abroad
             ? await searchAbroad(destination, center: center, area: TripArea(center: center, countryCode: country),
@@ -590,7 +590,7 @@ public actor NavigationController: ToolExecutor {
                                         facts: ["stops": .array(Self.uniqueNames(trip.stops).map(JSONValue.string))],
                                         may: [.askPlace])
         }
-        let label = "行程第\(stop.day)天\(stop.name)"
+        let label = pack.fact.searchedAroundTripStop(day: stop.day, name: stop.name)
         let abroad = Self.abroad(country: stop.countryCode, at: stop.coordinate) && abroadSearch != nil
         let result = abroad
             ? await searchAbroad(destination, center: stop.coordinate,
@@ -639,13 +639,13 @@ public actor NavigationController: ToolExecutor {
     }
 
     /// §75 item 5's sentence, added to `next` (`result.navigation.mapStatusNext`).
-    public static func mapStatusNext(_ status: String, pack: LanguagePack = .zh) -> String {
+    public static func mapStatusNext(_ status: String, pack: LanguagePack) -> String {
         pack.result.navigationMapStatusNext(status: status)
     }
 
     /// F-27 §4 item 2 (T-096c): a reply-shape `next` (from `may`/`must_not`) is first put in `pack`, so the whole
     /// `next` is in the session's words (the `zh` text is unchanged).
-    public static func addMapStatus(_ r: ToolResult, status: String, pack: LanguagePack = .zh) -> ToolResult {
+    public static func addMapStatus(_ r: ToolResult, status: String, pack: LanguagePack) -> ToolResult {
         var data = r.data
         var next = data["next"]?.stringValue ?? ""
         if let may = codes(data["may"], ReplyMay.init(rawValue:)), let mustNot = codes(data["must_not"], ReplyMustNot.init(rawValue:)),

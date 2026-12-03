@@ -130,13 +130,6 @@ public enum ToolCatalog {
     public static let maxTripStops = 16
     public static let maxTripName = 40
     public static let tripPaces = ["relaxed", "normal", "packed"]
-    /// F-15b §49 item 10 (T-040u).
-    /// F-15b §50 item 5 (T-040v): the one line she says while a trip is made or revised in the background; nothing
-    /// between rounds (§49 item 9), one summary at the end.
-    public static let tripWorkingLine = "先只说一句：好，我规划一下，大概半分钟。然后不要说话，等结果。"
-    /// F-15b §58 item 4 (T-040zk): the one line she says while a trip edit runs, exactly as §58 gives it (a new plan
-    /// keeps `tripWorkingLine`). There is no immediate tool result for a NON_BLOCKING call here, so it is in the text.
-    public static let tripEditWorkingLine = "先只说一句：好，我在改行程，好了告诉你。然后不要说话，等结果。"
     /// §62 item 12: the line the app says itself (guidance voice, with its subtitle) when `plan_trip` is dispatched.
     /// F-27 §6 (T-096c): spoken.json `spoken.handoff.tripNew`, `spoken.handoff.tripChange` (`zh` reference here).
     public static let planTripHandoffNew = LanguagePack.zh.spoken.handoffTripNew

@@ -96,7 +96,7 @@ struct FailureAdviceFactsTests {
 
     @Test("F-09b §13 row 7: a blocked vehicle action has no instruction sentence")
     func blockedNoInstruction() {
-        let r = VehicleArgs.blocked("open_window", "speed").result
+        let r = VehicleArgs.blocked("open_window", "speed", pack: .zh).result
         #expect(r.data["instruction"] == nil)
         #expect(r.data["facts"]?["action"] == "open_window")
     }

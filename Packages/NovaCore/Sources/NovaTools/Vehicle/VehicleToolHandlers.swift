@@ -36,7 +36,7 @@ enum VehicleArgs {
 
     static func rejected(_ code: ToolErrorCode, _ detail: String) -> VehicleToolOutcome { failure("invalid", code, detail) }
 
-    static func failure<S>(_ action: String, _ result: VehicleActionResult<S>) -> VehicleToolOutcome {
+    static func failure<S>(_ action: String, _ result: VehicleActionResult<S>, pack: LanguagePack) -> VehicleToolOutcome {
         switch result {
         case .success: preconditionFailure("success is not a failure")
         case .invalidArgument(let r): failure(action, .invalidArgument, r)
@@ -44,15 +44,15 @@ enum VehicleArgs {
         case .unavailable(let r): failure(action, .vehicleUnavailable, r)
         case .permissionDenied(let r): failure(action, .vehiclePermissionDenied, r)
         case .failure(let r): failure(action, .vehicleExecutionFailed, r)
-        case .blocked(let rule): blocked(action, rule)
+        case .blocked(let rule): blocked(action, rule, pack: pack)
         }
     }
 
     /// F-12 §14 item 11: a policy refusal, with the rule and the advice the driver hears.
-    static func blocked(_ action: String, _ rule: String) -> VehicleToolOutcome {
+    static func blocked(_ action: String, _ rule: String, pack: LanguagePack) -> VehicleToolOutcome {
         // F-09b §13 item 6 (T-031o): the rule and its detail are the facts.
         let facts: [String: JSONValue] = ["action": .string(action), "blocked": .string(rule),
-                                          "detail": .string(VehicleActionPolicy.Rule(rawValue: rule)?.detail ?? rule)]
+                                          "detail": .string(VehicleActionPolicy.Rule(rawValue: rule)?.detail(pack) ?? rule)]
         return VehicleToolOutcome(result: ToolFailureAdvice.reply(.vehicleBlocked, facts: facts, extra: facts), chip: nil)
     }
 }
@@ -90,7 +90,7 @@ public struct ClimateToolHandler: Sendable {
         case "get_state": result = .success(await port.climateState(), limitReached: false)
         default: return VehicleArgs.rejected(.actionNotAllowed, "unknown action \(action)")
         }
-        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result) }
+        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result, pack: .of(language)) }
         let data: [String: JSONValue] = [
             "action": .string(action), "power_on": .bool(state.powerOn),
             "temperature_c": .double(state.targetTemperatureCelsius), "fan_level": .int(Int64(state.fanLevel)),
@@ -138,7 +138,7 @@ public struct SeatToolHandler: Sendable {
         case "get_state": result = .success(await port.cabinState(), limitReached: false)
         default: return VehicleArgs.rejected(.actionNotAllowed, "unknown action \(action)")
         }
-        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result) }
+        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result, pack: .of(language)) }
         let level = state.seatHeights[seat] ?? CabinLimits.seatDefault
         let data: [String: JSONValue] = [
             "action": .string(action), "seat": .string(seatArg), "seat_height": .int(Int64(level)),
@@ -191,7 +191,7 @@ public struct WindowToolHandler: Sendable {
         case "get_state": result = .success(await port.cabinState(), limitReached: false)
         default: return VehicleArgs.rejected(.actionNotAllowed, "unknown action \(action)")
         }
-        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result) }
+        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result, pack: .of(language)) }
         let windows = JSONValue.object(Dictionary(uniqueKeysWithValues: WindowID.allCases.map {
             ($0.rawValue, JSONValue.int(Int64(state.windows[$0] ?? 0)))
         }))

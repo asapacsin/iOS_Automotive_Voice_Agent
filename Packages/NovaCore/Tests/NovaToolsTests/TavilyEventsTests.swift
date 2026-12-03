@@ -274,7 +274,7 @@ struct TavilyEventsTests {
         let out = try await fullRun(lines, web: &web, reader: &reader)
         await store.record(out.kept, searched: out.searched, from: "2026-11-25", to: "2026-12-31")
         #expect(await store.all.map(\.name).contains("AIE电子展") == false)
-        #expect(FindEventsExecutor.unsureNote(out.unsure) == "另有1个活动时间或地点未确认，未列出")
+        #expect(FindEventsExecutor.unsureNote(out.unsure, pack: .zh) == "另有1个活动时间或地点未确认，未列出")
     }
 
     @Test("T-046zi F-18 §46 row 114 (review): with older events stored (an unverified one, a verified one dropped now) only this run's verified events are shown; an old window does not answer")

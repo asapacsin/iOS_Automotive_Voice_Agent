@@ -47,7 +47,7 @@ public final class TripContextGate: Sendable {
     public static func line(_ reason: Reason) -> String { "trip context on reason=\(reason.text)" }
 
     /// §65 items 1–2: the context note's trip line, nil while off (the snapshot then has no `trip` field).
-    public func noteLine(_ plan: TripPlan) -> String? { isOn ? TripPlanJSON.noteLine(plan) : nil }
+    public func noteLine(_ plan: TripPlan, pack: LanguagePack) -> String? { isOn ? TripPlanJSON.noteLine(plan, pack: pack) : nil }
 
     /// F-15b §72 item 3 (T-040zy, changes §65 item 1): while the full line is off, the short state line of a plan with
     /// stops (names only, no `asked`); nil once the full line is on or without stops.

@@ -28,7 +28,7 @@ private func savedPlan() -> TripPlan {
 }
 
 private func snapshot(_ gate: TripContextGate, _ plan: TripPlan) -> ContextSnapshot {
-    ContextSnapshot(place: nil, onHighway: nil, localTime: "11月25日 星期三 16:42", tripPlan: gate.noteLine(plan))
+    ContextSnapshot(place: nil, onHighway: nil, localTime: "11月25日 星期三 16:42", tripPlan: gate.noteLine(plan, pack: .zh))
 }
 
 private final class Lines: Sendable {
@@ -64,7 +64,7 @@ struct TripContextGateTests {
         _ = await wrap(gate, lines).execute(call("plan_trip", ["asked": ["text": "珠海两天"]]))
         let next = snapshot(gate, savedPlan())
         #expect(next.fields.contains(.trip))
-        #expect(next.tripPlan == TripPlanJSON.noteLine(savedPlan()))
+        #expect(next.tripPlan == TripPlanJSON.noteLine(savedPlan(), pack: .zh))
         #expect(lines.list == ["trip context on reason=plan_trip"])
         // Once on, no second line.
         _ = await wrap(gate, lines).execute(call("set_trip_plan"))

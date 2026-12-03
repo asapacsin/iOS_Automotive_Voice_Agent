@@ -20,5 +20,6 @@
   "spoken.wait.verifying": "我确认一下，马上回答你。",
   "spoken.handoff.events": "好，我查一下这几天的活动，半分钟左右。",
   "spoken.handoff.tripChange": "好，我交给规划助手改行程，好了告诉你。",
-  "spoken.handoff.tripNew": "好，我交给规划助手了，大概半分钟，好了告诉你。"
+  "spoken.handoff.tripNew": "好，我交给规划助手了，大概半分钟，好了告诉你。",
+  "spoken.cameraFallback": "刚才没看清楚，再问我一次吧。"
 }

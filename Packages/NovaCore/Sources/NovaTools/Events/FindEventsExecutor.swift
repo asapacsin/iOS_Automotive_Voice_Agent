@@ -10,13 +10,14 @@ public struct FindEventsExecutor: ToolExecutor {
     /// Item 1: how far ahead a window may end.
     public static let maxDaysAhead = 60
     /// §39 item 6.
-    public static let searchNext = "这些是网上查到的活动，日期以主办方为准。按日期跟司机说名字、日期、地点，一两句，提醒出发前核实；没有就说这几类在网上没查到，不要说一定没有。"
-    public static func storeNext(minutes: Int) -> String { "这是\(minutes)分钟前查到的，" + searchNext }
+    /// F-27 §6 (T-096c): results.json `result.events.*` (`zh` references here; `execute` uses the call's pack).
+    public static let searchNext = LanguagePack.zh.result.eventsSearchNext
+    public static func storeNext(minutes: Int, pack: LanguagePack) -> String { pack.result.eventsStorePrefix(minutes: minutes) + pack.result.eventsSearchNext }
     /// F-18 §46 item 7.
-    public static func unsureNote(_ n: Int) -> String { "另有\(n)个活动时间或地点未确认，未列出" }
+    public static func unsureNote(_ n: Int, pack: LanguagePack) -> String { pack.result.eventsUnsureNote(count: n) }
     /// F-15b §74 item 1 (T-040zza): the end of every listed result's `next`.
-    public static let idsNext = "同一个活动有几个场馆时分开列出，每个场馆一个 id。"
-    public static let failedNext = "活动没查完，跟司机说现在查不到，等一下再试；不要说没有活动。"
+    public static let idsNext = LanguagePack.zh.result.eventsIdsNext
+    public static let failedNext = LanguagePack.zh.result.eventsFailedNext
     /// §39 item 7.
     /// F-27 §6 (T-096c): spoken.json `spoken.handoff.events` (`zh` reference here; the executor says its pack's).
     public static let handoffLine = LanguagePack.zh.spoken.handoffEvents
@@ -77,26 +78,29 @@ public struct FindEventsExecutor: ToolExecutor {
         let request = EventRequest(cities: cities, from: from, to: to, kinds: kinds, today: today,
                                    name: call.arguments["name"]?.stringValue ?? "")
         let line = pack.spoken.handoffEvents
+        let words = LanguagePack.of(call.language)
         switch await finder.find(request, onMiss: { _ in await onHandoff(line) }) {
         case .store(let events, let minutes):
-            var data = await Self.data(events, dropped: 0, source: "store", next: Self.storeNext(minutes: minutes), ids: finder.ids)
+            var data = await Self.data(events, dropped: 0, source: "store", next: Self.storeNext(minutes: minutes, pack: words),
+                                       ids: finder.ids, pack: words)
             data["searched_minutes_ago"] = .int(Int64(minutes))
             return .success(data)
         case .searched(let events, let outcome):
             // F-18 §46 item 7: the unconfirmed events are counted, so she does not say there are none.
-            let next = Self.searchNext + (outcome.unsure > 0 ? Self.unsureNote(outcome.unsure) : "")
-            return .success(await Self.data(events, dropped: outcome.dropped, source: "search", next: next, ids: finder.ids))
+            let next = words.result.eventsSearchNext + (outcome.unsure > 0 ? Self.unsureNote(outcome.unsure, pack: words) : "")
+            return .success(await Self.data(events, dropped: outcome.dropped, source: "search", next: next, ids: finder.ids, pack: words))
         case .failed:
-            return .failure(.eventsFailed, advice: Self.failedNext, data: ["next": .string(Self.failedNext)])
+            return .failure(.eventsFailed, advice: words.result.eventsFailedNext, data: ["next": .string(words.result.eventsFailedNext)])
         }
     }
 
     /// F-15b §74 item 1 (T-040zza): each item with its id (one per venue of a multi-venue entry); `next` ends with
-    /// `idsNext`.
-    static func data(_ events: [EventEntry], dropped: Int, source: String, next: String, ids: EventIDs) async -> [String: JSONValue] {
+    /// `idsNext` (the pack's `result.events.idsNext`).
+    static func data(_ events: [EventEntry], dropped: Int, source: String, next: String, ids: EventIDs,
+                     pack: LanguagePack) async -> [String: JSONValue] {
         let sites = events.map(\.sourceSite).filter { !$0.isEmpty }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         return ["events": .array(await ids.items(events)), "dropped": .int(Int64(dropped)),
-                "sites": .array(sites.map { .string($0) }), "source": .string(source), "next": .string(next + idsNext)]
+                "sites": .array(sites.map { .string($0) }), "source": .string(source), "next": .string(next + pack.result.eventsIdsNext)]
     }
 }
 

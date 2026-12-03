@@ -103,12 +103,10 @@ public enum ScreenLanguage {
         }
     }
 
-    /// The camera fallback sentence (F-20a), shown and spoken instead of a hidden answer.
-    public static let cameraFallback = "刚才没看清楚，再问我一次吧。"
-
-    /// The camera answer as shown and spoken: itself, or the fallback sentence when hidden.
-    public static func cameraLine(_ answer: String) -> (line: String, hidden: Bool) {
-        check(answer, final: true, language: replyLanguage(answer)) == .hide ? (cameraFallback, true) : (answer, false)
+    /// The camera answer as shown and spoken: itself, or the fallback sentence (F-20a) when hidden: spoken.json
+    /// `spoken.cameraFallback` of `pack` (F-27 §6, T-096c).
+    public static func cameraLine(_ answer: String, pack: LanguagePack) -> (line: String, hidden: Bool) {
+        check(answer, final: true, language: replyLanguage(answer)) == .hide ? (pack.spoken.cameraFallback, true) : (answer, false)
     }
 
     /// Item 5: the record keeps the first 80 characters.

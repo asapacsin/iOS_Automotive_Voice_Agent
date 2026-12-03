@@ -80,15 +80,16 @@ public struct WebSearchExecutor: ToolExecutor {
     }
 
     /// F-18 §47 item 4 (T-046zj): a search that cannot run says why, never that the information is not online.
-    public static let quotaNext = "联网搜索现在用不了（额度用完），不是没有这个信息。用自己的话简短地说。"
-    public static let keyNext = "联网搜索现在用不了（key 无效），不是没有这个信息。用自己的话简短地说。"
+    /// F-27 §6 (T-096c): results.json `result.webSearch.quotaNext`, `keyNext` (`zh` references; the executor uses its pack).
+    public static let quotaNext = LanguagePack.zh.result.webSearchQuotaNext
+    public static let keyNext = LanguagePack.zh.result.webSearchKeyNext
 
     /// §47 item 4: `LIVE_INFO_UNAVAILABLE` with the cause as a fact, no `advice`.
-    static func refused(_ cause: String) -> ToolResult {
+    static func refused(_ cause: String, pack: LanguagePack) -> ToolResult {
         let r = ToolReply.failure(.liveInfoUnavailable, facts: ["cause": .string(cause), "what": "web_search"],
                                   may: cause == "search_quota" ? [.tryLater] : [], mustNot: [.invent]).result
         var data = r.data
-        data["next"] = .string(cause == "search_key" ? keyNext : quotaNext)
+        data["next"] = .string(cause == "search_key" ? pack.result.webSearchKeyNext : pack.result.webSearchQuotaNext)
         return ToolResult(ok: false, code: r.code, data: data, advice: nil)
     }
 
@@ -183,7 +184,7 @@ public struct WebSearchExecutor: ToolExecutor {
         case .failed(let reason, let code, let cause?)?:
             // §47 item 4: the provider refused (Tavily 401/432/433, the Qwen chain used up).
             onOutcome(.failed(reason: reason, ms: ms, code: code, cause: cause))
-            return Self.refused(cause)
+            return Self.refused(cause, pack: .of(l))
         case .failed(let reason, let code, _)? where reason.hasPrefix("budget_"):
             // §32 item 4: `reason=budget|repeat|quota`; the turn makes no further paid call (CallBudget).
             onOutcome(.failed(reason: reason, ms: ms, code: code))

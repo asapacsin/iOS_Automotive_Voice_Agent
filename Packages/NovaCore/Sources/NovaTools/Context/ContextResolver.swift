@@ -6,12 +6,13 @@ public enum ContextDimension: String, Sendable, Hashable, CaseIterable {
     case temperature, fan, seat, window
 
     /// The word 小诺 uses when she asks back (「是座椅还是温度？」).
-    public var spokenName: String {
+    /// F-27 §6 (T-096c): the pack's `fact.dimension.*`.
+    public func spokenName(_ pack: LanguagePack) -> String {
         switch self {
-        case .temperature: "温度"
-        case .fan: "风量"
-        case .seat: "座椅"
-        case .window: "车窗"
+        case .temperature: pack.fact.dimensionTemperature
+        case .fan: pack.fact.dimensionFan
+        case .seat: pack.fact.dimensionSeat
+        case .window: pack.fact.dimensionWindow
         }
     }
 
@@ -68,11 +69,11 @@ public struct DriverContext: Sendable, Hashable {
     /// The options to ask about, or nil when the call may run. A line that names a dimension is never
     /// ambiguous; otherwise two or more live referents are (F-10 §10 row 1), one is not (row 2), and none
     /// asks nothing (row 3).
-    public func clarify(_ requestText: String, at now: NovaInstant) -> [String]? {
+    public func clarify(_ requestText: String, at now: NovaInstant, pack: LanguagePack) -> [String]? {
         let said = TranscriptText.normalize(requestText)
         guard !ContextDimension.allCases.contains(where: { $0.words.contains(where: said.contains) }) else { return nil }
         let live = referents(at: now)
         guard live.count >= 2 else { return nil }
-        return live.prefix(2).map(\.spokenName)
+        return live.prefix(2).map { $0.spokenName(pack) }
     }
 }

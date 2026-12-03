@@ -91,9 +91,9 @@ struct ScreenLanguageTests {
 
     @Test("Row 8: a hidden camera answer becomes the fallback (F-07 §18: guidance is never read by the voice model)")
     func guidanceAndCamera() {
-        let ru = ScreenLanguage.cameraLine("Это машина")
+        let ru = ScreenLanguage.cameraLine("Это машина", pack: .zh)
         #expect(ru.line == "刚才没看清楚，再问我一次吧。" && ru.hidden)
-        let zh = ScreenLanguage.cameraLine("前面是一辆白色的车。")
+        let zh = ScreenLanguage.cameraLine("前面是一辆白色的车。", pack: .zh)
         #expect(zh.line == "前面是一辆白色的车。" && !zh.hidden)
     }
 

@@ -70,5 +70,6 @@
   "note.summaryTools": " ({tools})",
   "note.tripPlace": "trip location ({trip})",
   "reask.newest": "Please answer my latest words: “{words}”",
-  "reask.plain": "Please answer what I just said."
+  "reask.plain": "Please answer what I just said.",
+  "note.tripPlan": "Trip: {plan}"
 }

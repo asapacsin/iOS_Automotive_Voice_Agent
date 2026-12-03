@@ -63,6 +63,16 @@ struct AgentPackTests {
         for d in ToolCatalog.declarations(webSearch: true, pack: en) where !["navigate_to", "show_place", "show_on_map"].contains(d.name) {
             out.append(d.description + AgentSetup.canonical(d.parametersJSONSchema))
         }
+        // T-096b review: the [System] Now note with a trip line (the trip line is the pack's `note.tripPlan`).
+        var list = TripList()
+        list.replace([(asked: "Tower", place: Place(id: "p1", name: "Tower", address: nil,
+                                                    coordinate: GeoCoordinate(latitude: 22.27, longitude: 113.59, datum: .gcj02),
+                                                    distanceMeters: nil), distanceMeters: nil)])
+        var plan = TripPlan()
+        plan.replaceAll(withDays: [list])
+        let trip = TripPlanJSON.noteLine(plan, pack: en)
+        #expect(trip?.hasPrefix("Trip: {") == true)
+        out.append(ContextSnapshot(place: nil, onHighway: nil, localTime: "11月25日 星期三 16:42", tripPlan: trip).note(.en))
         for text in out { #expect(!HanOut.containsHan(text), "\(text.prefix(60))") }
         #expect(out.first?.hasPrefix("[Who you are] You are Nova") == true)
     }

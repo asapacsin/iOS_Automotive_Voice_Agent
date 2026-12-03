@@ -73,11 +73,11 @@ struct TripStopQueryTests {
         #expect(search.asked.contains("QWORD"))
         let plan = await rig.planner.currentPlan
         #expect(plan.allStops.first?.stop.query == "QWORD")
-        let shown = [String(describing: cards(plan)), TripPlanJSON.noteLine(plan) ?? "", r.data["plan_text"]?.stringValue ?? "",
+        let shown = [String(describing: cards(plan)), TripPlanJSON.noteLine(plan, pack: .zh) ?? "", r.data["plan_text"]?.stringValue ?? "",
                      TripPlanJSON.text(.object(r.data))]
         for text in shown { #expect(!text.contains("QWORD") && !text.contains("QMISS"), "\(text)") }
         // §73 item 5: the planner gets its own query back in the plan it changes.
-        #expect(TripPlanJSON.text(TripPlannerShape.shape(plan)).contains("\"query\":\"QWORD\""))
+        #expect(TripPlanJSON.text(TripPlannerShape.shape(plan, pack: .zh)).contains("\"query\":\"QWORD\""))
     }
 
     @Test("T-040zz F-15b §73 row 357 (§77 decision 1): a missed lookup records trip lookup … query=… and trip lookup query= best=none")
