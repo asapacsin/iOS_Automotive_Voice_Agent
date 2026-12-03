@@ -50,6 +50,14 @@ public enum CorrectionReason: String, Sendable, Hashable, CaseIterable {
     public static func wrongLanguage(heard words: String, pack: LanguagePack) -> String {
         pack.correction.wrongLanguageHeard(words: words)
     }
+
+    /// F-27 §4 item 5 (T-096h): the re-ask after a reply with Chinese characters in English mode (the driver's words had
+    /// none); with the driver's words when known. Pack `correction.replyLanguage*` (agent.json).
+    public static func replyLanguage(_ pack: LanguagePack) -> String { pack.correction.replyLanguage }
+
+    public static func replyLanguage(heard words: String, pack: LanguagePack) -> String {
+        pack.correction.replyLanguageHeard(words: words)
+    }
 }
 
 public enum PipelineInput: Sendable, Hashable {
@@ -95,6 +103,9 @@ public enum PipelineOutput: Sendable, Hashable {
     case cancelTimer(PipelineTimer.Kind)
     /// F-05a §15 item 4: the one WRONG_LANGUAGE text turn of an utterance, sent at once.
     case languageReask
+    /// F-27 §4 item 5 (T-096h): the same one re-ask when the reply was blocked for Chinese characters in English mode;
+    /// its text is the pack's `correction.replyLanguage*`.
+    case replyLanguageReask
     /// F-05a §15 item 5: the app itself says 「没听清，请再说一遍」 with the system voice, as her line.
     case fallbackLine
     /// F-05a §15 item 7: a record and log line, codes and numbers only.
@@ -144,6 +155,8 @@ public struct DriverTurnPipeline: Sendable {
         var language = ReplyLanguageCheck.Verdict.undecided
         var languageReleased = false
         var languageLogged = false
+        /// F-27 §4 item 5 (T-096h): blocked for Chinese characters in English mode, not for another script.
+        var packLanguageBlocked = false
         var firstAudioAt: NovaInstant?
         var languageOpen: Bool { language == .allowed || languageReleased }
     }
@@ -738,8 +751,14 @@ public struct DriverTurnPipeline: Sendable {
         case .blocked:
             return []
         case .allowed:
-            guard ReplyLanguage.isNotAllowed(t.text) else { return [] }
-            t.language = .blocked
+            if ReplyLanguage.isNotAllowed(t.text) {
+                t.language = .blocked
+            } else if blocksReplyLanguage(t.text) {
+                t.language = .blocked
+                t.packLanguageBlocked = true
+            } else {
+                return []
+            }
         case .undecided:
             if final, t.text.isEmpty, t.firstAudioAt == nil {
                 // A turn with no words or audio (a tool call only) has nothing to judge.
@@ -749,6 +768,10 @@ public struct DriverTurnPipeline: Sendable {
                 return cancel(.language)
             }
             t.language = ReplyLanguageCheck.verdict(t.text, final: final, detector: detector)
+            if t.language != .blocked, blocksReplyLanguage(t.text) {
+                t.language = .blocked
+                t.packLanguageBlocked = true
+            }
             guard t.language != .undecided else { return [] }
         }
         var out = cancel(.language)
@@ -759,6 +782,13 @@ public struct DriverTurnPipeline: Sendable {
         turn = t
         replyLanguageAllowed = t.language == .allowed
         return t.language == .blocked ? out + blockedLanguage(at: now) : out
+    }
+
+    /// F-27 §4 item 5 (T-096h): in a pack whose reply language forbids Chinese (English), her reply with a Chinese
+    /// character is blocked when the driver's words had none; a driver who spoke Chinese may be answered in Chinese
+    /// (§4 item 3). Chinese mode never blocks here.
+    private func blocksReplyLanguage(_ text: String) -> Bool {
+        LanguagePack.of(language).leaksHan(text) && !HanOut.containsHan(lastUtterance)
     }
 
     private func checkLine(_ t: Turn, _ verdict: ReplyLanguageLine.Reached, at now: NovaInstant) -> ReplyLanguageLine {
@@ -784,7 +814,7 @@ public struct DriverTurnPipeline: Sendable {
             // One text turn only: a correction still in its grace period is dropped for the re-ask.
             pendingCorrection = nil
             out += cancel(.correction)
-            out += [.languageReask, .languageLine(.correction)]
+            out += [t.packLanguageBlocked ? .replyLanguageReask : .languageReask, .languageLine(.correction)]
             out += schedule(.fallback, at: now + Self.fallbackAfter)
         } else if !fallbackSaid {
             out += fallback(.blockedAgain, turn: lastBlockedTurn)

@@ -1650,22 +1650,24 @@ public struct AgentState: Sendable {
             case .sendCorrection(let reason):
                 answerOwed = true
                 effects.append(.provider(.text([TextTurn(role: .user, text: reason.instruction(LanguagePack.of(language)))], turnComplete: true)))
-            case .languageReask:
+            case .languageReask, .replyLanguageReask:
                 // F-05a §15 item 4: sent at once, not after the correction grace. F-15b §40 (T-040o): with the
                 // driver's words when there are any (local final, then Gemini's); the bare form only without text.
+                // F-27 §4 item 5 (T-096h): a reply blocked for Chinese in English mode gets the pack's replyLanguage text.
                 answerOwed = true
+                let pack = LanguagePack.of(language)
+                let han = output == .replyLanguageReask
                 let local = localFinal.trimmingCharacters(in: .whitespacesAndNewlines)
                 let gemini = geminiFinal.trimmingCharacters(in: .whitespacesAndNewlines)
+                let heard = !local.isEmpty ? local : gemini
                 let text: String
-                if !local.isEmpty {
-                    reaskHeard = .local
-                    text = CorrectionReason.wrongLanguage(heard: local, pack: LanguagePack.of(language))
-                } else if !gemini.isEmpty {
-                    reaskHeard = .gemini
-                    text = CorrectionReason.wrongLanguage(heard: gemini, pack: LanguagePack.of(language))
+                if !heard.isEmpty {
+                    reaskHeard = !local.isEmpty ? .local : .gemini
+                    text = han ? CorrectionReason.replyLanguage(heard: heard, pack: pack)
+                        : CorrectionReason.wrongLanguage(heard: heard, pack: pack)
                 } else {
                     reaskHeard = nil
-                    text = CorrectionReason.wrongLanguage.instruction(LanguagePack.of(language))
+                    text = han ? CorrectionReason.replyLanguage(pack) : CorrectionReason.wrongLanguage.instruction(pack)
                 }
                 effects.append(.provider(.text([TextTurn(role: .user, text: text)], turnComplete: true)))
             case .fallbackLine:

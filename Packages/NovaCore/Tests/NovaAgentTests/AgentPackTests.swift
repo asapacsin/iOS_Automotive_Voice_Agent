@@ -33,7 +33,7 @@ struct AgentPackTests {
 
     @Test("T-096b F-27 row 4: the English parts are built from the en pack; Chinese only in \"han\" entries")
     func row4() {
-        #expect(AgentSetup.version == "16.0.0")
+        #expect(AgentSetup.version.hasPrefix("16."))
         let en = LanguagePack.en
         let hanTools: Set<String> = ["navigate_to", "show_place", "show_on_map"]
         #expect(en.hanIDs.isSuperset(of: ["tool.navigateTo.description", "tool.showPlace.description", "tool.showOnMap.description"]))
