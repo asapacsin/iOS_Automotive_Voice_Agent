@@ -1001,7 +1001,7 @@
       "depends_on": [
         "T-095a"
       ],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
+      "notes": "As T-095a.",
       "evidence": [
         "Code at f5be32f (15.0.0, record format 21). Spec review 2026-12-02 FAIL: read.py lacked 'voice' (format-21 crash), result texts and [系统] notes Chinese in English mode -> fixed: read.py FIELDS + format-21 test; next/advice/announce of web_search, music, end/mute, navigation, panel close, trip, live info, time, events, camera, volume from the Phrasebook (call language or ResultLanguage); nav-tap, trip arrived, screen-edit notes and running parts in English; templates in the hash (15.1.0). Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending; device rows NOT_VERIFIED.",
         "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
@@ -1017,7 +1017,7 @@
       "depends_on": [
         "T-095a"
       ],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
+      "notes": "As T-095a.",
       "evidence": [
         "Code merged (e3d6517 and before). Spec code review 2026-12-02 PASS (high). Amendment noted in app-language item 5 (plain forms need a car topic; owner to confirm). Unit rows 5-8 pass in run_all.sh.",
         "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
@@ -1033,7 +1033,7 @@
       "depends_on": [
         "T-095a"
       ],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
+      "notes": "As T-095a.",
       "evidence": [
         "Code merged. Spec code review 2026-12-02 PASS (high). Rows 9, 14, 17 need a build/device run: NOT_VERIFIED.",
         "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
@@ -1049,7 +1049,7 @@
       "depends_on": [
         "T-095a"
       ],
-      "notes": "Owner 2026-12-01: an English version, chosen in the system setting, and everything changes with it. PC 2026-12-01 (english_mode_poc.py, gemini-3.8-live, 14.1.0, 3 runs/case): today English after a tool 0/13; English base 11/15 (Chinese announce/next pulled her into Chinese); English base + English result texts 12/12; Chinese place names to place tools 12/12 with one sentence (else she sends 'Huafa Mall', which 高德 maps to 华发商城). Raw D:/ndlogs/search-raw/20261201-22* and -2337*/-amap_v5_photon_probe (高德 language=en, Photon lang=en). Spec DRAFT: waits for owner approval.",
+      "notes": "As T-095a.",
       "evidence": [
         "Code merged earlier (高德 v5 English, OSRM en.json, language=en, shown names). Spec review 2026-12-02 FAIL: Pinyin.subtitle never shown -> fixed: TripCard.pinyin and the place list/map pin show pinyin under a name still in Han in English mode. Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending; device rows NOT_VERIFIED.",
         "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
@@ -1096,74 +1096,74 @@
     {
       "id": "T-096b",
       "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "status": "RUNNING",
       "priority": 1,
       "action": "F-27 §3, §6: Her texts from the packs: agent.json, tools.json (base instruction per tone, name, [System] notes, corrections, tool and schema descriptions); agent setup 16.0.0 built from the packs; F-27 row 4.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none. Agent setup 16.0.0.",
-      "evidence": "Spec at the commit that adds F-27."
+      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096c",
       "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "status": "RUNNING",
       "priority": 1,
       "action": "F-27 §3, §6: Tool results and spoken lines from the packs: results.json, spoken.json (next, failure advice, facts labels, what, wait cues, fallback and permission lines); F-27 row 8.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "Spec at the commit that adds F-27."
+      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096d",
       "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "status": "RUNNING",
       "priority": 2,
       "action": "F-27 §3, §4 item 5, §6: Prompts to other models from the packs: prompts/ (trip planner, event search and extraction, vision, card intro, web search) with the output-language check for shown fields; F-27 row 9.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none. Qwen PC test ~25,000 tokens needs the owner's OK first.",
-      "evidence": "Spec at the commit that adds F-27."
+      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096e",
       "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "status": "RUNNING",
       "priority": 2,
       "action": "F-27 §3, §4 item 1, §6: Screens from the packs: screen.json; Localizable.xcstrings, InfoPlist.xcstrings and the Phrasebook generated; F-27 rows 10–11.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "Spec at the commit that adds F-27."
+      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096f",
       "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "status": "RUNNING",
       "priority": 2,
       "action": "F-27 §3, §4 item 3, §6: Driver phrases and service settings from the packs: phrases.json (wake, stop, intents, claim words, fillers, dates; alsoUnderstands), services.json (KWS, ASR, voice, map options, route templates, formats); allow-list empty, gate strict; F-27 row 7.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "Spec at the commit that adds F-27."
+      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096g",
       "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "status": "RUNNING",
       "priority": 2,
       "action": "F-27 §4 item 4: PlaceName { display, search } through the search, trip and show tools; F-27 row 9.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "Spec at the commit that adds F-27."
+      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096h",
