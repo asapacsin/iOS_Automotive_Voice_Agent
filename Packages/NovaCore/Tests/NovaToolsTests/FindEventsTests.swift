@@ -89,7 +89,7 @@ struct FindEventsTests {
     @Test("T-046zb F-18 §39 row 49 (unit, NovaCore part): the extraction's system text is the Structured Outputs line, the shape, today and the window; the user message holds each answer and its numbered sources")
     func row49() {
         let r = request()
-        #expect(EventSearchRun.system(r) == "Extract the event information. Answer in JSON.\n" + EventSearchRun.shape
+        #expect(EventSearchRun.system(r) == "Extract the event information. Answer in JSON.\n" + EventSearchRun.shape()
                 + "\ntoday: 2026-11-24\nfrom: 2026-11-25\nto: 2026-12-31")
         let q = EventQuery(text: "珠海 漫展 ACG 2026年11月 12月", city: "珠海", kind: "漫展 ACG")
         let user = EventSearchRun.user([(q, EventSearchAnswer(text: "起源ACG动漫展12月5日至6日。", sources: [acgSource]))])
@@ -194,7 +194,7 @@ struct FindEventsTests {
 
     @Test("T-046zb F-18 §39 item 3 (amended 2026-11-25): the system text names JSON; an HTTP 400 at extraction records status and the first 300 chars of the body, EVENTS_FAILED")
     func extractHTTP400() async throws {
-        #expect(EventSearchRun.instruction == "Extract the event information. Answer in JSON.")
+        #expect(EventSearchRun.instruction() == "Extract the event information. Answer in JSON.")
         struct Refuses: EventExtractor {
             func extract(system: String, user: String, timeout: NovaDuration) async throws -> EventModelReply {
                 throw EventExtractError.http(status: 400, body: #"{"code":"InvalidParameter","message":"'messages' must contain the word 'json'"}"# + String(repeating: "x", count: 400))

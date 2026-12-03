@@ -34,6 +34,9 @@ public actor TripIntro {
     public static func query(name: String, city: String?, pack: LanguagePack) -> String {
         var c = (city ?? "").trimmingCharacters(in: .whitespaces)
         if c.hasSuffix("市") { c.removeLast() }
+        // F-27 T-096d fix: the card's city is the plan's Chinese city; a non-Chinese pack leaves it out (no English
+        // city is kept on the card).
+        if pack.leaksHan(c) { c = "" }
         return c.isEmpty || name.hasPrefix(c) ? pack.prompt.cardIntroNoCity(name: name) : pack.prompt.cardIntro(name: name, city: c)
     }
 

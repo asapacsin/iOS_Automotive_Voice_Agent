@@ -135,8 +135,13 @@ struct CameraQuestionHandlerTests {
         #expect(en.asked.withLock { $0 } == ["What is ahead?", LanguagePack.en.prompt.visionLanguage(question: "What is ahead?")])
         // Still Chinese the second time: used as it is (once only). A failed second ask keeps the first answer.
         let twice = ScriptedVision([.answer("白车"), .answer("还是白车")])
-        let r2 = await CameraQuestionHandler(camera: FakeCamera(), vision: twice, clock: ManualClock(), pack: .en).ask("q")
+        final class Ids: @unchecked Sendable { let all = Mutex<[String]>([]) }
+        let hanOut = Ids()
+        let r2 = await CameraQuestionHandler(camera: FakeCamera(), vision: twice, clock: ManualClock(), pack: .en,
+                                             onHanOut: { id in hanOut.all.withLock { $0.append(id) } }).ask("q")
         #expect(r2.data["answer"] == .string("还是白车") && twice.asked.withLock { $0.count } == 2)
+        // T-096d review: the answer still Chinese after the re-ask is a `han-out kind=model` record line.
+        #expect(hanOut.all.withLock { $0 } == ["prompt.vision"])
         let failed = ScriptedVision([.answer("白车"), .failed])
         let r3 = await CameraQuestionHandler(camera: FakeCamera(), vision: failed, clock: ManualClock(), pack: .en).ask("q")
         #expect(r3.data["answer"] == .string("白车"))

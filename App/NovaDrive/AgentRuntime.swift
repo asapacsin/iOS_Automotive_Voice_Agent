@@ -541,6 +541,8 @@ final class AgentRuntime {
             Task { @MainActor in self?.sessionRecord?.submit(.events(text)) }
         }
         let key: @Sendable () -> String? = { try? KeychainCredentialStore().value(for: .qwenAPIKey) }
+        // F-27 T-096d: the extraction, venue and poster prompts come from the pack.
+        let pack = self.pack
         // F-18 §46 (T-046zi): with a Tavily key, three Tavily searches, the extraction on §40's text chain, Tavily Extract
         // of the kept events' pages, posters and venue/hour on qwen3.5-omni-flash; an event without a sure venue, hour
         // and dates is dropped. A Tavily search that failed every try runs once on §41's search. Item 11: with no Tavily
@@ -555,10 +557,10 @@ final class AgentRuntime {
                                       clock: SystemClock(),
                                       sources: { cities in await store.sources(cities: cities) },
                                       saveSources: { await store.recordSources($0) },
-                                      onProgress: onProgress, onLine: line)
+                                      onProgress: onProgress, pack: pack, onLine: line)
             }
             return EventSearchRun(searcher: QwenEventSearcher(key: key), extractor: QwenEventExtractor(key: key), clock: SystemClock(),
-                                  onProgress: onProgress, onLine: line)
+                                  pack: pack, onProgress: onProgress, onLine: line)
         }
     }()
 
@@ -640,13 +642,17 @@ final class AgentRuntime {
         // one is ignored, so the label never ends on a stale lens.
         let model = model
         let order = LensOrder()
+        // F-27 §5 item 4 (T-096d fix): an answer still Chinese after the re-ask goes to the record as `han-out`.
+        let hanOut: @Sendable (String) -> Void = { [weak self] id in
+            Task { @MainActor in self?.sessionRecord?.submit(.hanOut(kind: .model, id: id)) }
+        }
         return CameraQuestionHandler(camera: camera, vision: vision, clock: SystemClock(), pack: pack, lensChanged: { lens in
             let n = order.take()
             Task { @MainActor in
                 guard order.isLatest(n) else { return }
                 model.cameraLens = lens
             }
-        })
+        }, onHanOut: hanOut)
     }()
 
     // MARK: Camera (F-20a)
@@ -1929,7 +1935,9 @@ final class AgentRuntime {
                                   // F-15b §62 item 10 (T-040zo): plan_trip's planner model, the search model's key.
                                   plannerModel: QwenTripPlannerClient(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) }),
                                   // F-26 §5 items 3-4 (T-095b review): her notes and texts in the app language.
-                                  language: language)
+                                  language: language,
+                                  // F-27 §5 item 4 (T-096d fix): a plan still Chinese after the re-ask.
+                                  onHanOut: { id in tripSession.record()?.submit(.hanOut(kind: .model, id: id)) })
         await planner.restore()
         // §50 item 6 (T-040w): trip steps on screen.
         await planner.setWork(work)

@@ -69,6 +69,15 @@ reply in Chinese, a weather failure handed to her as `{"what":"天气"}`.
 5. **Model output is checked against the pack's reply language.** Her reply with Chinese characters in English mode,
    when the driver's words had none, is blocked and re-asked in English. Shown fields from the planner, events and
    vision models with Chinese characters in English mode go back to that model once with the reason.
+   *Implementation note (T-096d fix, 2026-12-02): event fields are exempt from the re-ask.* An event's title stays as
+   the source gives it (F-26 §5 item 10: the planner writes 「event 的 title 照活动表原样写」; F-15b §66 links a trip stop
+   to its event by that title), so asking for it in English would break the link. The other shown event fields are
+   the venue and its city (F-18 §46 item 6: quoted word for word from a source, and code checks the quote) and the
+   source's dates text (code checks it against the start and end dates); a model rewrite would fail those checks, so they are exempt for the
+   same reason. The event prompts (`prompt.events_extract`, `events_extract_shape`, `events_tavily_shape`, `events_facts`,
+   `events_poster`) are in `prompts/` and are the same English text in both packs. **Open question for the owner:**
+   in English mode, should event titles and venues get an English display form (e.g. a second `name_en` field next
+   to the source title, used only for showing), or stay as the source gives them?
 
 ## 5. Build checks (code, not prompt; I-11)
 

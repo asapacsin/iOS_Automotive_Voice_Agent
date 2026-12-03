@@ -9,7 +9,8 @@ Pack files (all optional except `pack.json`; each a JSON object `id → entry`):
   screen.json, agent.json, tools.json, results.json, spoken.json  entry: "text" or {"text": "…", "han": "<reason>"}
   phrases.json   entry: ["phrase", …]  (words the driver says; written for the language, lists may differ in length)
   services.json  entry: a string, number, bool or list of strings (service settings; same JSON type in every pack)
-  prompts/<name>.txt  the whole prompt, id `prompt.<name>` (a first line `#han: <reason>` marks it as allowed Han)
+  prompts/<name>.txt  the whole prompt, id `prompt.<name>` (a first line `#han: <reason>` marks it as allowed Han;
+                      one trailing line feed is dropped, so a prompt can end with blank lines)
 
 Ids are dotted names `<group>.<rest…>`; `pack.<group>.<camelCasedRest>` in Swift. The pack check (exit 1, nothing
 written) fails on: ids not the same in every pack, a different placeholder set for one id, an empty entry, a Chinese
@@ -126,7 +127,7 @@ def load_pack(folder: pathlib.Path) -> dict:
                 han = first[len("#han:"):].strip() or None
                 if han is None:
                     raise PackError(f"{folder.name}/prompts/{path.name}: #han needs a reason")
-            texts[i] = (text.rstrip("\n"), han, f"prompts/{path.name}")
+            texts[i] = (text[:-1] if text.endswith("\n") else text, han, f"prompts/{path.name}")
     phrases: dict[str, list[str]] = {}
     path = folder / "phrases.json"
     if path.exists():

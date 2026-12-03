@@ -34,7 +34,7 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
     public func text(_ keywords: String, city: String?) async throws -> [Place] {
         var query = ["keywords": keywords, "offset": "10", "page": "1", "extensions": "base"]
         if let city { query["city"] = city }
-        return Self.places(try await get("/v3/place/text", query))
+        return named(Self.places(try await get("/v3/place/text", query)), keywords)
     }
 
     /// F-16 §14 item 1: `citylimit=true` keeps the search inside `city` (the car's adcode).
@@ -44,7 +44,7 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
             query["city"] = city
             if cityLimit { query["citylimit"] = "true" }
         }
-        return Self.places(try await get("/v3/place/text", query))
+        return named(Self.places(try await get("/v3/place/text", query)), keywords)
     }
 
     /// F-15b §68 (T-040zu): the same request as `text(_:city:cityLimit:)` (no `city` sends no `city`/`citylimit`); an
@@ -64,7 +64,14 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
         guard body["status"] as? String == "1" else {
             throw AmapWebFailure(Self.error(infocode: body["infocode"] as? String), info: body["info"] as? String)
         }
-        return Self.places(body)
+        return named(Self.places(body), keywords)
+    }
+
+    /// F-27 §4 item 4 (T-096g review): a named search in English mode (`language=en` names) keeps the keyword sent as
+    /// each place's `search` (as Photon's `inArea` does), so a later lookup sends the map's own name again. Chinese
+    /// mode is unchanged (the found name is the map name).
+    private func named(_ places: [Place], _ keywords: String) -> [Place] {
+        language == .en ? places.map { $0.with(search: keywords) } : places
     }
 
     /// F-16 §14 item 1: the radius only; nothing found stays nothing.
