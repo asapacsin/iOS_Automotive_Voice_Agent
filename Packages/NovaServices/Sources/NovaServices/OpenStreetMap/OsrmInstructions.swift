@@ -2,21 +2,22 @@ import Foundation
 import NovaKit
 
 /// F-15b §47 item 4 (T-040s): one Chinese sentence per OSRM step from the copied `zh-Hans` templates
-/// (`OsrmZhHans`). The choice of template and the token values follow `compile`, `getWayName` and `tokenize` of
-/// osrm-text-instructions 0.15.0 `index.js` (v5), so a code the templates do not cover falls back as the library does:
-/// an unknown type is `turn`, an unknown modifier is the type's `default`.
-/// F-26 §5 item 8 (T-095e): in English the copied `en.json` (`OsrmEn`) of the same version; its
-/// `meta.capitalizeFirstLetter` is true, so the sentence's first letter is capitalised as the library's `tokenize` does.
+/// (`Resources/osrm/zh-Hans.json`). The choice of template and the token values follow `compile`, `getWayName` and
+/// `tokenize` of osrm-text-instructions 0.15.0 `index.js` (v5), so a code the templates do not cover falls back as the
+/// library does: an unknown type is `turn`, an unknown modifier is the type's `default`.
+/// F-26 §5 item 8 (T-095e): in English the copied `en.json` of the same version; its `meta.capitalizeFirstLetter` is
+/// true, so the sentence's first letter is capitalised as the library's `tokenize` does.
+/// F-27 §3 (T-096f): the pack's `osrm.templates` (services.json) names the template file.
 enum OsrmInstructions {
-    /// Parsed once, read only afterwards.
-    nonisolated(unsafe) private static let zh: [String: Any] = parse(OsrmZhHans.json)
-    nonisolated(unsafe) private static let en: [String: Any] = parse(OsrmEn.json)
+    /// Parsed once per template file, read only afterwards.
+    nonisolated(unsafe) private static let parsed: [String: [String: Any]] = Dictionary(
+        uniqueKeysWithValues: Set(LanguagePack.all.values.map(\.osrm.templates)).map { ($0, parse(OsrmTemplates.json($0))) })
 
     private static func parse(_ json: String) -> [String: Any] {
         (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
     }
 
-    private static func root(_ language: AppLanguage) -> [String: Any] { language == .en ? en : zh }
+    private static func root(_ language: AppLanguage) -> [String: Any] { parsed[LanguagePack.of(language).osrm.templates] ?? [:] }
 
     private static func table(_ language: AppLanguage, _ path: String...) -> [String: Any]? {
         var node: Any? = root(language)["v5"]

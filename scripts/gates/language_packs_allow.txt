@@ -6,7 +6,6 @@ App/NovaDrive/DriveView.swift 2
 App/NovaDrive/LocalSpeechModels.swift 7
 App/NovaDrive/SettingsView.swift 1
 App/NovaDrive/SpeakerLock.swift 1
-App/NovaDrive/Wake/AIKitWakeEngine.swift 1
 Packages/NovaAsrSherpa/Sources/NovaAsrSherpa/SherpaTranscriber.swift 1
 Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift 20
 Packages/NovaCore/Sources/NovaAgent/Persona/SpeakingStyle.swift 6
@@ -60,8 +59,6 @@ Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift 40
 Packages/NovaCore/Sources/NovaTools/Vision/CameraLensChooser.swift 11
 Packages/NovaCore/Sources/NovaTools/Vision/CameraQuestionHandler.swift 8
 Packages/NovaCore/Sources/NovaVoice/Guidance/GuidanceRelay.swift 1
-Packages/NovaCore/Sources/NovaVoice/Lifecycle/ListeningIntent.swift 53
-Packages/NovaCore/Sources/NovaVoice/Lifecycle/StopPhrases.swift 7
 Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift 164
 Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift 48
 Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift 2
@@ -70,12 +67,10 @@ Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift 2
 Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift 21
 Packages/NovaCore/Sources/NovaVoice/Transcript/ScreenLanguage.swift 1
 Packages/NovaCore/Sources/NovaVoice/Uplink/SpeechUplinkGate.swift 1
-Packages/NovaCore/Sources/NovaVoice/Wake/WakePhrase.swift 4
 Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift 3
 Packages/NovaRealtime/Sources/NovaRealtime/Recorder/GeminiRecorder.swift 9
 Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift 5
 Packages/NovaServices/Sources/NovaServices/OpenStreetMap/OsrmRouteSource.swift 1
-Packages/NovaServices/Sources/NovaServices/OpenStreetMap/OsrmZhHansTemplates.swift 1
 Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PhotonPlaceSearch.swift 6
 Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PlaceKindMap.swift 34
 Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift 5

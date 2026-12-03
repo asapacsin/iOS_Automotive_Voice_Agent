@@ -290,7 +290,7 @@ struct RuntimeSink: AgentEffectSink {
         case .text(let turns, let complete):
             if let record, let text = turns.last?.text,
                // F-05a §15 item 7: WRONG_LANGUAGE writes its own line through `languageLine`.
-               let reason = CorrectionReason.allCases.first(where: { $0 != .wrongLanguage && LanguagePack.all.contains { pack in $0.instruction(pack) == text } }) {
+               let reason = CorrectionReason.allCases.first(where: { reason in reason != .wrongLanguage && LanguagePack.all.values.contains { pack in reason.instruction(pack) == text } }) {
                 record.submit(.correction(reason.rawValue))
             }
             // F-18 §21 item 7: a destination note (the only text sent with turnComplete false).

@@ -1,4 +1,7 @@
 {
   "amap.language": "en",
-  "photon.lang": "en"
+  "photon.lang": "en",
+  "wake.text": "Hey Nova",
+  "listen.fillers": "ummhah",
+  "osrm.templates": "en"
 }

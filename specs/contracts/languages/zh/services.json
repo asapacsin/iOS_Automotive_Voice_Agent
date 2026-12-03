@@ -1,4 +1,7 @@
 {
   "amap.language": "zh",
-  "photon.lang": "zh"
+  "photon.lang": "zh",
+  "wake.text": "你好小诺",
+  "listen.fillers": "嗯啊哦呃额唔哈呀噢喔诶欸",
+  "osrm.templates": "zh-Hans"
 }

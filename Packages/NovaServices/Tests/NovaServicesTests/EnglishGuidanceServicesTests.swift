@@ -135,7 +135,7 @@ struct EnglishGuidanceServicesTests {
     func row12() {
         let step = json(osrmStep("turn", "left", name: "Rua do Campo", coords: []))
         #expect(OsrmInstructions.compile(step, language: .en) == "Turn left onto Rua do Campo")
-        #expect(OsrmEn.json.contains(#""name": "Turn left onto {way_name}""#))
+        #expect(OsrmTemplates.json("en").contains(#""name": "Turn left onto {way_name}""#))
         // Chinese keeps the zh-Hans copy.
         #expect(OsrmInstructions.compile(step) == "左转，驶入Rua do Campo")
         // en.json capitalises the first letter (meta.capitalizeFirstLetter); `{modifier}` comes from its constants.

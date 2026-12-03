@@ -15,7 +15,7 @@ public enum Tuning {
     /// at the stop-phrase defaults above and change only from the device rows (wake-word §14 rows 9–12).
     public static let wakeThreshold: Float = 0.25
     public static let wakeBoost: Float = 1.0
-    /// F-26 §5 item 6 (T-095d): the English spotter's values, per `StopPhrases.allEn` (stop, stop talking, be quiet,
+    /// F-26 §5 item 6 (T-095d): the English spotter's values, per `StopPhrases.all(.en)` (stop, stop talking, be quiet,
     /// shut up, that's enough) and for 「Hey Nova」. They start at the Chinese ones (the bare 「stop」 like the bare 停)
     /// and change only from device rows.
     public static let thresholdsEn: [Float] = [0.40, 0.25, 0.25, 0.25, 0.25]
