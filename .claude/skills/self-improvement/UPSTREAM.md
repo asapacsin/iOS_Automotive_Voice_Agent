@@ -26,6 +26,7 @@ How it runs here (no one calls it):
 - `PostToolUseFailure` (Bash) → `scripts/error-detector.sh claude-code`: a reminder to log an unexpected failure, and
   to run the `self-healing` skill (.claude/skills/self-healing) for active recovery.
 - `SessionStart` → `scripts/hooks/learning_candidates.py` (ours, not upstream): lists the `.learnings/` patterns
-  (grouped by `Pattern-Key`, including verified heals from HEALS.md) that meet SKILL.md's promotion rule as candidates,
-  using the grouping of upstream's `learning-aggregator` skill (not installed). Promotion to `AGENTS.md` or a skill
-  is only proposed as a diff; the owner approves before anything is written (SKILL.md "How to Promote" step 3).
+  (grouped by `Pattern-Key`, including verified heals from HEALS.md) that meet SKILL.md's promotion rule as
+  candidates, using the grouping of the `learning-aggregator` skill (.claude/skills/learning-aggregator: the full
+  report, on demand). Promotion to `AGENTS.md` or a skill is only proposed as a diff; the owner approves before
+  anything is written (SKILL.md "How to Promote" step 3).

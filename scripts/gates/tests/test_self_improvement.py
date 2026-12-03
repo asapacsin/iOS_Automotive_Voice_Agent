@@ -1,5 +1,5 @@
 """The self-improvement skill's hooks (.claude/skills/self-improvement, owner request 2026-12-02), with the
-self-healing skill copied from the same upstream.
+self-healing and learning-aggregator skills copied from the same upstream.
 
 Checks that the three hooks are registered, that the copied scripts give their reminders and match UPSTREAM.md, and
 that scripts/hooks/learning_candidates.py lists only patterns meeting the promotion rule and stays silent otherwise.
@@ -176,7 +176,7 @@ class SkillHookTests(unittest.TestCase):
 
     def test_copies_match_upstream(self):
         """Each skill is copied unchanged; UPSTREAM.md lists every file's SHA-256 (edit there, not here)."""
-        for name in ("self-improvement", "self-healing"):
+        for name in ("self-improvement", "self-healing", "learning-aggregator"):
             table = (SKILLS / name / "UPSTREAM.md").read_text()
             rows = re.findall(r"^\| ([\w./-]+) \| ([0-9a-f]{64}) \|$", table, re.M)
             self.assertTrue(rows, name)
