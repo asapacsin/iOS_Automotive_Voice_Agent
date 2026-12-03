@@ -92,7 +92,7 @@ struct WebSearchTests {
         }
         let spec = try #require(ToolCatalog.spec("web_search"))
         #expect(spec.domain == "live_info" && spec.repeatSensitive)
-        #expect(WaitCues.toolPhrase("web_search") == WaitCues.toolQuery)
+        #expect(WaitCues(pack: .zh).toolPhrase("web_search") == WaitCues(pack: .zh).toolQuery)
     }
 
     @Test("Row 3: the comfort test session keeps today's declarations and instruction")

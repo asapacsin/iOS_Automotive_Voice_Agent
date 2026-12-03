@@ -10,8 +10,7 @@ public struct VehicleToolOutcome: Sendable, Hashable {
 
 /// Shared parsing and failure vocabulary of the Android vehicle handlers.
 enum VehicleArgs {
-    static let failureInstruction = "操作没有成功。如实告诉用户没有完成，不要说已经完成。"
-    static let announceInstruction = "用 announce 这句话告诉用户做了什么，可以换口气，不要加没做的事"
+    static let failureInstruction = LanguagePack.zh.result.vehicleFailureInstruction
 
     /// `arguments["value"]` as Android sees it: the JSON value's string form, parsed back.
     static func double(_ value: JSONValue?) -> Double? {
@@ -145,7 +144,7 @@ public struct SeatToolHandler: Sendable {
             "action": .string(action), "seat": .string(seatArg), "seat_height": .int(Int64(level)),
             "limit_reached": .bool(limited),
             "announce": .string(ActionAnnouncement.seat(action, seat, level, limited, delta, language: language)),
-            "instruction": .string(Phrasebook.announceInstruction.text(language)),
+            "instruction": .string(LanguagePack.of(language).result.announceInstruction),
         ]
         return VehicleToolOutcome(result: .success(data), chip: Self.chip(seat, level, language: language))
     }
@@ -200,7 +199,7 @@ public struct WindowToolHandler: Sendable {
             "action": .string(action), "window": .string(windowArg), "windows": windows,
             "limit_reached": .bool(limited),
             "announce": .string(ActionAnnouncement.window(action, targets, state, limited, delta, language: language)),
-            "instruction": .string(Phrasebook.announceInstruction.text(language)),
+            "instruction": .string(LanguagePack.of(language).result.announceInstruction),
         ]
         return VehicleToolOutcome(result: .success(data), chip: Self.chip(state, language: language))
     }

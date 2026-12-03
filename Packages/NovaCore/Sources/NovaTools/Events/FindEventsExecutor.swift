@@ -64,7 +64,7 @@ public struct FindEventsExecutor: ToolExecutor {
     public func execute(_ call: ToolCall) async -> ToolResult {
         let today = await finder.store.today
         if let field = Self.refusal(call.arguments, today: today) {
-            return .failure(.invalidArgument, advice: Phrasebook.findEventsFieldAdvice(field).text(call.language), data: ["field": .string(field)])
+            return .failure(.invalidArgument, advice: LanguagePack.of(call.language).result.findEventsFieldAdvice(field: field), data: ["field": .string(field)])
         }
         guard case .array(let list)? = call.arguments["cities"] else { return .failure(.invalidArgument) }
         let cities = list.compactMap { $0.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) }

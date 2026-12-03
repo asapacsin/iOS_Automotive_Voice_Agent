@@ -1,3 +1,21 @@
 {
-  "spoken.didNotCatch": "没听清，请再说一遍"
+  "spoken.didNotCatch": "没听清，请再说一遍",
+  "spoken.permission.camera": "没有相机权限，看不到画面。请到「设置 > Nova Drive」打开相机。",
+  "spoken.permission.contacts": "没有通讯录权限，不能按名字打电话。请到「设置 > Nova Drive」打开通讯录。",
+  "spoken.permission.location": "没有定位权限，只能按名称搜索，不能找附近。请到「设置 > Nova Drive > 位置」允许使用期间访问。",
+  "spoken.permission.microphone": "没有麦克风权限，小诺听不到你。请到「设置 > Nova Drive」打开麦克风。",
+  "spoken.wait.ackChat": "嗯，我想想。",
+  "spoken.wait.delay": "还在处理，网络可能不太稳定，再等我一下。",
+  "spoken.wait.progress": "收到，正在处理。",
+  "spoken.wait.providerSlow": "网络有点慢，请稍等。",
+  "spoken.wait.reconnected": "刚才网络断了一下，请再说一遍。",
+  "spoken.wait.resultOnScreen": "刚才网络断了一下，结果请看屏幕。",
+  "spoken.wait.stallFailed": "网络不太好，刚才没办成，请再说一遍。",
+  "spoken.wait.stalled": "网络有点慢，我再试一下。",
+  "spoken.wait.toolCamera": "正在看画面，稍等一下。",
+  "spoken.wait.toolDefault": "正在处理，稍等一下。",
+  "spoken.wait.toolMusic": "正在找歌，稍等一下。",
+  "spoken.wait.toolQuery": "正在查询，稍等一下。",
+  "spoken.wait.toolRoute": "正在搜索路线，稍等一下。",
+  "spoken.wait.verifying": "我确认一下，马上回答你。"
 }

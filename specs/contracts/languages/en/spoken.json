@@ -1,3 +1,21 @@
 {
-  "spoken.didNotCatch": "Sorry, I didn't catch that. Please say it again."
+  "spoken.didNotCatch": "Sorry, I didn't catch that. Please say it again.",
+  "spoken.permission.camera": "No camera access, so Nova can't see the view. Turn on Camera in Settings > Nova Drive.",
+  "spoken.permission.contacts": "No contacts access, so calls by name can't be made. Turn on Contacts in Settings > Nova Drive.",
+  "spoken.permission.location": "No location access, so places are found by name only, not nearby. Set Settings > Nova Drive > Location to While Using the App.",
+  "spoken.permission.microphone": "No microphone access, so Nova can't hear you. Turn on Microphone in Settings > Nova Drive.",
+  "spoken.wait.ackChat": "Hmm, let me think.",
+  "spoken.wait.delay": "Still working on it; the network may be unsteady. Give me a moment.",
+  "spoken.wait.progress": "Got it, working on it.",
+  "spoken.wait.providerSlow": "The network is a bit slow; one moment please.",
+  "spoken.wait.reconnected": "The network dropped for a moment; please say it again.",
+  "spoken.wait.resultOnScreen": "The network dropped for a moment; the result is on the screen.",
+  "spoken.wait.stallFailed": "The network isn't good; that didn't go through. Please say it again.",
+  "spoken.wait.stalled": "The network is a bit slow; I'll try again.",
+  "spoken.wait.toolCamera": "Looking at the camera, one moment.",
+  "spoken.wait.toolDefault": "Working on it, one moment.",
+  "spoken.wait.toolMusic": "Finding the song, one moment.",
+  "spoken.wait.toolQuery": "Looking it up, one moment.",
+  "spoken.wait.toolRoute": "Looking for a route, one moment.",
+  "spoken.wait.verifying": "Let me check that; I'll answer right away."
 }

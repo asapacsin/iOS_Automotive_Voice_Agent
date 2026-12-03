@@ -16,6 +16,28 @@ extension LanguagePack {
         return (phraseLists[id] ?? []) + others.flatMap { $0 }
     }
 
+    /// The raw text of `id` (placeholders unfilled), or nil; for code that maps a built text back to its id (T-096c).
+    public func rawText(_ id: String) -> String? { texts[id] }
+
+    /// The text of `id` with `values` filled in one pass; the id itself when no pack text has it (T-096c: ids keyed by
+    /// a closed code table, `may.<code>`).
+    func text(_ id: String, _ values: [String: String] = [:]) -> String {
+        guard let template = texts[id] else { return id }
+        return values.isEmpty ? template : LanguagePack.fill(template, values.map { ($0.key, $0.value) })
+    }
+
+    /// True when `template` has a `{name}` placeholder (the generator's placeholder form).
+    public static func hasPlaceholders(_ template: String) -> Bool {
+        template.contains(/\{[A-Za-z_][A-Za-z0-9_]*\}/)
+    }
+
+    /// A code-table raw value as an id segment (`search_wider` → `searchWider`), for ids keyed by a closed enum.
+    public static func lowerCamel(_ raw: String) -> String {
+        let parts = raw.split(separator: "_")
+        guard let first = parts.first else { return raw }
+        return String(first) + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
+    }
+
     /// True when this pack's replies are not Chinese, so a Chinese character in what it sends is a leak (F-27 §5 item 4).
     public var forbidsHan: Bool { !["zh", "ja"].contains(replyLanguage) }
 }
