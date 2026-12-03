@@ -238,7 +238,7 @@ public actor ComfortEvalRunner {
             pending?.callsBeforeCorrection = p.calls.count
             answerTimer?.cancel()
             answerTimer = timer(after: timeout, p.connection, sent: true)
-            await provider.sendText([TextTurn(role: .user, text: reason.instruction)], turnComplete: true)
+            await provider.sendText([TextTurn(role: .user, text: reason.instruction(.zh))], turnComplete: true)
             return
         }
         finish()

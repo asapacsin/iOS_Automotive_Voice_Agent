@@ -22,6 +22,8 @@ struct LanguagePackTests {
         for (id, phrases) in en.phraseLists {
             #expect(!phrases.contains(where: HanOut.containsHan), "en \(id)")
         }
+        // The "han" entries (T-096b): the place tools' Chinese-name sentence; the sweep skips them on purpose.
+        #expect(en.hanIDs == ["tool.navigateTo.description", "tool.showPlace.description", "tool.showOnMap.description"])
     }
 
     @Test("T-096a F-27 row 1: both packs have the same ids (generated; the generator fails otherwise)")

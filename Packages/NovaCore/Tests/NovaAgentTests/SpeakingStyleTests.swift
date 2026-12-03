@@ -49,17 +49,17 @@ struct SpeakingStyleTests {
     func capped() {
         let base = "规则：一定要调用工具。"
         for style in SpeakingStyle.allCases {
-            let built = PersonaInstruction.build(base: base, style: style)
+            let built = PersonaInstruction.build(base: base, style: style, pack: .zh)
             #expect(built.count <= PersonaInstruction.maxCharacters)
             #expect(built.hasPrefix(base))
             #expect(built.contains("工具规则永远优先"))
         }
         let long = String(repeating: "规", count: 3990)
-        let built = PersonaInstruction.build(base: long, style: .sweet)
+        let built = PersonaInstruction.build(base: long, style: .sweet, pack: .zh)
         #expect(built.count == PersonaInstruction.maxCharacters)
         #expect(built.hasPrefix(long))
         let huge = String(repeating: "规", count: 4100)
-        #expect(PersonaInstruction.build(base: huge, style: .sweet) == huge)
+        #expect(PersonaInstruction.build(base: huge, style: .sweet, pack: .zh) == huge)
     }
 
     @Test("an unknown style is refused with the list of styles, and the saved style is unchanged")
@@ -92,7 +92,7 @@ struct SpeakingStyleTests {
             if finished == 2 { break }
         }
         #expect(vehicle.seen.withLock { $0 } == ["set_temperature"])
-        let built = PersonaInstruction.build(base: "1. 一定要调用工具。", style: SpeakingStyle.saved(in: settings))
+        let built = PersonaInstruction.build(base: "1. 一定要调用工具。", style: SpeakingStyle.saved(in: settings), pack: .zh)
         #expect(built.hasPrefix("1. 一定要调用工具。"))
     }
 }
@@ -113,7 +113,7 @@ struct BaseInstructionScopeTests {
 
     @Test("F-21 §14 item 5: the style is still appended after the whole base")
     func styleAppended() {
-        let built = PersonaInstruction.build(base: base, style: .default)
+        let built = PersonaInstruction.build(base: base, style: .default, pack: .zh)
         #expect(built.hasPrefix(base) && built.count > base.count && built.count <= PersonaInstruction.maxCharacters)
     }
 }

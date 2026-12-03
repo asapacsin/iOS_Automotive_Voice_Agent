@@ -24,55 +24,31 @@ public enum CorrectionReason: String, Sendable, Hashable, CaseIterable {
     /// §58 items 1, 3: a trip change claimed with no ok `plan_trip` since the driver's last words.
     case tripUnverifiedClaim = "UNVERIFIED_CLAIM tool=plan_trip"
 
-    /// Sent to the model as a text turn. Code decides when; the sentence only explains (I-11).
-    public var instruction: String {
+    /// Sent to the model as a text turn. Code decides when; the sentence only explains (I-11). F-27 §6 (T-096b): the
+    /// text is the pack's `correction.*` (agent.json). WRONG_LANGUAGE is never sent with the driver's words (F-05a §15
+    /// item 4 as changed by §16 item 5); §58 item 2's trip corrections exactly as §58 gives them.
+    public func instruction(_ pack: LanguagePack) -> String {
+        let c = pack.correction
         switch self {
-        case .actionAskedNoToolCall: "[系统] 司机要求执行操作，但你没有调用工具。请调用对应工具，或如实说明无法执行。"
-        case .claimAfterFailure: "[系统] 工具返回失败，操作没有完成。请如实告诉司机失败原因，不要说已完成。"
-        case .partialScenario: "[系统] 场景只完成了一部分。请只说已完成的部分，并说明未完成的部分。"
-        case .navigationNotStarted: "[系统] NAVIGATION_NOT_STARTED：导航还没有开始，不要说导航已开始。"
-        case .musicNotConfirmed: "[系统] MUSIC_NOT_CONFIRMED：没有确认音乐正在播放，不要说正在播放。"
-        case .clarifyReferent: "[系统] 指代不明确。请用一句简短的话问司机具体指哪一项。"
-        case .unverifiedClaim: "[系统] 你声称已完成操作，但没有成功的工具结果。请先调用工具，或如实说明。"
-        // F-05a §15 item 4 as changed by §16 item 5 (T-016n): never with the driver's words.
-        case .wrongLanguage: "[系统] WRONG_LANGUAGE：刚才的回答不是中文、英文或日语，已作废。请用中文简短地请司机再说一遍。"
-        case .tripResultPending: "[系统] TRIP_RESULT_PENDING：\(AsyncTool.tripPendingNext)。"
-        case .eventsResultPending: "[系统] RESULT_PENDING tool=find_events：活动还在查，跟司机说还在查，好了告诉他。"
-        case .networkBlamed: "[系统] NETWORK_BLAMED：网络没有问题，只是现在查不了网上的信息。请如实这样说，不要说网络有问题或连不上网。"
-        // §58 item 2's correction, exactly as §58 gives it.
-        case .tripClaimAfterFailure: "[系统] 行程没有改成，原因在上一个工具结果的 problems 里。如实告诉司机没改成和原因，不要说已经加了。"
-        case .tripUnverifiedClaim: "[系统] 行程还没有改：没有成功的 plan_trip 结果。先调用 plan_trip，或如实告诉司机还没改。"
+        case .actionAskedNoToolCall: return c.actionAskedNoToolCall
+        case .claimAfterFailure: return c.claimAfterFailure
+        case .partialScenario: return c.partialScenario
+        case .navigationNotStarted: return c.navigationNotStarted
+        case .musicNotConfirmed: return c.musicNotConfirmed
+        case .clarifyReferent: return c.clarifyReferent
+        case .unverifiedClaim: return c.unverifiedClaim
+        case .wrongLanguage: return c.wrongLanguage
+        case .tripResultPending: return c.tripResultPending
+        case .eventsResultPending: return c.eventsResultPending
+        case .networkBlamed: return c.networkBlamed
+        case .tripClaimAfterFailure: return c.tripClaimAfterFailure
+        case .tripUnverifiedClaim: return c.tripUnverifiedClaim
         }
     }
 
     /// F-15b §40 (T-040o): the re-ask when the driver's words are known: she answers them, no 「再说一遍」.
-    public static func wrongLanguage(heard words: String) -> String {
-        "[系统] WRONG_LANGUAGE：刚才的回答不是中文、英文或日语，已作废。司机刚才说的是「\(words)」。请用中文回答这句话。"
-    }
-
-    /// F-26 §5 item 4 (T-095b): the correction in the app language, from the Phrasebook.
-    public var phrase: Phrase {
-        switch self {
-        case .actionAskedNoToolCall: Phrasebook.correctionActionAskedNoToolCall
-        case .claimAfterFailure: Phrasebook.correctionClaimAfterFailure
-        case .partialScenario: Phrasebook.correctionPartialScenario
-        case .navigationNotStarted: Phrasebook.correctionNavigationNotStarted
-        case .musicNotConfirmed: Phrasebook.correctionMusicNotConfirmed
-        case .clarifyReferent: Phrasebook.correctionClarifyReferent
-        case .unverifiedClaim: Phrasebook.correctionUnverifiedClaim
-        case .wrongLanguage: Phrasebook.correctionWrongLanguage
-        case .tripResultPending: Phrase(zh: instruction, en: "[System] TRIP_RESULT_PENDING: \(Phrasebook.tripPendingNext.en).")
-        case .eventsResultPending: Phrasebook.correctionEventsResultPending
-        case .networkBlamed: Phrasebook.correctionNetworkBlamed
-        case .tripClaimAfterFailure: Phrasebook.correctionTripClaimAfterFailure
-        case .tripUnverifiedClaim: Phrasebook.correctionTripUnverifiedClaim
-        }
-    }
-
-    public func instruction(_ language: AppLanguage) -> String { language == .zh ? instruction : phrase.en }
-
-    public static func wrongLanguage(heard words: String, language: AppLanguage) -> String {
-        language == .zh ? wrongLanguage(heard: words) : Phrasebook.correctionWrongLanguageHeard(words).en
+    public static func wrongLanguage(heard words: String, pack: LanguagePack) -> String {
+        pack.correction.wrongLanguageHeard(words: words)
     }
 }
 

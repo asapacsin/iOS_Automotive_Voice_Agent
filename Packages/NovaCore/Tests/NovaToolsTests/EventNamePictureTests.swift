@@ -89,7 +89,7 @@ struct EventNamePictureTests {
         let today = day("2026-11-24")
         let args: JSONValue = ["cities": ["珠海"], "from": "2026-11-25", "to": "2026-11-30", "name": .string(String(repeating: "展", count: 31))]
         #expect(FindEventsExecutor.refusal(args, today: today) == "name")
-        #expect(ToolCatalog.findEventsDescription.contains("司机说了某个活动的名字时填 name。"))
+        #expect(LanguagePack.zh.tool.findEventsDescription.contains("司机说了某个活动的名字时填 name。"))
     }
 
     @Test("T-046zf F-18 §43 row 82: store covers the window but no event has 「AI」 in its name; name 「AI 展」: not a hit, the searches run")

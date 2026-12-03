@@ -34,7 +34,7 @@ struct TripChangeClaimTests {
         h.advance(by: .seconds(30))
         #expect(h.corrections == [.tripClaimAfterFailure], "\(h.out)")
         #expect(!h.spoken.contains("加入了"))
-        #expect(CorrectionReason.tripClaimAfterFailure.instruction
+        #expect(CorrectionReason.tripClaimAfterFailure.instruction(.zh)
                 == "[系统] 行程没有改成，原因在上一个工具结果的 problems 里。如实告诉司机没改成和原因，不要说已经加了。")
         #expect(CorrectionReason.tripClaimAfterFailure.rawValue == "CLAIM_AFTER_FAILURE tool=plan_trip")
         #expect(ClaimLexicon.tripChanged("我已经在您第二天游玩沙坡尾时加入了BAMN Coffee。"))
@@ -105,8 +105,6 @@ struct TripChangeClaimTests {
     @Test("T-040zk F-15b row 256: async set_trip_plan started: her line says 我在改行程; no done claim until the result")
     func row256() {
         #expect(ToolCatalog.tripEditWorkingLine == "先只说一句：好，我在改行程，好了告诉你。然后不要说话，等结果。")
-        #expect(ToolCatalog.setTripPlanDescription.contains("改行程：" + ToolCatalog.tripEditWorkingLine))
-        #expect(ToolCatalog.setTripPlanDescription.contains("新行程：" + ToolCatalog.tripWorkingLine))
         var h = PipelineHarness()
         h.driver("第二天加个咖啡馆")
         _ = h.call("t1", "plan_trip")

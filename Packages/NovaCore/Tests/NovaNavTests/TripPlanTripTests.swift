@@ -288,8 +288,8 @@ struct TripPlanTripTests {
         #expect(ToolCatalog.validate(rawTrip("plan_trip", ["asked": ["must": ["x"]]])) == .invalidFields)
         #expect(ToolCatalog.validate(rawTrip("plan_trip", ["change": "  "])) == .invalidFields)
         // Her text: no working line of her own (item 12), the handoff sentence instead.
-        #expect(ToolCatalog.planTripDescription.contains(ToolCatalog.planTripHandoff))
-        #expect(!ToolCatalog.planTripDescription.contains("先只说一句"))
+        #expect(LanguagePack.zh.tool.planTripDescription.contains("调用后不用说话，系统会告诉司机已经交给规划助手，等结果。"))
+        #expect(!LanguagePack.zh.tool.planTripDescription.contains("先只说一句"))
         // The panel registry: plan_trip opens and acts on the trip screen.
         #expect(PanelRegistry.entry(.tripScreen).opens.contains("plan_trip"))
         #expect(!PanelRegistry.entry(.tripScreen).acts.contains("set_trip_plan"))

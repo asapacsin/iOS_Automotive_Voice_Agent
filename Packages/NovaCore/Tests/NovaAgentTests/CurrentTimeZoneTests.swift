@@ -104,7 +104,7 @@ struct CurrentTimeZoneTests {
             // F-09b §14 item 2 (T-031q): rule 9 left the base; the query_live_info description above carries it.
             #expect(!base.contains("9. 问现在几点"))
             for search in [false, true] {
-                let text = PersonaInstruction.base(base, webSearch: search)
+                let text = PersonaInstruction.base(.zh, webSearch: search)
                 #expect(text.count <= PersonaInstruction.maxBaseCharacters, "\(mode) \(search) \(text.count)")
             }
         }

@@ -137,7 +137,7 @@ struct TripReviewTests {
         // Validation: only `days`.
         #expect(ToolCatalog.validate(rawTrip("check_trip_plan", ["x": 1])) == .invalidFields)
         #expect(ToolCatalog.validate(rawTrip("check_trip_plan")) == nil)
-        #expect(ToolCatalog.checkTripPlanDescription.hasPrefix("核对行程：") && ToolCatalog.spec("check_trip_plan") != nil)
+        #expect(LanguagePack.zh.tool.checkTripPlanDescription.hasPrefix("核对行程：") && ToolCatalog.spec("check_trip_plan") != nil)
     }
 
     @Test("T-040zn F-15b row 271: one driver request, three writes, X dropped in write 2: write 3's removed lists X; new driver words start removed empty")

@@ -27,7 +27,7 @@ struct SleepyRestTests {
     @Test("T-031k F-09b §12 row 1 (superseded by §14 item 7, T-031q): no sleepy sentence, not 不要说话，不回应, within maxBaseCharacters")
     func baseSentence() {
         for search in [false, true] {
-            let text = PersonaInstruction.base(PersonaInstruction.base, webSearch: search)
+            let text = PersonaInstruction.base(.zh, webSearch: search)
             #expect(!text.contains(Self.sentence))
             #expect(!text.contains("不要说话，不回应"))
             #expect(text.count <= PersonaInstruction.maxBaseCharacters, "\(search) \(text.count)")

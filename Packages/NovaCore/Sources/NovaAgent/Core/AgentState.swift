@@ -1648,7 +1648,7 @@ public struct AgentState: Sendable {
                 effects.append(.publish(view))
             case .sendCorrection(let reason):
                 answerOwed = true
-                effects.append(.provider(.text([TextTurn(role: .user, text: reason.instruction(language))], turnComplete: true)))
+                effects.append(.provider(.text([TextTurn(role: .user, text: reason.instruction(LanguagePack.of(language)))], turnComplete: true)))
             case .languageReask:
                 // F-05a §15 item 4: sent at once, not after the correction grace. F-15b §40 (T-040o): with the
                 // driver's words when there are any (local final, then Gemini's); the bare form only without text.
@@ -1658,13 +1658,13 @@ public struct AgentState: Sendable {
                 let text: String
                 if !local.isEmpty {
                     reaskHeard = .local
-                    text = CorrectionReason.wrongLanguage(heard: local, language: language)
+                    text = CorrectionReason.wrongLanguage(heard: local, pack: LanguagePack.of(language))
                 } else if !gemini.isEmpty {
                     reaskHeard = .gemini
-                    text = CorrectionReason.wrongLanguage(heard: gemini, language: language)
+                    text = CorrectionReason.wrongLanguage(heard: gemini, pack: LanguagePack.of(language))
                 } else {
                     reaskHeard = nil
-                    text = CorrectionReason.wrongLanguage.instruction(language)
+                    text = CorrectionReason.wrongLanguage.instruction(LanguagePack.of(language))
                 }
                 effects.append(.provider(.text([TextTurn(role: .user, text: text)], turnComplete: true)))
             case .fallbackLine:

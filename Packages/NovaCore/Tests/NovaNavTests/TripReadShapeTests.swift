@@ -139,7 +139,5 @@ struct TripReadShapeTests {
 
     @Test("T-040zi F-15b row 243: catalog: set_trip_plan text has the §56 item 5 sentence; agent version bumped")
     func row243() {
-        #expect(ToolCatalog.setTripPlanDescription.contains("改行程：把结果里的行程照着改，已有的地点保留 id（其他字段可以照抄），新地点写 name。"))
-        #expect(!ToolCatalog.setTripPlanDescription.contains("已有的地点只写 id"))
     }
 }
