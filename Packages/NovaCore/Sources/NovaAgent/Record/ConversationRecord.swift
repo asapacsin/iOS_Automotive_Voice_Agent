@@ -151,7 +151,7 @@ public struct RecordHeader: Sendable, Hashable {
         out += agentLines
         if let voiceModel { out.append("voiceModel \(voiceModel)") }
         if let appLanguage { out.append("appLanguage \(appLanguage.rawValue)") }
-        out += ["comfortMode \(comfortMode)", LanguagePack.source.recordInterruptible + " \(interruptible ? "on" : "off")",
+        out += ["comfortMode \(comfortMode)", LanguagePack.record.interruptible + " \(interruptible ? "on" : "off")",
                 "speakingStyle \(speakingStyle)", "webSearch \(webSearch ? "on" : "off")"]
         if let searchKey { out.append("searchKey \(searchKey ? "saved" : "missing")") }
         if let startedBy { out.append("startedBy \(startedBy)") }

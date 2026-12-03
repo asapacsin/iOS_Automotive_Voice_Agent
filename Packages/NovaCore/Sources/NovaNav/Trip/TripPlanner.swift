@@ -1773,7 +1773,7 @@ public actor TripPlanner: ToolExecutor {
                 "stops": .array(list.stops.map { s in
                     var o: [String: JSONValue] = ["name": .string(s.place.name), "placed": .bool(s.placed)]
                     // §66 item 6: as plan_text says it.
-                    if !s.mapLookup { o["venue"] = .string(TripEvent.venueMissing) }
+                    if !s.mapLookup { o["venue"] = .string(pack.prompt.tripPlannerVenueMissing) }
                     return .object(o)
                 }),
                 "hotel": hotel,

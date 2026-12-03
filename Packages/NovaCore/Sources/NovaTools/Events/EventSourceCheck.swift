@@ -112,6 +112,7 @@ public enum EventSourceCheck {
 
     /// Item 9: the notes from the text within 30 characters before to 300 after each mention of the start day, in this
     /// order: 售罄, 免费, 需预约, 需购票, then 报名已截止 / 报名截止M月D日 / 需报名. Empty: nothing shown.
+    /// F-27 §4 item 2 (T-096c fix): `EventTicket` codes; `EventEntry.factsText` says them in the session pack.
     public static func ticket(start: EventDay, in texts: [Text], today: EventDay) -> [String] {
         var windows: [String] = []
         for t in texts {
@@ -123,15 +124,15 @@ public enum EventSourceCheck {
         }
         func any(_ words: [String]) -> Bool { windows.contains { w in words.contains { w.range(of: $0, options: .caseInsensitive) != nil } } }
         var notes: [String] = []
-        let src = LanguagePack.source, say = LanguagePack.zh.result
-        if any(src.soldOutWords) { notes.append(say.eventTicketSoldOut) }
-        if any(src.freeWords) { notes.append(say.eventTicketFree) }
-        if any(src.bookingWords) { notes.append(say.eventTicketBooking) }
-        if any(src.ticketWords) { notes.append(say.eventTicketTickets) }
+        let src = LanguagePack.source
+        if any(src.soldOutWords) { notes.append(EventTicket.soldOut) }
+        if any(src.freeWords) { notes.append(EventTicket.free) }
+        if any(src.bookingWords) { notes.append(EventTicket.booking) }
+        if any(src.ticketWords) { notes.append(EventTicket.tickets) }
         if let close = windows.lazy.compactMap({ registrationClose($0, year: today.year) }).first {
-            notes.append(close < today ? say.eventTicketRegistrationClosed : say.eventTicketRegistrationUntil(month: close.month, day: close.day))
+            notes.append(close < today ? EventTicket.registrationClosed : EventTicket.registrationUntil(month: close.month, day: close.day))
         } else if any(src.registrationWords) {
-            notes.append(say.eventTicketRegistration)
+            notes.append(EventTicket.registration)
         }
         return notes
     }

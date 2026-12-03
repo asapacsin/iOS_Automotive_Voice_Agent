@@ -90,7 +90,8 @@ public struct GuidanceRelay: Sendable {
 
     public init(tuning: GuidanceRelayTuning = GuidanceRelayTuning()) { self.tuning = tuning }
 
-    public static func prompt(for text: String) -> String { LanguagePack.zh.note.guidanceRelay(text: text) }
+    /// agent.json `note.guidanceRelay` in the session `pack` (F-27 §4 item 2, T-096c fix).
+    public static func prompt(for text: String, pack: LanguagePack) -> String { pack.note.guidanceRelay(text: text) }
 
     /// The current sentence is being read by her (PENDING or ASSISTANT).
     public var assistantID: GuidanceID? {

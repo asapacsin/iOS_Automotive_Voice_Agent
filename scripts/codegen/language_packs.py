@@ -50,6 +50,10 @@ HAN = re.compile(r"[㐀-䶿一-鿿]")
 # T-096f: `source.*` services are words of the data sources (map, weather, event pages: admin suffixes, region names,
 # category keywords, date patterns), the same in every pack and marked "han"; `LanguagePack.source` reads them.
 SOURCE_GROUP = "source"
+# T-096c fix: `record.*` services are words of the conversation record format (scripts/records/read.py reads them;
+# older records hold the same words), the same in every pack; `LanguagePack.record` reads them.
+RECORD_GROUP = "record"
+SHARED_GROUPS = {SOURCE_GROUP: "source data", RECORD_GROUP: "record format"}
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 ID = re.compile(r"^[a-z][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$")
 CODE = re.compile(r"^[a-z]{2,3}$")
@@ -223,9 +227,10 @@ def check(packs: dict[str, dict]) -> list[str]:
         if len({tuple(s) for s in sets.values()}) > 1:
             out.append(f"id {i!r}: placeholders differ: " + "; ".join(f"{c} {s}" for c, s in sets.items()))
     for i in sorted(set().union(*(packs[c]["services"] for c in codes))):
-        if i.startswith(SOURCE_GROUP + ".") and len({json.dumps(packs[c]["services"].get(i), ensure_ascii=False)
-                                                     for c in codes}) > 1:
-            out.append(f"services {i!r}: a {SOURCE_GROUP}.* value is source data, the same in every pack")
+        group = i.split(".", 1)[0]
+        if group in SHARED_GROUPS and len({json.dumps(packs[c]["services"].get(i), ensure_ascii=False)
+                                           for c in codes}) > 1:
+            out.append(f"services {i!r}: a {group}.* value is {SHARED_GROUPS[group]}, the same in every pack")
         types = {c: swift_type(packs[c]["services"][i]) for c in codes if i in packs[c]["services"]}
         if len(set(types.values())) > 1:
             out.append(f"services {i!r}: types differ: {types}")
@@ -252,7 +257,11 @@ def kws_token_problems(packs: dict[str, dict]) -> list[str]:
     for c in sorted(packs):
         model = packs[c]["services"].get("speech.kwsModel")
         path = KWS_TOKENS_DIR / f"{model}-tokens.txt"
-        if not isinstance(model, str) or not path.exists():
+        if not isinstance(model, str):
+            out.append(f"{c}/services.json: speech.kwsModel missing: the KWS token lines cannot be checked")
+            continue
+        if not path.exists():
+            out.append(f"{c}: speech.kwsModel {model!r}: token file {path} is missing; the KWS lines cannot be checked")
             continue
         known = {line.split()[0] for line in path.read_text(encoding="utf-8").splitlines() if line.split()}
         for i in KWS_TOKEN_LISTS:
@@ -426,10 +435,11 @@ def generate(packs: dict[str, dict]) -> str:
             w(f"        ){sep}")
         w("    )")
         w("")
-    if SOURCE_GROUP in groups:
-        w(f"    /// `{SOURCE_GROUP}.*` (services.json): source-data words, the same in every pack (T-096f).")
-        w(f"    public static let {SOURCE_GROUP} = LanguagePack.{ident(ref['meta']['code'])}.{SOURCE_GROUP}")
-        w("")
+    for g, what in SHARED_GROUPS.items():
+        if g in groups:
+            w(f"    /// `{g}.*` (services.json): {what}, the same in every pack (T-096f, T-096c fix).")
+            w(f"    public static let {g} = LanguagePack.{ident(ref['meta']['code'])}.{g}")
+            w("")
     w("    /// Every pack, by code.")
     w("    public static let all: [String: LanguagePack] = [" + ", ".join(f"{lit(c)}: .{ident(c)}" for c in codes) + "]")
     w("}")

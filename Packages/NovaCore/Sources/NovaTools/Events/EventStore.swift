@@ -41,7 +41,8 @@ public struct EventEntry: Sendable, Hashable, Codable {
     public var datesVia: String
     /// §44 item 8: `HH:MM` when the source states it; empty otherwise.
     public var time: String
-    /// §44 item 9: 「免费」 「需预约」 …; empty: nothing shown.
+    /// §44 item 9: ticket note codes (`EventTicket`: `free`, `booking`, `registrationUntil:12-01` …); empty: nothing
+    /// shown. F-27 §4 item 2 (T-096c fix): codes, not words; the words come from the session pack in `factsText`.
     public var ticket: [String]
     public var checkedOn: String?
     public var checkedAt: Date?
@@ -122,7 +123,8 @@ public struct EventEntry: Sendable, Hashable, Codable {
         venueVia = try c.decodeIfPresent(String.self, forKey: .venueVia) ?? "none"
         datesVia = try c.decodeIfPresent(String.self, forKey: .datesVia) ?? "none"
         time = try c.decodeIfPresent(String.self, forKey: .time) ?? ""
-        ticket = try c.decodeIfPresent([String].self, forKey: .ticket) ?? []
+        // F-27 (T-096c fix): a file saved before the codes holds the Chinese words; read them as codes.
+        ticket = (try c.decodeIfPresent([String].self, forKey: .ticket) ?? []).map(EventTicket.code(stored:))
         checkedOn = try c.decodeIfPresent(String.self, forKey: .checkedOn)
         checkedAt = try c.decodeIfPresent(Date.self, forKey: .checkedAt)
         timeKind = try c.decodeIfPresent(String.self, forKey: .timeKind) ?? "start"
@@ -143,23 +145,20 @@ public struct EventEntry: Sendable, Hashable, Codable {
     public var confirmedDates: (start: String, end: String)? { datesVia == "none" ? nil : (start, end) }
 
     /// §44 item 3: 「场馆：<venue>」 or 「场馆：未找到」, 「日期：<start>–<end>」 or 「日期：未找到」 (always both), then
-    /// 「开始：HH:MM」 and 「门票：…」 when kept (item 8, item 9).
-    public var factsText: String { factsText(venue: nil) }
-
+    /// 「开始：HH:MM」 and 「门票：…」 when kept (item 8, item 9). F-27 §4 item 2 (T-096c fix): in the session `pack`.
     /// F-15b §74 item 1 (T-040zza): with `venue`, the facts of one venue of a multi-venue entry.
-    public func factsText(venue one: String?) -> String {
-        let say = LanguagePack.zh.result
-        var parts = [say.eventFactsVenue(venue: one ?? confirmedVenue ?? Self.notFound),
-                     say.eventFactsDates(dates: confirmedDates.map { "\($0.start)–\($0.end)" } ?? Self.notFound)]
+    public func factsText(venue one: String? = nil, pack: LanguagePack) -> String {
+        let say = pack.result
+        var parts = [say.eventFactsVenue(venue: one ?? confirmedVenue ?? say.eventFactsNotFound),
+                     say.eventFactsDates(dates: confirmedDates.map { "\($0.start)–\($0.end)" } ?? say.eventFactsNotFound)]
         // F-18 §46 item 8: 「开放：HH:MM」 for daily opening hours.
         if !time.isEmpty { parts.append(timeKind == "opening" ? say.eventFactsOpens(time: time) : say.eventFactsStarts(time: time)) }
-        if !ticket.isEmpty { parts.append(say.eventFactsTickets(notes: ticket.joined(separator: "，"))) }
-        return parts.joined(separator: "；")
+        if !ticket.isEmpty {
+            parts.append(say.eventFactsTickets(notes: ticket.map { EventTicket.words($0, pack: pack) }
+                .joined(separator: say.eventTicketSeparator)))
+        }
+        return parts.joined(separator: say.eventFactsSeparator)
     }
-
-    public static let notFound = LanguagePack.zh.result.eventFactsNotFound
-    /// §44 item 3: asked for a picture with none.
-    public static let noPictureAnswer = LanguagePack.zh.result.eventFactsNoPicture
 
     /// §44 item 3, on screen: the venue, or 「场馆未找到」 with the city.
     public var venueCardText: String { confirmedVenue ?? LanguagePack.zh.core.venueMissingInCity(city: city) }
@@ -174,13 +173,64 @@ public struct EventEntry: Sendable, Hashable, Codable {
     public var imageLabel: String? { imageURL != nil && imageVia == "search" ? Self.searchImageLabel : nil }
 
     /// What `find_events` returns for it: §44 item 3's facts (never the model's unconfirmed venue or dates), the
-    /// picture or 「未找到这个活动的图片」.
-    public var json: JSONValue {
+    /// picture or 「未找到这个活动的图片」, in the session `pack` (F-27 §4 item 2, T-096c fix).
+    public func json(pack: LanguagePack) -> JSONValue {
         var o: [String: JSONValue] = [
-            "name": .string(name), "city": .string(city), "facts": .string(factsText), "source_url": .string(sourceURL),
+            "name": .string(name), "city": .string(city), "facts": .string(factsText(pack: pack)),
+            "source_url": .string(sourceURL),
         ]
-        if let imageURL { o["image_url"] = .string(imageURL) } else { o["image"] = .string(Self.noPictureAnswer) }
+        if let imageURL { o["image_url"] = .string(imageURL) } else { o["image"] = .string(pack.result.eventFactsNoPicture) }
         return .object(o)
+    }
+}
+
+/// F-18 §44 item 9 / F-27 §4 item 2 (T-096c fix): the ticket note codes an entry stores; the words are the pack's
+/// `result.eventTicket.<code>` (`registrationUntil:MM-DD` fills `{month}` `{day}`).
+public enum EventTicket {
+    public static let soldOut = "soldOut", free = "free", booking = "booking", tickets = "tickets"
+    public static let registrationClosed = "registrationClosed", registration = "registration"
+    static let untilPrefix = "registrationUntil:"
+    public static func registrationUntil(month: Int, day: Int) -> String {
+        untilPrefix + String(format: "%02d-%02d", month, day)
+    }
+
+    /// The note's words in `pack`; an unknown value (never written by this app) is shown as it is.
+    public static func words(_ code: String, pack: LanguagePack) -> String {
+        let say = pack.result
+        switch code {
+        case soldOut: return say.eventTicketSoldOut
+        case free: return say.eventTicketFree
+        case booking: return say.eventTicketBooking
+        case tickets: return say.eventTicketTickets
+        case registrationClosed: return say.eventTicketRegistrationClosed
+        case registration: return say.eventTicketRegistration
+        default:
+            guard code.hasPrefix(untilPrefix) else { return code }
+            let p = code.dropFirst(untilPrefix.count).split(separator: "-").compactMap { Int($0) }
+            return p.count == 2 ? say.eventTicketRegistrationUntil(month: p[0], day: p[1]) : code
+        }
+    }
+
+    /// A stored value: a code, or the Chinese words an older file holds (the `zh` pack's texts) mapped to its code.
+    public static func code(stored: String) -> String {
+        let zh = LanguagePack.zh.result
+        let fixed = [(zh.eventTicketSoldOut, soldOut), (zh.eventTicketFree, free), (zh.eventTicketBooking, booking),
+                     (zh.eventTicketTickets, tickets), (zh.eventTicketRegistrationClosed, registrationClosed),
+                     (zh.eventTicketRegistration, registration)]
+        if let hit = fixed.first(where: { $0.0 == stored }) { return hit.1 }
+        // The `zh` registrationUntil text with its two numbers (98, 99 mark where they go).
+        let sample = zh.eventTicketRegistrationUntil(month: 98, day: 99)
+        let a = sample.components(separatedBy: "98")
+        guard a.count == 2 else { return stored }
+        let b = a[1].components(separatedBy: "99")
+        guard b.count == 2 else { return stored }
+        let esc = NSRegularExpression.escapedPattern(for:)
+        let pattern = "^" + esc(a[0]) + #"(\d{1,2})"# + esc(b[0]) + #"(\d{1,2})"# + esc(b[1]) + "$"
+        let s = stored as NSString
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: stored, range: NSRange(location: 0, length: s.length)),
+              let mo = Int(s.substring(with: m.range(at: 1))), let d = Int(s.substring(with: m.range(at: 2))) else { return stored }
+        return registrationUntil(month: mo, day: d)
     }
 }
 

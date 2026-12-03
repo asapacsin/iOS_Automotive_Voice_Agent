@@ -250,7 +250,7 @@ struct TavilyEventsTests {
         let hins = out.kept[0], race = out.kept[1]
         // Row 110: the first page picture (韦礼安's) rejected, the second is the poster.
         #expect(hins.imageURL == "p/hins.png" && hins.imageVia == "page")
-        #expect(hins.venue == "澳门威尼斯人综艺馆" && hins.time == "21:30" && hins.factsText.contains("开始：21:30"))
+        #expect(hins.venue == "澳门威尼斯人综艺馆" && hins.time == "21:30" && hins.factsText(pack: .zh).contains("开始：21:30"))
         // Rows 111, 121: no page picture matches: one 「<name> 海报」 search; none matches: kept, 「未找到图片」.
         #expect(Set(web!.searches.filter { $0.hasPrefix("image:") }) == ["image:2026横琴马拉松 海报", "image:AIE电子展 海报"])
         #expect(!reader!.pictures.contains { $0.hasPrefix("s/张敬轩") })

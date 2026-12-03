@@ -118,7 +118,7 @@ struct EventSourceCheckTests {
         #expect(extract.users[1].hasPrefix("[1] 2026-11-20 第十六届中国航展 门票"))
         #expect(pages.pages == ["https://s.example.com/air", "https://a.example.com/1"])
         #expect(lines.all.contains("events check name=第十六届中国航展 venue=search dates=page image=none time=none ticket=none"))
-        #expect(e.factsText == "场馆：珠海国际航展中心；日期：2026-12-07–2026-12-13")
+        #expect(e.factsText(pack: .zh) == "场馆：珠海国际航展中心；日期：2026-12-07–2026-12-13")
     }
 
     @Test("T-046zg F-18 §44 row 91a: item 2 finds nothing confirmed: find_events text 「场馆：未找到」; card 「场馆未找到」 + city; no map query, no navigation")
@@ -135,12 +135,12 @@ struct EventSourceCheckTests {
                                            pages: Pages([:]), now: { noon }).run(request())
         let e = try #require(out.kept.first)
         #expect(e.venueVia == "none" && e.venue.isEmpty && e.datesVia == "page")
-        #expect(e.factsText == "场馆：未找到；日期：2026-12-27–2026-12-27")
+        #expect(e.factsText(pack: .zh) == "场馆：未找到；日期：2026-12-27–2026-12-27")
         // Nothing confirmed at all: both fields still given.
         var bare = e
         bare.datesVia = "none"
-        #expect(bare.factsText == "场馆：未找到；日期：未找到")
-        #expect(e.json["facts"] == .string(e.factsText) && e.json["venue"] == nil && e.json["start"] == nil)
+        #expect(bare.factsText(pack: .zh) == "场馆：未找到；日期：未找到")
+        #expect(e.json(pack: .zh)["facts"] == .string(e.factsText(pack: .zh)) && e.json(pack: .zh)["venue"] == nil && e.json(pack: .zh)["start"] == nil)
         #expect(e.venueCardText == "场馆未找到 · 珠海" && bare.datesCardText == "日期未找到" && e.mapQuery == nil)
     }
 
@@ -148,10 +148,10 @@ struct EventSourceCheckTests {
     func row91b() {
         let e = EventEntry(name: "AIE", start: "2026-12-03", end: "2026-12-05", datesText: "", venue: "", city: "澳门", sourceURL: "u",
                            sourceSite: "", fetchedAt: noon)
-        #expect(e.imageCardText == "未找到图片" && e.json["image"] == "未找到这个活动的图片" && e.json["image_url"] == nil)
+        #expect(e.imageCardText == "未找到图片" && e.json(pack: .zh)["image"] == "未找到这个活动的图片" && e.json(pack: .zh)["image_url"] == nil)
         var withPicture = e
         withPicture.imageURL = "https://p.example.com/a.jpg"
-        #expect(withPicture.imageCardText == nil && withPicture.json["image"] == nil)
+        #expect(withPicture.imageCardText == nil && withPicture.json(pack: .zh)["image"] == nil)
     }
 
     @Test("T-046zg F-18 §44 row 95: 「…2025年11月28日（六）在伦敦人综艺馆举行… © 2026」, model start 2026-11-28: dates none")
@@ -177,18 +177,18 @@ struct EventSourceCheckTests {
     func row97() {
         let other = "上一场演唱会门票火速售罄，" + String(repeating: "。", count: 320)
         let t = [text(other + "韦礼安演唱会将于2026年12月12日在伦敦人综艺馆举行，门票于11月28日公开发售")]
-        #expect(EventSourceCheck.ticket(start: day("2026-12-12"), in: t, today: day("2026-11-25")) == ["需购票"])
-        #expect(EventSourceCheck.ticket(start: day("2026-11-28"), in: [text("2026横琴AI嘉年华 11月28日 免费参与，需提前预约")],
+        #expect(zhTicket(start: day("2026-12-12"), in: t, today: day("2026-11-25")) == ["需购票"])
+        #expect(zhTicket(start: day("2026-11-28"), in: [text("2026横琴AI嘉年华 11月28日 免费参与，需提前预约")],
                                         today: day("2026-11-25")) == ["免费", "需预约"])
     }
 
     @Test("T-046zg F-18 §44 row 98: 「…December 27… Registration will close at 10:00 p.m. on September 12」, today 2026-11-25: 报名已截止")
     func row98() {
         let t = [text("Hengqin Marathon 2026 will be held on December 27. Registration will close at 10:00 p.m. on September 12.")]
-        #expect(EventSourceCheck.ticket(start: day("2026-12-27"), in: t, today: day("2026-11-25")) == ["报名已截止"])
-        #expect(EventSourceCheck.ticket(start: day("2026-12-27"), in: [text("12月27日开跑，报名将于12月1日截止")], today: day("2026-11-25"))
+        #expect(zhTicket(start: day("2026-12-27"), in: t, today: day("2026-11-25")) == ["报名已截止"])
+        #expect(zhTicket(start: day("2026-12-27"), in: [text("12月27日开跑，报名将于12月1日截止")], today: day("2026-11-25"))
                 == ["需报名"])  // 截止 after the date: the order rule does not match
-        #expect(EventSourceCheck.ticket(start: day("2026-12-27"), in: [text("12月27日开跑，报名截止日期为12月1日")], today: day("2026-11-25"))
+        #expect(zhTicket(start: day("2026-12-27"), in: [text("12月27日开跑，报名截止日期为12月1日")], today: day("2026-11-25"))
                 == ["报名截止12月1日"])
     }
 
@@ -222,4 +222,9 @@ struct EventSourceCheckTests {
         // The extraction shape asks for the start time.
         #expect(EventSearchRun.shape().contains(#""time": "HH:MM""#))
     }
+}
+
+/// F-27 (T-096c fix): `EventSourceCheck.ticket` gives codes; these tests read them as the zh words.
+func zhTicket(start: EventDay, in texts: [EventSourceCheck.Text], today: EventDay) -> [String] {
+    EventSourceCheck.ticket(start: start, in: texts, today: today).map { EventTicket.words($0, pack: .zh) }
 }

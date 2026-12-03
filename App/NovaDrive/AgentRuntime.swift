@@ -1627,7 +1627,7 @@ final class AgentRuntime {
             var relayed: GuidanceID?
             // Overspeed alerts get ids far above the engine's, so they never collide.
             var overspeedID = GuidanceID(1 << 40)
-            var overspeed = OverspeedMonitor(clock: SystemClock())
+            var overspeed = OverspeedMonitor(clock: SystemClock(), pack: pack)
             for await snapshot in flags.stream {
                 // F-18 §21 item 1: the destination for the search and the silent note.
                 let name = snapshot.currentDestination

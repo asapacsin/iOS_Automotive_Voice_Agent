@@ -176,6 +176,21 @@ struct EnglishResultSweepTests {
                                                    next: LanguagePack.en.result.eventsSearchNext + FindEventsExecutor.unsureNote(2, pack: .en),
                                                    ids: finder.ids, pack: .en)
         EnglishSweep.check(.success(listed), "find_events searched")
+        // T-096c fix: an event with facts, a start time, ticket notes and no picture; only the source's names stay Chinese.
+        let event = EventEntry(name: "2026横琴马拉松", start: "2026-12-27", end: "2026-12-27", datesText: "12月27日",
+                               venue: "横琴口岸广场", city: "横琴", sourceURL: "https://e.example/2", sourceSite: "e.example",
+                               fetchedAt: noon, venueVia: "source", datesVia: "source", time: "07:30",
+                               ticket: [EventTicket.free, EventTicket.booking, EventTicket.registrationUntil(month: 12, day: 1)])
+        let withFacts = await FindEventsExecutor.data([event], dropped: 0, source: "search", next: LanguagePack.en.result.eventsSearchNext,
+                                                      ids: finder.ids, pack: .en)
+        EnglishSweep.check(.success(withFacts), names: ["2026横琴马拉松", "横琴口岸广场", "横琴"], "find_events item with facts")
+        let facts = event.factsText(pack: .en)
+        #expect(facts.contains("Tickets: free, booking needed, registration until 12/1") && facts.contains("Starts: 07:30"), "\(facts)")
+        #expect(event.json(pack: .en)["image"] == .string(LanguagePack.en.result.eventFactsNoPicture))
+        // Chinese unchanged; an older store's Chinese ticket words read back as codes.
+        #expect(event.factsText(pack: .zh) == "场馆：横琴口岸广场；日期：2026-12-27–2026-12-27；开始：07:30；门票：免费，需预约，报名截止12月1日")
+        #expect(["免费", "报名截止12月1日", "售罄"].map(EventTicket.code(stored:))
+                == [EventTicket.free, EventTicket.registrationUntil(month: 12, day: 1), EventTicket.soldOut])
         EnglishSweep.check(FindEventsExecutor.storeNext(minutes: 10, pack: .en), "find_events store")
         // Chinese unchanged.
         #expect(FindEventsExecutor.storeNext(minutes: 10, pack: .zh) == "这是10分钟前查到的，" + FindEventsExecutor.searchNext)

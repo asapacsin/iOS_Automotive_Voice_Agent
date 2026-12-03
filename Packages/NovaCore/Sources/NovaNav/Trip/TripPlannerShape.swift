@@ -165,12 +165,12 @@ public enum TripPlannerShape {
         let list: JSONValue = .array(events.map {
             // F-15b §77 item 2: the venues as a list (name and city each), never one joined string.
             let e = $0
-            let venues: JSONValue = e.confirmedVenue == nil ? .string(EventEntry.notFound)
+            let venues: JSONValue = e.confirmedVenue == nil ? .string(pack.prompt.tripPlannerEventNotFound)
                 : .array(e.confirmedVenues.map { n in
                     ["name": .string(n), "city": .string(e.venues.first { $0.name == n }?.city ?? e.city)]
                 })
             return ["name": .string(e.name), "venues": venues, "city": .string(e.city),
-             "start": .string(e.confirmedDates?.start ?? EventEntry.notFound), "end": .string(e.confirmedDates?.end ?? EventEntry.notFound)]
+             "start": .string(e.confirmedDates?.start ?? pack.prompt.tripPlannerEventNotFound), "end": .string(e.confirmedDates?.end ?? pack.prompt.tripPlannerEventNotFound)]
         })
         return "\n" + eventsHead(pack) + TripPlanJSON.text(list)
     }
@@ -331,12 +331,12 @@ public enum TripPlannerShape {
     public static func shape(_ plan: TripPlan, pack: LanguagePack) -> JSONValue {
         func fact(_ s: TripStop) -> JSONValue {
             // F-15b §66 item 6 (T-040zs): a linked event with no venue was not looked up.
-            guard s.mapLookup else { return .string(TripEvent.venueMissing) }
+            guard s.mapLookup else { return .string(pack.prompt.tripPlannerVenueMissing) }
             guard s.placed else { return .string(pack.prompt.tripPlannerMapMissed) }
             return .string(s.place.name + "·" + (s.place.city ?? "") + (s.place.district ?? ""))
         }
         func city(_ s: TripStop) -> JSONValue { (s.place.city ?? plan.city).map(JSONValue.string) ?? .null }
-        let mapKey = LanguagePack.source.planMapKey
+        let mapKey = pack.prompt.tripPlannerMapKey
         let count = plan.days.count
         return .object(["days": .array(plan.days.enumerated().map { d, day in
             let stops = day.stops
@@ -436,7 +436,7 @@ public enum TripPlannerShape {
                 let head = s.isStay ? pack.prompt.tripPlannerCountsStay(name: s.name) : s.name
                 guard let p = s.found else {
                     // §66 item 6: no venue in the events list: not looked up, so not 「地图没找到」.
-                    if s.venueMissing { return head + "=" + TripEvent.venueMissing }
+                    if s.venueMissing { return head + "=" + pack.prompt.tripPlannerVenueMissing }
                     // §67 item 4: a miss names what was looked up: 「地图没找到 <location>（<name>）」.
                     if let l = s.location, l != s.name { return head + "=" + notFound(location: l, name: s.name, pack: pack) + pack.prompt.tripPlannerCountsRange(range: s.range) }
                     return head + "=" + pack.prompt.tripPlannerCountsMissed(range: s.range)

@@ -9,6 +9,16 @@ private func fallbacks(_ outputs: [GuidanceRelayOutput]) -> [GuidanceID] {
     outputs.compactMap { if case .speakFallback(let id, _, _) = $0 { id } else { nil } }
 }
 
+@Suite("T-096c fix F-27 §4 item 2: the relay wrapper note in the session pack")
+struct GuidanceRelayPackTests {
+    @Test("en: agent.json note.guidanceRelay in English around the sentence; zh unchanged")
+    func wrapper() {
+        #expect(GuidanceRelay.prompt(for: "Turn right in 300 m", pack: .en)
+                == "Read the following navigation prompt aloud word for word, adding or leaving out nothing: Turn right in 300 m")
+        #expect(GuidanceRelay.prompt(for: "前方300米右转", pack: .zh) == "请一字不改地朗读下面这句导航提示，不要添加或省略任何内容：前方300米右转")
+    }
+}
+
 /// F-14 guidance relay. F-07 §18 (T-020e): no voice model reads a sentence back (that path needed revoicing); every
 /// sentence takes the fallback voice, once, one at a time.
 @Suite("T-051 F-14 guidance relay")

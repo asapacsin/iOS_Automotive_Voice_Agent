@@ -96,7 +96,7 @@ public struct FindEventsExecutor: ToolExecutor {
     static func data(_ events: [EventEntry], dropped: Int, source: String, next: String, ids: EventIDs,
                      pack: LanguagePack) async -> [String: JSONValue] {
         let sites = events.map(\.sourceSite).filter { !$0.isEmpty }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        return ["events": .array(await ids.items(events)), "dropped": .int(Int64(dropped)),
+        return ["events": .array(await ids.items(events, pack: pack)), "dropped": .int(Int64(dropped)),
                 "sites": .array(sites.map { .string($0) }), "source": .string(source), "next": .string(next + pack.result.eventsIdsNext)]
     }
 }

@@ -50,9 +50,9 @@
     "Fri",
     "Sat"
   ],
-  "source.recordInterruptible": {
+  "record.interruptible": {
     "value": "可以打断她",
-    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+    "han": "record format: the conversation record's settings line word (scripts/records/read.py and older records read it), the same in every pack"
   },
   "source.hongKong": {
     "value": "香港",
@@ -352,10 +352,6 @@
       "租车",
       "rent"
     ],
-    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
-  },
-  "source.planMapKey": {
-    "value": "地图",
     "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
   },
   "source.macauAliases": {

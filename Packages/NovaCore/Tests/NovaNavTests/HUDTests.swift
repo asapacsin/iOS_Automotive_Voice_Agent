@@ -70,7 +70,7 @@ struct OverspeedMonitorTests {
 
     @Test("F-17 §10 fires once per exceedance")
     func oncePerExceedance() {
-        var monitor = OverspeedMonitor(clock: clock)
+        var monitor = OverspeedMonitor(clock: clock, pack: .zh)
         monitor.observe(cameras: [CameraInfo(distanceMeters: 200, speedLimitKmh: 60)])
         #expect(monitor.observe(info(speed: 70)) == "您已超速，限速60公里")
         clock.advance(by: .seconds(30))
@@ -79,7 +79,7 @@ struct OverspeedMonitorTests {
 
     @Test("F-17 §10 limit 0 never alerts")
     func limitZeroNeverAlerts() {
-        var monitor = OverspeedMonitor(clock: clock)
+        var monitor = OverspeedMonitor(clock: clock, pack: .zh)
         monitor.observe(cameras: [CameraInfo(distanceMeters: 100, speedLimitKmh: 0)])
         #expect(monitor.limitKmh == 0)
         #expect(monitor.observe(info(speed: 200)) == nil)
@@ -87,7 +87,7 @@ struct OverspeedMonitorTests {
 
     @Test("F-17 §10 back under the limit re-arms, but only after the 10 s gap")
     func rearmWithGap() {
-        var monitor = OverspeedMonitor(clock: clock)
+        var monitor = OverspeedMonitor(clock: clock, pack: .zh)
         monitor.observe(cameras: [CameraInfo(distanceMeters: 100, speedLimitKmh: 60)])
         #expect(monitor.observe(info(speed: 70)) != nil)
         #expect(monitor.observe(info(speed: 50)) == nil)
@@ -99,7 +99,7 @@ struct OverspeedMonitorTests {
 
     @Test("F-17 limit change re-alerts while still over")
     func limitChange() {
-        var monitor = OverspeedMonitor(clock: clock)
+        var monitor = OverspeedMonitor(clock: clock, pack: .zh)
         monitor.observe(cameras: [CameraInfo(distanceMeters: 100, speedLimitKmh: 80)])
         #expect(monitor.observe(info(speed: 90)) == "您已超速，限速80公里")
         monitor.observe(cameras: [CameraInfo(distanceMeters: 50, speedLimitKmh: 60)])
@@ -109,7 +109,7 @@ struct OverspeedMonitorTests {
 
     @Test("F-17 nearest limited camera wins, facility limit is the fallback")
     func limitMerge() {
-        var monitor = OverspeedMonitor(clock: clock)
+        var monitor = OverspeedMonitor(clock: clock, pack: .zh)
         monitor.observe(cameras: [
             CameraInfo(distanceMeters: 50, speedLimitKmh: 0),
             CameraInfo(distanceMeters: 300, speedLimitKmh: 80),
@@ -119,5 +119,14 @@ struct OverspeedMonitorTests {
         monitor.observe(cameras: [])
         #expect(monitor.observe(info(speed: 50, facility: 40)) == "您已超速，限速40公里")
         #expect(monitor.limitKmh == 40)
+    }
+
+    @Test("F-27 T-096c fix: in English the overspeed line is the en pack's, no Chinese")
+    func englishAlert() {
+        var monitor = OverspeedMonitor(clock: clock, pack: .en)
+        monitor.observe(cameras: [CameraInfo(distanceMeters: 200, speedLimitKmh: 60)])
+        let line = monitor.observe(info(speed: 70))
+        #expect(line == LanguagePack.en.spoken.overspeed(kmh: 60))
+        #expect(line?.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) } == false)
     }
 }

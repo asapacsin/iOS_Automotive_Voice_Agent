@@ -177,6 +177,16 @@ class LanguagePackTests(unittest.TestCase):
         packs["zh"]["phrases"]["stop.kwsTokens"] = ["b ié sh uō l e", "zz ié"]
         self.assertTrue(any("'zz'" in p for p in gen.kws_token_problems(packs)))
 
+    def test_t096c_fix_missing_kws_token_file_fails(self):
+        packs = gen.load_all(ROOT)
+        packs["en"]["services"]["speech.kwsModel"] = "kws-missing"
+        self.assertTrue(any("token file" in p and "missing" in p for p in gen.kws_token_problems(packs)))
+
+    def test_t096c_fix_record_services_same_in_every_pack(self):
+        packs = gen.load_all(ROOT)
+        packs["en"]["services"]["record.interruptible"] = "interruptible"
+        self.assertTrue(any("record format, the same in every pack" in p for p in gen.check(packs)))
+
     def test_t096f_repository_has_no_words_in_code(self):
         self.assertEqual(gate.counts(ROOT), {})
 

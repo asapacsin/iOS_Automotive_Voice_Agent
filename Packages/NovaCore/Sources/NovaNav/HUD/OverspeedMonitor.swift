@@ -8,6 +8,8 @@ public struct OverspeedMonitor: Sendable {
     public static let minimumGap = NovaDuration.milliseconds(10_000)
 
     private let clock: any NovaClock
+    /// F-27 §4 item 2 (T-096c fix): the session pack of the spoken line.
+    private let pack: LanguagePack
     private var cameraLimitKmh = 0
     private var facilityLimitKmh = 0
     /// True until an alert fires for the current exceedance; dropping back to or under the limit re-arms.
@@ -15,15 +17,17 @@ public struct OverspeedMonitor: Sendable {
     private var lastAlertLimitKmh: Int?
     private var lastAlertAt: NovaInstant?
 
-    public init(clock: any NovaClock) {
+    public init(clock: any NovaClock, pack: LanguagePack) {
         self.clock = clock
+        self.pack = pack
     }
 
     /// Effective limit: nearest camera with limit > 0, else the facility limit; 0 = no data.
     /// Camera-over-facility precedence is PROPOSED pending `OverspeedAlert.kt` via EVIDENCE_REQUEST.
     public var limitKmh: Int { cameraLimitKmh > 0 ? cameraLimitKmh : facilityLimitKmh }
 
-    public static func alertText(limitKmh: Int) -> String { LanguagePack.zh.spoken.overspeed(kmh: limitKmh) }
+    /// spoken.json `spoken.overspeed` in `pack`.
+    public static func alertText(limitKmh: Int, pack: LanguagePack) -> String { pack.spoken.overspeed(kmh: limitKmh) }
 
     /// Keeps the nearest camera that carries a limit; cameras with limit 0 carry no data.
     public mutating func observe(cameras: [CameraInfo]) {
@@ -48,6 +52,6 @@ public struct OverspeedMonitor: Sendable {
         armed = false
         lastAlertLimitKmh = limit
         lastAlertAt = now
-        return Self.alertText(limitKmh: limit)
+        return Self.alertText(limitKmh: limit, pack: pack)
     }
 }

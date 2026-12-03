@@ -325,5 +325,7 @@
   "result.eventTicket.registrationClosed": "registration closed",
   "result.eventTicket.registrationUntil": "registration until {month}/{day}",
   "result.eventTicket.registration": "registration needed",
+  "result.eventFacts.separator": "; ",
+  "result.eventTicket.separator": ", ",
   "result.camera.adviceTruthMarker": " Say so truthfully"
 }

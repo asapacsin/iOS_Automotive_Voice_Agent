@@ -61,11 +61,12 @@ public actor EventIDs {
     /// Item 1: the result's items: one per venue for a multi-venue entry, each with its id and 「场馆：<that venue>」.
     /// F-15b §77 (T-040zzd): one item per event with its id and `venues` `[{id, name, city}]`, one id per venue
     /// (`e<n>a`, `e<n>b`, … in list order; one venue: the event's own id).
-    public func items(_ events: [EventEntry]) -> [JSONValue] {
+    /// F-27 §4 item 2 (T-096c fix): the facts and picture texts in the session `pack`.
+    public func items(_ events: [EventEntry], pack: LanguagePack) -> [JSONValue] {
         var out: [JSONValue] = []
         for e in events {
             let ids = ids(for: e)
-            guard case .object(var o) = e.json else { continue }
+            guard case .object(var o) = e.json(pack: pack) else { continue }
             let id = ids.count > 1 ? String(ids[0].dropLast()) : ids[0]
             o["id"] = .string(id)
             let cities = Dictionary(e.venues.map { ($0.name, $0.city) }, uniquingKeysWith: { a, _ in a })

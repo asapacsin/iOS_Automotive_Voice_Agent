@@ -31,7 +31,7 @@ struct EventVenueListTests {
         #expect(v.venuesLine == "trip event venues name=AIE电子展 n=2 dropped=1")
         // Each venue gets its own id when listed.
         let ids = EventIDs()
-        let items = await ids.items([try #require(kept)])
+        let items = await ids.items([try #require(kept)], pack: .zh)
         #expect(items.first?["venues"] == [["id": "e1a", "name": "珠海国际会展中心", "city": "珠海"],
                                            ["id": "e1b", "name": "澳门威尼斯人金光会展中心", "city": "澳门"]], "\(items)")
         #expect(await ids.chosen("e1b")?.venue == "澳门威尼斯人金光会展中心")
