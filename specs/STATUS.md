@@ -6,6 +6,7 @@ Older rows: specs/STATUS-archive.md (`scripts/history.py find <id>`).
 
 | Date | Task | Result | Acceptance PASS (level) | NOT_VERIFIED / notes |
 |---|---|---|---|---|
+| 2026-12-03 | T-096h reply-language block (English mode re-asks a reply with Chinese characters; kana/Han driver words exempt), English PC replay set, agent setup 16.2.0 | Code PASS (high FAIL, fix e66208f, re-check medium), task BLOCKED_EXTERNAL | run_all.sh PASS on e66208f (NovaCore 1352) | Row 5 paid PC replay NOT_RUN; row 10 device NOT_VERIFIED; known gap: late driver words / Latin ASR of Chinese may wrongly block; owner question on Chinese place names |
 | 2026-12-03 | T-096c tool results and spoken lines from the packs (event facts, ticket codes, overspeed line) | Code PASS (re-check on a6ca98b), task BLOCKED_EXTERNAL | run_all.sh PASS on a6ca98b (NovaCore 1347) | Row 8 device NOT_VERIFIED; record ticket= now codes |
 | 2026-12-03 | T-096f phrases/services from the packs; allow-list removed, no-words gate strict | Code PASS (high FAIL, fixes 5290c54/1f3d49f, re-check medium on 1dad7e0), task BLOCKED_EXTERNAL | run_all.sh PASS on 1dad7e0 | Row 7 device NOT_VERIFIED; T-096c re-check FAIL (event facts, ticket notes, image text, overspeed line) |
 | 2026-12-03 | T-096b her texts from the packs (agent setup 16.0.0) | Code PASS (high FAIL, fixes d739f90, re-check medium on 5be70d7), task BLOCKED_EXTERNAL | run_all.sh PASS on 5be70d7 | T-096c re-check FAIL (planner days/problem lines, camera screen line): fixes with T-096f |
