@@ -176,7 +176,7 @@ public enum TripPlannerShape {
     }
 
     /// §64 item 4: after the last round, a wrong event is a plain sight, named in `note` by code.
-    public static func eventNote(_ title: String) -> String { "\(title)的日期对不上，没排成活动" }
+    public static func eventNote(_ title: String, pack: LanguagePack) -> String { pack.result.tripEventNote(title: title) }
 
     // MARK: Events linked by code (F-15b §66, T-040zs)
 
@@ -227,19 +227,19 @@ public enum TripPlannerShape {
     }
 
     /// §74 item 8's `next`.
-    public static func venueMissingNext(name: String, venues: [(id: String, venue: String)]) -> String {
-        "asked.events 没填：\(name)有\(venues.count)个场馆（" + venues.map { "\($0.id) \($0.venue)" }.joined(separator: "，")
-            + "），填司机说的那个场馆的 id；司机没说就问他去哪个。"
+    public static func venueMissingNext(name: String, venues: [(id: String, venue: String)], pack: LanguagePack) -> String {
+        pack.result.tripVenueMissingNext(name: name, count: venues.count,
+                                         venues: venues.map { "\($0.id) \($0.venue)" }.joined(separator: pack.result.tripVenueSeparator))
     }
 
     /// F-15b §75 item 3 (T-040zzb): the sentence added to `plan_trip`'s `next` when a stop has a 高德 status.
-    public static func mapStatusNext(_ status: String) -> String {
-        "map_status 里的地点照样安排；跟司机提一句「高德上标着\(status)，出发前确认一下」，不要说去不了。"
+    public static func mapStatusNext(_ statuses: [String], pack: LanguagePack) -> String {
+        pack.result.tripMapStatusNext(status: statuses.joined(separator: pack.result.tripListSeparator))
     }
 
     /// §74 item 12's `next`.
-    public static func eventClosedNext(name: String, open: String, trip: String) -> String {
-        "\(name)开放\(open)，行程是\(trip)，对不上。跟司机说这两个日期，问他是把行程改到活动开放的日子，还是不去这个活动。"
+    public static func eventClosedNext(name: String, open: String, trip: String, pack: LanguagePack) -> String {
+        pack.result.tripEventClosedNext(name: name, open: open, trip: trip)
     }
 
     /// §66 item 7, §68: a found place's city: 澳门 / 香港 from the adcode (82 / 81), else 高德's `city`.
@@ -327,7 +327,7 @@ public enum TripPlannerShape {
     /// §62 item 2: a saved plan in the planner's shape: each day's sights (every stop that is not a night's hotel, a
     /// start or an end) and its stay (the day's closing hotel; the last day none), each with `地图`, the lookup fact:
     /// 「<found name>·<city><district>」 or 「没找到」.
-    public static func shape(_ plan: TripPlan, pack: LanguagePack = .zh) -> JSONValue {
+    public static func shape(_ plan: TripPlan, pack: LanguagePack) -> JSONValue {
         func fact(_ s: TripStop) -> JSONValue {
             // F-15b §66 item 6 (T-040zs): a linked event with no venue was not looked up.
             guard s.mapLookup else { return .string(TripEvent.venueMissing) }
@@ -494,9 +494,10 @@ public enum TripPlannerShape {
     // MARK: Results (§62 items 6-7)
 
     /// §62 item 6: the `next` of a saved `plan_trip` result, exactly as §62 gives it.
-    public static let savedNext = "行程已经存上了。照 plan_text 跟司机说，一两句：每天去哪、住哪。note 里没做到的要说，问司机怎么办。plan 里没有的不要说有。"
-    /// §62 item 7: the `next` of `PLANNER_FAILED`, exactly as §62 gives it.
-    public static let failedNext = "规划没做成，跟司机说现在规划不了，等一下再试。不要说网络有问题。"
+    /// F-27 §6 (T-096c): results.json `result.trip.savedNext` (`zh` reference here; the planner uses its pack's).
+    public static let savedNext = LanguagePack.zh.result.tripSavedNext
+    /// §62 item 7: the `next` of `PLANNER_FAILED`, exactly as §62 gives it (`result.trip.failedNext`, `zh` reference).
+    public static let failedNext = LanguagePack.zh.result.tripFailedNext
 
     /// §62 item 12: the handoff line the app says itself at every `plan_trip` dispatch (`ToolCatalog`, so the agent
     /// core says it without the trip module).

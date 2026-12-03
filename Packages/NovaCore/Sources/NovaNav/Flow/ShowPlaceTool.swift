@@ -15,7 +15,8 @@ public struct ShowPlaceTool: ToolExecutor {
     /// §18 item 4: at most this many 高德 results go back to her in `found`.
     public static let maxFound = 5
     /// §18 item 4: the `next` of `PLACE_UNSURE` (and item 5: of a failed search).
-    public static let unsureNext = "卡片没有打开。看 found：有司机要的那个就用它的名字和城市再调用 show_place；没有就先用 web_search 查这个地方在哪个城市、正式名字是什么，再调用。不要道歉了事，不要说功能异常。"
+    /// F-27 §6 (T-096c): results.json `result.showPlace.unsureNext` (`zh` reference here; the tool uses the call's pack).
+    public static let unsureNext = LanguagePack.zh.result.showPlaceUnsureNext
 
     /// What the App reports after opening the card (steps 2 and 3).
     public struct Shown: Sendable, Hashable {
@@ -63,7 +64,7 @@ public struct ShowPlaceTool: ToolExecutor {
         let place: Place
         let via: Via
         let foundCount: Int
-        switch await finder.find(name: name, city: city, next: Self.unsureNext) {
+        switch await finder.find(name: name, city: city, next: LanguagePack.of(call.language).result.showPlaceUnsureNext) {
         case .notSure(let result, let v, let found):
             log(ok: false, via: v, sure: false, found: found, since: started)
             return result
@@ -133,7 +134,7 @@ public struct ShowPlaceTool: ToolExecutor {
     }
 
     /// §18 item 4: no card; `asked`, up to five `found` and the fixed `next`.
-    static func unsure(name: String, city: String, found: [Place], next: String = unsureNext) -> ToolResult {
+    static func unsure(name: String, city: String, found: [Place], next: String) -> ToolResult {
         let list: [JSONValue] = found.prefix(maxFound).map { p in
             .object(["name": .string(p.name), "city": p.city.map { .string($0) } ?? .null,
                      "district": p.district.map { .string($0) } ?? .null,
@@ -146,7 +147,7 @@ public struct ShowPlaceTool: ToolExecutor {
     }
 
     /// §18 items 4–5: the `next` she reads is the fixed sentence (call again, or check with web_search first).
-    static func withNext(_ result: ToolResult, _ next: String = unsureNext) -> ToolResult {
+    static func withNext(_ result: ToolResult, _ next: String) -> ToolResult {
         var data = result.data
         data["next"] = .string(next)
         return ToolResult(ok: result.ok, code: result.code, data: data, advice: result.advice)

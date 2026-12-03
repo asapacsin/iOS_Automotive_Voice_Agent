@@ -745,7 +745,7 @@ public actor TripPlanner: ToolExecutor {
                 let key = e.city + "|" + e.name
                 guard turnedBack.insert(key).inserted else { continue }
                 let ids = await events.ids.ids(for: e)
-                let next = TripPlannerShape.venueMissingNext(name: e.name, venues: Array(zip(ids, EventIDs.venues(e))))
+                let next = TripPlannerShape.venueMissingNext(name: e.name, venues: Array(zip(ids, EventIDs.venues(e))), pack: pack)
                 onLine("trip events venue missing event=\(e.name) venues=\(ids.count)")
                 return ToolResult(ok: false, code: .invalidArgument,
                                   data: ["field": "asked.events", "next": .string(next), "saved": false], advice: nil)
@@ -779,7 +779,7 @@ public actor TripPlanner: ToolExecutor {
                 if case .failure(let why) = answer {
                     onLine("trip planner failed reason=\(why.rawValue) round=\(round) ms=\(ms(since: asking)) model=\(model)")
                 }
-                return Self.plannerFailed()
+                return Self.plannerFailed(pack: pack)
             }
             guard !Task.isCancelled else { return .failure(.optionsStale) }
             // §76 item 3: another day count is not a plan: not looked up, not saved; the next round is told.
@@ -808,7 +808,7 @@ public actor TripPlanner: ToolExecutor {
             messages.append(TripPlannerMessage(role: .assistant, content: text))
             messages.append(TripPlannerMessage(role: .user, content: counts))
         }
-        guard let (written, built) = last else { return Self.plannerFailed() }
+        guard let (written, built) = last else { return Self.plannerFailed(pack: pack) }
         // Save (§62 item 5): the last plan as the planner wrote it, every stop placed or kept `placed=false`.
         let lists = built.days.map { stops in
             var list = TripList()
@@ -842,10 +842,11 @@ public actor TripPlanner: ToolExecutor {
             "status": "trip_plan",
             "saved": true,
             "asked": asked.json,
-            "plan_text": .string(TripPlanJSON.planText(plan)),
-            "note": .string(([written.note] + built.badEvents.map(TripPlannerShape.eventNote)).filter { !$0.isEmpty }.joined(separator: "；")),
+            "plan_text": .string(TripPlanJSON.planText(plan, pack: pack)),
+            "note": .string(([written.note] + built.badEvents.map { TripPlannerShape.eventNote($0, pack: pack) })
+                .filter { !$0.isEmpty }.joined(separator: pack.result.tripNoteSeparator)),
             "rounds": .int(Int64(rounds)),
-            "next": .string(TripPlannerShape.savedNext),
+            "next": .string(pack.result.tripSavedNext),
         ]
         if !built.notPlaced.isEmpty {
             data["not_placed"] = .array(built.notPlaced.map { n in
@@ -861,7 +862,7 @@ public actor TripPlanner: ToolExecutor {
         if !built.notPlaced.isEmpty {
             // F-15b §68 item 4 (T-040zu): she gives only the reason code gives; no invented one.
             data["must_not"] = .array([.string(ReplyMustNot.invent.rawValue)])
-            data["next"] = .string(TripPlannerShape.savedNext + Self.notPlacedNext(built.notPlaced.map(\.reason)))
+            data["next"] = .string(pack.result.tripSavedNext + Self.notPlacedNext(built.notPlaced.map(\.reason), pack: pack))
         }
         if change != nil, !removed.isEmpty { data["removed"] = .array(removed.map(JSONValue.string)) }
         // F-15b §75 item 3 (T-040zzb): each tagged stop once per plan; the stop is kept (the planner is not told).
@@ -875,7 +876,7 @@ public actor TripPlanner: ToolExecutor {
         }
         if !warn.isEmpty {
             data["map_status"] = .array(warn)
-            data["next"] = .string((data["next"]?.stringValue ?? "") + TripPlannerShape.mapStatusNext(statuses.joined(separator: "、")))
+            data["next"] = .string((data["next"]?.stringValue ?? "") + TripPlannerShape.mapStatusNext(statuses, pack: pack))
         }
         // F-15b §71 item 6 (T-040zx): border legs, and the permit sentence once per plan.
         Self.addBorder(&data, plan: plan)
@@ -926,10 +927,10 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// §62 item 7: `saved=false`, `PLANNER_FAILED`, the cards unchanged, item 7's `next`.
-    static func plannerFailed() -> ToolResult {
+    static func plannerFailed(pack: LanguagePack) -> ToolResult {
         var data = ToolReply.notDone(.plannerFailed, facts: ["plan_kept": true]).result.data
         data["saved"] = false
-        data["next"] = .string(TripPlannerShape.failedNext)
+        data["next"] = .string(pack.result.tripFailedNext)
         return ToolResult(ok: false, code: .plannerFailed, data: data, advice: nil)
     }
 
@@ -995,7 +996,7 @@ public actor TripPlanner: ToolExecutor {
             onLine("trip event closed event=\(c.entry.name) open=\(d.start)~\(d.end) trip=\(first)~\(last)")
             return ToolResult(ok: false, code: .eventClosed,
                               data: ["event": .string(c.entry.name), "open": .string(open), "trip": .string(trip), "saved": false,
-                                     "next": .string(TripPlannerShape.eventClosedNext(name: c.entry.name, open: open, trip: trip))],
+                                     "next": .string(TripPlannerShape.eventClosedNext(name: c.entry.name, open: open, trip: trip, pack: pack))],
                               advice: nil)
         }
         return nil
@@ -1435,9 +1436,10 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// F-15b §61 item 3a (T-040zn): every saved `set_trip_plan` result's `next`, exactly as §61 gives it.
-    public static let reviewNext = "行程已存上，先别跟司机说话，对照 asked 自己检查一遍 plan：1. must 里的地点、天数、城市、notes 都做到没有；2. 有没有空的一天；3. 每天的安排合不合理（时间、路程要核对就调用 check_trip_plan）。有问题就自己改好，再调用 set_trip_plan。都没问题了再跟司机说：简短说安排了什么；没做到的说哪个、为什么，问司机怎么办。must 里的地点没找到，不要自己换掉或去掉，问司机。plan 里没有的不要说有。"
-    /// §61 item 3a: the `next` from the third saved write in one driver request on.
-    public static let stopRevisingNext = "已经改了几次了，别再改，照 plan 跟司机说：安排了什么，还有哪些没做到、为什么。"
+    /// F-27 §6 (T-096c): results.json `result.trip.reviewNext` (`zh` reference here; the planner uses its pack's).
+    public static let reviewNext = LanguagePack.zh.result.tripReviewNext
+    /// §61 item 3a: the `next` from the third saved write in one driver request on (`result.trip.stopRevisingNext`).
+    public static let stopRevisingNext = LanguagePack.zh.result.tripStopRevisingNext
     /// §61 item 3: the `PLAN_CHECK` line of a new plan without `asked`.
     public static let askedMissing = "新行程要写 asked（司机要什么：text、must、days、city、notes）"
     /// §55 item 2: the line of a new plan without `city` (§56 item 2: now an `INVALID_FIELDS` problem).
@@ -1675,9 +1677,9 @@ public actor TripPlanner: ToolExecutor {
         let mustNot: [ReplyMustNot] = [.readList, .readDistances] + (notPlaced.isEmpty ? [] : [.invent])
         var data = listResult(changed: "set", facts: facts, may: may, mustNot: mustNot).data
         // §61 item 3a: the plan as she wrote it, one line per day, ahead of the JSON.
-        data["plan_text"] = .string(TripPlanJSON.planText(plan))
-        data["next"] = .string((requestSaves >= Self.stopRevisingFrom ? Self.stopRevisingNext : Self.reviewNext)
-                               + (notPlaced.isEmpty ? "" : Self.notPlacedNext(reasons)))
+        data["plan_text"] = .string(TripPlanJSON.planText(plan, pack: pack))
+        data["next"] = .string((requestSaves >= Self.stopRevisingFrom ? pack.result.tripStopRevisingNext : pack.result.tripReviewNext)
+                               + (notPlaced.isEmpty ? "" : Self.notPlacedNext(reasons, pack: pack)))
         // F-15b §71 item 6 (T-040zx): border legs, and the permit sentence once per plan.
         Self.addBorder(&data, plan: plan)
         log(true)
@@ -2849,14 +2851,16 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// §68 item 4: the words of `next` for each reason; nothing about tools or support.
-    static let notPlacedWords: [(reason: String, words: String)] = [
-        ("not_found", "地图没找到这些地方"), ("map_limit", "地图今天查不了这些地方"), ("search_slow", "地图这次没查完这些地方"),
-    ]
+    /// F-27 §6 (T-096c): the words are the pack's `result.trip.notPlaced.*`.
+    static func notPlacedWords(_ pack: LanguagePack) -> [(reason: String, words: String)] {
+        let r = pack.result
+        return [("not_found", r.tripNotPlacedNotFound), ("map_limit", r.tripNotPlacedMapLimit), ("search_slow", r.tripNotPlacedSearchSlow)]
+    }
 
     /// §68 item 4: the sentence added to `next` when stops are not placed: only what `reason` says.
-    static func notPlacedNext(_ reasons: [String]) -> String {
-        let parts = notPlacedWords.filter { reasons.contains($0.reason) }.map { "reason=\($0.reason) 的：\($0.words)" }
-        return "not_placed 里的地方，" + parts.joined(separator: "；") + "。原因只照 reason 说，不要说别的原因。"
+    static func notPlacedNext(_ reasons: [String], pack: LanguagePack) -> String {
+        let parts = notPlacedWords(pack).filter { reasons.contains($0.reason) }.map { pack.result.tripNotPlacedPart(reason: $0.reason, words: $0.words) }
+        return pack.result.tripNotPlacedNext(parts: parts.joined(separator: pack.result.tripNotPlacedSeparator))
     }
 
     /// F-15b §71 item 3 (T-040zx): what a 高德 lookup knows of its trip: the cities a no-city retry keeps, and the record.

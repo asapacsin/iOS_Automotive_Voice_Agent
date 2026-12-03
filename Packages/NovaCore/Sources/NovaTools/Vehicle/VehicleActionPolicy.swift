@@ -26,11 +26,12 @@ public enum VehicleActionPolicy {
         case outOfRange = "out_of_range"
         case windowAtSpeed = "window_at_speed"
 
-        /// The sentence the model reads as `detail`.
-        public var detail: String {
+        /// The sentence the model reads as `detail` (F-27 §6, T-096c: the pack's `result.vehicle.*`).
+        public func detail(_ pack: LanguagePack) -> String {
             switch self {
-            case .outOfRange: "数值超出了允许的范围"
-            case .windowAtSpeed: "车速超过\(Int(VehicleActionPolicy.windowSpeedKmh))公里时，车窗最多只能开到\(VehicleActionPolicy.windowMaxAtSpeed)%"
+            case .outOfRange: pack.result.vehicleOutOfRange
+            case .windowAtSpeed: pack.result.vehicleWindowAtSpeed(speed: Int(VehicleActionPolicy.windowSpeedKmh),
+                                                                 max: VehicleActionPolicy.windowMaxAtSpeed)
             }
         }
     }

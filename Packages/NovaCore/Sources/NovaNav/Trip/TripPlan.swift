@@ -657,11 +657,16 @@ public enum TripDayLabel {
     }
 
     public static func weekday(_ day: EventDay) -> String {
+        "周" + ["日", "一", "二", "三", "四", "五", "六"][weekdayIndex(day)]
+    }
+
+    /// The weekday of `day`, 0 = Sunday (also the index into the pack's `format.weekdaysShort`).
+    public static func weekdayIndex(_ day: EventDay) -> Int {
         var c = DateComponents()
         c.year = day.year; c.month = day.month; c.day = day.day
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
         let w = cal.date(from: c).map { cal.component(.weekday, from: $0) } ?? 1
-        return "周" + ["日", "一", "二", "三", "四", "五", "六"][(w - 1) % 7]
+        return (w - 1) % 7
     }
 }

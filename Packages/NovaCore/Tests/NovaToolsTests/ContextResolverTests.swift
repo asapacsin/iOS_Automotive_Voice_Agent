@@ -20,8 +20,8 @@ struct ContextResolverTests {
     func ambiguous() {
         let context = both()
         let now = t0 + .seconds(20)
-        #expect(context.clarify("再低一点", at: now) == ["座椅", "温度"])
-        #expect(context.clarify("第 一 点", at: now) == ["座椅", "温度"])
+        #expect(context.clarify("再低一点", at: now, pack: .zh) == ["座椅", "温度"])
+        #expect(context.clarify("第 一 点", at: now, pack: .zh) == ["座椅", "温度"])
         // F-05a §6: the dispatcher no longer refuses on the transcript; the model asks when it is unsure.
         var dispatcher = ToolDispatcher()
         #expect(dispatcher.decide(seatDown, context: ctx()) == .execute(seatDown))
@@ -32,7 +32,7 @@ struct ContextResolverTests {
         let context = both()
         let now = t0 + .seconds(20)
         for said in ["座椅", "座位再低一点", "再凉一点", "温度再低一点", "风小一点"] {
-            #expect(context.clarify(said, at: now) == nil, "\(said)")
+            #expect(context.clarify(said, at: now, pack: .zh) == nil, "\(said)")
         }
     }
 
@@ -40,12 +40,12 @@ struct ContextResolverTests {
     func single() {
         var context = DriverContext()
         context.record(seatDown, ok: true, at: t0)
-        #expect(context.clarify("再低一点", at: t0 + .seconds(5)) == nil)
+        #expect(context.clarify("再低一点", at: t0 + .seconds(5), pack: .zh) == nil)
     }
 
     @Test("F-10 row 3: nothing changed, no question")
     func none() {
-        #expect(DriverContext().clarify("再量一点", at: t0) == nil)
+        #expect(DriverContext().clarify("再量一点", at: t0, pack: .zh) == nil)
     }
 
     @Test("F-10: a failed change is no referent, and referents expire after 180 s")
@@ -55,6 +55,6 @@ struct ContextResolverTests {
         context.record(seatDown, ok: true, at: t0)
         #expect(context.referents(at: t0) == [.seat])
         context.record(coolDown, ok: true, at: t0)
-        #expect(context.clarify("再低一点", at: t0 + .seconds(181)) == nil)
+        #expect(context.clarify("再低一点", at: t0 + .seconds(181), pack: .zh) == nil)
     }
 }

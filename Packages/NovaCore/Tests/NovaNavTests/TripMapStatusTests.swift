@@ -77,7 +77,7 @@ struct TripMapStatusTests {
         let result = await r.run(tripNext("珠海渔女"))
         #expect(result.ok, "\(result)")
         #expect(result.data["facts"]?["map_status"]?.stringValue == "暂停开放" && result.data["facts"]?["started"] == true, "\(result)")
-        #expect(result.data["next"]?.stringValue?.hasSuffix(NavigationController.mapStatusNext("暂停开放")) == true, "\(result)")
+        #expect(result.data["next"]?.stringValue?.hasSuffix(NavigationController.mapStatusNext("暂停开放", pack: .zh)) == true, "\(result)")
         #expect(r.line("place status ").contains("place status name=珠海渔女 status=暂停开放 via=nav"))
     }
 
@@ -103,7 +103,7 @@ struct TripMapStatusTests {
         let result = await nav.execute(ToolCall(id: CallID("n1")!, name: "navigate_to", arguments: ["destination": "珠海渔女"]))
         #expect(result.ok, "\(result)")
         #expect(result.data["facts"]?["map_status"]?.stringValue == "暂停开放", "\(result)")
-        #expect(result.data["next"]?.stringValue?.hasSuffix(NavigationController.mapStatusNext("暂停开放")) == true, "\(result)")
+        #expect(result.data["next"]?.stringValue?.hasSuffix(NavigationController.mapStatusNext("暂停开放", pack: .zh)) == true, "\(result)")
         #expect(await nav.current.destination?.name == "珠海渔女")
         #expect(lines.withLock { $0 }.contains("place status name=珠海渔女 status=暂停开放 via=nav"))
     }

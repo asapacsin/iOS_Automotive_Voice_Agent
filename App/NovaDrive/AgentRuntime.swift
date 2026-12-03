@@ -956,7 +956,7 @@ final class AgentRuntime {
 
     /// F-05a §13 item 2: a camera answer that fails the screen check becomes the fallback sentence.
     private func shownCamera(_ answer: String) -> String {
-        let shown = ScreenLanguage.cameraLine(answer)
+        let shown = ScreenLanguage.cameraLine(answer, pack: pack)
         if shown.hidden {
             RuntimeLog.agent.notice("\(DiagnosticEvent.screenHidden(kind: .camera).logLine, privacy: .public)")
             sessionRecord?.submit(.screenHidden(kind: .camera, text: answer))
@@ -972,7 +972,7 @@ final class AgentRuntime {
         guard result.code != .superseded, model.cameraOpen else { return }
         // `askCamera` already checked (and recorded) the answer; the advice is the app's own Chinese.
         let line = model.cameraAnswer
-            ?? CameraQuestionHandler.screenLine(result) ?? ScreenLanguage.cameraFallback
+            ?? CameraQuestionHandler.screenLine(result) ?? pack.spoken.cameraFallback
         model.cameraAnswer = line
         model.view.subtitle = line
     }
@@ -1474,7 +1474,7 @@ final class AgentRuntime {
                 // F-15b §52 item 2 (T-040zb): the trip line carries the whole plan; §65 (T-040zr): only once the trip
                 // is used in this conversation.
                 let current = await trip.planner.currentPlan
-                let tripPlan = tripContext.noteLine(current)
+                let tripPlan = tripContext.noteLine(current, pack: pack)
                 // F-15b §72 item 3 (T-040zy): while the full line is off, the short state line (names only).
                 let tripState = tripContext.stateLine(current, screenOpen: await screen.current.isOn(.tripScreen), pack: pack)
                 await core.send(.context(ContextSnapshot(place: place, onHighway: nil,

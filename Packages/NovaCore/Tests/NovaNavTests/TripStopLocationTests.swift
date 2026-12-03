@@ -32,7 +32,7 @@ struct TripStopLocationTests {
         #expect(card?.name == "动漫游园会" && card?.place == "珠海香山文化艺术中心", "\(String(describing: card))")
         // §67 item 4: plan_text and the trip line give 「<name>（<place name>）」.
         #expect(r.data["plan_text"]?.stringValue == "第1天：动漫游园会（珠海香山文化艺术中心）")
-        #expect(TripPlanJSON.noteLine(await rig.planner.currentPlan)?.contains("\"name\":\"动漫游园会（珠海香山文化艺术中心）\"") == true)
+        #expect(TripPlanJSON.noteLine(await rig.planner.currentPlan, pack: .zh)?.contains("\"name\":\"动漫游园会（珠海香山文化艺术中心）\"") == true)
     }
 
     @Test("T-040zt F-15b §67 row 315: sight {name 珠海渔女}: location = 珠海渔女; unchanged behaviour")

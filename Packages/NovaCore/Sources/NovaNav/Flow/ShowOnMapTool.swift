@@ -46,9 +46,10 @@ public struct MapPin: Sendable, Hashable {
 public struct ShowOnMapTool: ToolExecutor {
     public static let tool = "show_on_map"
     /// §19 item 2: §18 item 4's `next` with 「卡片」 read as 「地图」.
-    public static let unsureNext = "地图上没有标出来。看 found：有司机要的那个就用它的名字和城市再调用 show_on_map；没有就先用 web_search 查这个地方在哪个城市、正式名字是什么，再调用。不要道歉了事，不要说功能异常。"
+    /// F-27 §6 (T-096c): results.json `result.showOnMap.*` (`zh` references here; the tool uses the call's pack).
+    public static let unsureNext = LanguagePack.zh.result.showOnMapUnsureNext
     /// §19 item 6: the `next` of a sure result.
-    public static let shownNext = "地图上已经标出这个地方，没有开始导航。用一两句话说它在哪、离这里多远；司机说要去，再用 navigate_to。"
+    public static let shownNext = LanguagePack.zh.result.showOnMapShownNext
 
     private let finder: PlaceFinder
     private let car: @Sendable () async -> GeoCoordinate?
@@ -80,7 +81,7 @@ public struct ShowOnMapTool: ToolExecutor {
                                      mustNot: [.claimDone, .invent]).result
         }
         let place: Place, via: ShowPlaceTool.Via, found: Int
-        switch await finder.find(name: name, city: city, next: Self.unsureNext) {
+        switch await finder.find(name: name, city: city, next: LanguagePack.of(call.language).result.showOnMapUnsureNext) {
         case .notSure(let result, let v, let n):
             log(ok: false, via: v, sure: false, found: n, km: nil, since: started)
             return result
@@ -102,7 +103,7 @@ public struct ShowOnMapTool: ToolExecutor {
         if let km { facts["distance_km"] = .int(Int64(km)) }
         let ok = ToolReply.success(facts: facts, mustNot: [.claimStarted]).result
         var data = ok.data
-        data["next"] = .string(Self.shownNext)
+        data["next"] = .string(LanguagePack.of(call.language).result.showOnMapShownNext)
         return ToolResult(ok: ok.ok, code: ok.code, data: data, advice: ok.advice)
     }
 

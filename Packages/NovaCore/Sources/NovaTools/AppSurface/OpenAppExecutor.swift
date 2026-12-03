@@ -5,10 +5,11 @@ import NovaPorts
 public enum AppSurface: String, Sendable, Hashable, CaseIterable {
     case maps, settings
 
-    var label: String {
+    /// F-27 §6 (T-096c): the page name in the result's facts, the pack's `fact.app.*`.
+    func label(_ pack: LanguagePack) -> String {
         switch self {
-        case .maps: "地图"
-        case .settings: "设置"
+        case .maps: pack.fact.appMaps
+        case .settings: pack.fact.appSettings
         }
     }
 }
@@ -33,11 +34,11 @@ public struct OpenAppExecutor: ToolExecutor {
         }
         guard await surfaces.show(surface) == surface else {
             // F-09b §13 item 4 (T-031m): not done; facts and rules, no sentence.
-            return ToolReply.notDone(.appNotOpened, facts: ["page": .string(surface.label), "opened": false],
+            return ToolReply.notDone(.appNotOpened, facts: ["page": .string(surface.label(.of(call.language))), "opened": false],
                                      may: [.tryLater]).result
         }
         // F-09b §13 item 5 (T-031n): what changed as facts.
         return .success(["app": .string(surface.rawValue)].merging(
-            ToolReply.success(facts: ["opened": .string(surface.label)]).result.data) { $1 })
+            ToolReply.success(facts: ["opened": .string(surface.label(.of(call.language)))]).result.data) { $1 })
     }
 }

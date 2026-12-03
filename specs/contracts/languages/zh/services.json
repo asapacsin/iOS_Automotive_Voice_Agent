@@ -40,5 +40,14 @@
   "openMeteo.language": "zh",
   "voice.qwen": "longanqian_v3.1",
   "speech.asrModel": "asr",
-  "speech.kwsModel": "kws"
+  "speech.kwsModel": "kws",
+  "format.weekdaysShort": [
+    "周日",
+    "周一",
+    "周二",
+    "周三",
+    "周四",
+    "周五",
+    "周六"
+  ]
 }

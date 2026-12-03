@@ -70,5 +70,6 @@
   "note.summaryTools": "（{tools}）",
   "note.tripPlace": "行程位置（{trip}）",
   "reask.newest": "请回答我最新的这句话：「{words}」",
-  "reask.plain": "请回应我刚才说的话。"
+  "reask.plain": "请回应我刚才说的话。",
+  "note.tripPlan": "行程：{plan}"
 }

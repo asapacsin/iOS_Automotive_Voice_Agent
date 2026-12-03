@@ -39,7 +39,7 @@ public struct ToolDispatcher: Sendable {
         if call.name == "set_trip_plan" {
             // §56 item 4: the same refused plan is not run twice in one driver request; a changed call runs normally.
             if refusedPlans.epoch != context.turn { refusedPlans = (context.turn, [:]) }
-            if let earlier = refusedPlans.results[Self.canonical(call.arguments)] { return .refuse(Self.repeated(earlier)) }
+            if let earlier = refusedPlans.results[Self.canonical(call.arguments)] { return .refuse(Self.repeated(earlier, pack: .of(call.language))) }
         }
         // F-15b §58 item 5 (T-040zk): a `set_trip_plan` with invalid fields runs into its executor, which refuses it
         // the same way (`refusal`) and shows the refusal on the work panel; the result is noted like PLAN_CHECK.
@@ -61,17 +61,15 @@ public struct ToolDispatcher: Sendable {
     }
 
     /// §56 item 4: `REPEATED_FAILURE` with the earlier refusal's `problems` (top level, or `facts.problems` of
-    /// `PLAN_CHECK`) and §56's `next`; `refused_code` is the earlier code (the record's `trip repeat-blocked`).
-    public static func repeated(_ earlier: ToolResult) -> ToolResult {
+    /// `PLAN_CHECK`) and §56's `next` (the pack's `result.trip.repeatedNext`); `refused_code` is the earlier code (the
+    /// record's `trip repeat-blocked`).
+    public static func repeated(_ earlier: ToolResult, pack: LanguagePack) -> ToolResult {
         let problems = earlier.data["problems"] ?? earlier.data["facts"]?["problems"] ?? .array([])
         let code = earlier.code ?? .invalidFields
         return ToolResult(ok: false, code: .repeatedFailure,
                           data: ["problems": problems, "refused_code": .string(code.rawValue), "changed": false,
-                                 "next": .string(repeatedNext)], advice: nil)
+                                 "next": .string(pack.result.tripRepeatedNext)], advice: nil)
     }
-
-    /// §56 item 4: the `next` of `REPEATED_FAILURE`, exactly as §56 gives it.
-    public static let repeatedNext = "这份行程刚才已经被拒绝了，原因在 problems 里。按它改，改不了就告诉司机行程没改成和原因，不要再传同样的内容。"
 
     /// The refusal of a call `ToolCatalog.validate` stopped. F-15b §56 item 3 (T-040zi): `INVALID_FIELDS` of
     /// `set_trip_plan` carries `problems` (one line each) and §56's `next`; it is never an empty `{}`.

@@ -445,9 +445,9 @@ struct TripMergeTests {
         #expect(d1.map(\.place.id) == ["h", "s", "h"] && d1[0].role == .hotel && d1[0].visitMinutes == 150)
         #expect(plan.days[1].stops.count == 1 && plan.days[1].stops[0].role == .hotel)
         #expect(plan.days[2].stops.count == 2)
-        #expect(TripPlanJSON.planText(plan).hasPrefix("第1天：h（玩约2.5小时，住这里）、s、住h\n"), "\(TripPlanJSON.planText(plan))")
+        #expect(TripPlanJSON.planText(plan, pack: .zh).hasPrefix("第1天：h（玩约2.5小时，住这里）、s、住h\n"), "\(TripPlanJSON.planText(plan, pack: .zh))")
         let short = TripPlan(name: nil, days: [list([stop("s", minutes: 45), stop("h", .hotel, name: "s")])])
-        #expect(TripPlanJSON.planText(short) == "第1天：s（玩约45分钟，住这里）")
+        #expect(TripPlanJSON.planText(short, pack: .zh) == "第1天：s（玩约45分钟，住这里）")
     }
 
     @Test("T-040zp F-15b row 294: a screen edit moves a stop next to the same place; a saved plan with such a pair is reopened: merged on save in both")
@@ -481,7 +481,7 @@ struct TripMergeTests {
         #expect(plan.days[1].stops[0].role == .hotel && plan.days[1].stops[0].visitMinutes == 480)
         #expect(plan.days[2].stops.map(\.place.id) == ["r", "b"] && plan.days[2].stops[0].visitMinutes == 0)
         #expect(noAdjacentRepeat(plan))
-        #expect(TripPlanJSON.planText(plan).contains("第2天：r（玩约8小时，住这里）\n"), "\(TripPlanJSON.planText(plan))")
+        #expect(TripPlanJSON.planText(plan, pack: .zh).contains("第2天：r（玩约8小时，住这里）\n"), "\(TripPlanJSON.planText(plan, pack: .zh))")
     }
 
     @Test("T-040zp review fix: a hotel's minutes saved before §63 (the old writer's 15) are not read back; a merged hotel's minutes are")
@@ -491,7 +491,7 @@ struct TripMergeTests {
         """
         let old = try #require(TripPlanFile.current(from: Data(json.utf8)))
         #expect(old.days[0].stops[0].visitMinutes == 0)
-        #expect(TripPlanJSON.planText(old) == "第1天：住h")
+        #expect(TripPlanJSON.planText(old, pack: .zh) == "第1天：住h")
         let merged = TripPlan(name: nil, days: [list([stop("h", minutes: 120), stop("h", .hotel)])])
         let back = try #require(TripPlanFile.current(from: TripPlanFile.current(merged)))
         #expect(back.days[0].stops.count == 1 && back.days[0].stops[0].visitMinutes == 120)
@@ -727,6 +727,27 @@ struct TripPlannerPackTests {
         let systems = rig.model.systems.withLock { $0 }
         #expect(systems.allSatisfy { $0 == LanguagePack.en.prompt.tripPlanner })
         #expect(LanguagePack.en.prompt.tripPlanner == LanguagePack.zh.prompt.tripPlanner + "\n- 应用语言是英文：name、stay 的 name 和 note 用英文写（司机看的）；location 每个都要写，location 和 query 照旧用地图上的简体中文名（只用来搜地图）；event 的 title 照活动表原样写。")
+    }
+
+    @Test("T-096c F-27 §5 item 3: plan_trip in English: saved (with a stop not found), and the planner failing: no Chinese but the place names and the driver's words")
+    func englishSweep() async {
+        let names = Array(guangzhou.values.map(\.name)) + ["不存在的地方", "广州", "帮我安排广州两天，要去陈家祠"]  // data: names and her words
+        let rig = await PlanTripRig([
+            // The first answer goes back once for its Chinese names (§4 item 5); the names stay as the map gives them.
+            answer([["广州塔", "陈家祠"], ["沙面岛", "不存在的地方"]], stays: ["花园酒店"], done: false, note: "ok"),
+            answer([["广州塔", "陈家祠"], ["沙面岛", "不存在的地方"]], stays: ["花园酒店"], done: false, note: "ok"),
+            answer([["广州塔", "陈家祠"], ["沙面岛", "不存在的地方"]], stays: ["花园酒店"], done: true, note: "ok"),
+        ], pack: .en)
+        var r = await rig.run(newPlan())
+        #expect(r.ok && r.data["not_placed"] != nil, "\(r)")
+        #expect(r.data["next"]?.stringValue?.hasPrefix(LanguagePack.en.result.tripSavedNext) == true)
+        #expect(r.data["plan_text"]?.stringValue?.hasPrefix("Day 1: 广州塔, 陈家祠, stay at 花园酒店") == true, "\(r.data["plan_text"] ?? "")")
+        r = ToolResult(ok: r.ok, code: r.code, data: r.data.filter { $0.key != "asked" }, advice: r.advice)
+        EnglishSweep.check(r, names: names, "plan_trip saved")
+        let failing = await PlanTripRig([.fail(500), .fail(500), .fail(500)], pack: .en)
+        let f = await failing.run(newPlan())
+        #expect(!f.ok && f.data["next"] == .string(LanguagePack.en.result.tripFailedNext), "\(f)")
+        EnglishSweep.check(f, "plan_trip failed")
     }
 
     @Test("T-096d F-27 §4 item 5: the zh pack never sends a plan back for its language")

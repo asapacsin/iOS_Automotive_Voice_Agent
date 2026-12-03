@@ -21,9 +21,9 @@ public enum TripPlanJSON {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// The state note's trip line: `行程：{…}`; nil when the plan has no stop.
-    public static func noteLine(_ plan: TripPlan) -> String? {
-        plan.isEmpty ? nil : "行程：" + text(value(plan))
+    /// The state note's trip line: `行程：{…}` (the pack's `note.tripPlan`); nil when the plan has no stop.
+    public static func noteLine(_ plan: TripPlan, pack: LanguagePack) -> String? {
+        plan.isEmpty ? nil : pack.note.tripPlan(plan: text(value(plan)))
     }
 
     /// F-15b §72 item 3 (T-040zy): 「[系统] 已保存行程：<n> 天，<start> 起。第1天：<stop names>，住<hotel>；第2天：…。
@@ -85,28 +85,38 @@ public enum TripPlanJSON {
     /// F-15b §61 item 3a (T-040zn): the plan as she wrote it, one line per day, the stop names in order, 「（没找到）」 on
     /// a stop not placed: 「第1天：A、B、住C（没找到）」. A day with no stop says 「（空）」.
     /// §63 item 4: 「<m>分钟」 under an hour, else hours (「2小时」, 「1.5小时」).
-    static func stayTime(_ m: Int) -> String {
-        guard m >= 60 else { return "\(m)分钟" }
+    /// F-27 §6 (T-096c): every word from the pack (`result.planText.*`, `format.minutes`, `format.hours`).
+    static func stayTime(_ m: Int, pack: LanguagePack) -> String {
+        guard m >= 60 else { return pack.format.minutes(minutes: m) }
         let h = (Double(m) / 60 * 2).rounded() / 2
-        return h == h.rounded() ? "\(Int(h))小时" : "\(h)小时"
+        return pack.format.hours(hours: h == h.rounded() ? "\(Int(h))" : "\(h)")
     }
 
-    public static func planText(_ plan: TripPlan) -> String {
-        plan.days.enumerated().map { d, day in
+    /// §64 item 1: 「第1天」, with a start date 「第1天 · 11月25日 周三」 (the pack's `result.planText.day*`).
+    static func dayLabel(_ d: Int, asked: TripAsked?, pack: LanguagePack) -> String {
+        guard let date = asked?.date(ofDay: d) else { return pack.result.planTextDay(n: d + 1) }
+        return pack.result.planTextDayDate(n: d + 1, weekday: pack.format.weekdaysShort[TripDayLabel.weekdayIndex(date)],
+                                           month: date.month, day: date.day)
+    }
+
+    public static func planText(_ plan: TripPlan, pack: LanguagePack) -> String {
+        let words = pack.result
+        return plan.days.enumerated().map { d, day in
             let names = day.stops.map { s in
                 // F-15b §66 item 6 (T-040zs): an event with no venue was not looked up; its label says 「场馆未找到」.
-                let missing = s.placed || !s.mapLookup ? "" : "（没找到）"
+                let missing = s.placed || !s.mapLookup ? "" : words.planTextNotFound
                 // §63 item 4: a hotel merged with its sight is written once, with the time there.
                 if s.role == .hotel, s.visitMinutes > 0 {
-                    return s.label + missing + "（玩约\(stayTime(s.visitMinutes))，住这里）"
+                    return s.label + missing + words.planTextStayHere(time: stayTime(s.visitMinutes, pack: pack))
                 }
                 // F-15b §64 item 6 (T-040zq): an event stop is 「<venue>（<title>）」; §67 item 4 (T-040zt): the stop is
                 // 「<name>（<place name>）」, so an event named as the stop is not written twice.
-                let event = s.event.flatMap { $0.title == s.title ? nil : "（\($0.title)）" } ?? ""
-                return (s.role == .hotel ? "住" : "") + s.label + missing + event
+                let event = s.event.flatMap { $0.title == s.title ? nil : words.planTextEvent(title: $0.title) } ?? ""
+                let name = s.label + missing + event
+                return s.role == .hotel ? words.planTextHotel(name: name) : name
             }
-            // §64 item 1: with a start date, 「第1天 · 11月25日 周三」.
-            return TripDayLabel.text(day: d, asked: plan.asked) + "：" + (names.isEmpty ? "（空）" : names.joined(separator: "、"))
+            return words.planTextDayLine(day: dayLabel(d, asked: plan.asked, pack: pack),
+                                         stops: names.isEmpty ? words.planTextEmpty : names.joined(separator: words.tripListSeparator))
         }.joined(separator: "\n")
     }
 }

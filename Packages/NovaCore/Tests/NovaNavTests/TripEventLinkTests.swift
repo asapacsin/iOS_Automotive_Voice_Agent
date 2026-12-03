@@ -133,7 +133,7 @@ struct TripEventLinkTests {
         let card = try #require(cards(plan, day: 1).last)
         #expect(card.place == "场馆未找到 · 珠海" && card.district == nil && card.event == nil, "\(card)")
         // Not sent to the planner as an event on a change; the marker survives the file.
-        #expect(!TripPlanJSON.text(TripPlannerShape.shape(plan)).contains("\"event\""))
+        #expect(!TripPlanJSON.text(TripPlannerShape.shape(plan, pack: .zh)).contains("\"event\""))
         let again = TripPlanFile.decode(TripPlanFile.encode(plan))
         #expect(again.days[1].stops.last?.mapLookup == false && again.days[1].stops.last?.label == "第十六届中国航展（场馆未找到）")
         await r.planner.retriesSettled()
@@ -182,7 +182,7 @@ struct TripEventLinkTests {
         let want = "横琴AI嘉年华（珠海国际会展中心7-8号馆，11-28–11-29）"
         #expect(result.data["plan_text"]?.stringValue == "第1天 · 11月28日 周六：" + want, "\(result)")
         let plan = await r.planner.currentPlan
-        #expect(TripPlanJSON.noteLine(plan)?.contains("\"name\":\"\(want)\"") == true)
+        #expect(TripPlanJSON.noteLine(plan, pack: .zh)?.contains("\"name\":\"\(want)\"") == true)
         let card = try #require(cards(plan).first)
         #expect(card.name == "横琴AI嘉年华" && card.place == "珠海国际会展中心7号馆" && card.event == "横琴AI嘉年华 · 2026-11-28～2026-11-29")
         // Saved and reopened, the stop is still linked.
@@ -205,7 +205,7 @@ struct TripEventLinkTests {
         #expect(card.event == "第十六届中国航展 · 2026-12-07～2026-12-13")
         let want = "第十六届中国航展（场馆未找到，12-07–12-13）"
         #expect(result.data["plan_text"]?.stringValue == "第1天 · 12月7日 周一：" + want, "\(result)")
-        #expect(TripPlanJSON.noteLine(plan)?.contains(want) == true)
+        #expect(TripPlanJSON.noteLine(plan, pack: .zh)?.contains(want) == true)
         // Not a map miss: no not_placed, the counts say 场馆未找到, the record says venue=none.
         #expect(result.data["not_placed"] == nil)
         let counts = r.model.calls.withLock { $0 }[1].last?.content ?? ""
