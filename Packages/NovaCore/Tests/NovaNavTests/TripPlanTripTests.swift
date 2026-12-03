@@ -68,11 +68,14 @@ private struct PlanTripRig {
     let model: FakePlannerModel
     let search: PlannerCitySearch
     let lines = TripLines()
+    /// F-27 §5 item 4 (T-096d): the ids the planner reported through `onHanOut`.
+    let hanOut = TripLines()
     let board: WorkProgressBoard
     let clock = ManualClock()
     init(_ answers: [FakePlannerModel.Answer], table: [String: Place] = guangzhou, times: TripTimes? = nil,
          pack: LanguagePack? = nil) async {
         let lines = self.lines
+        let hanOut = self.hanOut
         let clock = self.clock
         let search = PlannerCitySearch(table)
         self.search = search
@@ -82,7 +85,8 @@ private struct PlanTripRig {
                                        location: NoLocation(), clock: clock, onTripLine: { lines.append($0) })
         await nav.start()
         planner = TripPlanner(search: search, navigation: nav, origin: { GeoCoordinate(latitude: 23.1, longitude: 113.3, datum: .gcj02) },
-                              clock: clock, onLine: { lines.append($0) }, times: times, plannerModel: model, pack: pack)
+                              clock: clock, onLine: { lines.append($0) }, times: times, plannerModel: model, pack: pack,
+                              onHanOut: { hanOut.append($0) })
         board = WorkProgressBoard(clock: clock)
         await planner.setWork(board)
         await planner.connectCards()
@@ -736,5 +740,28 @@ struct TripPlannerPackTests {
         let plan = TripPlannerShape.Plan(days: [.init(sights: [.init(name: "广州塔")], stay: nil)], done: true, note: "")
         #expect(TripPlannerShape.hanFields(plan, pack: .zh).isEmpty)
         #expect(TripPlannerShape.hanFields(plan, pack: .en) == ["days[0].sights[0].name"])
+        #expect(rig.hanOut.withLock { $0 }.isEmpty)
+    }
+
+    @Test("T-096d F-27 §5 item 4: English pack: a plan still with Chinese shown fields after the one send-back reports han-out prompt.tripPlanner")
+    func englishHanOutAfterSendBack() async {
+        let rig = await PlanTripRig([
+            answer([["广州塔"], ["沙面岛"]], done: false),
+            answer([["广州塔"], ["沙面岛"]], done: true),
+        ], pack: .en)
+        _ = await rig.run(newPlan())
+        #expect(rig.line("trip planner language again").count == 1)
+        #expect(rig.hanOut.withLock { $0 } == ["prompt.tripPlanner"])
+    }
+
+    @Test("T-096d F-27 §5 item 4: English pack: a plan fixed after the send-back reports no han-out")
+    func englishFixedNoHanOut() async {
+        let rig = await PlanTripRig([
+            answer([["Canton Tower"], ["Shamian Island"]], done: false, note: "好"),
+            answer([["Canton Tower"], ["Shamian Island"]], done: true),
+        ], pack: .en)
+        _ = await rig.run(newPlan())
+        #expect(rig.line("trip planner language again").count == 1)
+        #expect(rig.hanOut.withLock { $0 }.isEmpty)
     }
 }

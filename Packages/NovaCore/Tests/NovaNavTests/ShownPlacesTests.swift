@@ -48,4 +48,39 @@ struct ShownPlacesTests {
         _ = await zh.execute(tool("navigate_to", ["destination": "Zhuhai Huafa Shopping Center"]))
         #expect(zhSearch.queries.withLock { $0.count } == 1)
     }
+
+    @Test("T-096g review: a key several shown places share (a brand keyword as their search) is kept for none; one place keeps it")
+    func sharedKeySkipped() {
+        let a = Place(id: "S1", name: "Starbucks (Lianhua Road)", address: nil,
+                      coordinate: GeoCoordinate(latitude: 22.25, longitude: 113.55, datum: .gcj02), distanceMeters: 500,
+                      searchName: "星巴克")
+        let b = Place(id: "S2", name: "Starbucks (Jida)", address: nil,
+                      coordinate: GeoCoordinate(latitude: 22.26, longitude: 113.56, datum: .gcj02), distanceMeters: 800,
+                      searchName: "星巴克")
+        let shown = ShownPlaces()
+        shown.remember([a, b])
+        #expect(shown.match("星巴克") == nil)
+        #expect(shown.match("starbucks (jida)")?.place.id == "S2")
+        let one = ShownPlaces()
+        one.remember([a])
+        #expect(one.match("星巴克")?.place.id == "S1")
+    }
+
+    @Test("T-096g review: navigate_to 「星巴克」 with near after several 星巴克 were shown searches again")
+    func sharedKeyResearches() async {
+        let places = ["S1", "S2"].enumerated().map { i, id in
+            Place(id: id, name: "Starbucks \(i)", address: nil,
+                  coordinate: GeoCoordinate(latitude: 22.25 + Double(i) / 100, longitude: 113.55, datum: .gcj02),
+                  distanceMeters: 500 + i * 300, searchName: "星巴克")
+        }
+        let search = CountingSearch(places: places)
+        let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: [route(1, meters: 900, seconds: 200)]),
+                                       location: NoLocation(), clock: ManualClock())
+        await nav.start()
+        await nav.setShownPlaces(ShownPlaces())
+        _ = await nav.execute(tool("navigate_to", ["destination": "星巴克"]))
+        let before = search.queries.withLock { $0.count }
+        _ = await nav.execute(tool("navigate_to", ["destination": "星巴克", "near": "here"]))
+        #expect(search.queries.withLock { $0.count } > before)
+    }
 }

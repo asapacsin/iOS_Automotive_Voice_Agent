@@ -25,12 +25,19 @@ public final class ShownPlaces: Sendable {
     }
 
     public func remember(_ shown: [Place], abroad: Bool = false, sar: Bool = false) {
+        // T-096g review: a name shared by several shown places (a brand keyword) names none of them; it is dropped,
+        // so a call with it searches again.
+        var owners: [String: Set<String>] = [:]
+        for place in shown {
+            for name in Set([place.placeName.display, place.placeName.search]) { owners[Self.key(name), default: []].insert(place.id) }
+        }
         places.withLock { map in
             for place in shown {
                 let entry = Entry(place: place, abroad: abroad, sar: sar)
                 for name in Set([place.placeName.display, place.placeName.search]) {
                     let key = Self.key(name)
-                    if !key.isEmpty { map[key] = entry }
+                    guard !key.isEmpty else { continue }
+                    if owners[key, default: []].count > 1 { map[key] = nil } else { map[key] = entry }
                 }
             }
         }

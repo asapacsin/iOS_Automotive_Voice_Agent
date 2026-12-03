@@ -71,9 +71,11 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
 
     /// F-27 §4 item 4 (T-096g review): a named search in English mode (`language=en` names) keeps the keyword sent as
     /// each place's `search` (as Photon's `inArea` does), so a later lookup sends the map's own name again. Chinese
-    /// mode is unchanged (the found name is the map name).
+    /// mode is unchanged (the found name is the map name). Only when the search found exactly one place: with several
+    /// (「星巴克」), the keyword names none of them, so each keeps its own found name (a result named exactly the keyword
+    /// already has it as its map name).
     private func named(_ places: [Place], _ keywords: String) -> [Place] {
-        language == .en ? places.map { $0.with(search: keywords) } : places
+        language == .en && places.count == 1 ? places.map { $0.with(search: keywords) } : places
     }
 
     /// F-16 §14 item 1: the radius only; nothing found stays nothing.

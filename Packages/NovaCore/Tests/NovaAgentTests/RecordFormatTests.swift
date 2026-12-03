@@ -65,6 +65,8 @@ enum RecordFormatSession {
         .music("play"),
         .volume("up"),
         .undo("navigation"),
+        // F-27 §5 item 4 (T-096d, format 22): a Chinese reply under a pack that forbids it.
+        .hanOut(kind: .model, id: "prompt.tripPlanner"),
         .trip("shown days=1"),
         // F-15b §62 items 9, 12 (T-040zo): the planner round, failure and handoff lines (format 10).
         .trip("trip planner round=1 ms=8000 done=no days=4 stops=12 model=qwen3.8-max-0902"),
@@ -137,8 +139,8 @@ struct RecordFormatTests {
         let w = MemoryWriter()
         record.drain(to: w)
         let lines = w.lines.withLock { $0 }
-        #expect(ConversationRecord.formatVersion == 21)
-        #expect(Array(lines.prefix(2)) == ["recordFormat 21", "app 0.1.0(1) abcdef0"])
+        #expect(ConversationRecord.formatVersion == 22)
+        #expect(Array(lines.prefix(2)) == ["recordFormat 22", "app 0.1.0(1) abcdef0"])
     }
 
     @Test("T-031u F-12 §21 rows 2-3: the fixed session encodes exactly to record-format-<formatVersion>.txt")
@@ -227,7 +229,7 @@ struct RecordOneLineTests {
         #expect(r.add(.toolResult(name: "web_search", ok: true, code: nil, data: ["answer": "x"], elapsedMs: nil), atMs: 4)
                     .allSatisfy { !$0.contains("\n") })
         let all = RecordFormatSession.encoded().split(separator: "\n", omittingEmptySubsequences: false).dropLast()
-        let header = Set(["recordFormat 21", "app 0.1.0(1) abcdef0"])
+        let header = Set(["recordFormat 22", "app 0.1.0(1) abcdef0"])
         #expect(all.allSatisfy { !$0.contains("\r") })
         // Every line after the header starts with its time (row 23's check, on the fixed session).
         let events = all.drop { !($0.first?.isNumber ?? false) || header.contains(String($0)) }
