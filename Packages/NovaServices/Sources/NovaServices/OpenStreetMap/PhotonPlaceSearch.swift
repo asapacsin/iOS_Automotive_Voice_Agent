@@ -131,7 +131,9 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
             // the place's `search`; Chinese mode keeps §50 item 3's shown name.
             Place(id: p.id, name: language == .en ? p.name : Self.shownName(asked: shown, found: p.name),
                   address: p.address ?? p.name, coordinate: p.coordinate, distanceMeters: nil, city: p.city,
-                  district: p.district, countryCode: p.countryCode, kind: p.kind, searchName: shown)
+                  district: p.district, countryCode: p.countryCode, kind: p.kind,
+                  // T-096g review: in English the asked name is a place's `search` only when it found one place.
+                  searchName: language != .en || found.count == 1 ? shown : nil)
         }
     }
 
@@ -178,7 +180,8 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
         return places.map { p in
             Place(id: p.id, name: language == .en ? p.name : shown, address: p.address ?? p.name, coordinate: p.coordinate,
                   distanceMeters: nil, city: p.city, district: p.district, countryCode: p.countryCode, kind: p.kind,
-                  searchName: shown)
+                  // T-096g review: a brand asked in English is no place's `search` when several were found.
+                  searchName: language != .en || places.count == 1 ? shown : nil)
         }
     }
 

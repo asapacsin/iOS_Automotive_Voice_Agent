@@ -202,6 +202,12 @@ def read_format_21(session: str, lines: list[str]) -> list[dict]:
     return rows
 
 
+def read_format_22(session: str, lines: list[str]) -> list[dict]:
+    """F-27 §5 item 4 (T-096d): as format 21, plus `han-out kind=<screen|model|prompt> id=<id>` event lines
+    (counted by `han_out`)."""
+    return read_format_21(session, lines)
+
+
 def read_format_19(session: str, lines: list[str]) -> list[dict]:
     """F-18 §47 item 6 (T-046zj): as format 18; `search-request` and `search-response` start with
     `provider=<tavily|qwen>`, and `search-result failed …` may end with `cause=<search_quota|search_key>`; kept as
@@ -274,7 +280,8 @@ READERS = {0: read_format_0, 1: read_format_1, 2: read_format_2, 3: read_format_
            5: read_format_5, 6: read_format_6, 7: read_format_7, 8: read_format_8, 9: read_format_9,
            10: read_format_10, 11: read_format_11, 12: read_format_12, 13: read_format_13, 14: read_format_14,
            15: read_format_15, 16: read_format_16, 17: read_format_17, 18: read_format_18,
-           19: read_format_19, 20: read_format_20, 21: read_format_21}
+           19: read_format_19, 20: read_format_20, 21: read_format_21,
+           22: read_format_22}
 
 
 def read(path: pathlib.Path) -> list[dict]:
