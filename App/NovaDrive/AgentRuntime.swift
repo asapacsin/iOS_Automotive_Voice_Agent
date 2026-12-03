@@ -526,6 +526,8 @@ final class AgentRuntime {
     /// F-26 §5 item 1 (T-095a): the app language, resolved once at launch (`RuntimeHolder`) and passed to every part
     /// that shows text built in NovaCore (no global).
     let language: AppLanguage
+    /// F-27 (T-096a): this run's language pack, chosen once by `RuntimeHolder` (`RuntimeHolder.pack`) and passed in.
+    let pack: LanguagePack
     /// F-04 §15 (T-004k): the running tool calls; `DriveView` shows the background-work caption from it.
     let background = BackgroundWorkBoard()
     /// F-18 §35 item 5, §39 (T-046x, T-046zb): the event store (Application Support/events.json, local only, I-8) and
@@ -578,8 +580,9 @@ final class AgentRuntime {
     }
 
     /// F-05a §12 item 7: the bundled speech models start loading when the app starts, off the main actor.
-    init(language: AppLanguage) {
+    init(language: AppLanguage, pack: LanguagePack) {
         self.language = language
+        self.pack = pack
         model = DriveModel(appLanguage: language)
         work = WorkProgressBoard(clock: SystemClock(), language: language,
                                  onLog: { line in RuntimeLog.agent.notice("\(line, privacy: .public)") })
@@ -621,7 +624,7 @@ final class AgentRuntime {
             { ((try? KeychainCredentialStore().value(for: k)) ?? nil)?.isEmpty == false }
         }
         // F-27 T-096d: the vision system text and the language check come from the app language's pack.
-        let pack = LanguagePack.of(language)
+        let pack = self.pack
         // F-20a §14 item 3: the one place the backend order is set (GLM → Gemini → Qianfan).
         let vision = VisionChain([
             VisionBackend(.glm, hasKey: has(.zhipuKey), port: GLMVisionClient(key: key(.zhipuKey), system: pack.prompt.vision,
@@ -958,7 +961,7 @@ final class AgentRuntime {
     /// 问一下: the fixed question. The answer shows as her bubble and on the window (F-20a §7 as amended). F-07 §18
     /// (T-020e): the 千问 TTS that could read it out is removed; as with Gemini 原声 before, it is shown only.
     func tapAsk() async {
-        let result = await askCamera(LanguagePack.of(language).prompt.visionTap)
+        let result = await askCamera(pack.prompt.visionTap)
         // Window closed meanwhile (or a newer question): say nothing.
         guard result.code != .superseded, model.cameraOpen else { return }
         // `askCamera` already checked (and recorded) the answer; the advice is the app's own Chinese.
@@ -981,11 +984,11 @@ final class AgentRuntime {
         case false?: .denied
         case nil: .notDetermined
         }
-        switch PermissionCoordinator.action(for: .firstTalk, status: mic, pack: .of(language)) {
+        switch PermissionCoordinator.action(for: .firstTalk, status: mic, pack: pack) {
         case .proceed: break
         case .request:
             guard await MicrophonePermission.request() else {
-                model.notice = PermissionCoordinator.explanation(.microphone, pack: .of(language))
+                model.notice = PermissionCoordinator.explanation(.microphone, pack: pack)
                 return
             }
         case .explain(_, let message):
@@ -1238,7 +1241,8 @@ final class AgentRuntime {
         // F-21: the saved tone is read once here, at session start.
         // F-26 §5 item 3 (T-095b): the instruction, notes and tool texts in the app language.
         let appLanguage = model.appLanguage
-        let instruction = PersonaInstruction.instruction(LanguagePack.of(appLanguage), webSearch: webSearch, style: SpeakingStyle.saved(in: settings))
+        let pack = self.pack
+        let instruction = PersonaInstruction.instruction(pack, webSearch: webSearch, style: SpeakingStyle.saved(in: settings))
         // F-09b §15 item 6 (T-031y): the setup's version and this session's fingerprint, from the same texts sent below.
         let agentSetup = AgentSetup(.init(style: SpeakingStyle.saved(in: settings), webSearch: webSearch, language: appLanguage))
         RuntimeLog.agent.notice("\(agentSetup.logLine(model: voiceModel.modelID), privacy: .public)")
@@ -1347,7 +1351,7 @@ final class AgentRuntime {
         exitTap = executors["exit_navigation_mode"]  // F-09b §22 item 2 (T-031zg): the 「×」 uses the same close.
         // The live model closes 1007 "Thinking level is not supported for this model." for any level (fixture close1007).
         var config = SessionConfig(systemInstruction: instruction,
-                                   tools: ToolCatalog.declarations(webSearch: webSearch, pack: LanguagePack.of(appLanguage)),
+                                   tools: ToolCatalog.declarations(webSearch: webSearch, pack: pack),
                                    thinkingLevel: nil)
         // F-26 §5 item 4a (T-095b): Qwen-Audio's voice follows the app language; Gemini stays Aoede.
         config.appLanguage = appLanguage
@@ -1466,7 +1470,7 @@ final class AgentRuntime {
                 let current = await trip.planner.currentPlan
                 let tripPlan = tripContext.noteLine(current)
                 // F-15b §72 item 3 (T-040zy): while the full line is off, the short state line (names only).
-                let tripState = tripContext.stateLine(current, screenOpen: await screen.current.isOn(.tripScreen), pack: LanguagePack.of(appLanguage))
+                let tripState = tripContext.stateLine(current, screenOpen: await screen.current.isOn(.tripScreen), pack: pack)
                 await core.send(.context(ContextSnapshot(place: place, onHighway: nil,
                                                          localTime: ContextSnapshot.localTime(Date()), tripPlan: tripPlan,
                                                          tripState: tripState)))
@@ -1951,7 +1955,7 @@ final class AgentRuntime {
         let tavilyKey: @Sendable () -> String? = { try? KeychainCredentialStore().value(for: .tavilyAPIKey) }
         let intro = TripIntro(search: LiveWebSearch(tavilyKey: tavilyKey, tavily: TavilyWebSearchClient(key: tavilyKey),
                                                     qwen: QwenWebSearchClient(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })),
-                              clock: navigationClock, pack: .of(language), onLine: tripLine)
+                              clock: navigationClock, pack: pack, onLine: tripLine)
         // F-15b §11 item 4: moving at ≥ 8 km/h or while 真实导航 runs; still after 3 s below 3 km/h; a stale fix's
         // speed is unknown. `trip strip moving=<yes|no>` on each change.
         tripMonitor?.cancel()
