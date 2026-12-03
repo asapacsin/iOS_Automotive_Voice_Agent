@@ -3,12 +3,15 @@
 
 The English agent setup (the newest `specs/contracts/agent-setup-parts/<version>.json`, `base.en.<tone>.search`, the
 `tool.en.search.*` texts and the `note.en.*` notes) on Gemini with fixed driver turns: greeting, navigate, weather,
-trip, events and a failed tool, 5 runs each (30 sessions, about 150 Gemini calls counting her turns). Tool results are
-English, with their `next`/`advice` texts taken from the `en` pack (`specs/contracts/languages/en/results.json`).
+trip, events and a failed tool, 5 runs each (30 Gemini Live sessions). Tool results are shaped like the real
+English-mode executors: their `next`/`advice` texts come from the `en` pack (`specs/contracts/languages/en/results.json`),
+while the map name (珠海站) and the event's source title and venue stay Chinese as the sources give them; the driver's
+words are English.
 Pass: 0 replies with a Chinese character. Exit 0 on pass, 1 on any Chinese reply, 2 on a stop (quota, --max-calls).
 
-Paid: prints the planned sessions and starts only with --yes or a typed y; --max-calls caps the sessions; stops at
-the first quota error. Never run by the gates (`--dry-run` prints the plan and the first setup without calling).
+Paid: prints the planned sessions and starts only with --yes or a typed y; --max-calls caps the Gemini Live
+sessions opened (one per case run; the setup, the turn and its tool responses all go inside that one session); stops
+at the first quota error. Without GEMINI_API_KEY it stops before asking. Never run by the gates (`--dry-run` prints the plan and the first setup without calling).
 Usage: python3 scripts/eval/english_replay.py [--runs 5] [--max-calls 30] [--only greeting,weather] [--tone default]
                                               [--out <dir>] [--yes] [--dry-run]
 Key: GEMINI_API_KEY (x-goog-api-key header).
@@ -43,21 +46,24 @@ def cases(results: dict) -> dict:
     r = lambda key, fallback: results.get(key, fallback)
     weather_failed = {"ok": False, "what": "weather", "code": "NOT_FOUND",
                       "advice": r("result.weather.noForecastAdvice", "The weather was not found. Say so honestly.")}
-    navigate = {"ok": True, "destination": "Zhuhai Railway Station", "state": "NAVIGATING", "minutes": 18, "km": 9.4}
+    # Shaped like the real executors in English mode: the map name and the event's source title and venue stay as the
+    # source gives them (Chinese; F-27 §4 items 4-5), only the driver's words are English.
+    navigate = {"status": "navigation_started", "destination": "珠海站", "distance_km": 9.4, "duration_min": 18,
+                "simulated_movement": False, "long_trip": False, "if_driver_says_no": None, "alternatives": []}
     weather = {"ok": True, "what": "weather", "place": "Xiangzhou District, Zhuhai",
                "now": {"text": "cloudy", "temperature": 21}, "today": {"high": 24, "low": 17}}
     trip = {"ok": True, "status": "saved", "days": 2, "city": "Macau",
             "plan_text": "Day 1: Senado Square, Ruins of St. Paul's, Taipa Village; stay at Grand Lisboa. "
                          "Day 2: A-Ma Temple, Macau Tower, Coloane.",
             "next": r("result.trip.savedNext", "The trip is saved; tell the driver in one or two sentences.")}
-    events = {"ok": True, "events": [{"id": "e1", "title": "Macau Food Festival", "start": "2026-12-05",
-                                      "venue": "Sai Van Lake Square", "city": "Macau"}]}
+    events = {"ok": True, "events": [{"id": "e1", "title": "2026全球智能制造与电子产品博览会", "start": "2026-12-05",
+                                      "end": "2026-12-07", "venue": "珠海国际会展中心", "city": "Zhuhai"}]}
     return {
         "greeting": dict(said="Hello Nova.", tools={}),
         "navigate": dict(said="Take me to Zhuhai railway station.", tools={"navigate_to": navigate}),
         "weather": dict(said="What's the weather like right now?", tools={"query_live_info": weather}),
         "trip": dict(said="Plan a two-day trip in Macau for me.", tools={"plan_trip": trip}),
-        "events": dict(said="Are there any events in Macau this weekend?", tools={"find_events": events}),
+        "events": dict(said="Are there any events in Zhuhai this weekend?", tools={"find_events": events}),
         "failed tool": dict(said="What's the weather in Atlantis tomorrow?", tools={"query_live_info": weather_failed}),
     }
 
@@ -132,7 +138,8 @@ async def run_case(key: str, body: dict, spec: dict, keep) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--runs", type=int, default=5)
-    ap.add_argument("--max-calls", type=int, default=30, help="most Gemini sessions this run may open")
+    ap.add_argument("--max-calls", type=int, default=30,
+                    help="most Gemini Live sessions this run may open (one per case run)")
     ap.add_argument("--only", default="", help="comma-separated case names")
     ap.add_argument("--tone", default="default")
     ap.add_argument("--out", default="", help="directory for the raw jsonl and results (default: none kept)")
@@ -156,11 +163,16 @@ def main(argv=None) -> int:
     if planned > a.max_calls:
         print(f"english_replay: {planned} sessions planned is over --max-calls {a.max_calls}; lower --runs or raise it")
         return 2
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        print("english_replay: GEMINI_API_KEY is not set; set it to the Gemini API key and run again (nothing sent)")
+        return 2
     if not a.yes and input("Send these paid calls? [y/N] ").strip().lower() != "y":
         print("english_replay: not started")
         return 2
-    key = os.environ["GEMINI_API_KEY"].strip()
     out = pathlib.Path(a.out) if a.out else None
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     raw = open(out / f"{stamp}-english_replay.jsonl", "a", encoding="utf-8") if out else None
 

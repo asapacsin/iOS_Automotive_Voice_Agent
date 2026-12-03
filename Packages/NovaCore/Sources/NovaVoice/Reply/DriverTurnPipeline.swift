@@ -788,7 +788,13 @@ public struct DriverTurnPipeline: Sendable {
     /// character is blocked when the driver's words had none; a driver who spoke Chinese may be answered in Chinese
     /// (§4 item 3). Chinese mode never blocks here.
     private func blocksReplyLanguage(_ text: String) -> Bool {
-        LanguagePack.of(language).leaksHan(text) && !HanOut.containsHan(lastUtterance)
+        LanguagePack.of(language).leaksHan(text) && !Self.spokeHanOrKana(lastUtterance)
+    }
+
+    /// §4 item 3: the driver's words have a letter of another allowed language that is written with Han or Kana
+    /// (Chinese, Japanese: 「现在几点」, 「こんにちは」), so her answer in that language may carry Chinese characters.
+    public static func spokeHanOrKana(_ words: String) -> Bool {
+        words.unicodeScalars.contains { ReplyLanguage.isHan($0) || ReplyLanguage.isKana($0) }
     }
 
     private func checkLine(_ t: Turn, _ verdict: ReplyLanguageLine.Reached, at now: NovaInstant) -> ReplyLanguageLine {

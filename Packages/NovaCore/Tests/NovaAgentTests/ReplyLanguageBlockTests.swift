@@ -50,7 +50,7 @@ struct ReplyLanguageBlockTests {
         #expect(played(out) == 0 && d.state.view.subtitle.isEmpty)
         #expect(out.contains { if case .flushPlayback = $0 { true } else { false } })
         #expect(texts(out) == [CorrectionReason.replyLanguage(heard: "Hello Nova", pack: .en)])
-        #expect(texts(out) == ["[System] WRONG_LANGUAGE: your last reply was in Chinese and was dropped; the driver spoke English. The driver said “Hello Nova”. Answer it in English."])
+        #expect(texts(out) == ["[System] WRONG_LANGUAGE: your last reply had Chinese characters and was dropped. The driver said “Hello Nova”. Answer it again in English; say every name in English or pinyin."])
         #expect(texts(out).allSatisfy { !HanOut.containsHan($0) })
         // The record: the blocked check (with the detector's language) and the one correction.
         #expect(lines(out) == [.check(turn: 1, verdict: .blocked, language: "zh-Hans", probability: 0.95, heldMs: 150),
@@ -88,7 +88,7 @@ struct ReplyLanguageBlockTests {
         let out = d.realtime(.replyText(TurnID(1), "澳门 today."))
         #expect(texts(out) == [CorrectionReason.replyLanguage(heard: "Hello Nova", pack: .en)])
         #expect(CorrectionReason.replyLanguage(.en)
-                == "[System] WRONG_LANGUAGE: your last reply was in Chinese and was dropped; the driver spoke English. Briefly ask the driver, in English, to say it again.")
+                == "[System] WRONG_LANGUAGE: your last reply had Chinese characters and was dropped. Say it again in English; say every name in English or pinyin.")
     }
 
     @Test("T-096h F-27 §4 item 3: English mode, the driver spoke Chinese (「现在几点」): her Mandarin answer is allowed")
@@ -98,6 +98,72 @@ struct ReplyLanguageBlockTests {
         let out = d.realtime(.replyText(TurnID(1), "现在是上午九点。"))
         #expect(texts(out).isEmpty)
         #expect(lines(out).allSatisfy { if case .check(_, .blocked, _, _, _) = $0 { false } else { true } })
+    }
+
+    @Test("T-096h F-27 §4 item 3: English mode, the driver spoke Japanese (「こんにちは」): her answer with kanji is allowed")
+    func driverSpokeJapanese() {
+        var d = Self.asked(.en, heard: "こんにちは")
+        d.realtime(.responseStarted(TurnID(1)))
+        let out = d.realtime(.replyText(TurnID(1), "こんにちは、今日は晴れです。"))
+        #expect(texts(out).isEmpty)
+        #expect(lines(out).allSatisfy { if case .check(_, .blocked, _, _, _) = $0 { false } else { true } })
+    }
+
+    @Test("T-096h F-27 row 6: a reply already allowed (English) is blocked by a later chunk with Chinese characters")
+    func allowedThenChinese() {
+        let first = "Sure, it is sunny today in "
+        var d = Drive()
+        d.voiceText = false
+        d.state = AgentState(truthfulness: TruthfulnessTuning(), languageIdentifier: FakeDetector([first: ("en", 0.99)]),
+                             language: .en)
+        d.connect()
+        d.send(.speechStarted(recentSpeech: true))
+        d.send(.speechStopped)
+        d.send(.driverWords(.final("How is the weather")))
+        d.realtime(.responseStarted(TurnID(1)))
+        let ok = d.realtime(.replyText(TurnID(1), first))
+        #expect(lines(ok) == [.check(turn: 1, verdict: .allowed, language: "en", probability: 0.99, heldMs: 0)])
+        #expect(d.state.pipeline.replyLanguageAllowed)
+        let out = d.realtime(.replyText(TurnID(1), "澳门."))
+        #expect(texts(out) == [CorrectionReason.replyLanguage(heard: "How is the weather", pack: .en)])
+        #expect(out.contains { if case .flushPlayback = $0 { true } else { false } })
+        #expect(!d.state.pipeline.replyLanguageAllowed)
+    }
+
+    @Test("T-096h F-27 row 6: no driver words at all: the bare English re-ask goes out through the pipeline")
+    func bareReaskThroughPipeline() {
+        var d = Drive()
+        d.voiceText = false
+        d.state = AgentState(truthfulness: TruthfulnessTuning(), languageIdentifier: FakeDetector([Self.chinese: ("zh-Hans", 0.95)]),
+                             language: .en)
+        d.connect()
+        d.send(.speechStarted(recentSpeech: true))
+        d.send(.speechStopped)
+        d.realtime(.responseStarted(TurnID(1)))
+        let out = d.realtime(.replyText(TurnID(1), Self.chinese))
+        #expect(texts(out) == [CorrectionReason.replyLanguage(.en)])
+        #expect(lines(out).contains(.correction))
+    }
+
+    @Test("T-096h F-27 row 6: the 800 ms hold already released her audio; Chinese text after that still blocks and re-asks")
+    func blockedAfterRelease() {
+        var d = Self.asked(.en, heard: "Hello Nova")
+        d.realtime(.responseStarted(TurnID(1)))
+        #expect(played(d.realtime(.replyAudio(TurnID(1), Self.pcm))) == 0)
+        let released = d.fire(.language)
+        #expect(played(released) == 1)
+        #expect(lines(released) == [.check(turn: 1, verdict: .released, language: nil, probability: 0, heldMs: 800)])
+        let out = d.realtime(.replyText(TurnID(1), Self.chinese))
+        #expect(out.contains { if case .flushPlayback = $0 { true } else { false } })
+        #expect(texts(out) == [CorrectionReason.replyLanguage(heard: "Hello Nova", pack: .en)])
+        #expect(d.state.view.subtitle.isEmpty)
+        #expect(played(d.realtime(.replyAudio(TurnID(1), Self.pcm))) == 0)
+    }
+
+    @Test("T-096h F-27 §4 item 3: driver words with Han or Kana count as another allowed language")
+    func spokeHanOrKana() {
+        #expect(DriverTurnPipeline.spokeHanOrKana("こんにちは") && DriverTurnPipeline.spokeHanOrKana("现在几点"))
+        #expect(DriverTurnPipeline.spokeHanOrKana("カタカナ") && !DriverTurnPipeline.spokeHanOrKana("Hello Nova"))
     }
 
     @Test("T-096h Chinese mode unchanged: a Chinese reply to English words is allowed")

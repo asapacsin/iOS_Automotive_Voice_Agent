@@ -78,6 +78,9 @@ reply in Chinese, a weather failure handed to her as `{"what":"天气"}`.
    `events_poster`) are in `prompts/` and are the same English text in both packs. **Open question for the owner:**
    in English mode, should event titles and venues get an English display form (e.g. a second `name_en` field next
    to the source title, used only for showing), or stay as the source gives them?
+   **Open question for the owner (T-096h review):** the English base prompt (F-26, app-language.md, kept as is) says
+   Chinese place names may be said as they are, while this reply block forbids Chinese characters in English mode.
+   Which wins? Until decided the block wins: the re-ask (agent setup 16.2.0) asks for every name in English or pinyin.
 
 ## 5. Build checks (code, not prompt; I-11)
 

@@ -10,7 +10,7 @@ import NovaVoice
 /// Not in it: audio, UI, network and log code, keys (item 1).
 public struct AgentSetup: Sendable, Hashable {
     /// Item 3: equals the newest row of specs/contracts/agent-versions.md.
-    public static let version = "16.1.0"
+    public static let version = "16.2.0"
 
     /// One session's settings that change what is sent (item 1). Comfort mode has one value ("model"). F-26 §5 item 3
     /// (T-095b): the app language is a dimension; Chinese keeps the names it always had, English parts start `en.`.
