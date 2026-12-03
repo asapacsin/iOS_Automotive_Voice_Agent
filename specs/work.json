@@ -1083,15 +1083,17 @@
     },
     {
       "id": "T-096a",
-      "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "Build/device rows NOT_VERIFIED",
       "priority": 1,
       "action": "F-27 §2, §3, §4 items 1–2, §5 items 1–4: Language packs: pack format in specs/contracts/languages/{en,zh}/, both packs started, generator scripts/codegen/language_packs.py → LanguagePack+Generated.swift, pack check, check_language_packs.py with a shrink-only allow-list, English sweep test, han-out record line; F-27 rows 1–3, 12.",
       "depends_on": [
         "T-095g"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "Spec at the commit that adds F-27."
+      "evidence": "Spec at the commit that adds F-27.",
+      "evidence": ["2026-12-03 spec-reviewer high PASS on af10184 (rows 1-3, 12; row 12 build-level only)."]
     },
     {
       "id": "T-096b",
@@ -1131,15 +1133,17 @@
     },
     {
       "id": "T-096e",
-      "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "Build/device rows NOT_VERIFIED",
       "priority": 2,
       "action": "F-27 §3, §4 item 1, §6: Screens from the packs: screen.json; Localizable.xcstrings, InfoPlist.xcstrings and the Phrasebook generated; F-27 rows 10–11.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
+      "evidence": "ported from claude/youthful-curie-vuit5r, review pending",
+      "evidence": ["2026-12-03 spec-reviewer high PASS on af10184 (App read, not compiled)."]
     },
     {
       "id": "T-096f",
