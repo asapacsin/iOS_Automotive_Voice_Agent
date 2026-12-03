@@ -6,10 +6,19 @@ import Foundation
 enum OsrmTemplates {
     static let version = "osrm-text-instructions 0.15.0"
 
-    /// The text of `Resources/osrm/<name>.json`, or "" when it is not bundled.
+    /// The text of `Resources/osrm/<name>.json`, or "" when it is not bundled (a build mistake: asserted in debug,
+    /// and `missing` names it for the record).
     static func json(_ name: String) -> String {
         guard let url = Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "osrm"),
-              let data = try? Data(contentsOf: url) else { return "" }
+              let data = try? Data(contentsOf: url) else {
+            assertionFailure("osrm templates \(name).json are not in the resource bundle")
+            return ""
+        }
         return String(decoding: data, as: UTF8.self)
+    }
+
+    /// The template names of `names` that are not bundled (`osrm.templates` of every pack should all be).
+    static func missing(_ names: [String]) -> [String] {
+        names.filter { Bundle.module.url(forResource: $0, withExtension: "json", subdirectory: "osrm") == nil }
     }
 }

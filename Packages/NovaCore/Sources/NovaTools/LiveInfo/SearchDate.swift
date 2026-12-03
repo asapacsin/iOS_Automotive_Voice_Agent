@@ -24,10 +24,10 @@ public enum SearchDate {
         public static func < (a: Day, b: Day) -> Bool { (a.year, a.month, a.day) < (b.year, b.month, b.day) }
         /// `2026-11-06`.
         public var iso: String { String(format: "%04d-%02d-%02d", year, month, day) }
-        /// `11月6日`.
-        public var short: String { "\(month)月\(day)日" }
-        /// `2026年11月6日`.
-        public var long: String { "\(year)年\(month)月\(day)日" }
+        /// `11月6日` (zh `format.dateShort`, as before T-096f: the search text is zh whatever the app language).
+        public var short: String { LanguagePack.zh.format.dateShort(month: "\(month)", day: "\(day)") }
+        /// `2026年11月6日` (zh `format.dateLong`).
+        public var long: String { LanguagePack.zh.format.dateLong(month: "\(month)", day: "\(day)", year: "\(year)") }
     }
 
     public enum Check: String, Sendable, Hashable {
@@ -44,8 +44,8 @@ public enum SearchDate {
         public var future: Bool { target.map { $0 > today } ?? false }
     }
 
-    /// Longest first, so 大后天 is never read as 后天.
-    static let relative: [(String, Int)] = [("大后天", 3), ("后天", 2), ("明天", 1), ("明日", 1), ("今天", 0), ("今日", 0)]
+    /// `date.searchRelative` of every pack; longest first in each pack, so 大后天 is never read as 后天.
+    static let relative: [(String, Int)] = LanguagePack.numbered(LanguagePack.understood(\.date.searchRelative)).map { ($0.word, $0.value) }
 
     static func calendar(_ zone: TimeZone) -> Calendar {
         var c = Calendar(identifier: .gregorian)
@@ -88,12 +88,13 @@ public enum SearchDate {
         return out
     }
 
-    static let writtenPattern = try! NSRegularExpression(pattern: #"(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]"#)
+    /// `date.writtenPatterns`: groups 1 year (optional), 2 month, 3 day.
+    static let writtenPatterns = LanguagePack.understood(\.date.writtenPatterns).map { try! NSRegularExpression(pattern: $0) }
 
     /// Written dates in a query; a date with no year takes this year, or next year once it has passed.
     static func writtenDates(_ text: String, today: Day, zone: TimeZone) -> [Day] {
         let ns = text as NSString
-        return writtenPattern.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { m in
+        return writtenPatterns.flatMap { $0.matches(in: text, range: NSRange(location: 0, length: ns.length)) }.compactMap { m in
             func int(_ i: Int) -> Int? {
                 let r = m.range(at: i)
                 return r.location == NSNotFound ? nil : Int(ns.substring(with: r))
@@ -122,15 +123,16 @@ public enum SearchDate {
         return Resolved(query: out, target: target, added: true, today: today)
     }
 
-    static let answerPattern = try! NSRegularExpression(
-        pattern: #"(\d{1,2})月(\d{1,2})[日号]?(?:\s*(?:至|到|~|～|-|—)\s*(?:(\d{1,2})月)?(\d{1,2})[日号])?"#)
+    /// `date.answerPatterns`: groups 1 month, 2 day, 3 end month (optional), 4 end day (optional).
+    static let answerPatterns = LanguagePack.understood(\.date.answerPatterns).map { try! NSRegularExpression(pattern: $0) }
+    static let dayMarks = LanguagePack.understood(\.date.dayMarks)
 
     /// `M月D日` / `M月D号` in an answer, ranges counted as every day in them, in the target's year. A bare `M月D`
     /// without 日 or 号 counts only as the start of a range.
     static func answerDays(_ answer: String, year: Int, zone: TimeZone) -> Set<Day> {
         let ns = answer as NSString
         var out = Set<Day>()
-        for m in answerPattern.matches(in: answer, range: NSRange(location: 0, length: ns.length)) {
+        for m in answerPatterns.flatMap({ $0.matches(in: answer, range: NSRange(location: 0, length: ns.length)) }) {
             func int(_ i: Int) -> Int? {
                 let r = m.range(at: i)
                 return r.location == NSNotFound ? nil : Int(ns.substring(with: r))
@@ -141,7 +143,7 @@ public enum SearchDate {
             guard let d2 = int(4) else {
                 // A single date needs its 日 or 号.
                 let text = ns.substring(with: m.range)
-                if text.hasSuffix("日") || text.hasSuffix("号") { out.insert(start) }
+                if dayMarks.contains(where: text.hasSuffix) { out.insert(start) }
                 continue
             }
             let m2 = int(3) ?? m1
@@ -171,8 +173,8 @@ public enum SearchDate {
 /// F-18 §21 items 1, 3-4 (T-046i): the current destination's name in the search. Pure.
 public enum SearchPlace {
     /// Words that ask about opening hours (item 4).
-    static let hoursWords = ["几点", "关门", "开门", "营业", "开放", "闭馆", "打烊"]
-    static let destinationWords = ["目的地", "终点"]
+    static let hoursWords = LanguagePack.understood(\.place.hoursWords)
+    static let destinationWords = LanguagePack.understood(\.place.destinationWords)
 
     /// Item 1: no line breaks, none of `「」[]{}`, at most 60 characters; nil when nothing is left.
     public static func clean(_ name: String?) -> String? {

@@ -3,5 +3,42 @@
   "photon.lang": "en",
   "wake.text": "Hey Nova",
   "listen.fillers": "ummhah",
-  "osrm.templates": "en"
+  "osrm.templates": "en",
+  "claim.match": "word",
+  "format.weekdays": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "format.months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  ],
+  "format.periods": [
+    "before dawn",
+    "early morning",
+    "morning",
+    "midday",
+    "afternoon",
+    "evening"
+  ],
+  "qweather.lang": "en",
+  "openMeteo.language": "en",
+  "voice.qwen": "Ava_v3.1",
+  "speech.asrModel": "asr-en",
+  "speech.kwsModel": "kws-en"
 }

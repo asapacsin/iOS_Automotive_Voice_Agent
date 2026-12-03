@@ -41,7 +41,7 @@ public final class QWeatherClient: ViewForecastService, @unchecked Sendable {
         if let hit = lock.withLock({ places[cacheKey] }) { return hit }
         var items = [URLQueryItem(name: "location", value: name)]
         if let country { items.append(URLQueryItem(name: "range", value: country.lowercased())) }
-        items += [URLQueryItem(name: "number", value: "1"), URLQueryItem(name: "lang", value: "zh")]
+        items += [URLQueryItem(name: "number", value: "1"), URLQueryItem(name: "lang", value: Self.lang)]
         let body = try Self.json(await get("/geo/v2/city/lookup", items, lookup: true), lookup: true)
         let found: [LookedUpPlace] = ((body["location"] as? [[String: Any]]) ?? []).compactMap { r in
             guard let name = r["name"] as? String, let lat = Self.number(r["lat"]), let lon = Self.number(r["lon"]) else { return nil }
@@ -63,11 +63,15 @@ public final class QWeatherClient: ViewForecastService, @unchecked Sendable {
         return country
     }
 
+    /// F-27 §3 (T-096f): the zh pack's `qweather.lang` whatever the app language, as before (the words are put
+    /// into the app language after the lookup, F-26).
+    static let lang = LanguagePack.zh.qweather.lang
+
     // MARK: Weather (§31 item 3)
 
     public func forecast(latitude: Double, longitude: Double, request: ForecastRequest) async throws -> DailyForecast {
         let at = "/\(String(format: "%.2f", latitude))/\(String(format: "%.2f", longitude))"
-        let common = [URLQueryItem(name: "localTime", value: "true"), URLQueryItem(name: "lang", value: "zh")]
+        let common = [URLQueryItem(name: "localTime", value: "true"), URLQueryItem(name: "lang", value: Self.lang)]
         switch request {
         case .now:
             // §28 item 2: sent at the same time; a failed daily request leaves `today` out.

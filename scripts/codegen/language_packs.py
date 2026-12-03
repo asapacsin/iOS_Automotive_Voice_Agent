@@ -7,7 +7,8 @@ property per id (a function when the text has `{placeholders}`). Pure Swift, so 
 
 Pack files (all optional except `pack.json`; each a JSON object `id → entry`):
   screen.json, agent.json, tools.json, results.json, spoken.json  entry: "text" or {"text": "…", "han": "<reason>"}
-  phrases.json   entry: ["phrase", …]  (words the driver says; written for the language, lists may differ in length)
+  phrases.json   entry: ["phrase", …]  (words the driver says; written for the language, lists may differ in length
+                 and may be empty where the language has no such words)
   services.json  entry: a string, number, bool or list of strings (service settings; same JSON type in every pack)
   prompts/<name>.txt  the whole prompt, id `prompt.<name>` (a first line `#han: <reason>` marks it as allowed Han;
                       one trailing line feed is dropped, so a prompt can end with blank lines)
@@ -192,8 +193,10 @@ def check(packs: dict[str, dict]) -> list[str]:
             if forbids_han(p) and HAN.search(text) and not han:
                 out.append(f"{c}/{file}: {i}: Chinese character in the {c} pack without \"han\": {text[:60]!r}")
         for i, items in p["phrases"].items():
-            if not items or any(not s.strip() for s in items):
-                out.append(f"{c}/phrases.json: {i}: empty list or empty phrase")
+            # T-096f: a list may be empty (a word list one language has and another has not; the same ids in every
+            # pack, F-27 §3 item 2); a phrase may not.
+            if any(not s.strip() for s in items):
+                out.append(f"{c}/phrases.json: {i}: empty phrase")
             if forbids_han(p) and any(HAN.search(s) for s in items):
                 out.append(f"{c}/phrases.json: {i}: Chinese character in the {c} pack")
         for i, v in p["services"].items():

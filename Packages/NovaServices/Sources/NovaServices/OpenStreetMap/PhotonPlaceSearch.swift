@@ -160,7 +160,9 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
             let v = [box.minLongitude, box.minLatitude, box.maxLongitude, box.maxLatitude].map { String(format: "%.5f", $0) }
             items.append(URLQueryItem(name: "bbox", value: v.joined(separator: ",")))
         }
-        if language == .en { items.append(URLQueryItem(name: "lang", value: "en")) }
+        // F-27 §3 (T-096f): the pack's `photon.lang`; Photon's `default` (local names) is not sent.
+        let lang = LanguagePack.of(language).photon.lang
+        if lang != "default" { items.append(URLQueryItem(name: "lang", value: lang)) }
         var components = URLComponents(string: Self.host)!
         components.queryItems = items
         var request = URLRequest(url: components.url!)

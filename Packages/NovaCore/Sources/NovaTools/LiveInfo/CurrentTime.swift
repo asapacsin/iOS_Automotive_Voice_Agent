@@ -4,10 +4,12 @@ import NovaKit
 /// F-18 §14 (T-046b): `query_live_info(kind=current_time)` from the phone clock and time zone, read at each call and
 /// never cached. Gregorian calendar and Chinese wording whatever the phone's language, clock or calendar setting.
 public enum CurrentTime {
-    static let weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
+    /// The zh pack's words and formats (`format.*` in services.json), as before T-096f.
+    static let pack = LanguagePack.zh
+    static var weekdays: [String] { pack.format.weekdays }
 
     /// F-18 §25 item 2.
-    public static let zoneAdvice = "time_zone 要用 IANA 时区名，比如 Asia/Tokyo。"
+    public static let zoneAdvice = LanguagePack.zh.result.timeZoneAdvice
     /// §25 item 3: with `time_zone`.
     /// F-09b §13 item 5 (T-031n): the `next` of a time result, built by `ToolReply` (no sentence).
     public static let zoneNext = ToolReply.success(facts: [:], mustNot: [.invent]).next
@@ -40,28 +42,34 @@ public enum CurrentTime {
         return .success([
             "time": .string(String(format: "%02d:%02d", hour, minute)),
             "period": .string(period(hour)),
-            "date": .string("\(c.year ?? 0)年\(c.month ?? 0)月\(c.day ?? 0)日"),
+            "date": .string(date(c)),
             "weekday": .string(weekdays[((c.weekday ?? 1) - 1) % 7]),
             "timeZone": .string(zone.identifier),
             "utcOffset": .string(utcOffset),
         ].merging(ToolReply.success(
             facts: ["time": .string(String(format: "%02d:%02d", hour, minute)), "period": .string(period(hour)),
-                    "date": .string("\(c.year ?? 0)年\(c.month ?? 0)月\(c.day ?? 0)日"),
+                    "date": .string(date(c)),
                     "time_zone": .string(zone.identifier), "named_place": .bool(named)],
             mustNot: [.invent]).result.data) { $1 })
     }
 
     /// 凌晨 0–5, 早上 5–9, 上午 9–11, 中午 11–13, 下午 13–18, 晚上 18–24 (end hour excluded). The 8 o'clock hour is 早上,
     /// as acceptance row 2 reads it (08:08 早上).
+    /// `format.periods` in that order.
     static func period(_ hour: Int) -> String {
-        switch hour {
-        case 0..<5: "凌晨"
-        case 5..<9: "早上"
-        case 9..<11: "上午"
-        case 11..<13: "中午"
-        case 13..<18: "下午"
-        default: "晚上"
+        let index = switch hour {
+        case 0..<5: 0
+        case 5..<9: 1
+        case 9..<11: 2
+        case 11..<13: 3
+        case 13..<18: 4
+        default: 5
         }
+        return pack.format.periods[index]
+    }
+
+    static func date(_ c: DateComponents) -> String {
+        pack.format.dateLong(month: "\(c.month ?? 0)", day: "\(c.day ?? 0)", year: "\(c.year ?? 0)")
     }
 }
 
@@ -70,34 +78,40 @@ public enum CurrentTime {
 public enum CurrentTimeQuery {
     public static let advice = LanguagePack.zh.result.currentTimeQueryAdvice
 
-    static let anyOf = ["几点了", "当地时间", "当前时间", "北京时间"]
-    static let afterNow = ["几点", "时间"]
-    static let afterToday = ["几号", "星期几", "礼拜几", "周几"]
-    static let afterJidian = ["关门", "开门", "营业", "开始", "结束", "出发", "到", "下班", "上班", "闭馆", "开放", "起飞", "发车"]
-    static let beforeShijian = ["营业", "开放", "办公", "上班", "飞行", "行驶", "等待", "排队"]
+    /// The `time.*` lists of phrases.json of every pack (F-27 T-096f).
+    static let anyOf = LanguagePack.understood(\.time.anyOf)
+    static let now = LanguagePack.understood(\.time.now)
+    static let afterNow = LanguagePack.understood(\.time.afterNow)
+    static let today = LanguagePack.understood(\.time.today)
+    static let afterToday = LanguagePack.understood(\.time.afterToday)
+    static let whatHour = LanguagePack.understood(\.time.whatHour)
+    static let afterJidian = LanguagePack.understood(\.time.afterWhatHour)
+    static let time = LanguagePack.understood(\.time.time)
+    static let beforeShijian = LanguagePack.understood(\.time.beforeTime)
 
     public static func matches(_ query: String) -> Bool {
         let q = Array(query)
         if excluded(q) { return false }
         if anyOf.contains(where: query.contains) { return true }
-        return follows(q, "现在", within: 8, by: afterNow) || follows(q, "今天", within: 4, by: afterToday)
+        return follows(q, now, within: 8, by: afterNow) || follows(q, today, within: 4, by: afterToday)
     }
 
     /// 几点 directly followed by an excluded word, or 时间 directly after one.
     static func excluded(_ q: [Character]) -> Bool {
         for i in q.indices {
-            if has(q, "几点", at: i), afterJidian.contains(where: { has(q, $0, at: i + 2) }) { return true }
-            if has(q, "时间", at: i), beforeShijian.contains(where: { i >= $0.count && has(q, $0, at: i - $0.count) }) { return true }
+            for w in whatHour where has(q, w, at: i) && afterJidian.contains(where: { has(q, $0, at: i + w.count) }) { return true }
+            for w in time where has(q, w, at: i)
+                && beforeShijian.contains(where: { i >= $0.count && has(q, $0, at: i - $0.count) }) { return true }
         }
         return false
     }
 
-    /// `first`, then one of `words` starting at most `within` characters after it.
-    static func follows(_ q: [Character], _ first: String, within: Int, by words: [String]) -> Bool {
-        for i in q.indices where has(q, first, at: i) {
+    /// One of `firsts`, then one of `words` starting at most `within` characters after it.
+    static func follows(_ q: [Character], _ firsts: [String], within: Int, by words: [String]) -> Bool {
+        for first in firsts { for i in q.indices where has(q, first, at: i) {
             let start = i + first.count
             for gap in 0...within where words.contains(where: { has(q, $0, at: start + gap) }) { return true }
-        }
+        } }
         return false
     }
 
@@ -113,8 +127,9 @@ public enum CurrentTimeQuery {
 /// days later, or there is no target and none of the month, week, season or usual-weather words.
 public enum WeatherForecastQuery {
     public static let advice = LanguagePack.zh.result.weatherQueryAdvice
-    static let weatherWords = ["天气", "气温", "温度", "下雨", "下雪", "降雨", "降水", "预报", "几度", "多少度"]
-    static let otherDayWords = ["月", "年", "周", "星期", "礼拜", "号", "季", "平均", "一般", "往年", "去年", "历史"]
+    /// `forecast.words`, `forecast.otherDayWords` of every pack (phrases.json, F-27 T-096f).
+    static let weatherWords = LanguagePack.understood(\.forecast.words)
+    static let otherDayWords = LanguagePack.understood(\.forecast.otherDayWords)
 
     public static func matches(_ query: String, now: Date, zone: TimeZone) -> Bool {
         guard weatherWords.contains(where: query.contains) else { return false }

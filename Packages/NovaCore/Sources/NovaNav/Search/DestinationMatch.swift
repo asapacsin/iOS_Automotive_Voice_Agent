@@ -85,20 +85,11 @@ public struct DestinationMatch: Sendable {
     }
 
     /// Item 1.3: a destination ending in one of these also gets an around search for the word.
-    public static let placeTypeWords = ["小镇", "口岸", "广场", "机场", "医院", "酒店", "学校", "公园", "大厦", "中心",
-                                        "站", "庙", "坊", "镇"]
+    public static let placeTypeWords = LanguagePack.understood(\.place.typeWords)
 
     /// Item 1: province-level names and major cities. A destination naming one the car is not in searches
-    /// nationwide. PROPOSED table.
-    public static let regionNames = [
-        "北京", "天津", "上海", "重庆", "河北", "山西", "辽宁", "吉林", "黑龙江", "江苏", "浙江", "安徽", "福建", "江西",
-        "山东", "河南", "湖北", "湖南", "广东", "海南", "四川", "贵州", "云南", "陕西", "甘肃", "青海", "台湾", "内蒙古",
-        "广西", "西藏", "宁夏", "新疆", "香港", "澳门",
-        "石家庄", "太原", "沈阳", "大连", "长春", "哈尔滨", "南京", "苏州", "无锡", "杭州", "宁波", "温州", "合肥", "福州",
-        "厦门", "泉州", "南昌", "济南", "青岛", "郑州", "武汉", "长沙", "广州", "深圳", "珠海", "佛山", "东莞", "中山",
-        "江门", "惠州", "汕头", "湛江", "肇庆", "海口", "三亚", "成都", "贵阳", "昆明", "西安", "兰州", "西宁", "南宁",
-        "桂林", "拉萨", "银川", "乌鲁木齐", "呼和浩特",
-    ]
+    /// nationwide. PROPOSED table (`place.regions`).
+    public static let regionNames = LanguagePack.understood(\.place.regions)
 
     /// Item 1.3: the place-type word `destination` ends in, if any (longest first: 小镇 before 镇).
     public static func typeWord(_ destination: String) -> String? {
@@ -169,11 +160,16 @@ public struct DestinationMatch: Sendable {
     public func startSentence(name: String, meters: Int, seconds: Int) -> (text: String, longTrip: Bool) {
         let km = Double(meters) / 1000
         let minutes = max(1, Int((Double(seconds) / 60).rounded()))
+        // zh as before T-096f (the sentence has no language yet): `format.*` and `route.start*` in services.json.
+        let pack = LanguagePack.zh
         let duration = minutes >= 60
-            ? "\(minutes / 60)小时" + (minutes % 60 == 0 ? "" : "\(minutes % 60)分钟")
-            : "约\(minutes)分钟"
+            ? (minutes % 60 == 0 ? pack.format.hours(hours: "\(minutes / 60)")
+                : pack.format.hoursMinutes(hours: "\(minutes / 60)", minutes: "\(minutes % 60)"))
+            : pack.format.aboutMinutes(minutes: "\(minutes)")
         let longTrip = km > tuning.farKm
-        return ("去\(name)，约\(Self.kmText(km))公里，\(duration)" + (longTrip ? "。这是长途，确定吗？" : "。"), longTrip)
+        let kmText = Self.kmText(km)
+        return (longTrip ? pack.route.startLong(name: name, km: kmText, duration: duration)
+                : pack.route.start(name: name, km: kmText, duration: duration), longTrip)
     }
 
     /// Spoken and recorded km: one decimal under 10 km, whole km from there.

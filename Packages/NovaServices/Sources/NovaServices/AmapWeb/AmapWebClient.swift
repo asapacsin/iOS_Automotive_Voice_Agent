@@ -18,6 +18,8 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
     private let language: AppLanguage
 
     /// F-26 §5 item 9: the paths that get `language=en` in English; the keyword is sent unchanged.
+    /// What Amap answers in without a `language` parameter.
+    static let defaultLanguage = "zh"
     static let englishPaths: Set<String> = ["/v3/place/text", "/v3/place/around", "/v3/place/polygon", "/v3/geocode/regeo"]
 
     /// `key` is read per request, so a key saved in 设置 works without a restart.
@@ -191,7 +193,9 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
     private func fetch(_ path: String, _ query: [String: String]) async throws -> [String: Any] {
         guard let key = key(), !key.isEmpty else { throw AmapWebError.keyMissing }
         var query = query
-        if language == .en, Self.englishPaths.contains(path) { query["language"] = "en" }
+        // F-27 §3 (T-096f): the pack's `amap.language`, sent when it is not Amap's own default.
+        let amapLanguage = LanguagePack.of(language).amap.language
+        if amapLanguage != Self.defaultLanguage, Self.englishPaths.contains(path) { query["language"] = amapLanguage }
         var components = URLComponents(string: Self.host + path)!
         components.queryItems = (query.merging(["key": key, "output": "JSON"]) { a, _ in a })
             .sorted { $0.key < $1.key }

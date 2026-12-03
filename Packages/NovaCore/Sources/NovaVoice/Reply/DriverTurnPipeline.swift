@@ -230,9 +230,8 @@ public struct DriverTurnPipeline: Sendable {
     /// utterance that started them.
     private var runningEvents: Set<CallID> = []
     private var runningTrips: Set<CallID> = []
-    /// §37 item 2: a reply that says there is nothing, or that something expired.
-    static let nothingWords = ["没有找到", "没找到", "找不到", "查不到", "没查到", "没有活动", "暂无", "过期", "已结束", "没有结果"]
-    static func saysNothing(_ text: String) -> Bool { nothingWords.contains(where: text.contains) }
+    /// §37 item 2: a reply that says there is nothing, or that something expired (`claim.nothing`, F-27 T-096f).
+    static func saysNothing(_ text: String) -> Bool { ClaimLexicon.has(text, \.nothing) }
 
     public mutating func handle(_ input: PipelineInput, at now: NovaInstant) -> [PipelineOutput] {
         switch input {
@@ -251,9 +250,9 @@ public struct DriverTurnPipeline: Sendable {
             // Scoped to this utterance, and a question (「导航还要多久到」) is not a request.
             musicFresh = true
             navigationFresh = true
-            let question = Self.questionWords.contains(where: text.contains)
-            if !question, Self.musicRequest.contains(where: text.contains) { musicFresh = false }
-            if !question, Self.navigationRequest.contains(where: text.contains) { navigationFresh = false }
+            let question = Self.asksQuestion(text)
+            if !question, Self.asksMusic(text) { musicFresh = false }
+            if !question, Self.asksNavigation(text) { navigationFresh = false }
             freshUtterance = Self.length(text) >= tuning.phantomMinTranscript
             nudgedThisUtterance = false
             reaskedThisUtterance = false
@@ -418,26 +417,26 @@ public struct DriverTurnPipeline: Sendable {
     /// Tools whose ok result is not yet evidence: navigation is proven by the phase, music by playback.
     static let evidenceTools: Set<String> = ["navigate_to", "choose_navigation_option", "control_music", "play_music"]
 
-    /// F-18 §33 item 7: network wording a reply must not use after `LIVE_INFO_UNAVAILABLE`.
-    static let networkWords = ["网络", "连不上网", "联网", "断网", "上不了网", "没有网", "没网"]
-    static func blamesNetwork(_ text: String) -> Bool { networkWords.contains(where: text.contains) }
+    /// F-18 §33 item 7: network wording a reply must not use after `LIVE_INFO_UNAVAILABLE` (`claim.network`).
+    static func blamesNetwork(_ text: String) -> Bool { ClaimLexicon.has(text, \.network) }
     /// F-18 §47 item 4: the search provider refused (quota or key): the §33 check is skipped (owner 2026-11-30).
     static let searchRefusedCauses: Set<String> = ["search_quota", "search_key"]
     static func searchRefused(_ r: ToolResult) -> Bool {
         (r.data["facts"]?["cause"]?.stringValue).map(searchRefusedCauses.contains) ?? false
     }
 
-    static let questionWords = ["吗", "多久", "多远", "什么", "哪", "几", "?", "？", "怎么样"]
-    static let navigationRequest = ["导航", "带我去", "带我到", "回家", "去公司", "开过去"]
-    static let musicRequest = ["放首", "放歌", "播放", "音乐", "听歌", "来首", "放一首"]
+    /// `claim.question`, `claim.navigationRequest`, `claim.musicRequest` (F-27 T-096f).
+    static func asksQuestion(_ text: String) -> Bool { ClaimLexicon.has(text, \.question) }
+    static func asksNavigation(_ text: String) -> Bool { ClaimLexicon.has(text, \.navigationRequest) }
+    static func asksMusic(_ text: String) -> Bool { ClaimLexicon.has(text, \.musicRequest) }
 
     /// A navigation or music outcome that the reply may claim is not yet evidenced.
     private func evidenceOutstanding(_ t: Turn) -> Bool {
         let okNames = Set(t.results.filter(\.result.ok).map(\.name))
         let navAwaited = !okNames.isDisjoint(with: ["navigate_to", "choose_navigation_option"])
-            || Self.navigationRequest.contains(where: lastUtterance.contains)
+            || Self.asksNavigation(lastUtterance)
         let musicAwaited = !okNames.isDisjoint(with: ["control_music", "play_music"])
-            || Self.musicRequest.contains(where: lastUtterance.contains)
+            || Self.asksMusic(lastUtterance)
         return navAwaited && !navigationConfirmed || musicAwaited && !musicConfirmed
     }
 
@@ -516,11 +515,9 @@ public struct DriverTurnPipeline: Sendable {
     /// was not found (saying so is the honest answer `next` asks for).
     private func namesNotPlaced(_ text: String) -> Bool {
         guard tripNotPlaced.contains(where: text.contains) else { return false }
-        return !(Self.saysNothing(text) || Self.notPlacedWords.contains(where: text.contains))
+        return !(Self.saysNothing(text) || ClaimLexicon.has(text, \.notPlaced))
     }
 
-    /// §70 item 3: the words that say a stop is not on the plan (§68 item 4's reasons and plain refusals).
-    static let notPlacedWords = ["查不了", "没查完", "没放上", "没有放", "不在行程", "没加上", "没有加", "没能"]
 
     /// §58 items 1–3: nil when the reply says nothing about a trip change (judged as usual).
     private func tripVerdict(_ t: Turn, final: Bool) -> Verdict? {

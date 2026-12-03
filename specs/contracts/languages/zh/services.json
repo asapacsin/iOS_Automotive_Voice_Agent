@@ -1,7 +1,44 @@
 {
   "amap.language": "zh",
-  "photon.lang": "zh",
+  "photon.lang": "default",
   "wake.text": "你好小诺",
   "listen.fillers": "嗯啊哦呃额唔哈呀噢喔诶欸",
-  "osrm.templates": "zh-Hans"
+  "osrm.templates": "zh-Hans",
+  "claim.match": "substring",
+  "format.weekdays": [
+    "星期日",
+    "星期一",
+    "星期二",
+    "星期三",
+    "星期四",
+    "星期五",
+    "星期六"
+  ],
+  "format.months": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ],
+  "format.periods": [
+    "凌晨",
+    "早上",
+    "上午",
+    "中午",
+    "下午",
+    "晚上"
+  ],
+  "qweather.lang": "zh",
+  "openMeteo.language": "zh",
+  "voice.qwen": "longanqian_v3.1",
+  "speech.asrModel": "asr",
+  "speech.kwsModel": "kws"
 }

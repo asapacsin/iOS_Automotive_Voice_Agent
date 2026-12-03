@@ -103,6 +103,15 @@ class LanguagePackTests(unittest.TestCase):
                          ("result", "navigationSelectionCancelledNext"))
         self.assertEqual(gen.ident("default"), "`default`")
 
+    def test_t096f_empty_phrase_list(self):
+        """T-096f: a phrases.json list may be empty (a word list one language has and another has not); not a phrase."""
+        self.edit("en", "phrases.json", lambda d: d.update({"claim.planDone": []}))
+        self.edit("zh", "phrases.json", lambda d: d.update({"claim.planDone": ["规划好了"]}))
+        self.assertEqual(self.problems(), [])
+        self.assertIn('"claim.planDone": [],', gen.generate(gen.load_all(self.root)))
+        self.edit("en", "phrases.json", lambda d: d.update({"claim.planDone": [" "]}))
+        self.assertTrue(any("claim.planDone: empty phrase" in p for p in self.problems()), self.problems())
+
     def test_t096e_screen_outputs(self):
         """T-096e: screen.json → String Catalogs (id keys, ` %@` per placeholder, positional values, `%` escaped only
         in formats), InfoPlist keys, generated Phrasebook members, and the zh text → id table."""

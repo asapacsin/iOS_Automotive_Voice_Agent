@@ -83,14 +83,17 @@ public struct NearTrip: Sendable, Hashable {
         return out
     }
 
-    private static let numerals: [Character: Int] = ["一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5,
-                                                     "1": 1, "2": 2, "3": 3, "4": 4, "5": 5]
+    /// `date.dayNumerals` of every pack and the digits 1-5 (F-27 T-096f).
+    private static let numerals: [Character: Int] = LanguagePack.numberedCharacters(LanguagePack.understood(\.date.dayNumerals))
+        .merging(["1": 1, "2": 2, "3": 3, "4": 4, "5": 5]) { $1 }
+    private static let ordinals = Set(LanguagePack.understood(\.date.dayOrdinal).compactMap(\.first))
+    private static let dayUnits = Set(LanguagePack.understood(\.date.dayUnit).compactMap(\.first))
 
     /// 「第一天」「第2天」「day 1」; nil when no day is said.
     static func day(in text: String) -> Int? {
         let chars = Array(text)
-        for i in chars.indices where chars[i] == "第" && i + 2 < chars.count {
-            if chars[i + 2] == "天", let d = numerals[chars[i + 1]] { return d }
+        for i in chars.indices where ordinals.contains(chars[i]) && i + 2 < chars.count {
+            if dayUnits.contains(chars[i + 2]), let d = numerals[chars[i + 1]] { return d }
         }
         let lower = text.lowercased()
         if let r = lower.range(of: "day ") ?? lower.range(of: "day"), let c = lower[r.upperBound...].first, let d = numerals[c] {
@@ -102,11 +105,13 @@ public struct NearTrip: Sendable, Hashable {
     /// The stop's role said in words; nil when none is.
     static func role(in text: String) -> TripRole? {
         let lower = text.lowercased()
-        if ["还车"].contains(where: lower.contains) { return .rentalReturn }
-        if ["取车", "租车"].contains(where: lower.contains) { return .rentalPickup }
-        if ["酒店", "住的地方", "住处", "宾馆", "旅馆", "hotel"].contains(where: lower.contains) { return .hotel }
-        if ["起点", "出发"].contains(where: lower.contains) { return .start }
-        if ["终点"].contains(where: lower.contains) { return .end }
+        // `place.role*` of every pack (phrases.json, F-27 T-096f).
+        let says = { (words: (LanguagePack) -> [String]) in LanguagePack.understood(words).contains(where: lower.contains) }
+        if says(\.place.roleRentalReturn) { return .rentalReturn }
+        if says(\.place.roleRentalPickup) { return .rentalPickup }
+        if says(\.place.roleHotel) { return .hotel }
+        if says(\.place.roleStart) { return .start }
+        if says(\.place.roleEnd) { return .end }
         return nil
     }
 }

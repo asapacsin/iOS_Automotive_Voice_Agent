@@ -429,13 +429,14 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
 
     /// F-26 §5 item 8 (T-095e): English mode asks `/v5/direction/driving` with `language=en` and
     /// `show_fields=cost,navi,polyline` (v3 ignores `language`).
-    static func englishRequest(from: GeoCoordinate, to: GeoCoordinate, key: String) -> URLRequest {
+    static func englishRequest(from: GeoCoordinate, to: GeoCoordinate, key: String,
+                               language: String = LanguagePack.en.amap.language) -> URLRequest {
         var components = URLComponents(string: AmapWebClient.host + "/v5/direction/driving")!
         components.queryItems = [
             URLQueryItem(name: "key", value: key),
             URLQueryItem(name: "origin", value: AmapWebClient.lngLat(from)),
             URLQueryItem(name: "destination", value: AmapWebClient.lngLat(to)),
-            URLQueryItem(name: "language", value: "en"),
+            URLQueryItem(name: "language", value: language),
             URLQueryItem(name: "show_fields", value: "cost,navi,polyline"),
         ]
         var request = URLRequest(url: components.url!)
@@ -445,7 +446,8 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
 
     private func fetchEnglish(from: GeoCoordinate, to: GeoCoordinate, key: String) async throws
         -> (routes: [PlannedRoute], han: [String]) {
-        let response = try await transport.send(Self.englishRequest(from: from, to: to, key: key))
+        let response = try await transport.send(Self.englishRequest(from: from, to: to, key: key,
+                                                                         language: LanguagePack.of(language).amap.language))
         guard response.status == 200,
               let body = try? JSONSerialization.jsonObject(with: response.body) as? [String: Any] else {
             throw AmapWebError.failed

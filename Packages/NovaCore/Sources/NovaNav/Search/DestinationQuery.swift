@@ -6,7 +6,7 @@ import NovaPorts
 /// sort nearby and category queries by distance and named places by Amap weight, and retry once with
 /// the verbatim text when the stripped query finds nothing.
 ///
-/// PROPOSED: the verb, filler and category tables below; the Android tables (`DestinationQueryTest`)
+/// PROPOSED: the verb, filler and category tables (`place.*` in phrases.json, F-27 T-096f); the Android tables (`DestinationQueryTest`)
 /// are an EVIDENCE_REQUEST. The spec names 导航去, 带我去 and 附近的.
 public struct DestinationQuery: Sendable, Hashable {
     /// The text as the model gave it, trimmed.
@@ -15,13 +15,13 @@ public struct DestinationQuery: Sendable, Hashable {
     public let stripped: String
     public let sort: PlaceSort
 
-    static let verbs = ["请帮我导航到", "请帮我导航去", "帮我导航到", "帮我导航去", "请导航到", "请导航去", "导航到", "导航去",
-                        "请带我去", "带我去", "带我到", "开车去", "我要去", "我想去", "送我去", "送我到", "导航", "去"]
-    static let nearby = ["附近的", "附近", "周边的", "周边", "最近的", "旁边的"]
-    static let trailing: Set<Character> = ["吧", "啊", "呀", "呢", "。", "！", "？", "!", "?", ".", "，", ","]
+    static let verbs = LanguagePack.understood(\.place.verbs)
+    static let nearby = LanguagePack.understood(\.place.nearby)
+    /// The pack particles (`place.trailing`) and end punctuation.
+    static let trailing = Set(LanguagePack.understood(\.place.trailing).compactMap(\.first))
+        .union(["。", "！", "？", "!", "?", ".", "，", ","])
     /// A category search ranks by distance even without 附近 (附近的加油站 and 加油站 mean the same).
-    static let categories = ["加油站", "充电站", "充电桩", "停车场", "厕所", "洗手间", "卫生间", "服务区", "餐厅", "饭店",
-                             "超市", "便利店", "银行", "ATM", "医院", "药店", "咖啡", "酒店", "4S店", "修车"]
+    static let categories = LanguagePack.understood(\.place.categories)
 
     public init(_ text: String) {
         verbatim = text.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -196,5 +196,14 @@
   "result.window.stateAllPercent": "车窗现在都开着{value}%",
   "result.window.stateEach": "现在{list}",
   "result.window.stateEachClosed": "{name}关着",
-  "result.window.stateEachOpen": "{name}开着{value}%"
+  "result.window.stateEachOpen": "{name}开着{value}%",
+  "result.timeZoneAdvice": "time_zone 要用 IANA 时区名，比如 Asia/Tokyo。",
+  "format.hours": "{hours}小时",
+  "format.hoursMinutes": "{hours}小时{minutes}分钟",
+  "format.aboutMinutes": "约{minutes}分钟",
+  "route.start": "去{name}，约{km}公里，{duration}。",
+  "route.startLong": "去{name}，约{km}公里，{duration}。这是长途，确定吗？",
+  "format.dateShort": "{month}月{day}日",
+  "format.dateLong": "{year}年{month}月{day}日",
+  "format.noteTime": "{month}月{day}日 {weekday} {time}"
 }

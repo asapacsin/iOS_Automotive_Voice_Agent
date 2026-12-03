@@ -196,5 +196,14 @@
   "result.window.stateAllPercent": "All the windows are open {value}% now",
   "result.window.stateEach": "Now {list}",
   "result.window.stateEachClosed": "{name} is closed",
-  "result.window.stateEachOpen": "{name} is open to {value}%"
+  "result.window.stateEachOpen": "{name} is open to {value}%",
+  "result.timeZoneAdvice": "time_zone takes an IANA time zone name, for example Asia/Tokyo.",
+  "format.hours": "{hours} h",
+  "format.hoursMinutes": "{hours} h {minutes} min",
+  "format.aboutMinutes": "about {minutes} min",
+  "route.start": "To {name}, about {km} km, {duration}.",
+  "route.startLong": "To {name}, about {km} km, {duration}. This is a long trip, are you sure?",
+  "format.dateShort": "{month}/{day}",
+  "format.dateLong": "{month}/{day}/{year}",
+  "format.noteTime": "{weekday} {day} {month} {time}"
 }

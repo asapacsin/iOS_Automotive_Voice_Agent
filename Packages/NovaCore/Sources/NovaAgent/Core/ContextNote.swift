@@ -80,8 +80,12 @@ public struct ContextSnapshot: Sendable, Hashable {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let c = calendar.dateComponents([.month, .day, .weekday, .hour, .minute], from: date)
-        let week = ["日", "一", "二", "三", "四", "五", "六"][((c.weekday ?? 1) - 1) % 7]
-        return "\(c.month ?? 0)月\(c.day ?? 0)日 星期\(week) " + String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+        // zh `format.noteTime` (services.json, F-27 T-096f); `note(_:)` turns it into the app language.
+        let zh = LanguagePack.zh.format
+        let month = c.month ?? 0
+        return zh.noteTime(weekday: zh.weekdays[((c.weekday ?? 1) - 1) % 7], day: "\(c.day ?? 0)",
+                           month: (1...12).contains(month) ? zh.months[month - 1] : "\(month)",
+                           time: String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0))
     }
 
     /// What a change is measured on: everything but the time (a minute passing, or a GPS fix in the same district,
@@ -106,15 +110,14 @@ public struct ContextSnapshot: Sendable, Hashable {
         return Phrasebook.nowNote(parts).text(language) + (tripState.map { "\n" + $0 } ?? "")
     }
 
-    /// 「11月20日 星期五 14:05」 → 「Friday 20 November 14:05」 (weekday from the Phrasebook).
+    /// 「11月20日 星期五 14:05」 → 「Friday 20 November 14:05」 (the en pack's `format.noteTime`, months and weekdays).
     static func englishTime(_ zh: String) -> String {
-        let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-                      "November", "December"]
+        let en = LanguagePack.en.format
         let parts = zh.split(separator: " ").map(String.init)
-        guard parts.count == 3, let m = parts[0].split(separator: "月").first.flatMap({ Int($0) }), (1...12).contains(m),
-              let d = parts[0].split(separator: "月").last.map({ $0.replacingOccurrences(of: "日", with: "") }),
-              let day = Phrasebook.weekdays.first(where: { $0.zh == parts[1] }) else { return zh }
-        return "\(day.en) \(d) \(months[m - 1]) \(parts[2])"
+        let numbers = parts.first?.split(whereSeparator: { !$0.isNumber }).map(String.init) ?? []
+        guard parts.count == 3, numbers.count == 2, let m = Int(numbers[0]), (1...12).contains(m),
+              let w = LanguagePack.zh.format.weekdays.firstIndex(of: parts[1]) else { return zh }
+        return en.noteTime(weekday: en.weekdays[w], day: numbers[1], month: en.months[m - 1], time: parts[2])
     }
 }
 

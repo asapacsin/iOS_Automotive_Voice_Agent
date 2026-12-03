@@ -16,6 +16,28 @@ extension LanguagePack {
         return (phraseLists[id] ?? []) + others.flatMap { $0 }
     }
 
+    /// F-27 §4 item 3 (T-096f): a driver-word list of every pack together (understanding stays wider than speaking),
+    /// in pack-code order. A list one pack does not have is empty there.
+    public static func understood(_ list: (LanguagePack) -> [String]) -> [String] {
+        all.keys.sorted().compactMap { all[$0] }.flatMap(list)
+    }
+
+    /// A `word=number` list of a pack (`date.weekdayNumbers`, `date.searchRelative`…) as pairs, in list order; an
+    /// item without a number after its last `=` is skipped.
+    public static func numbered(_ items: [String]) -> [(word: String, value: Int)] {
+        items.compactMap { item in
+            guard let eq = item.lastIndex(of: "="), let n = Int(item[item.index(after: eq)...]) else { return nil }
+            return (String(item[..<eq]), n)
+        }
+    }
+
+    /// `numbered` of one-character words, as a lookup table (later items win).
+    public static func numberedCharacters(_ items: [String]) -> [Character: Int] {
+        var out: [Character: Int] = [:]
+        for (word, n) in numbered(items) where word.count == 1 { out[word.first!] = n }
+        return out
+    }
+
     /// The raw text of `id` (placeholders unfilled), or nil; for code that maps a built text back to its id (T-096c).
     public func rawText(_ id: String) -> String? { texts[id] }
 

@@ -13,7 +13,9 @@ final class LocalSpeechModels: @unchecked Sendable {
     /// language is the one `RuntimeHolder` resolved at launch, passed in by `load(language:)` (review of T-095a).
     private var chosen = AppLanguage.zh
     var language: AppLanguage { lock.withLock { chosen } }
-    static func folder(_ base: String, _ language: AppLanguage) -> String { language == .en ? base + "-en" : base }
+    /// F-27 §3 (T-096f): the model folders are the pack's `speech.asrModel` and `speech.kwsModel` (services.json).
+    static func asrFolder(_ language: AppLanguage) -> String { LanguagePack.of(language).speech.asrModel }
+    static func kwsFolder(_ language: AppLanguage) -> String { LanguagePack.of(language).speech.kwsModel }
 
     enum State { case loading, ready, failed }
 
@@ -39,7 +41,7 @@ final class LocalSpeechModels: @unchecked Sendable {
     /// F-01 §14 item 1: the bundled KWS model the stop phrases use; the wake engine loads its own spotter on it.
     static var kwsDirectory: URL? {
         Bundle.main.url(forResource: "SherpaModels", withExtension: nil)?
-            .appendingPathComponent(folder("kws", shared.language), isDirectory: true)
+            .appendingPathComponent(kwsFolder(shared.language), isDirectory: true)
     }
 
     private func loadNow() {
@@ -47,7 +49,7 @@ final class LocalSpeechModels: @unchecked Sendable {
         let start = Date()
         do {
             guard let root else { throw CocoaError(.fileNoSuchFile) }
-            let asr = try SherpaTranscriber(directory: root.appendingPathComponent(Self.folder("asr", language), isDirectory: true))
+            let asr = try SherpaTranscriber(directory: root.appendingPathComponent(Self.asrFolder(language), isDirectory: true))
             // F-05a §12 item 10: one line per utterance, numbers only (I-8).
             asr.onTiming = { timing in RuntimeLog.agent.notice("\(timing.logLine, privacy: .public)") }
             let ms = Int(Date().timeIntervalSince(start) * 1000)
@@ -64,7 +66,7 @@ final class LocalSpeechModels: @unchecked Sendable {
         }
         do {
             guard let root else { throw CocoaError(.fileNoSuchFile) }
-            let kws = try SherpaStopPhraseSpotter(directory: root.appendingPathComponent(Self.folder("kws", language), isDirectory: true),
+            let kws = try SherpaStopPhraseSpotter(directory: root.appendingPathComponent(Self.kwsFolder(language), isDirectory: true),
                                                   language: language)
             lock.withLock { spotterLoaded = StopPhraseSpotterBox(kws) }
         } catch {

@@ -69,12 +69,15 @@ public struct OpenMeteoClient: DailyForecastService, PlaceLookup {
         }
     }
 
+    /// F-27 §3 (T-096f): the zh pack's `openMeteo.language` whatever the app language, as before.
+    static let language = LanguagePack.zh.openMeteo.language
+
     /// §26 item 2: `name`, `countryCode`, `count=10`, `language=zh`. An empty result is `[]`.
     public func lookUp(_ name: String, country: String?) async throws -> [LookedUpPlace] {
         var components = URLComponents(string: Self.geocodingHost + "/v1/search")!
         components.queryItems = [URLQueryItem(name: "name", value: name)]
             + (country.map { [URLQueryItem(name: "countryCode", value: $0)] } ?? [])
-            + [URLQueryItem(name: "count", value: "10"), URLQueryItem(name: "language", value: "zh"),
+            + [URLQueryItem(name: "count", value: "10"), URLQueryItem(name: "language", value: Self.language),
                URLQueryItem(name: "format", value: "json")]
         let body = try await get(components.url!.absoluteString)
         return ((body["results"] as? [[String: Any]]) ?? []).compactMap { r in

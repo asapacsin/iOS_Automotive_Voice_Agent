@@ -13,8 +13,8 @@ After an edit run `python3 scripts/codegen/language_packs.py`; it checks the pac
 | `screen.json` | texts on screen |
 | `agent.json` | her base instruction per tone, her name, `[System]` notes, corrections |
 | `tools.json` | tool and schema field descriptions |
-| `results.json` | texts inside tool results (`next`, advice, `facts` labels, `what`) |
+| `results.json` | texts inside tool results (`next`, advice, `facts` labels, `what`); the `format.*`/`route.*` templates with `{placeholders}` (T-096f: a services.json value has none) |
 | `spoken.json` | lines the app speaks itself |
 | `prompts/<name>.txt` | whole prompts to other models (id `prompt.<name>`) |
-| `phrases.json` | words the driver says (lists, written for the language) |
+| `phrases.json` | words the driver says (lists, written for the language; a list may be empty where the language has no such words) |
 | `services.json` | service settings (speech models, voice, map options, formats) |
