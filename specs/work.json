@@ -1110,15 +1110,16 @@
     },
     {
       "id": "T-096c",
-      "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "Row 8 device NOT_VERIFIED",
       "priority": 1,
       "action": "F-27 §3, §6: Tool results and spoken lines from the packs: results.json, spoken.json (next, failure advice, facts labels, what, wait cues, fallback and permission lines); F-27 row 8.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
+      "evidence": "2026-12-03 Code PASS: high FAIL, re-checks FAIL (fixes d739f90, 1f3d49f), fix 26322fd re-check PASS (a6ca98b). ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096d",
