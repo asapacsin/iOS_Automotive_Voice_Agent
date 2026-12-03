@@ -78,11 +78,23 @@ public struct LanguagePack: Sendable {
         public let didNotCatch: String
     }
 
-    /// Replaces each `{name}` with its value; an unknown `{…}` stays as written.
+    /// Replaces each `{name}` with its value in one pass (a value is never filled again); an unknown `{…}` stays.
     static func fill(_ template: String, _ values: [(String, String)]) -> String {
-        var out = template
-        for (name, value) in values { out = out.replacingOccurrences(of: "{" + name + "}", with: value) }
-        return out
+        let table = Dictionary(values, uniquingKeysWith: { first, _ in first })
+        var out = ""
+        var rest = Substring(template)
+        while let open = rest.firstIndex(of: "{") {
+            out += rest[..<open]
+            if let close = rest[open...].firstIndex(of: "}"),
+               let value = table[String(rest[rest.index(after: open)..<close])] {
+                out += value
+                rest = rest[rest.index(after: close)...]
+            } else {
+                out += "{"
+                rest = rest[rest.index(after: open)...]
+            }
+        }
+        return out + rest
     }
 }
 

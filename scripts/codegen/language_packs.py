@@ -32,7 +32,13 @@ OUT = "Packages/NovaCore/Sources/NovaKit/LanguagePack+Generated.swift"
 TEXT_FILES = ["screen.json", "agent.json", "tools.json", "results.json", "spoken.json"]
 HAN = re.compile(r"[㐀-䶿一-鿿]")
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
-ID = re.compile(r"^[a-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+ID = re.compile(r"^[a-z][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$")
+CODE = re.compile(r"^[a-z]{2,3}$")
+# Reply languages written with Han characters; every other pack may hold Chinese only in "han" entries.
+HAN_SCRIPT = {"zh", "ja"}
+# Stored properties of LanguagePack: a group with one of these names would collide.
+RESERVED_GROUPS = {"code", "name", "bcp47", "replyLanguage", "alsoUnderstands", "texts", "hanIDs", "phraseLists",
+                   "serviceValues", "all", "of", "fill", "understood", "forbidsHan"}
 PACK_FIELDS = {"code": str, "name": str, "bcp47": str, "replyLanguage": str, "alsoUnderstands": list}
 SWIFT_KEYWORDS = {"default", "return", "if", "else", "for", "in", "while", "switch", "case", "struct", "class", "enum",
                   "func", "let", "var", "import", "public", "private", "internal", "static", "self", "Self", "true",
@@ -62,6 +68,8 @@ def load_pack(folder: pathlib.Path) -> dict:
     for field, kind in PACK_FIELDS.items():
         if not isinstance(meta.get(field), kind) or (kind is str and not meta[field].strip()):
             raise PackError(f"{folder.name}/pack.json: field {field!r} missing or not a {kind.__name__}")
+    if not CODE.match(folder.name):
+        raise PackError(f"{folder.name}: a pack folder is a 2-3 letter lowercase code")
     if meta["code"] != folder.name:
         raise PackError(f"{folder.name}/pack.json: code {meta['code']!r} is not the folder name")
     texts: dict[str, tuple[str, str | None, str]] = {}
@@ -70,6 +78,8 @@ def load_pack(folder: pathlib.Path) -> dict:
     def claim(i: str, file: str):
         if not ID.match(i):
             raise PackError(f"{folder.name}/{file}: id {i!r} is not a dotted name like group.name")
+        if camel([i.split(".")[0]]) in RESERVED_GROUPS:
+            raise PackError(f"{folder.name}/{file}: id {i!r}: group name is reserved")
         if i in owner:
             raise PackError(f"{folder.name}: id {i!r} is in both {owner[i]} and {file}")
         owner[i] = file
@@ -144,6 +154,10 @@ def swift_type(value: object) -> str:
     return "String"
 
 
+def forbids_han(pack: dict) -> bool:
+    return pack["meta"]["replyLanguage"] not in HAN_SCRIPT
+
+
 def check(packs: dict[str, dict]) -> list[str]:
     """F-27 §5 item 1: the pack check."""
     out: list[str] = []
@@ -160,14 +174,18 @@ def check(packs: dict[str, dict]) -> list[str]:
         for i, (text, han, file) in p["texts"].items():
             if not text.strip():
                 out.append(f"{c}/{file}: {i}: empty")
-            if c != "zh" and HAN.search(text) and not han:
+            if forbids_han(p) and HAN.search(text) and not han:
                 out.append(f"{c}/{file}: {i}: Chinese character in the {c} pack without \"han\": {text[:60]!r}")
         for i, items in p["phrases"].items():
             if not items or any(not s.strip() for s in items):
                 out.append(f"{c}/phrases.json: {i}: empty list or empty phrase")
+            if forbids_han(p) and any(HAN.search(s) for s in items):
+                out.append(f"{c}/phrases.json: {i}: Chinese character in the {c} pack")
         for i, v in p["services"].items():
             if v == "" or v == []:
                 out.append(f"{c}/services.json: {i}: empty")
+            if forbids_han(p) and HAN.search(json.dumps(v, ensure_ascii=False)):
+                out.append(f"{c}/services.json: {i}: Chinese character in the {c} pack")
     for i in sorted(set().union(*(packs[c]["texts"] for c in codes))):
         sets = {c: sorted(placeholders(packs[c]["texts"][i][0])) for c in codes if i in packs[c]["texts"]}
         if len({tuple(s) for s in sets.values()}) > 1:
@@ -298,11 +316,23 @@ def generate(packs: dict[str, dict]) -> str:
                 w(f"        public let {ident(m)}: {swift_type(ref['services'][i])}")
         w("    }")
         w("")
-    w("    /// Replaces each `{name}` with its value; an unknown `{…}` stays as written.")
+    w("    /// Replaces each `{name}` with its value in one pass (a value is never filled again); an unknown `{…}` stays.")
     w("    static func fill(_ template: String, _ values: [(String, String)]) -> String {")
-    w("        var out = template")
-    w("        for (name, value) in values { out = out.replacingOccurrences(of: \"{\" + name + \"}\", with: value) }")
-    w("        return out")
+    w("        let table = Dictionary(values, uniquingKeysWith: { first, _ in first })")
+    w("        var out = \"\"")
+    w("        var rest = Substring(template)")
+    w("        while let open = rest.firstIndex(of: \"{\") {")
+    w("            out += rest[..<open]")
+    w("            if let close = rest[open...].firstIndex(of: \"}\"),")
+    w("               let value = table[String(rest[rest.index(after: open)..<close])] {")
+    w("                out += value")
+    w("                rest = rest[rest.index(after: close)...]")
+    w("            } else {")
+    w("                out += \"{\"")
+    w("                rest = rest[rest.index(after: open)...]")
+    w("            }")
+    w("        }")
+    w("        return out + rest")
     w("    }")
     w("}")
     w("")

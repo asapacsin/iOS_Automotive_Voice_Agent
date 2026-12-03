@@ -68,6 +68,35 @@ class LanguagePackTests(unittest.TestCase):
         self.assertIn("public static let fr = LanguagePack(", swift)
         self.assertIn('"fr": .fr', swift)
 
+    def test_t096a_han_in_phrases_and_services_fails(self):
+        self.edit("en", "services.json", lambda d: d.update({"amap.language": "高德"}))
+        self.edit("en", "phrases.json", lambda d: d.update({"phrase.stop": ["别说了"]}))
+        found = self.problems()
+        self.assertTrue(any("services.json: amap.language" in p for p in found), found)
+        self.assertTrue(any("phrases.json: phrase.stop" in p for p in found), found)
+
+    def test_t096a_bad_ids_and_codes_fail(self):
+        for bad in ["agent.3d", "texts.x"]:
+            with self.subTest(bad=bad):
+                self.setUp()
+                self.edit("en", "agent.json", lambda d: d.update({bad: "x"}))
+                with self.assertRaises(gen.PackError):
+                    gen.load_all(self.root)
+
+    @unittest.skipUnless(shutil.which("swiftc"), "no Swift toolchain")
+    def test_t096a_row12_third_pack_swift_typechecks(self):
+        """Row 12: a copied third pack generates Swift that type-checks with NovaKit's pack code, no code change."""
+        import subprocess
+        shutil.copytree(self.root / gen.PACKS / "en", self.root / gen.PACKS / "fr")
+        self.edit("fr", "pack.json", lambda d: d.update({"code": "fr", "name": "Français", "bcp47": "fr-FR",
+                                                          "replyLanguage": "fr"}))
+        out = self.root / "LanguagePack+Generated.swift"
+        out.write_text(gen.generate(gen.load_all(self.root)), encoding="utf-8")
+        kit = ROOT / "Packages/NovaCore/Sources/NovaKit"
+        run = subprocess.run(["swiftc", "-typecheck", "-warnings-as-errors", str(out), str(kit / "LanguagePack.swift"),
+                              str(kit / "AppLanguage.swift")], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+
     def test_t096a_swift_escaping(self):
         self.assertEqual(gen.lit('a"b\\c\n\\(x)'), '"a\\"b\\\\c\\n\\\\(x)"')
         self.assertEqual(gen.swift_path("result.navigation.selection_cancelled.next"),
