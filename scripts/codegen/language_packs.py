@@ -217,6 +217,7 @@ def check(packs: dict[str, dict]) -> list[str]:
                 out.append(f"{c}/services.json: {i}: empty")
             if forbids_han(p) and HAN.search(json.dumps(v, ensure_ascii=False)) and i not in p["servicesHan"]:
                 out.append(f"{c}/services.json: {i}: Chinese character in the {c} pack")
+    out += kws_token_problems(packs)
     for i in sorted(set().union(*(packs[c]["texts"] for c in codes))):
         sets = {c: sorted(placeholders(packs[c]["texts"][i][0])) for c in codes if i in packs[c]["texts"]}
         if len({tuple(s) for s in sets.values()}) > 1:
@@ -236,6 +237,30 @@ def check(packs: dict[str, dict]) -> list[str]:
                 if names.setdefault(key, i) != i:
                     out.append(f"ids {names[key]!r} and {i!r} have the same Swift name {'.'.join(key)}")
     return sorted(set(out))
+
+
+# T-096f (§4 item 1): the KWS token lines stay hand-written in phrases.json: making them needs the model's pinyin
+# lexicon (zh) or its BPE model (en), neither of which is in the repository. What can be checked offline is checked:
+# every token of `wake.kwsTokens` / `stop.kwsTokens` is in the token list of the pack's `speech.kwsModel`
+# (scripts/sherpa/<model>-tokens.txt), so a line the spotter cannot read fails the build.
+KWS_TOKEN_LISTS = ("wake.kwsTokens", "stop.kwsTokens")
+KWS_TOKENS_DIR = pathlib.Path(__file__).resolve().parents[1] / "sherpa"
+
+
+def kws_token_problems(packs: dict[str, dict]) -> list[str]:
+    out: list[str] = []
+    for c in sorted(packs):
+        model = packs[c]["services"].get("speech.kwsModel")
+        path = KWS_TOKENS_DIR / f"{model}-tokens.txt"
+        if not isinstance(model, str) or not path.exists():
+            continue
+        known = {line.split()[0] for line in path.read_text(encoding="utf-8").splitlines() if line.split()}
+        for i in KWS_TOKEN_LISTS:
+            for line in packs[c]["phrases"].get(i, []):
+                missing = [t for t in line.split() if t not in known]
+                if missing:
+                    out.append(f"{c}/phrases.json: {i}: {line!r}: tokens not in {path.name}: {missing}")
+    return out
 
 
 def camel(parts: list[str]) -> str:

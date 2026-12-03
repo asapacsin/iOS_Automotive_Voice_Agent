@@ -103,7 +103,7 @@ struct NearFirstSearchTests {
                                    driverTurns: { turns.value.withLock { $0 } },
                                    onLine: { line in lines.all.withLock { $0.append(line) } })
         let nav = NavigationController(search: search, engine: engine, location: FixLocation(fix: fix), clock: ManualClock(),
-                                       nearFirst: near)
+                                       nearFirst: near, language: .zh)
         await nav.start()
         return (nav, engine)
     }

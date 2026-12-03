@@ -10,7 +10,7 @@ struct SleepyRestNavTests {
     func noNearbyCoffee() async {
         let engine = ScriptedNaviEngine(routes: [route(1, meters: 1_000, seconds: 120)])
         let nav = NavigationController(search: FixedSearch(places: []), engine: engine, location: NoLocation(),
-                                       clock: ManualClock())
+                                       clock: ManualClock(), language: .zh)
         await nav.start()
         let result = await nav.execute(tool("navigate_to", ["destination": "附近的咖啡店"]))
         #expect(!result.ok && result.code == .noCandidates)

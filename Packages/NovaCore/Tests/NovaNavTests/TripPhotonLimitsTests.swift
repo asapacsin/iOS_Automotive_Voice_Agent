@@ -63,13 +63,13 @@ private struct LimitRig {
     init(search: LimitSearch, clock: ManualClock) async {
         let lines = self.lines
         let nav = NavigationController(search: TripSearch([:]), engine: ScriptedNaviEngine(routes: [route(1, meters: 1_000, seconds: 60)]),
-                                       location: NoLocation(), clock: clock)
+                                       location: NoLocation(), clock: clock, language: .zh)
         await nav.start()
         planner = TripPlanner(search: TripSearch([:]), navigation: nav, origin: { center }, clock: clock,
                               onLine: { lines.append($0) }, abroadSearch: search,
                               abroadCenter: { _ in center },
                               abroadTimes: TripTimes(service: FakeOsrm(fail: false), clock: ManualClock()),
-                              abroadArea: { @Sendable _ in area })
+                              abroadArea: { @Sendable _ in area }, language: .zh)
     }
 
     /// A trip abroad (Sapporo) with one placed stop, so set_trip_plan's new names are searched abroad.

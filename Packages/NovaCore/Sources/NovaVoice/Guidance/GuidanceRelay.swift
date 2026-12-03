@@ -90,7 +90,7 @@ public struct GuidanceRelay: Sendable {
 
     public init(tuning: GuidanceRelayTuning = GuidanceRelayTuning()) { self.tuning = tuning }
 
-    public static func prompt(for text: String) -> String { "请一字不改地朗读下面这句导航提示，不要添加或省略任何内容：\(text)" }
+    public static func prompt(for text: String) -> String { LanguagePack.zh.note.guidanceRelay(text: text) }
 
     /// The current sentence is being read by her (PENDING or ASSISTANT).
     public var assistantID: GuidanceID? {

@@ -106,6 +106,74 @@
         }
       }
     },
+    "camera.authFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image service key is not valid."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看图服务的密钥无效。"
+          }
+        }
+      }
+    },
+    "camera.notConfigured": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking at pictures is not set up yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看图功能还没有配置。"
+          }
+        }
+      }
+    },
+    "camera.permissionDenied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No camera access; allow it in Settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摄像头没有权限，请在设置里允许。"
+          }
+        }
+      }
+    },
+    "camera.rearUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rear camera is not available right now."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后面的摄像头现在用不了。"
+          }
+        }
+      }
+    },
     "connection.connectionFailedTapTo": {
       "extractionState": "manual",
       "localizations": {

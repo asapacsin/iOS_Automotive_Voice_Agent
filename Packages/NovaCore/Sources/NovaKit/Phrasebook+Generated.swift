@@ -13,6 +13,8 @@ extension Phrasebook {
     public static let datesMissing = Phrase(id: "core.datesMissing")
     public static func distanceKm(km: String) -> Phrase { Phrase(id: "core.distanceKm", ["km": km]) }
     public static let emptyDay = Phrase(id: "core.emptyDay")
+    public static let eventsNotFinished = Phrase(id: "core.eventsNotFinished")
+    public static func eventsProgress(done: String, total: String) -> Phrase { Phrase(id: "core.eventsProgress", ["done": done, "total": total]) }
     public static let handedOver = Phrase(id: "core.handedOver")
     public static func hudEnterRoad(road: String) -> Phrase { Phrase(id: "core.hudEnterRoad", ["road": road]) }
     public static func hudKilometres(km: String) -> Phrase { Phrase(id: "core.hudKilometres", ["km": km]) }
@@ -47,9 +49,11 @@ extension Phrasebook {
     public static let tripChecking = Phrase(id: "core.tripChecking")
     public static func tripCounting(round: String) -> Phrase { Phrase(id: "core.tripCounting", ["round": round]) }
     public static let tripEdit = Phrase(id: "core.tripEdit")
+    public static let tripFailedShort = Phrase(id: "core.tripFailedShort")
     public static let tripFind = Phrase(id: "core.tripFind")
     public static func tripFinding(name: String) -> Phrase { Phrase(id: "core.tripFinding", ["name": name]) }
     public static func tripNotSaved(line: String) -> Phrase { Phrase(id: "core.tripNotSaved", ["line": line]) }
+    public static let tripPlannerFailed = Phrase(id: "core.tripPlannerFailed")
     public static let tripPlanning = Phrase(id: "core.tripPlanning")
     public static func tripRevising(round: String) -> Phrase { Phrase(id: "core.tripRevising", ["round": round]) }
     public static let tripTimes = Phrase(id: "core.tripTimes")
@@ -72,6 +76,7 @@ extension Phrasebook {
     public static let unclearDriverLine = Phrase(id: "core.unclearDriverLine")
     public static let unplaced = Phrase(id: "core.unplaced")
     public static let venueMissing = Phrase(id: "core.venueMissing")
+    public static func venueMissingInCity(city: String) -> Phrase { Phrase(id: "core.venueMissingInCity", ["city": city]) }
     public static let wakeHint = Phrase(id: "core.wakeHint")
     public static let webImage = Phrase(id: "core.webImage")
     public static func windowsChipAll(percent: String) -> Phrase { Phrase(id: "core.windowsChipAll", ["percent": percent]) }

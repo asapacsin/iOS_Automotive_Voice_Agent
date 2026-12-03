@@ -208,5 +208,49 @@
     "office",
     "the office"
   ],
-  "place.slotFillers": []
+  "place.slotFillers": [],
+  "trip.notSaid": [
+    "not said"
+  ],
+  "trip.eventWords": [
+    "event",
+    "exhibition",
+    "expo",
+    "concert",
+    "festival",
+    "carnival",
+    "cosplay",
+    "match"
+  ],
+  "context.temperatureWords": [
+    "temperature",
+    "air conditioning",
+    "degrees",
+    "cold",
+    "hot",
+    "cool",
+    "warm"
+  ],
+  "context.fanWords": [
+    "fan",
+    "airflow"
+  ],
+  "context.seatWords": [
+    "seat"
+  ],
+  "context.windowWords": [
+    "window"
+  ],
+  "camera.rearWords": [
+    "behind",
+    "rear",
+    "back seat",
+    "inside the car",
+    "in the car"
+  ],
+  "camera.frontWords": [
+    "ahead",
+    "in front",
+    "on the road"
+  ]
 }

@@ -33,7 +33,7 @@ struct ToolReplyStage2Tests {
 
     private func listed() async -> NavigationController {
         let nav = NavigationController(search: FixedSearch(places: stations), engine: ScriptedNaviEngine(routes: routes),
-                                       location: NoLocation(), clock: ManualClock())
+                                       location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         return nav
@@ -92,7 +92,7 @@ struct ToolReplyStage2Tests {
     @Test("F-09b §13 row 5: not-done results carry claim_started and claim_done")
     func notDoneResults() async {
         let idle = NavigationController(search: FixedSearch(places: []), engine: ScriptedNaviEngine(routes: []),
-                                        location: NoLocation(), clock: ManualClock())
+                                        location: NoLocation(), clock: ManualClock(), language: .zh)
         await idle.start()
         let nothing = await idle.execute(tool("choose_navigation_option", ["index": .int(1)]))
         #expect(nothing.code == .noOptionsOnScreen && nothing.data["facts"]?["on_screen"] == .int(0))

@@ -11,12 +11,19 @@ public enum PanelCloseTap {
                                                .musicCard]
 
     /// §22 item 3: the accessibility label 「关掉<panel name>」.
-    public static func label(_ panel: ScreenPanel) -> String {
+    public static func label(_ panel: ScreenPanel, pack: LanguagePack) -> String {
+        pack.result.panelClose(name: name(panel, pack: pack) ?? panel.rawValue)
+    }
+
+    /// F-27 (T-096f): the panel's name in `pack` (`result.panel.*`), nil for a panel without one.
+    public static func name(_ panel: ScreenPanel, pack: LanguagePack) -> String? {
+        let p = pack.result
         let names: [ScreenPanel: String] = [
-            .destinationList: "地点列表", .routePicking: "路线选择", .tripScreen: "行程", .tripDetail: "地方卡片",
-            .tripPlans: "我的行程", .musicCard: "音乐卡片", .camera: "摄像头画面", .mapPin: "地图标记",
+            .destinationList: p.panelDestinationList, .routePicking: p.panelRoutePicking, .tripScreen: p.panelTripScreen,
+            .tripDetail: p.panelTripDetail, .tripPlans: p.panelTripPlans, .musicCard: p.panelMusicCard,
+            .camera: p.panelCamera, .mapPin: p.panelMapPin,
         ]
-        return "关掉" + (names[panel] ?? panel.rawValue)
+        return names[panel]
     }
 
     /// §22 item 3: the accessibility identifier `<panel>-close`.

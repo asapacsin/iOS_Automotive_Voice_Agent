@@ -90,16 +90,16 @@ struct LookupRig {
     let lines = TripLines()
     let clock = ManualClock()
     init(_ answers: [ScriptPlanner.Answer], search: AmapLookupSearch, tuning: TripTuning = TripTuning(),
-         picker: (any PlacePicker)? = nil) async {
+         picker: (any PlacePicker)? = nil, language: AppLanguage = .zh) async {
         let lines = self.lines
         self.search = search
         let model = ScriptPlanner(answers)
         self.model = model
         let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: [route(1, meters: 9_000, seconds: 900)]),
-                                       location: NoLocation(), clock: clock, onTripLine: { lines.append($0) })
+                                       location: NoLocation(), clock: clock, language: language, onTripLine: { lines.append($0) })
         await nav.start()
         planner = TripPlanner(search: search, navigation: nav, origin: { GeoCoordinate(latitude: 22.27, longitude: 113.5, datum: .gcj02) },
-                              clock: clock, tuning: tuning, picker: picker, onLine: { lines.append($0) }, plannerModel: model)
+                              clock: clock, tuning: tuning, picker: picker, onLine: { lines.append($0) }, plannerModel: model, language: language)
         await planner.connectCards()
     }
     func run(_ call: ToolCall) async -> ToolResult { await planner.execute(call) }

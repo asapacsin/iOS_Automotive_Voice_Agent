@@ -21,7 +21,7 @@ struct WeatherAttemptsTests {
         let log = LogBox()
         let location = FixedLocation()
         let nav = NavigationController(search: FixedSearch(places: []), engine: ScriptedNaviEngine(routes: []), location: location,
-                                       clock: ManualClock())
+                                       clock: ManualClock(), language: .zh)
         let ex = LiveInfoExecutor(navigation: nav, geocoder: FakeGeocoder(), location: location,
                                   now: { phoneNov6 }, zone: { shanghai }, amapLookup: RecordingLookup([zhuhaiCity]),
                                   forecastLookup: RecordingLookup([oslo]), forecast: RetriedForecast(),

@@ -199,4 +199,52 @@ struct EnglishResultSweepTests {
         #expect(TripPlanner.notPlacedNext(["not_found"], pack: .zh) == "not_placed 里的地方，reason=not_found 的：地图没找到这些地方。原因只照 reason 说，不要说别的原因。")
         #expect(TripPlannerShape.mapStatusNext(["暂停开放", "已迁址"], pack: .zh) == "map_status 里的地点照样安排；跟司机提一句「高德上标着暂停开放、已迁址，出发前确认一下」，不要说去不了。")
     }
+
+    @Test("T-096f F-27 §5 item 3: plan_trip days missing and days changed through TripPlanner in English: no Han in next or facts")
+    func plannerDays() async {
+        let table: [String: [Place]] = ["Lotus Park": [mapPlace("Lotus Park", 22.27, city: "Zhuhai", adcode: "440402")]]
+        func days(_ n: Int) -> ScriptPlanner.Answer {
+            plannerAnswer((0..<n).map { _ in [["name": "Lotus Park", "city": "Zhuhai", "minutes": 60]] })
+        }
+        let missing = await LookupRig([days(2)], search: AmapLookupSearch(table), language: .en)
+        let r1 = await missing.run(ToolCall(id: CallID("p")!, name: "plan_trip", arguments: ["asked": [
+            "text": "a trip to Zhuhai", "when": "not said", "days": 0, "events": [], "city": "Zhuhai"]], language: .en))
+        #expect(!r1.ok && r1.data["field"]?.stringValue == "asked.days", "\(r1)")
+        EnglishSweep.check(r1, names: ["Lotus Park", "Zhuhai"], "plan_trip days missing")
+        let changed = await LookupRig([days(2), days(2), days(3), days(3), days(3)], search: AmapLookupSearch(table), language: .en)
+        _ = await changed.run(planCall("two days in Zhuhai", days: 2, city: "Zhuhai"))
+        let r2 = await changed.run(ToolCall(id: CallID("c")!, name: "plan_trip", arguments: [
+            "change": "add a museum", "asked": ["text": "add a museum", "when": "not said", "days": 0, "events": [], "city": "not said"],
+        ], language: .en))
+        #expect(!r2.ok && r2.code == .daysChanged, "\(r2)")
+        EnglishSweep.check(r2, names: ["Lotus Park", "Zhuhai"], "plan_trip days changed")
+    }
+
+    @Test("T-096f F-27 §5 item 3: set_trip_plan plan-check problems and the review's asked line in English")
+    func planProblems() {
+        typealias W = TripPlanner.WrittenStop
+        let bad: [[W]] = [[W(id: "nope"), W(id: "a", role: .start)], [W(name: "Inn", role: .hotel), W(name: "Spa", role: .hotel), W(role: .hotel, near: "Lotus Park")]]
+        let problems = TripPlanner.planProblems(bad, old: TripPlan(), pack: .en)
+        #expect(!problems.isEmpty)
+        for p in problems { EnglishSweep.check(p.replacingOccurrences(of: "Lotus Park", with: ""), "plan check") }
+        EnglishSweep.check(TripPlanner.planProblems(Array(repeating: [], count: TripPlan.maxDays + 1), old: TripPlan(), pack: .en).joined(), "days range")
+        EnglishSweep.check(LanguagePack.en.result.tripProblemAskedMissing, "asked missing")
+        EnglishSweep.check(TripPlannerShape.daysChangedNext(3, pack: .en) + TripPlannerShape.daysMissingNext(.en), "days next")
+        let event = TripEvent(title: "Lotus Fair", start: "2026-12-01", end: "2026-12-02", datesFound: true, linked: true)
+        EnglishSweep.check((TripPlannerShape.eventFact(event, date: EventDay("2026-12-05"), pack: .en) ?? "")
+            + (TripPlannerShape.eventFact(TripEvent(title: "Lotus Fair", start: "", end: ""), date: nil, pack: .en) ?? ""), "event facts")
+        EnglishSweep.check((TripPlannerShape.startFact(title: "Lotus Fair", time: "09:00", before: [(600, 30, "Zhuhai")], legIn: nil,
+                                                       city: "Zhuhai", pack: .en) ?? "")
+            + (TripPlannerShape.startFact(title: "Lotus Fair", time: "09:00", before: [(600, 30, "Zhuhai")], legIn: 30,
+                                          city: "Zhuhai", pack: .en) ?? ""), "event start facts")
+    }
+
+    @Test("T-096f F-27 §4 item 3: driver words: English mode still understands Chinese words (alsoUnderstands)")
+    func understood() {
+        #expect(LanguagePack.en.understood { $0.place.homeTerms }.contains("回家"))
+        #expect(LanguagePack.en.understood { $0.place.homeTerms }.first == "go home")
+        #expect(PlaceSlot.slot(for: "导航回家") == .home && PlaceSlot.slot(for: "take me home") == .home)
+        #expect(LanguagePack.source.china == LanguagePack.zh.source.china)
+    }
 }
+

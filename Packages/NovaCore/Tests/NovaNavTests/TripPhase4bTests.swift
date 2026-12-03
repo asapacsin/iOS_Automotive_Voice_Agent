@@ -110,7 +110,7 @@ struct TripPhase4bTests {
         let fix = LocationFix(coordinate: phone, horizontalAccuracyMeters: 20, timestamp: .zero)
         let nav = NavigationController(search: amap, engine: ScriptedNaviEngine(routes: [route(1, meters: 5_000, seconds: 600)]),
                                        location: FixLocation(fix: fix), clock: ManualClock(),
-                                       onTripLine: { lines.append($0) })
+                                       language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         let cities = TripLines()
         await nav.setAbroad(search: photon, center: { city in

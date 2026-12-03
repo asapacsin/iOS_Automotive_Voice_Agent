@@ -69,7 +69,7 @@ private struct NearRig {
         let lines = self.lines
         let location: any LocationProvider = demo ? DemoLocation(fix: fix) : FixLocation(fix: fix)
         nav = NavigationController(search: home, engine: ScriptedNaviEngine(routes: [route(1, meters: 5_000, seconds: 600)]),
-                                   location: location, clock: ManualClock(), onTripLine: { lines.append($0) })
+                                   location: location, clock: ManualClock(), language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         let geocoded = self.geocoded
         await nav.setAbroad(search: photon, center: { _ in centre }, area: { name in
@@ -86,7 +86,7 @@ private struct NearRig {
     /// An abroad Tokyo trip made, open and shown, over this controller.
     func tokyoTrip() async -> TripPlanner {
         let planner = TripPlanner(search: TripSearch(tokyo), navigation: nav, origin: { tokyoCentre }, clock: ManualClock(),
-                                  abroadSearch: FakeApple(tokyo))
+                                  abroadSearch: FakeApple(tokyo), language: .zh)
         await planner.connectCards()
         let made = await planner.execute(planCall(["places": names(["浅草寺", "东京塔"]), "abroad": true,
                                                                  "city": "Tokyo, Japan"]))
@@ -440,7 +440,7 @@ struct NearCentreTests {
     func noFix() async {
         let home = FakeApple(["咖啡店": [place("瑞幸", 300), place("星巴克", 600)]])
         let nav0 = NavigationController(search: home, engine: ScriptedNaviEngine(routes: [route(1, meters: 5_000, seconds: 600)]),
-                                        location: NoLocation(), clock: ManualClock())
+                                        location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav0.start()
         let r = await nav0.execute(nav(["destination": "咖啡店", "near": "here"]))
         #expect(r.data["facts"]?["searched_around"] == "没有定位" && r.data["facts"]?["located"] == false)

@@ -48,7 +48,7 @@ struct PanelCloseTapTests {
                 #expect(closed.withLock { $0 }.isEmpty && flow.args.withLock { $0 } == [.object(["panel": .string(panel.rawValue)])], "\(panel)")
             }
         }
-        #expect(PanelCloseTap.identifier(.tripScreen) == "tripScreen-close" && PanelCloseTap.label(.routePicking) == "关掉路线选择")
+        #expect(PanelCloseTap.identifier(.tripScreen) == "tripScreen-close" && PanelCloseTap.label(.routePicking, pack: .zh) == "关掉路线选择")
     }
 
     @Test("T-031zg F-09b §22 row 2: destinationList and routePicking 「×」 = 「不去了」: the flow's cancel, list gone, nothing sent to the model")

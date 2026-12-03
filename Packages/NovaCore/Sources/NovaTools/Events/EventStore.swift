@@ -148,28 +148,29 @@ public struct EventEntry: Sendable, Hashable, Codable {
 
     /// F-15b §74 item 1 (T-040zza): with `venue`, the facts of one venue of a multi-venue entry.
     public func factsText(venue one: String?) -> String {
-        var parts = ["场馆：\(one ?? confirmedVenue ?? Self.notFound)",
-                     "日期：" + (confirmedDates.map { "\($0.start)–\($0.end)" } ?? Self.notFound)]
+        let say = LanguagePack.zh.result
+        var parts = [say.eventFactsVenue(venue: one ?? confirmedVenue ?? Self.notFound),
+                     say.eventFactsDates(dates: confirmedDates.map { "\($0.start)–\($0.end)" } ?? Self.notFound)]
         // F-18 §46 item 8: 「开放：HH:MM」 for daily opening hours.
-        if !time.isEmpty { parts.append((timeKind == "opening" ? "开放：" : "开始：") + time) }
-        if !ticket.isEmpty { parts.append("门票：" + ticket.joined(separator: "，")) }
+        if !time.isEmpty { parts.append(timeKind == "opening" ? say.eventFactsOpens(time: time) : say.eventFactsStarts(time: time)) }
+        if !ticket.isEmpty { parts.append(say.eventFactsTickets(notes: ticket.joined(separator: "，"))) }
         return parts.joined(separator: "；")
     }
 
-    public static let notFound = "未找到"
+    public static let notFound = LanguagePack.zh.result.eventFactsNotFound
     /// §44 item 3: asked for a picture with none.
-    public static let noPictureAnswer = "未找到这个活动的图片"
+    public static let noPictureAnswer = LanguagePack.zh.result.eventFactsNoPicture
 
     /// §44 item 3, on screen: the venue, or 「场馆未找到」 with the city.
-    public var venueCardText: String { confirmedVenue ?? "场馆未找到 · \(city)" }
-    public var datesCardText: String { confirmedDates.map { "\($0.start)～\($0.end)" } ?? "日期未找到" }
+    public var venueCardText: String { confirmedVenue ?? LanguagePack.zh.core.venueMissingInCity(city: city) }
+    public var datesCardText: String { confirmedDates.map { "\($0.start)～\($0.end)" } ?? LanguagePack.zh.core.datesMissing }
     /// §43 item 4c / §44 item 3: in the picture's place when there is none.
-    public var imageCardText: String? { imageURL == nil ? "未找到图片" : nil }
+    public var imageCardText: String? { imageURL == nil ? LanguagePack.zh.core.imageNotFound : nil }
     /// §44 item 4: only a confirmed venue is looked up on the map or offers navigation; never the event's name.
     public var mapQuery: String? { confirmedVenues.first }
 
     /// §43 item 4: 「网络图片」 under a picture from the image search.
-    public static let searchImageLabel = "网络图片"
+    public static let searchImageLabel = LanguagePack.zh.core.webImage
     public var imageLabel: String? { imageURL != nil && imageVia == "search" ? Self.searchImageLabel : nil }
 
     /// What `find_events` returns for it: §44 item 3's facts (never the model's unconfirmed venue or dates), the

@@ -35,7 +35,7 @@ struct ExploreTests {
         let near = NearFirstSearch(match: DestinationMatch(pinyin: TablePinyin()), geocoder: HengqinGeocoder(),
                                    driverTurns: { 0 })
         let nav = NavigationController(search: search, engine: engine, location: FixLocation(fix: fix), clock: ManualClock(),
-                                       nearFirst: near)
+                                       nearFirst: near, language: .zh)
         await nav.start()
         await nav.setCityCode { "440404" }
         if let lines { await nav.setExploreLine { line in lines.all.withLock { $0.append(line) } } }

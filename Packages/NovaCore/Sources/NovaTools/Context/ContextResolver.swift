@@ -19,10 +19,10 @@ public enum ContextDimension: String, Sendable, Hashable, CaseIterable {
     /// Words that name this dimension in a driver line. 冷/热/凉/暖 can only mean temperature.
     var words: [String] {
         switch self {
-        case .temperature: ["温度", "空调", "度", "冷", "热", "凉", "暖"]
-        case .fan: ["风", "风量", "风速"]
-        case .seat: ["座椅", "座位", "椅子", "坐"]
-        case .window: ["窗"]
+        case .temperature: LanguagePack.understood { $0.context.temperatureWords }
+        case .fan: LanguagePack.understood { $0.context.fanWords }
+        case .seat: LanguagePack.understood { $0.context.seatWords }
+        case .window: LanguagePack.understood { $0.context.windowWords }
         }
     }
 

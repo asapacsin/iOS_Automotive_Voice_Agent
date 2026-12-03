@@ -3,11 +3,9 @@
 
 1. Pack check: `scripts/codegen/language_packs.py --check` (same ids, same placeholders, no empty entry, Chinese in a
    non-`zh` pack only in `"han"` entries) and the generated Swift is current.
-2. No words in code: a Swift string literal (comments skipped) with a Chinese character outside generated files
-   (`*+Generated.swift`), `Eval/` folders, tests and the developer screens fails, unless its file is on the allow-list
-   `scripts/gates/language_packs_allow.txt` (`<path>  <count>`). The list may only shrink (§6): a listed file may not
-   hold more such literals than its count, a file whose count fell must have its count lowered, and a file at 0 must
-   leave the list. When T-096f is done the list is empty and the gate is strict.
+2. No words in code (strict since T-096f, §6: the allow-list is gone): a Swift string literal (comments skipped) with
+   a Chinese character outside generated files (`*+Generated.swift`), `Eval/` folders, tests and the developer
+   screens (with the Gemini recorder they drive) fails.
 """
 from __future__ import annotations
 
@@ -21,10 +19,11 @@ sys.path.insert(0, str(ROOT / "scripts" / "codegen"))
 import check_app_language  # noqa: E402
 import language_packs  # noqa: E402
 
-ALLOW = "scripts/gates/language_packs_allow.txt"
 SOURCES = ["Packages/*/Sources/**/*.swift", "App/NovaDrive/**/*.swift"]
 DEV_SCREENS = {"App/NovaDrive/AudioSpikeView.swift", "App/NovaDrive/ComfortEvalView.swift",
-               "App/NovaDrive/RecorderView.swift", "App/NovaDrive/UITestDrive.swift"}
+               "App/NovaDrive/RecorderView.swift", "App/NovaDrive/UITestDrive.swift",
+               # Developer tool behind RecorderView: records fixed Chinese test turns against Gemini (F-27 §5 item 2).
+               "Packages/NovaRealtime/Sources/NovaRealtime/Recorder/GeminiRecorder.swift"}
 HAN = re.compile(r"[㐀-䶿一-鿿]")
 
 
@@ -47,20 +46,6 @@ def counts(root: pathlib.Path) -> dict[str, int]:
     return out
 
 
-def allow_list(root: pathlib.Path) -> dict[str, int]:
-    out: dict[str, int] = {}
-    path = root / ALLOW
-    if not path.exists():
-        return out
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        line = raw.split("#", 1)[0].strip()
-        if not line:
-            continue
-        rel, _, n = line.rpartition(" ")
-        out[rel.strip()] = int(n)
-    return out
-
-
 def problems(root: pathlib.Path = ROOT) -> list[str]:
     out: list[str] = []
     try:
@@ -72,16 +57,8 @@ def problems(root: pathlib.Path = ROOT) -> list[str]:
                 out.append(f"{language_packs.OUT} is stale; run scripts/codegen/language_packs.py")
     except (language_packs.PackError, ValueError) as e:
         out.append(f"pack check: {e}")
-    found, allowed = counts(root), allow_list(root)
-    for rel, n in sorted(found.items()):
-        if rel not in allowed:
-            out.append(f"{rel}: {n} Swift literal(s) with Chinese; the words belong in a language pack (F-27 §2)")
-        elif n > allowed[rel]:
-            out.append(f"{rel}: {n} Chinese literals, allow-list has {allowed[rel]} (the list may only shrink)")
-        elif n < allowed[rel]:
-            out.append(f"{rel}: {n} Chinese literals, lower its allow-list count from {allowed[rel]} to {n}")
-    for rel in sorted(set(allowed) - set(found)):
-        out.append(f"{ALLOW}: {rel} has no Chinese literal left; remove it from the list")
+    for rel, n in sorted(counts(root).items()):
+        out.append(f"{rel}: {n} Swift literal(s) with Chinese; the words belong in a language pack (F-27 §2)")
     return out
 
 

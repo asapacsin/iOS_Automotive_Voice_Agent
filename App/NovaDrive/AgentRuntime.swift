@@ -873,7 +873,7 @@ final class AgentRuntime {
         let navigation = NavigationController(search: ScriptedPlaceSearch(), engine: ScriptedRouteEngine(),
                                               location: DemoLocation(clock: clock), clock: clock,
                                               saved: SavedPlaces(settings: DefaultsSettingsStore()),
-                                              onChange: { snapshot in flags.continuation.yield(snapshot) })
+                                              language: language, onChange: { snapshot in flags.continuation.yield(snapshot) })
         await navigation.start()
         self.navigation = navigation
         tasks.append(Task {
@@ -972,7 +972,7 @@ final class AgentRuntime {
         guard result.code != .superseded, model.cameraOpen else { return }
         // `askCamera` already checked (and recorded) the answer; the advice is the app's own Chinese.
         let line = model.cameraAnswer
-            ?? CameraQuestionHandler.screenLine(result) ?? pack.spoken.cameraFallback
+            ?? CameraQuestionHandler.screenLine(result, pack: pack) ?? pack.spoken.cameraFallback
         model.cameraAnswer = line
         model.view.subtitle = line
     }

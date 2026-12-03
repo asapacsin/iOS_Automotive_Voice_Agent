@@ -26,7 +26,7 @@ private struct SeparateRig {
         let fix = LocationFix(coordinate: phone, horizontalAccuracyMeters: 20, timestamp: .zero)
         let lines = self.lines
         nav = NavigationController(search: home, engine: engine, location: FixLocation(fix: fix), clock: ManualClock(),
-                                   onTripLine: { lines.append($0) })
+                                   language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         let areas = self.areas
         await nav.setAbroad(search: photon, center: { _ in tokyoCentre }, area: { city in
@@ -38,7 +38,7 @@ private struct SeparateRig {
     /// An abroad Tokyo trip made, open and shown, over this controller.
     func tokyoTrip() async -> TripPlanner {
         let planner = TripPlanner(search: TripSearch(tokyo), navigation: nav, origin: { tokyoCentre }, clock: ManualClock(),
-                                  abroadSearch: FakeApple(tokyo))
+                                  abroadSearch: FakeApple(tokyo), language: .zh)
         await planner.connectCards()
         let made = await planner.execute(planCall(["places": names(["浅草寺", "东京塔"]), "abroad": true,
                                                                  "city": "Tokyo, Japan"]))

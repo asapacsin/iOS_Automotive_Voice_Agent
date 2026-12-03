@@ -179,7 +179,7 @@ public actor TripPlanner: ToolExecutor {
     private var events: EventFinder?
     public func setEvents(_ finder: EventFinder?) { events = finder }
     /// §64 step text, shown before 「正在规划行程」.
-    public static let eventsStep = "正在查活动"
+    public static let eventsStep = LanguagePack.zh.core.workEvents
 
     /// §64 item 2: with `start` and an event wish, the events open in the trip's cities on its dates.
     /// F-15b §74 items 5-7, 11 (T-040zza): also with a `must` item or an id; without `start` the store only (entries
@@ -210,7 +210,7 @@ public actor TripPlanner: ToolExecutor {
 
     /// §74 item 5: a venue's city when its map lookup gave none: a SAR or direct-administered city its name starts with.
     static func venueCity(_ venue: String) -> String? {
-        ["澳门", "香港", "北京", "上海", "天津", "重庆"].first { venue.hasPrefix($0) || venue.hasPrefix("中国" + $0) }
+        LanguagePack.source.wholeCities.first { venue.hasPrefix($0) || venue.hasPrefix(LanguagePack.source.china + $0) }
     }
 
     /// §74 item 7: each store city name contained in `asked.city`, `asked.stay_city`, the plan's city or `asked.text`,
@@ -305,7 +305,7 @@ public actor TripPlanner: ToolExecutor {
                 grounder: (any TripGrounder)? = nil,
                 abroadArea: (@Sendable (String) async -> TripArea?)? = nil,
                 driverTurns: (@Sendable () async -> Int)? = nil,
-                plannerModel: (any TripPlannerModel)? = nil, language: AppLanguage = .zh, pack: LanguagePack? = nil,
+                plannerModel: (any TripPlannerModel)? = nil, language: AppLanguage, pack: LanguagePack? = nil,
                 onHanOut: @escaping @Sendable (_ id: String) -> Void = { _ in }) {
         self.language = language
         self.onHanOut = onHanOut
@@ -626,7 +626,7 @@ public actor TripPlanner: ToolExecutor {
     static func firstProblem(_ result: ToolResult) -> String {
         let lines = result.data["problems"] ?? result.data["facts"]?["problems"]
         if case .array(let a)? = lines, let first = a.first?.stringValue { return first }
-        return result.code?.rawValue ?? "失败"
+        return result.code?.rawValue ?? LanguagePack.zh.core.tripFailedShort
     }
 
     private func run(_ call: ToolCall) async -> ToolResult {
@@ -673,7 +673,7 @@ public actor TripPlanner: ToolExecutor {
             work?.finish(WorkProgress.tripUpdated, failed: false)
             onLine("work step=plan_trip state=saved")
         } else {
-            work?.finish(WorkProgress.tripNotSaved(result.code == .plannerFailed ? "规划没做成" : Self.firstProblem(result)), failed: true)
+            work?.finish(WorkProgress.tripNotSaved(result.code == .plannerFailed ? LanguagePack.zh.core.tripPlannerFailed : Self.firstProblem(result)), failed: true)
             onLine("work step=plan_trip state=failed")
         }
         return result
@@ -708,7 +708,7 @@ public actor TripPlanner: ToolExecutor {
         let daysFrom: String
         if change == nil {
             guard let a = askedArg else { return failure(.invalidFields) }
-            guard let d = a.days else { return Self.daysMissing() }
+            guard let d = a.days else { return Self.daysMissing(pack: pack) }
             (dayCount, daysFrom) = (d, "asked")
         } else if let d = TripAsked(args["asked"])?.days {
             (dayCount, daysFrom) = (d, "asked")
@@ -785,7 +785,7 @@ public actor TripPlanner: ToolExecutor {
             // §76 item 3: another day count is not a plan: not looked up, not saved; the next round is told.
             if written.days.count != dayCount {
                 onLine("trip planner days want=\(dayCount) got=\(written.days.count) round=\(round)")
-                if round == TripPlannerShape.maxRounds { return Self.daysChanged(dayCount) }
+                if round == TripPlannerShape.maxRounds { return Self.daysChanged(dayCount, pack: pack) }
                 messages.append(TripPlannerMessage(role: .assistant, content: text))
                 messages.append(TripPlannerMessage(role: .user, content: TripPlannerShape.daysWrong(want: dayCount, got: written.days.count, pack: pack)))
                 continue
@@ -879,7 +879,7 @@ public actor TripPlanner: ToolExecutor {
             data["next"] = .string((data["next"]?.stringValue ?? "") + TripPlannerShape.mapStatusNext(statuses, pack: pack))
         }
         // F-15b §71 item 6 (T-040zx): border legs, and the permit sentence once per plan.
-        Self.addBorder(&data, plan: plan)
+        Self.addBorder(&data, plan: plan, pack: pack)
         onLine("trip planner saved rounds=\(rounds) days=\(plan.dayCount) stops=\(plan.stopCount) not_placed=\(built.notPlaced.count) new_plan=\(change == nil ? "yes" : "no") ms=\(ms(since: started))")
         return .success(data)
     }
@@ -915,15 +915,15 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// F-15b §76 item 4 (T-040zzc): a new plan whose `days` is 0 (not said).
-    static func daysMissing() -> ToolResult {
+    static func daysMissing(pack: LanguagePack) -> ToolResult {
         ToolResult(ok: false, code: .invalidArgument,
-                   data: ["field": "asked.days", "saved": false, "next": .string(TripPlannerShape.daysMissingNext)], advice: nil)
+                   data: ["field": "asked.days", "saved": false, "next": .string(TripPlannerShape.daysMissingNext(pack))], advice: nil)
     }
 
     /// §76 item 3: the last round still had another day count; nothing saved.
-    static func daysChanged(_ n: Int) -> ToolResult {
+    static func daysChanged(_ n: Int, pack: LanguagePack) -> ToolResult {
         ToolResult(ok: false, code: .daysChanged,
-                   data: ["saved": false, "days": .int(Int64(n)), "next": .string(TripPlannerShape.daysChangedNext(n))], advice: nil)
+                   data: ["saved": false, "days": .int(Int64(n)), "next": .string(TripPlannerShape.daysChangedNext(n, pack: pack))], advice: nil)
     }
 
     /// §62 item 7: `saved=false`, `PLANNER_FAILED`, the cards unchanged, item 7's `next`.
@@ -1136,8 +1136,8 @@ public actor TripPlanner: ToolExecutor {
         }
         var keyMissing = false
         func range(_ city: String?) -> String {
-            guard let city else { return "当前位置附近" }
-            return isAbroad(areas[city]) ? "\(city)周围\(Int(tuning.areaKm))公里" : city
+            guard let city else { return pack.result.tripRangeHere }
+            return isAbroad(areas[city]) ? pack.result.tripRangeAround(km: Int(tuning.areaKm), city: city) : city
         }
         // The stops: sights in order, the night's place last; the next day starts at it.
         var stopOf: [String: TripStop] = [:]
@@ -1184,7 +1184,7 @@ public actor TripPlanner: ToolExecutor {
                 // F-15b §64 item 4 with §66 (T-040zs): facts only. A linked event's confirmed dates are checked against
                 // the day; one on a closed day is a plain stop named in `note`: titled by its hall (never the event's
                 // name), or, with no venue, still never looked up and shown 「场馆未找到」.
-                let fact = s.event.flatMap { TripPlannerShape.eventFact($0, date: asked.date(ofDay: d)) }
+                let fact = s.event.flatMap { TripPlannerShape.eventFact($0, date: asked.date(ofDay: d), pack: pack) }
                 let closed = s.event?.linked == true && fact != nil
                 // §73 item 4: a closed-day event is titled by its hall (`location`), never by the hidden `query`.
                 let shown = lookup == nil ? nil : s.location ?? s.name
@@ -1218,8 +1218,9 @@ public actor TripPlanner: ToolExecutor {
                 let hotel = stop(stay.name, location: stay.location ?? stay.name, query: stay.lookup, cityOf(stay.city), role: .hotel,
                                  minutes: nil)
                 if let want = asked.stayCity, hotel.placed, let c = hotel.place.city {
-                    let city = c.hasSuffix("市") ? String(c.dropLast()) : c
-                    dayFacts[d].append(c.contains(want) || want.contains(city) ? "住\(city)" : "住\(city)（要求住\(want)）")
+                    let city = c.hasSuffix(LanguagePack.source.citySuffix) ? String(c.dropLast()) : c
+                    dayFacts[d].append(c.contains(want) || want.contains(city) ? pack.result.tripStayIn(city: city)
+                                       : pack.result.tripStayInAsked(city: city, want: want))
                 }
                 list.append(hotel)
                 morning = hotel
@@ -1241,7 +1242,7 @@ public actor TripPlanner: ToolExecutor {
                 guard let e = s.shownEvent, e.linked == true, let time = e.time,
                       let fact = TripPlannerShape.startFact(title: e.title, time: time,
                                                             before: list[..<k].map { ($0.visitMinutes, minutes($0), city($0)) },
-                                                            legIn: minutes(s), city: city(s) ?? e.city ?? "") else { continue }
+                                                            legIn: minutes(s), city: city(s) ?? e.city ?? "", pack: pack) else { continue }
                 facts.append(fact)
             }
             return TripPlannerShape.DayCount(
@@ -1318,7 +1319,7 @@ public actor TripPlanner: ToolExecutor {
         }
         for radius in tuning.hotelNearRadii {
             guard !Task.isCancelled else { return out }
-            let found = (try? await vendor.aroundOnly("酒店", center: target.coordinate, radiusMeters: radius, sort: .distance)) ?? []
+            let found = (try? await vendor.aroundOnly(LanguagePack.source.hotelKeyword, center: target.coordinate, radiusMeters: radius, sort: .distance)) ?? []
             let usable = found.filter { p in
                 meters(p) <= radius && (!abroad || p.countryCode == nil || !TripRegion.isChina(p.countryCode))
                     && !out.contains { $0.place.id == p.id }
@@ -1362,29 +1363,30 @@ public actor TripPlanner: ToolExecutor {
     /// §52 item 5: what is wrong with a written plan, as lines for the model; empty when it can be saved. A stop's
     /// role is its written role, else its role in `old`, else `sight`. Two stops are the same place when they have the
     /// same id, or (new) the same name. A night with no hotel is not a problem: the app picks one (item 6).
-    static func planProblems(_ days: [[WrittenStop]], old: TripPlan) -> [String] {
+    static func planProblems(_ days: [[WrittenStop]], old: TripPlan, pack: LanguagePack) -> [String] {
         var problems: [String] = []
-        guard (1...TripPlan.maxDays).contains(days.count) else { return ["天数要在1到\(TripPlan.maxDays)天之间"] }
+        let say = pack.result
+        guard (1...TripPlan.maxDays).contains(days.count) else { return [say.tripProblemDaysRange(max: TripPlan.maxDays)] }
         let known = Dictionary(old.allStops.map { ($0.stop.id, $0) }, uniquingKeysWith: { a, _ in a })
         func role(_ s: WrittenStop) -> TripRole { s.role ?? s.id.flatMap { known[$0]?.stop.role } ?? .sight }
         func key(_ s: WrittenStop) -> String {
             s.id.map { "id:" + $0 } ?? s.name.map { "name:" + $0 } ?? "near:" + (s.near ?? "")
         }
         func label(_ s: WrittenStop) -> String {
-            s.name ?? s.id.flatMap { known[$0]?.stop.place.name } ?? s.id ?? s.near.map { "\($0)附近的酒店" } ?? ""
+            s.name ?? s.id.flatMap { known[$0]?.stop.place.name } ?? s.id ?? s.near.map { say.tripProblemHotelNear(place: $0) } ?? ""
         }
         // Unknown ids.
-        for s in days.joined() { if let id = s.id, known[id] == nil { problems.append("没有这个 id：\(id)") } }
+        for s in days.joined() { if let id = s.id, known[id] == nil { problems.append(say.tripProblemUnknownId(id: id)) } }
         // start: at most one, the first stop of day 1; end: at most one, the last stop of the last day.
         let positions = days.enumerated().flatMap { d, day in day.enumerated().map { (d, $0.offset, $0.element) } }
         let starts = positions.filter { role($0.2) == .start }
         if starts.count > 1 || starts.contains(where: { $0.0 != 0 || $0.1 != 0 }) {
-            problems.append("出发点（start）最多一个，而且要是第一天第一个")
+            problems.append(say.tripProblemStart)
         }
         let ends = positions.filter { role($0.2) == .end }
         let lastDay = days.count - 1
         if ends.count > 1 || ends.contains(where: { $0.0 != lastDay || $0.1 != days[lastDay].count - 1 }) {
-            problems.append("终点（end）最多一个，而且要是最后一天最后一个")
+            problems.append(say.tripProblemEnd)
         }
         // Hotels: each night k (1…days−1) at most one, the last stop of day k and the first of day k+1, the same place.
         var allowed = Set<String>()
@@ -1397,25 +1399,25 @@ public actor TripPlanner: ToolExecutor {
                 allowed.insert("\(k)|\(days[k].count - 1)")
                 allowed.insert("\(k + 1)|0")
             case let (e?, m?):
-                problems.append("第\(k + 1)晚有两个酒店（\(label(e))、\(label(m))），每晚只能住一个：当天最后一个和第二天第一个要是同一家")
+                problems.append(say.tripProblemTwoHotels(night: k + 1, first: label(e), second: label(m)))
                 allowed.insert("\(k)|\(days[k].count - 1)")
                 allowed.insert("\(k + 1)|0")
             case let (e?, nil):
-                problems.append("第\(k + 1)晚的酒店\(label(e))也要写成第\(k + 2)天第一个")
+                problems.append(say.tripProblemHotelNextFirst(night: k + 1, name: label(e), day: k + 2))
                 allowed.insert("\(k)|\(days[k].count - 1)")
             case let (nil, m?):
-                problems.append("第\(k + 1)晚的酒店\(label(m))也要写成第\(k + 1)天最后一个")
+                problems.append(say.tripProblemHotelDayLast(night: k + 1, name: label(m), day: k + 1))
                 allowed.insert("\(k + 1)|0")
             }
         }
         for (d, i, s) in positions where role(s) == .hotel && !allowed.contains("\(d)|\(i)") {
-            problems.append("第\(d + 1)天的酒店\(label(s))要是当天最后一个（第二天第一个也写它）；最后一天没有酒店")
+            problems.append(say.tripProblemHotelPosition(day: d + 1, name: label(s)))
         }
         // Duplicate ids: only a hotel may appear more than once, and only at night positions (one hotel for many nights).
         var places: [String: [(Int, Int, WrittenStop)]] = [:]
         for p in positions { if let id = p.2.id { places[id, default: []].append(p) } }
         for (id, at) in places.sorted(by: { $0.key < $1.key }) where at.count > 1 {
-            if !at.allSatisfy({ role($0.2) == .hotel && allowed.contains("\($0.0)|\($0.1)") }) { problems.append("id 重复：\(id)") }
+            if !at.allSatisfy({ role($0.2) == .hotel && allowed.contains("\($0.0)|\($0.1)") }) { problems.append(say.tripProblemDuplicateId(id: id)) }
         }
         // A visited or skipped stop keeps its day. A night's hotel is on two days (evening and next morning), so either
         // of the days it was on is its day (review 2026-11-21: a reached hotel could not be written back).
@@ -1423,7 +1425,7 @@ public actor TripPlanner: ToolExecutor {
         for s in old.allStops { daysOf[s.stop.id, default: []].insert(s.day) }
         for (d, _, s) in positions {
             guard let id = s.id, let was = known[id], was.stop.mark != nil, daysOf[id]?.contains(d + 1) != true else { continue }
-            problems.append("\(was.stop.place.name)已经去过或跳过，要留在第\(was.day)天")
+            problems.append(say.tripProblemKeepDay(name: was.stop.place.name, day: was.day))
         }
         var unique = Set<String>()
         return problems.filter { unique.insert($0).inserted }
@@ -1441,7 +1443,7 @@ public actor TripPlanner: ToolExecutor {
     /// §61 item 3a: the `next` from the third saved write in one driver request on (`result.trip.stopRevisingNext`).
     public static let stopRevisingNext = LanguagePack.zh.result.tripStopRevisingNext
     /// §61 item 3: the `PLAN_CHECK` line of a new plan without `asked`.
-    public static let askedMissing = "新行程要写 asked（司机要什么：text、must、days、city、notes）"
+    public static let askedMissing = LanguagePack.zh.result.tripProblemAskedMissing
     /// §55 item 2: the line of a new plan without `city` (§56 item 2: now an `INVALID_FIELDS` problem).
     public static let cityMissing = ToolCatalog.tripCityMissing
 
@@ -1481,9 +1483,9 @@ public actor TripPlanner: ToolExecutor {
         // §52 item 13 (T-040ze): a plan with no stops is a clear of the whole trip.
         if stopTotal == 0 { return await clearWhole(viaPlan: true) }
         // §56 item 2 (T-040zi): a new plan without city is refused before this (`INVALID_FIELDS`, `ToolCatalog`).
-        var problems = Self.planProblems(written, old: newPlan ? TripPlan() : plan)
+        var problems = Self.planProblems(written, old: newPlan ? TripPlan() : plan, pack: pack)
         // §61 item 3: a new plan needs `asked`, like `city`; a change keeps the saved one when it is not sent.
-        if newPlan, askedArg == nil { problems.append(Self.askedMissing) }
+        if newPlan, askedArg == nil { problems.append(pack.result.tripProblemAskedMissing) }
         guard problems.isEmpty else {
             log(false)
             planCheckRounds += 1
@@ -1681,14 +1683,14 @@ public actor TripPlanner: ToolExecutor {
         data["next"] = .string((requestSaves >= Self.stopRevisingFrom ? pack.result.tripStopRevisingNext : pack.result.tripReviewNext)
                                + (notPlaced.isEmpty ? "" : Self.notPlacedNext(reasons, pack: pack)))
         // F-15b §71 item 6 (T-040zx): border legs, and the permit sentence once per plan.
-        Self.addBorder(&data, plan: plan)
+        Self.addBorder(&data, plan: plan, pack: pack)
         log(true)
         return .success(data)
     }
 
     /// F-15b §71 item 6 (T-040zx): `border: true` and `border_legs` (day, from, to) when a leg joins a SAR place and a
     /// mainland place; `next` then ends with the permit sentence, once.
-    static func addBorder(_ data: inout [String: JSONValue], plan: TripPlan) {
+    static func addBorder(_ data: inout [String: JSONValue], plan: TripPlan, pack: LanguagePack) {
         var legs: [JSONValue] = []
         for (d, day) in plan.days.enumerated() {
             let stops = day.stops.filter(\.placed)
@@ -1701,7 +1703,7 @@ public actor TripPlanner: ToolExecutor {
         data["border"] = true
         data["border_legs"] = .array(legs)
         let next = data["next"]?.stringValue ?? ""
-        if !next.contains(TripSar.permitNext) { data["next"] = .string(next + TripSar.permitNext) }
+        if !next.contains(pack.result.tripPermitNext) { data["next"] = .string(next + pack.result.tripPermitNext) }
     }
 
     /// F-15b §61 item 2 (T-040zn): `check_trip_plan`, the counting assistant. No arguments: the plan in hand. `days` in
@@ -1734,7 +1736,7 @@ public actor TripPlanner: ToolExecutor {
                         if let m = w.minutes, stop.role != .hotel { stop.minutes = m }
                         return stop
                     }
-                    let name = w.name ?? w.near.map { "\($0)附近的酒店" } ?? ""
+                    let name = w.name ?? w.near.map { pack.result.tripProblemHotelNear(place: $0) } ?? ""
                     let place = w.name.flatMap { placeOf[$0] } ?? w.near.flatMap { nearOf[$0] }
                     return TripStop(index: 0, asked: name, place: place ?? Self.unplacedPlace(name, key: "draft|\(name)"),
                                     distanceMeters: nil, role: w.role ?? (w.near != nil ? .hotel : .sight),
@@ -1757,7 +1759,7 @@ public actor TripPlanner: ToolExecutor {
             // F-15b §66 item 6 (T-040zs): a linked event with no venue was never looked up: not a map miss.
             for s in list.stops where !s.placed && s.mapLookup && !notFound.contains(s.place.name) { notFound.append(s.place.name) }
             for (a, b) in zip(list.stops, list.stops.dropFirst()) where !a.placed || !b.placed {
-                unknown.append(.string("第\(d + 1)天：\(a.place.name)→\(b.place.name)"))
+                unknown.append(.string(pack.result.tripUnknownLeg(day: d + 1, from: a.place.name, to: b.place.name)))
             }
             // The night after day d+1 has its hotel when the day ends with one (the last day has no night).
             let hotel: JSONValue = d == days.count - 1 ? .null
@@ -1790,8 +1792,8 @@ public actor TripPlanner: ToolExecutor {
 
     /// §61 items 1-2 (T-040zn): where new names are looked up: the trip's city at home, the box around it abroad.
     private func searchedRange() -> String {
-        let city = plan.city ?? "当前位置附近"
-        return plan.abroad ? "\(city)周围\(Int(tuning.areaKm))公里" : city
+        let city = plan.city ?? pack.result.tripRangeHere
+        return plan.abroad ? pack.result.tripRangeAround(km: Int(tuning.areaKm), city: city) : city
     }
 
     /// `clear` without `day`, or `set_trip_plan` with no stops: the whole plan is cleared.
@@ -1993,11 +1995,6 @@ public actor TripPlanner: ToolExecutor {
         case failed(ToolErrorCode)
     }
 
-    /// §36 item 2c: said once when the times are estimated.
-    private static func estimateNote(_ result: OrderResult) -> String {
-        if case .success(let o) = result, o.estimated { return "；时间是估算的" }
-        return ""
-    }
 
     /// §27–§28 and §37 (T-040o): `source` ordered again by driving time. The frame comes from the stops' roles: the
     /// trip's `start` (day 1 first), each night's hotel (day k last, day k+1 first) and `end` (last day last).
@@ -2173,7 +2170,7 @@ public actor TripPlanner: ToolExecutor {
                                         datum: last.place.coordinate.datum)
                 let found = await hotelPlaces(near: mid, abroad: abroad)
                 if let hotel = found.first {
-                    nightHotel[k] = TripStop(index: 0, asked: "酒店", place: hotel, distanceMeters: nil, role: .hotel, picked: true)
+                    nightHotel[k] = TripStop(index: 0, asked: pack.result.tripHotelAsked, place: hotel, distanceMeters: nil, role: .hotel, picked: true)
                     picked += 1
                     // §49 item 4 `hotel`: the choices with their distance to that day's last place.
                     choices[k + 1] = found.prefix(3).map {
@@ -2350,7 +2347,7 @@ public actor TripPlanner: ToolExecutor {
     /// §45 item 3: a rental brand: the name before 「レンタカー」/「租车」/"Rent", else the whole name.
     static func rentalBrand(_ name: String) -> String {
         var brand = name
-        for marker in ["レンタカー", "租车", "rent"] {
+        for marker in LanguagePack.source.rentalMarkers {
             if let r = brand.range(of: marker, options: .caseInsensitive) { brand = String(brand[..<r.lowerBound]) }
         }
         let trimmed = brand.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2363,7 +2360,7 @@ public actor TripPlanner: ToolExecutor {
         let vendor = abroad ? (abroadSearch ?? search) : search
         for radius in tuning.hotelRadii {
             guard !Task.isCancelled else { return [] }
-            let found = (try? await vendor.aroundOnly("酒店", center: center, radiusMeters: radius, sort: .distance)) ?? []
+            let found = (try? await vendor.aroundOnly(LanguagePack.source.hotelKeyword, center: center, radiusMeters: radius, sort: .distance)) ?? []
             let usable = abroad ? found.filter { $0.countryCode == nil || !TripRegion.isChina($0.countryCode) } : found
             if !usable.isEmpty { return usable }
         }
@@ -2484,7 +2481,7 @@ public actor TripPlanner: ToolExecutor {
         return .success(["status": "apple_maps", "index": .int(Int64(target.index)), "name": .string(target.place.name),
                          "day": .int(Int64(plan.currentDay))].merging(ToolReply.success(
             facts: ["opened_in": "apple_maps", "index": .int(Int64(target.index)), "name": .string(target.place.name),
-                    "arrived_command": "已经到了"], may: [.nameCommand]).result.data) { $1 })
+                    "arrived_command": .string(pack.fact.tripArrivedCommand)], may: [.nameCommand]).result.data) { $1 })
     }
 
     /// §29 items 2–3: guidance arrived at a plan stop: it is visited, and a connected session gets the note.
@@ -3037,24 +3034,6 @@ public actor TripPlanner: ToolExecutor {
         return .success(data)
     }
 
-    static func roleNote(_ role: TripRole) -> String {
-        switch role {
-        case .start: "（出发）"
-        case .hotel: "（酒店）"
-        case .end: "（结束）"
-        case .rentalPickup: "（取车）"
-        case .rentalReturn: "（还车）"
-        case .sight: ""
-        }
-    }
-
-    static func distanceAndTime(_ route: RouteSummary) -> (String, String) {
-        let km = NavigationController.km(route.lengthMeters)
-        let kmText = km == km.rounded() ? String(Int(km)) : String(km)
-        let minutes = max(1, route.durationSeconds / 60)
-        let time = minutes >= 60 ? "\(minutes / 60)小时\(minutes % 60 == 0 ? "" : "\(minutes % 60)分钟")" : "\(minutes)分钟"
-        return (kmText, time)
-    }
 
     private func failure(_ code: ToolErrorCode, facts: [String: JSONValue] = [:]) -> ToolResult {
         ToolFailureAdvice.reply(code, facts: facts)
@@ -3218,7 +3197,7 @@ public actor TripPlanner: ToolExecutor {
         planChosen = []  // F-15b §74 review fix: an opened plan has no chosen events of the one it replaced.
         changed()
         var facts: [String: JSONValue] = ["opened": .string(name), "days": .int(Int64(plan.dayCount)),
-                                          "stops": .int(Int64(plan.stopCount)), "next_stop_command": "去下一站"]
+                                          "stops": .int(Int64(plan.stopCount)), "next_stop_command": .string(pack.fact.tripNextStopCommand)]
         if kept { facts["previous_kept_as"] = .string(SavedTripPlans.previousName) }
         return .success(["status": "plan_opened", "name": .string(name), "kept_previous": .bool(kept),
                          "days": .int(Int64(plan.dayCount)), "stops": .int(Int64(plan.stopCount)), "plan": TripPlanJSON.value(plan),

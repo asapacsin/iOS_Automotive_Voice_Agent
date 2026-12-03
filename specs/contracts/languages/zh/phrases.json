@@ -746,5 +746,57 @@
     "呀",
     "啊",
     "咯"
+  ],
+  "trip.notSaid": [
+    "没说"
+  ],
+  "trip.eventWords": [
+    "展",
+    "活动",
+    "漫展",
+    "演出",
+    "cosplay",
+    "节",
+    "嘉年华",
+    "音乐会",
+    "比赛"
+  ],
+  "context.temperatureWords": [
+    "温度",
+    "空调",
+    "度",
+    "冷",
+    "热",
+    "凉",
+    "暖"
+  ],
+  "context.fanWords": [
+    "风",
+    "风量",
+    "风速"
+  ],
+  "context.seatWords": [
+    "座椅",
+    "座位",
+    "椅子",
+    "坐"
+  ],
+  "context.windowWords": [
+    "窗"
+  ],
+  "camera.rearWords": [
+    "后面",
+    "后边",
+    "后方",
+    "后排",
+    "车后",
+    "车里",
+    "车内"
+  ],
+  "camera.frontWords": [
+    "前面",
+    "前边",
+    "前方",
+    "路上"
   ]
 }

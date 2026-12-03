@@ -82,10 +82,10 @@ private struct PlanTripRig {
         let model = FakePlannerModel(answers)
         self.model = model
         let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: [route(1, meters: 9_000, seconds: 900)]),
-                                       location: NoLocation(), clock: clock, onTripLine: { lines.append($0) })
+                                       location: NoLocation(), clock: clock, language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         planner = TripPlanner(search: search, navigation: nav, origin: { GeoCoordinate(latitude: 23.1, longitude: 113.3, datum: .gcj02) },
-                              clock: clock, onLine: { lines.append($0) }, times: times, plannerModel: model, pack: pack,
+                              clock: clock, onLine: { lines.append($0) }, times: times, plannerModel: model, language: .zh, pack: pack,
                               onHanOut: { hanOut.append($0) })
         board = WorkProgressBoard(clock: clock)
         await planner.setWork(board)

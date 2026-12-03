@@ -330,5 +330,345 @@
     "充电站",
     "服务区",
     "厕所"
-  ]
+  ],
+  "source.wholeCities": {
+    "value": [
+      "澳门",
+      "香港",
+      "北京",
+      "上海",
+      "天津",
+      "重庆"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.hotelKeyword": {
+    "value": "酒店",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.rentalMarkers": {
+    "value": [
+      "レンタカー",
+      "租车",
+      "rent"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.planMapKey": {
+    "value": "地图",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.macauAliases": {
+    "value": [
+      "澳门",
+      "澳門",
+      "macau",
+      "macao",
+      "氹仔",
+      "凼仔",
+      "路环",
+      "路環",
+      "路氹"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.hongKongAliases": {
+    "value": [
+      "香港",
+      "hong kong",
+      "九龙",
+      "九龍",
+      "尖沙咀",
+      "新界",
+      "香港岛"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.sarSuffixes": {
+    "value": [
+      "特别行政区",
+      "特別行政區"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.listSeparators": {
+    "value": ",，、/;；|和与及 ",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.macauPrefixes": {
+    "value": [
+      "澳门",
+      "澳門"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.sarNameTails": {
+    "value": [
+      "度假村",
+      "酒店",
+      "景区",
+      "广场",
+      "公园"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.nearWords": {
+    "value": [
+      " near ",
+      "附近",
+      "旁边",
+      "对面",
+      "周边"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "trip.countsAdviceWords": [
+    "换",
+    "去掉",
+    "加",
+    "挪",
+    "太满",
+    "考虑"
+  ],
+  "source.posterWord": {
+    "value": "海报",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.eventKinds": {
+    "value": [
+      "展览展会",
+      "漫展 ACG",
+      "演唱会 演出",
+      "AI 科技展",
+      "节庆活动"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.qiniuGroupTexts": {
+    "value": [
+      "展览展会 科技展",
+      "演唱会 演出",
+      "漫展 节庆 嘉年华"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.tavilyGroupTexts": {
+    "value": [
+      "展览展会 AI 科技展 航展",
+      "演唱会 演出时间表 FANCON",
+      "演唱会 嘉年华 电音节 马拉松"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.englishCityNames": {
+    "value": [
+      "澳门=Macau",
+      "香港=Hong Kong"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.cityAliases": {
+    "value": [
+      "Macau=澳门",
+      "Macao=澳门",
+      "澳門=澳门",
+      "Hong Kong=香港"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.yearMark": {
+    "value": "年",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.monthMark": {
+    "value": "月",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.eventTimePlaceWords": {
+    "value": "时间 地点",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.venuePattern": {
+    "value": "(?:地点|地址|场地|场馆|会场|举办地|在|于|at|venue)[\\s：:]{0,3}(?:广东省|广东)?",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.monthDayPattern": {
+    "value": "(?<!\\d)0?{m}月0?{d}[日号]",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.rangeEndPattern": {
+    "value": "[-–—~～至到]\\s*0?{d}[日号]",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.hourPattern": {
+    "value": "(?<!\\d){h}点(?!\\d)",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.hourMinutePattern": {
+    "value": "(?<!\\d){h}点{mm}(?!\\d)",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.pmHourPattern": {
+    "value": "(?:下午|晚上){h}[时点](?!\\d)",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.soldOutWords": {
+    "value": [
+      "售罄",
+      "sold out"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.freeWords": {
+    "value": [
+      "无需门票",
+      "免费参与",
+      "免费入场",
+      "免费参观"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.bookingWords": {
+    "value": [
+      "预约"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.ticketWords": {
+    "value": [
+      "票价",
+      "门票价钱",
+      "购票",
+      "开票",
+      "公开发售"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.registrationWords": {
+    "value": [
+      "报名",
+      "registration"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.registrationClosePattern": {
+    "value": "(?:报名|registration)[\\s\\S]{0,40}?(?:截止|close)[\\s\\S]{0,30}?(?:(\\d{1,2})月(\\d{1,2})日|on\\s+(",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.provinces": {
+    "value": [
+      "河北",
+      "山西",
+      "辽宁",
+      "吉林",
+      "黑龙江",
+      "江苏",
+      "浙江",
+      "安徽",
+      "福建",
+      "江西",
+      "山东",
+      "河南",
+      "湖北",
+      "湖南",
+      "广东",
+      "海南",
+      "四川",
+      "贵州",
+      "云南",
+      "陕西",
+      "甘肃",
+      "青海",
+      "台湾",
+      "内蒙古",
+      "广西",
+      "西藏",
+      "宁夏",
+      "新疆"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.provinceSuffixes": {
+    "value": [
+      "维吾尔自治区",
+      "壮族自治区",
+      "回族自治区",
+      "自治区",
+      "省"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.provinceSuffix": {
+    "value": "省",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.regionSuffix": {
+    "value": "自治区",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.eventNameRemovedWords": {
+    "value": [
+      "2026",
+      "2027",
+      "演唱会",
+      "演唱會",
+      "巡回",
+      "巡迴",
+      "澳门站",
+      "澳門站",
+      "澳门",
+      "澳門",
+      "珠海",
+      "横琴",
+      "橫琴",
+      "中国",
+      "中國",
+      "国际",
+      "國際",
+      "全球",
+      "第十六届",
+      "荣誉呈献",
+      "荣誉",
+      "呈献",
+      "独家呈现",
+      "秋季"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.dateForms": {
+    "value": [
+      "{m}月{d}日",
+      "{m}月{d}号",
+      "{m}月{d}號"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.dateFormYear": {
+    "value": "{y}年{m}月{d}日",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.rangeSigns": {
+    "value": "-–—~～至到",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.pmTimeWords": {
+    "value": [
+      "晚",
+      "下午",
+      "pm",
+      "點",
+      "点",
+      "時",
+      "时"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.zhuhai": {
+    "value": "珠海",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.hengqin": {
+    "value": "横琴",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  }
 }

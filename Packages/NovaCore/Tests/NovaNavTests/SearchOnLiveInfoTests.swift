@@ -13,7 +13,7 @@ let shanghai = TimeZone(identifier: "Asia/Shanghai")!
 
 func liveInfo(webSearch: Bool, weather: RecordingQWeather, search: any PlaceSearch = FixedSearch(places: [])) -> (LiveInfoExecutor, NavigationController) {
     let location = FixedLocation()
-    let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: []), location: location, clock: ManualClock())
+    let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: []), location: location, clock: ManualClock(), language: .zh)
     return (LiveInfoExecutor(webSearch: webSearch, navigation: nav, geocoder: FakeGeocoder(), location: location,
                              now: { phoneNow }, zone: { shanghai }, amapLookup: EchoLookup(), qweather: weather), nav)
 }

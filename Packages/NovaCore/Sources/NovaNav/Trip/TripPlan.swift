@@ -386,7 +386,7 @@ public enum TripPlanFile {
 /// §16: the named plans (at most 20, newest first) and the 「上一个清单」 slot.
 public struct SavedTripPlans: Sendable, Hashable {
     public static let maxPlans = 20
-    public static let previousName = "上一个清单"
+    public static let previousName = LanguagePack.zh.result.tripPreviousName
 
     public struct Entry: Sendable, Hashable {
         public let name: String
@@ -547,7 +547,7 @@ public struct TripAsked: Sendable, Hashable, Codable {
         }
         // F-15b §76 item 4 (T-040zzc): `days` 0 and 「没说」 are not said.
         func said(_ s: String?) -> String? {
-            s.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty || $0 == Self.notSaid ? nil : $0 }
+            s.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty || LanguagePack.understood({ $0.trip.notSaid }).contains($0) ? nil : $0 }
         }
         self.init(text: t, must: list("must"), days: value["days"]?.intValue.map { Int($0) }.flatMap { $0 > 0 ? $0 : nil },
                   city: said(value["city"]?.stringValue), notes: list("notes"),
@@ -570,14 +570,14 @@ public struct TripAsked: Sendable, Hashable, Codable {
     }
 
     /// §76 item 4: the value of `when` and `city` the driver did not say.
-    public static let notSaid = "没说"
+    public static let notSaid = LanguagePack.zh.trip.notSaid[0]
 
     /// §64 item 2: the driver asked for events (in `text` or `notes`).
     public var wantsEvents: Bool {
         let all = ([text] + notes).joined(separator: " ").lowercased()
         return Self.eventWords.contains(where: all.contains)
     }
-    static let eventWords = ["展", "活动", "漫展", "演出", "cosplay", "节", "嘉年华", "音乐会", "比赛"]
+    static let eventWords = LanguagePack.understood { $0.trip.eventWords }
 }
 
 /// F-15b §64 item 3 (T-040zq): a time-limited event placed on a sight (the venue).
@@ -639,8 +639,8 @@ public struct TripEvent: Sendable, Hashable, Codable {
         return city.map { "\(missing) · \($0)" } ?? missing
     }
     public var venueMissingText: String? { venueMissingText(.zh) }
-    public static let venueMissing = "场馆未找到"
-    public static let datesMissing = "日期未找到"
+    public static let venueMissing = LanguagePack.zh.core.venueMissing
+    public static let datesMissing = LanguagePack.zh.core.datesMissing
     /// §66 item 4: 「11-28–11-29」 (month and day of `start` and `end`), or 「日期未找到」.
     public var shortDates: String {
         guard datesFound != false else { return Self.datesMissing }
@@ -652,12 +652,13 @@ public struct TripEvent: Sendable, Hashable, Codable {
 /// §64 item 1: 「第1天 · 11月25日 周三」, or 「第1天」 without a start date.
 public enum TripDayLabel {
     public static func text(day d: Int, asked: TripAsked?) -> String {
-        guard let date = asked?.date(ofDay: d) else { return "第\(d + 1)天" }
-        return "第\(d + 1)天 · \(date.month)月\(date.day)日 \(weekday(date))"
+        let pack = LanguagePack.zh
+        guard let date = asked?.date(ofDay: d) else { return pack.result.planTextDay(n: d + 1) }
+        return pack.result.planTextDayDate(n: d + 1, weekday: weekday(date), month: date.month, day: date.day)
     }
 
     public static func weekday(_ day: EventDay) -> String {
-        "周" + ["日", "一", "二", "三", "四", "五", "六"][weekdayIndex(day)]
+        LanguagePack.zh.format.weekdaysShort[weekdayIndex(day)]
     }
 
     /// The weekday of `day`, 0 = Sunday (also the index into the pack's `format.weekdaysShort`).

@@ -135,7 +135,7 @@ struct TripDaysTests {
         #expect(await store.events(cities: ["澳门"], from: "2026-11-27", to: "2026-12-27").count == 1)
         #expect(await store.events(cities: ["珠海"], from: "2026-11-27", to: "2026-12-27").count == 1)
         let finder = EventFinder(store: store, work: nil) { _ in fatalError("no search") }
-        let r = await FindEventsExecutor(finder: finder).execute(ToolCall(id: CallID("f")!, name: "find_events",
+        let r = await FindEventsExecutor(finder: finder, pack: .zh).execute(ToolCall(id: CallID("f")!, name: "find_events",
             arguments: ["cities": ["珠海"], "from": "2026-11-27", "to": "2026-12-10"]))
         guard case .array(let items)? = r.data["events"] else { Issue.record("\(r)"); return }
         var ids: [String] = []

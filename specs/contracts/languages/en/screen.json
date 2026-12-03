@@ -320,5 +320,14 @@
   "core.routeFaster": "faster",
   "core.routeShorter": "shorter",
   "core.routeNoToll": "no tolls",
-  "core.distanceKm": "{km} km away"
+  "core.distanceKm": "{km} km away",
+  "core.tripFailedShort": "failed",
+  "core.tripPlannerFailed": "The planner did not finish",
+  "core.eventsProgress": "Checked {done}/{total}",
+  "core.eventsNotFinished": "The event search did not finish",
+  "core.venueMissingInCity": "Venue not found · {city}",
+  "camera.notConfigured": "Looking at pictures is not set up yet.",
+  "camera.permissionDenied": "No camera access; allow it in Settings.",
+  "camera.rearUnavailable": "The rear camera is not available right now.",
+  "camera.authFailed": "The image service key is not valid."
 }

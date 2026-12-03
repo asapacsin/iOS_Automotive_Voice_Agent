@@ -137,7 +137,7 @@ struct NavigationModePerTripTests {
     func trip(_ mode: NaviMode, location: any LocationProvider) async -> (NavigationController, ScriptedNaviEngine) {
         let engine = ScriptedNaviEngine(routes: [route(1, meters: 12_300, seconds: 1_500)])
         let nav = NavigationController(search: FixedSearch(places: stations), engine: engine, location: location,
-                                       clock: ManualClock(), mode: { mode })
+                                       clock: ManualClock(), mode: { mode }, language: .zh)
         await nav.start()
         return (nav, engine)
     }

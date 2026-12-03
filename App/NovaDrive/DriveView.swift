@@ -152,7 +152,7 @@ struct PanelCloseButton: View {
             Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.white, .black.opacity(0.6))
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
-        .accessibilityLabel(PanelCloseTap.label(panel))
+        .accessibilityLabel(PanelCloseTap.label(panel, pack: runtime.pack))
         .accessibilityIdentifier(PanelCloseTap.identifier(panel))
     }
 }

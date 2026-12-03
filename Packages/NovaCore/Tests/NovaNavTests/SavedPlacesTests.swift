@@ -46,7 +46,7 @@ struct SavedPlacesTests {
 
     func navigation(_ engine: ScriptedNaviEngine, search: CountingSearch, saved: SavedPlaces) async -> NavigationController {
         let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock(),
-                                       saved: saved)
+                                       saved: saved, language: .zh)
         await nav.start()
         return nav
     }

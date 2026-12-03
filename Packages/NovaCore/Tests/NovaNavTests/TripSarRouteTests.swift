@@ -49,13 +49,13 @@ private struct TimesRig {
         let lines = self.lines
         let clock = ManualClock()
         let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: [route(1, meters: 9_000, seconds: 900)]),
-                                       location: NoLocation(), clock: clock, onTripLine: { lines.append($0) })
+                                       location: NoLocation(), clock: clock, language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         planner = TripPlanner(search: search, navigation: nav, origin: { GeoCoordinate(latitude: 22.27, longitude: 113.5, datum: .gcj02) },
                               clock: clock, onLine: { lines.append($0) },
                               times: TripTimes(service: amap, clock: clock, retryDelay: .milliseconds(1)),
                               abroadTimes: TripTimes(service: osrm, clock: clock, minGap: .zero),
-                              plannerModel: ScriptPlanner(answers))
+                              plannerModel: ScriptPlanner(answers), language: .zh)
         await planner.connectCards()
     }
     func line(_ prefix: String) -> [String] { lines.withLock { $0 }.filter { $0.hasPrefix(prefix) } }

@@ -110,7 +110,7 @@ struct TripSetPlanTests {
         // Pure: a visited stop keeps its day.
         var plan = before
         plan.mark(day: 1, index: 1, .visited)
-        let moved = TripPlanner.planProblems([[], [TripPlanner.WrittenStop(id: ids["A"])]], old: plan)
+        let moved = TripPlanner.planProblems([[], [TripPlanner.WrittenStop(id: ids["A"])]], old: plan, pack: .zh)
         #expect(moved == ["A已经去过或跳过，要留在第1天"])
     }
 
@@ -232,10 +232,10 @@ struct TripPlanScreenTests {
     func viewModel() async {
         let seen = TripLines()
         let nav = NavigationController(search: TripSearch(sapporo), engine: ScriptedNaviEngine(routes: []), location: NoLocation(),
-                                       clock: ManualClock())
+                                       clock: ManualClock(), language: .zh)
         await nav.start()
         let planner = TripPlanner(search: TripSearch(sapporo), navigation: nav, origin: { nil }, clock: ManualClock(),
-                                  onPlan: { plan in seen.append("days=\(plan.dayCount) stops=\(plan.stopCount) day=\(plan.currentDay)") })
+                                  onPlan: { plan in seen.append("days=\(plan.dayCount) stops=\(plan.stopCount) day=\(plan.currentDay)") }, language: .zh)
         _ = await planner.execute(setPlan([[stop(name: "A"), stop(name: "无此地")], [stop(name: "B")]]))
         _ = await planner.tap(.day(2), moving: false)
         #expect(seen.withLock { $0 }.suffix(2) == ["days=2 stops=3 day=1", "days=2 stops=3 day=2"])
@@ -253,11 +253,11 @@ struct TripClearConfirmTests {
     func row205() async {
         let turns = TripLines()
         let nav = NavigationController(search: TripSearch(sapporo), engine: ScriptedNaviEngine(routes: []), location: NoLocation(),
-                                       clock: ManualClock())
+                                       clock: ManualClock(), language: .zh)
         await nav.start()
         let lines = TripLines()
         let planner = TripPlanner(search: TripSearch(sapporo), navigation: nav, origin: { nil }, clock: ManualClock(),
-                                  onLine: { lines.append($0) }, driverTurns: { turns.withLock { $0 }.count })
+                                  onLine: { lines.append($0) }, driverTurns: { turns.withLock { $0 }.count }, language: .zh)
         _ = await planner.execute(setPlan([[stop(name: "A"), stop(name: "B")]]))
         turns.append("driver: 把行程拿回去")
         let asked = await planner.execute(clearCall())
@@ -298,7 +298,7 @@ struct TripSetPlanReviewTests {
             [TripPlanner.WrittenStop(id: ids["A"]), TripPlanner.WrittenStop(id: hotelID)],
             [TripPlanner.WrittenStop(id: hotelID), TripPlanner.WrittenStop(id: ids["B"]), TripPlanner.WrittenStop(name: "C")],
         ]
-        #expect(TripPlanner.planProblems(written, old: plan) == [])
+        #expect(TripPlanner.planProblems(written, old: plan, pack: .zh) == [])
     }
 
     @Test("T-040zb F-15b row 197 (review): the background retry places nothing while set_trip_plan runs; the edit is not OPTIONS_STALE")

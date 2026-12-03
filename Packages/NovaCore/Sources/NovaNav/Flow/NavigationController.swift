@@ -225,7 +225,7 @@ public actor NavigationController: ToolExecutor {
 
     public init(search: any PlaceSearch, engine: any NaviEngine, location: any LocationProvider,
                 clock: any NovaClock, tuning: NavigationTuning = NavigationTuning(), saved: SavedPlaces? = nil,
-                mode: (@Sendable () -> NaviMode)? = nil, nearFirst: NearFirstSearch? = nil, language: AppLanguage = .zh,
+                mode: (@Sendable () -> NaviMode)? = nil, nearFirst: NearFirstSearch? = nil, language: AppLanguage,
                 onTripLine: @escaping @Sendable (String) -> Void = { _ in },
                 onChange: @escaping @Sendable (NavigationFlowState) -> Void = { _ in }) {
         self.language = language

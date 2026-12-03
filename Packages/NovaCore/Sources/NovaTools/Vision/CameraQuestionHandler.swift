@@ -169,14 +169,14 @@ public actor CameraQuestionHandler: ToolExecutor {
     }
 
     /// The app's own screen line for a camera result with no answer (the tap path with no session).
-    public static func screenLine(_ result: ToolResult) -> String? {
+    public static func screenLine(_ result: ToolResult, pack: LanguagePack) -> String? {
         switch result.code {
-        case .notConfigured?: "看图功能还没有配置。"
-        case .cameraPermissionDenied?: "摄像头没有权限，请在设置里允许。"
+        case .notConfigured?: pack.camera.notConfigured
+        case .cameraPermissionDenied?: pack.camera.permissionDenied
         case .cameraUnavailable?: result.data["facts"]?["camera"] == .string(CameraLens.rearView.rawValue)
-            ? "后面的摄像头现在用不了。" : "摄像头现在用不了。"
-        case .authFailed?: "看图服务的密钥无效。"
-        default: result.advice?.components(separatedBy: "请如实").first
+            ? pack.camera.rearUnavailable : pack.notice.theCameraIsNot
+        case .authFailed?: pack.camera.authFailed
+        default: result.advice?.components(separatedBy: pack.result.cameraAdviceTruthMarker).first
         }
     }
 

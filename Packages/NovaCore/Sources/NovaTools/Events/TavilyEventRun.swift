@@ -29,9 +29,7 @@ public enum EventText {
     static func isLatin(_ c: Character) -> Bool { c.isASCII && c.isLetter }
 
     /// §46 item 5: the words removed from an event's name before its key names are taken.
-    public static let removedWords = ["2026", "2027", "演唱会", "演唱會", "巡回", "巡迴", "澳门站", "澳門站", "澳门", "澳門", "珠海",
-                                      "横琴", "橫琴", "中国", "中國", "国际", "國際", "全球", "第十六届", "荣誉呈献", "荣誉", "呈献",
-                                      "独家呈现", "秋季"]
+    public static let removedWords = LanguagePack.source.eventNameRemovedWords
     /// §46 item 5: removed as whole Latin words.
     public static let removedLatin: Set<String> = ["fancon", "in", "macau", "macao", "x"]
 
@@ -89,8 +87,13 @@ public enum EventDates {
     static func forms(_ d: EventDay) -> [String] {
         let m = d.month, day = d.day, y = d.year
         let mm = m < 10 ? "0\(m)" : "\(m)", dd = day < 10 ? "0\(day)" : "\(day)"
-        var f = ["\(m)月\(day)日", "\(m)月\(day)号", "\(m)月\(day)號", "\(m).\(day)", "\(mm).\(dd)", "\(m)/\(day)", "\(mm)-\(dd)",
-                 "\(y).\(mm).\(dd)", "\(y)-\(mm)-\(dd)", "\(y)年\(m)月\(day)日"]
+        func form(_ t: String) -> String {
+            t.replacingOccurrences(of: "{y}", with: "\(y)").replacingOccurrences(of: "{m}", with: "\(m)")
+                .replacingOccurrences(of: "{d}", with: "\(day)")
+        }
+        var f = LanguagePack.source.dateForms.map(form)
+            + ["\(m).\(day)", "\(mm).\(dd)", "\(m)/\(day)", "\(mm)-\(dd)", "\(y).\(mm).\(dd)", "\(y)-\(mm)-\(dd)",
+               form(LanguagePack.source.dateFormYear)]
         f.append("\(english[m - 1]) \(day)")
         f.append("\(day) \(english[m - 1])")
         return f
@@ -141,7 +144,7 @@ public enum EventDates {
         guard !starts.isEmpty else { return false }
         if end == start { return true }
         if !forms(end).flatMap({ matches($0, in: t) }).isEmpty { return true }
-        let signs = Set("-–—~～至到")
+        let signs = Set(LanguagePack.source.rangeSigns)
         let endDay = "\(end.day)"
         for s in starts {
             let tail = Array(t[s.upperBound..<min(t.count, s.upperBound + 20)])
@@ -362,7 +365,7 @@ public enum EventFacts {
         let h12 = h >= 13 ? h - 12 : h
         guard !EventDates.matches("\(h12)", in: q).isEmpty else { return false }
         let qs = String(q)
-        return ["晚", "下午", "pm", "點", "点", "時", "时"].contains { qs.contains($0) }
+        return LanguagePack.source.pmTimeWords.contains { qs.contains($0) }
     }
 }
 
@@ -384,7 +387,7 @@ public struct TavilyEventRun: EventSearching {
 
     /// Item 2: the call's cities with 「横琴」 after 珠海.
     static func withHengqin(_ cities: [String]) -> [String] {
-        cities.flatMap { $0 == "珠海" ? ["珠海", "横琴"] : [$0] }
+        cities.flatMap { $0 == LanguagePack.source.zhuhai ? [LanguagePack.source.zhuhai, LanguagePack.source.hengqin] : [$0] }
     }
 
     /// Item 2: the three queries (q1 all cities; q2 澳门/香港; q3 the others; an empty group uses all cities). With
@@ -392,7 +395,8 @@ public struct TavilyEventRun: EventSearching {
     public static func queries(_ r: EventRequest) -> [EventQuery] {
         let when = EventSearchRun.when(r)
         let all = withHengqin(r.cities)
-        let sar = r.cities.filter { ["澳门", "香港"].contains($0) }, other = r.cities.filter { !["澳门", "香港"].contains($0) }
+        let sarNames = [LanguagePack.source.macau, LanguagePack.source.hongKong]
+        let sar = r.cities.filter { sarNames.contains($0) }, other = r.cities.filter { !sarNames.contains($0) }
         let g2 = sar.isEmpty ? all : withHengqin(sar), g3 = other.isEmpty ? all : withHengqin(other)
         func q(_ cities: [String], _ kinds: String, covers: [String]) -> EventQuery {
             EventQuery(text: (cities + [when, kinds]).joined(separator: " "), city: r.cities.first ?? "", kind: covers.first,
@@ -401,9 +405,10 @@ public struct TavilyEventRun: EventSearching {
         var out: [EventQuery]
         let given = r.kinds.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? [] : r.kindList
         if given.isEmpty {
-            out = [q(all, "展览展会 AI 科技展 航展", covers: ["展览展会", "AI 科技展"]),
-                   q(g2, "演唱会 演出时间表 FANCON", covers: ["演唱会 演出"]),
-                   q(g3, "演唱会 嘉年华 电音节 马拉松", covers: ["演唱会 演出", "漫展 ACG", "节庆活动"])]
+            let text = LanguagePack.source.tavilyGroupTexts, kind = EventSearchRun.kind
+            out = [q(all, text[0], covers: [kind(0), kind(3)]),
+                   q(g2, text[1], covers: [kind(2)]),
+                   q(g3, text[2], covers: [kind(2), kind(1), kind(4)])]
         } else {
             let slots = r.name.isEmpty ? 3 : 2
             var groups = given.prefix(slots).map { [$0] }
@@ -458,7 +463,7 @@ public struct TavilyEventRun: EventSearching {
     }
 
     static func city(_ text: String, in cities: [String]) -> String? {
-        if cities.contains("珠海"), EventText.norm(text).contains("横琴") { return "珠海" }
+        if cities.contains(LanguagePack.source.zhuhai), EventText.norm(text).contains(LanguagePack.source.hengqin) { return LanguagePack.source.zhuhai }
         return EventSearchRun.city(text, in: cities)
     }
 
@@ -769,7 +774,7 @@ public struct TavilyEventRun: EventSearching {
         if let (r, u) = await first(Array((page?.images ?? []).prefix(EventPoster.pageImages))) {
             return (r, u, "page", count, readings, [])
         }
-        let search = try? await web.search("\(p.candidate.name) 海报", images: true)
+        let search = try? await web.search("\(p.candidate.name) " + LanguagePack.source.posterWord, images: true)
         if let (r, u) = await first(Array((search?.images ?? []).prefix(EventPoster.searchImages))) {
             return (r, u, "search", count, readings, search?.hits ?? [])
         }

@@ -64,7 +64,7 @@ struct LiveInfoExecutorTests {
                   geocoder: any ReverseGeocoder = FakeGeocoder(), clock: ManualClock = ManualClock()) async
         -> LiveInfoExecutor {
         let nav = NavigationController(search: FixedSearch(places: []), engine: ScriptedNaviEngine(routes: []),
-                                       location: location, clock: clock)
+                                       location: location, clock: clock, language: .zh)
         return LiveInfoExecutor(navigation: nav, geocoder: geocoder, location: location, qweather: weather)
     }
 

@@ -245,8 +245,8 @@ public enum TripPlannerShape {
     /// §66 item 7, §68: a found place's city: 澳门 / 香港 from the adcode (82 / 81), else 高德's `city`.
     public static func cityOf(_ place: Place) -> String? {
         if let code = place.adcode {
-            if code.hasPrefix("82") { return "澳门" }
-            if code.hasPrefix("81") { return "香港" }
+            if code.hasPrefix("82") { return LanguagePack.source.macau }
+            if code.hasPrefix("81") { return LanguagePack.source.hongKong }
         }
         return place.city
     }
@@ -255,7 +255,7 @@ public enum TripPlannerShape {
     public static func sameCity(_ a: String?, _ b: String?) -> Bool {
         func bare(_ c: String?) -> String {
             var s = c?.trimmingCharacters(in: .whitespaces) ?? ""
-            for suffix in ["特别行政区", "市"] where s.hasSuffix(suffix) { s = String(s.dropLast(suffix.count)) }
+            for suffix in [LanguagePack.source.sarSuffix, LanguagePack.source.citySuffix] where s.hasSuffix(suffix) { s = String(s.dropLast(suffix.count)) }
             return s
         }
         let x = bare(a), y = bare(b)
@@ -269,11 +269,11 @@ public enum TripPlannerShape {
 
     /// §64 item 4 with §66: a linked event's confirmed dates checked against the day (none confirmed: not checked,
     /// §66 item 6); an event with no list entry (§66 item 2) is the fact 「<title>=活动表里没有」 and is kept as written.
-    public static func eventFact(_ event: TripEvent, date: EventDay?) -> String? {
-        guard event.linked == true else { return "\(event.title)=活动表里没有" }
+    public static func eventFact(_ event: TripEvent, date: EventDay?, pack: LanguagePack) -> String? {
+        guard event.linked == true else { return pack.result.tripEventNotListed(title: event.title) }
         guard let date, event.datesFound == true else { return nil }
         if date.description < event.start || date.description > event.end {
-            return "\(event.title)开放\(event.start)～\(event.end)，这天是\(date)"
+            return pack.result.tripEventClosedDay(title: event.title, start: event.start, end: event.end, date: date)
         }
         return nil
     }
@@ -297,7 +297,7 @@ public enum TripPlannerShape {
     /// unknown: 「<title><HH:MM>开始，到<city>的车程查不到」 (the city a leg with no time leads into, one across cities
     /// first). nil: on time, or no start time.
     public static func startFact(title: String, time: String, before: [(minutes: Int, legIn: Int?, city: String?)],
-                                 legIn: Int?, city: String) -> String? {
+                                 legIn: Int?, city: String, pack: LanguagePack) -> String? {
         let parts = time.split(separator: ":").compactMap { Int($0) }
         guard parts.count == 2 else { return nil }
         let start = parts[0] * 60 + parts[1]
@@ -309,12 +309,13 @@ public enum TripPlannerShape {
         if !unknown.isEmpty {
             // A leg across two known cities first; a leg into a stop not on the map (no city) names the event's city.
             let leg = unknown.first { $0.from != nil && $0.to != nil && !sameCity($0.from, $0.to) } ?? unknown[0]
-            let to = ["特别行政区", "市"].reduce(leg.to ?? city) { $0.hasSuffix($1) ? String($0.dropLast($1.count)) : $0 }
-            return "\(title)\(time)开始，到\(to)的车程查不到"
+            let to = [LanguagePack.source.sarSuffix, LanguagePack.source.citySuffix]
+                .reduce(leg.to ?? city) { $0.hasSuffix($1) ? String($0.dropLast($1.count)) : $0 }
+            return pack.result.tripEventDriveUnknown(title: title, time: time, to: to)
         }
         let arrive = dayStartMinutes + before.reduce(0) { $0 + $1.minutes } + legs.reduce(0) { $0 + ($1.minutes ?? 0) }
         guard arrive > start - startSlackMinutes else { return nil }
-        return "\(title)\(time)开始，按行程" + String(format: "%02d:%02d", arrive / 60, arrive % 60) + "才到"
+        return pack.result.tripEventLate(title: title, time: time, arrive: String(format: "%02d:%02d", arrive / 60, arrive % 60))
     }
 
     /// §62 items 2-3: a change: the current plan in item 2's shape (with each stop's lookup facts), `asked` and
@@ -335,6 +336,7 @@ public enum TripPlannerShape {
             return .string(s.place.name + "·" + (s.place.city ?? "") + (s.place.district ?? ""))
         }
         func city(_ s: TripStop) -> JSONValue { (s.place.city ?? plan.city).map(JSONValue.string) ?? .null }
+        let mapKey = LanguagePack.source.planMapKey
         let count = plan.days.count
         return .object(["days": .array(plan.days.enumerated().map { d, day in
             let stops = day.stops
@@ -345,13 +347,13 @@ public enum TripPlannerShape {
                     // §63 (T-040zp): a hotel merged with its sight is shown to the planner in its own shape again.
                     if s.visitMinutes > 0 {
                         sights.append(.object(["name": .string(s.asked.isEmpty ? s.place.name : s.asked), "city": city(s),
-                                               "minutes": .int(Int64(s.visitMinutes)), "地图": fact(s)]))
+                                               "minutes": .int(Int64(s.visitMinutes)), mapKey: fact(s)]))
                     }
                     continue
                 }
                 if s.role == .start || s.role == .end { continue }
                 var o: [String: JSONValue] = ["name": .string(s.asked.isEmpty ? s.place.name : s.asked), "city": city(s),
-                                              "minutes": .int(Int64(s.visitMinutes)), "地图": fact(s)]
+                                              "minutes": .int(Int64(s.visitMinutes)), mapKey: fact(s)]
                 // F-15b §67 item 1 (T-040zt): the looked-up text, when it is not the name.
                 if s.location != s.asked, !s.location.isEmpty { o["location"] = .string(s.location) }
                 // F-15b §73 item 5 (T-040zz): the planner gets back its own `query` (never shown to the driver).
@@ -362,7 +364,7 @@ public enum TripPlannerShape {
             }
             let stay: JSONValue = closing.map {
                 var o: [String: JSONValue] = ["name": .string($0.asked.isEmpty ? $0.place.name : $0.asked), "city": city($0),
-                                              "地图": fact($0)]
+                                              mapKey: fact($0)]
                 if $0.query != $0.asked, $0.query != $0.location, !$0.query.isEmpty { o["query"] = .string($0.query) }
                 return .object(o)
             } ?? .null
@@ -456,10 +458,8 @@ public enum TripPlannerShape {
     public static func daysWrong(want: Int, got: Int, pack: LanguagePack) -> String {
         pack.prompt.tripPlannerDaysWrong(want: "\(want)", got: "\(got)")
     }
-    public static func daysChangedNext(_ n: Int) -> String {
-        "行程没改成：规划助手排不进\(n)天。跟司机说原来的行程没变，问他去掉哪些地方或要不要改天数。"
-    }
-    public static let daysMissingNext = "司机没说玩几天，先问他。"
+    public static func daysChangedNext(_ n: Int, pack: LanguagePack) -> String { pack.result.tripDaysChangedNext(days: n) }
+    public static func daysMissingNext(_ pack: LanguagePack) -> String { pack.result.tripDaysMissingNext }
 
     /// F-15b §67 item 4 (T-040zt): 「地图没找到 <location>（<name>）」.
     public static func notFound(location: String, name: String, pack: LanguagePack) -> String {
@@ -489,7 +489,7 @@ public enum TripPlannerShape {
     }
 
     /// §62 item 4 with §61 item 2: words the counts never carry (advice or a verdict).
-    public static let adviceWords = ["换", "去掉", "加", "挪", "太满", "考虑"]
+    public static let adviceWords = LanguagePack.zh.trip.countsAdviceWords
 
     // MARK: Results (§62 items 6-7)
 

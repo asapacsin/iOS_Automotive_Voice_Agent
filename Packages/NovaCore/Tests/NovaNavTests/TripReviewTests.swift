@@ -19,11 +19,11 @@ private struct ReviewRig {
         let clock = self.clock
         let search = TripSearch(tianjin)
         let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: [route(1, meters: 9_000, seconds: 900)]),
-                                       location: NoLocation(), clock: clock, onTripLine: { lines.append($0) })
+                                       location: NoLocation(), clock: clock, language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         let turn = self.turn
         planner = TripPlanner(search: search, navigation: nav, origin: { GeoCoordinate(latitude: 39.1, longitude: 117.2, datum: .gcj02) },
-                              clock: clock, onLine: { lines.append($0) }, driverTurns: { turn.value.withLock { $0 } })
+                              clock: clock, onLine: { lines.append($0) }, driverTurns: { turn.value.withLock { $0 } }, language: .zh)
         board = WorkProgressBoard(clock: clock)
         await planner.setWork(board)
         await planner.connectCards()

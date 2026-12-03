@@ -99,7 +99,7 @@ struct DestinationSearchTests {
     func verbatimRetry() async {
         let search = RecordingSearch(["去日月贝": [place("日月贝", 2_000)]])
         let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: [route(1, meters: 1, seconds: 60)]),
-                                       location: NoLocation(), clock: ManualClock())
+                                       location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         let result = await nav.execute(tool("navigate_to", ["destination": "去日月贝"]))
         #expect(result.ok)
@@ -113,7 +113,7 @@ struct DestinationSearchTests {
         let search = RecordingSearch(["加油站": [place("中石化", 800), place("中石油", 1_200)]])
         let fix = LocationFix(coordinate: wgsFix, horizontalAccuracyMeters: 30, timestamp: .zero)
         let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: []),
-                                       location: FixLocation(fix: fix), clock: ManualClock())
+                                       location: FixLocation(fix: fix), clock: ManualClock(), language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "附近的加油站"]))
         let center = search.centers.withLock { $0 }.first
@@ -138,7 +138,7 @@ struct DestinationSearchTests {
         let search = RecordingSearch(["珠海站": [place("珠海站", 3_000)]])
         let clock = ManualClock(start: now)
         let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: []),
-                                       location: FixLocation(fix: fix(age: .minutes(11), accuracy: 10)), clock: clock)
+                                       location: FixLocation(fix: fix(age: .minutes(11), accuracy: 10)), clock: clock, language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         #expect(search.log.withLock { $0 } == ["text 珠海站"])
@@ -171,7 +171,7 @@ struct AlongRouteTests {
     func navigating(_ search: RecordingSearch) async -> NavigationController {
         let engine = ScriptedNaviEngine(routes: [RouteSummary(id: RouteID(1), lengthMeters: 12_000, durationSeconds: 900,
                                                               tollYuan: 0, trafficLights: 3, label: nil, polyline: line)])
-        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock())
+        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         _ = await nav.execute(tool("choose_navigation_option", ["index": .int(1)]))
@@ -181,7 +181,7 @@ struct AlongRouteTests {
     @Test("F-18 along_route when not navigating → NOT_NAVIGATING")
     func notNavigating() async {
         let nav = NavigationController(search: RecordingSearch(), engine: ScriptedNaviEngine(routes: []),
-                                       location: NoLocation(), clock: ManualClock())
+                                       location: NoLocation(), clock: ManualClock(), language: .zh)
         let result = await nav.alongRoute(category: "fuel")
         #expect(result.code == .notNavigating)
     }
@@ -230,7 +230,7 @@ struct AlongRouteTests {
         let engine = HeldStopEngine(ScriptedNaviEngine(routes: [RouteSummary(
             id: RouteID(1), lengthMeters: 12_000, durationSeconds: 900, tollYuan: 0, trafficLights: 3, label: nil,
             polyline: line)]))
-        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock())
+        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         _ = await nav.execute(tool("choose_navigation_option", ["index": .int(1)]))
@@ -257,10 +257,10 @@ struct AlongRouteTests {
         #expect(result.ok && result.data["opening_hours"] == "06:00-23:00")
         #expect(await nav.placeDetails(target: .int(2)).code == .noOptionsOnScreen)
         let idle = NavigationController(search: search, engine: ScriptedNaviEngine(routes: []), location: NoLocation(),
-                                        clock: ManualClock())
+                                        clock: ManualClock(), language: .zh)
         #expect(await idle.placeDetails(target: "destination").code == .noDestination)
         let unknown = NavigationController(search: RecordingSearch(["X": [place("X", 1), place("Y", 2)]]),
-                                           engine: ScriptedNaviEngine(routes: []), location: NoLocation(), clock: ManualClock())
+                                           engine: ScriptedNaviEngine(routes: []), location: NoLocation(), clock: ManualClock(), language: .zh)
         _ = await unknown.execute(tool("navigate_to", ["destination": "X"]))
         #expect(await unknown.placeDetails(target: .int(1)).code == .noResults)
     }
@@ -275,7 +275,7 @@ struct NavigateWhileGuidingTests {
                                       "加油站": [place("中石化A", 900), place("中石化B", 4_000)]])
         let engine = ScriptedNaviEngine(routes: [RouteSummary(id: RouteID(1), lengthMeters: 3_000, durationSeconds: 600,
                                                               tollYuan: 0, trafficLights: 3, label: nil, polyline: [])])
-        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock())
+        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         _ = await nav.execute(tool("choose_navigation_option", ["index": .int(1)]))

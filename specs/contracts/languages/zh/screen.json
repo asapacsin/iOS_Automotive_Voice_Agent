@@ -317,5 +317,14 @@
   "core.routeFaster": "更快",
   "core.routeShorter": "更短",
   "core.routeNoToll": "不收费",
-  "core.distanceKm": "距离 {km} 公里"
+  "core.distanceKm": "距离 {km} 公里",
+  "core.tripFailedShort": "失败",
+  "core.tripPlannerFailed": "规划没做成",
+  "core.eventsProgress": "已查{done}/{total}",
+  "core.eventsNotFinished": "活动没查完",
+  "core.venueMissingInCity": "场馆未找到 · {city}",
+  "camera.notConfigured": "看图功能还没有配置。",
+  "camera.permissionDenied": "摄像头没有权限，请在设置里允许。",
+  "camera.rearUnavailable": "后面的摄像头现在用不了。",
+  "camera.authFailed": "看图服务的密钥无效。"
 }

@@ -114,7 +114,7 @@ struct FindEventsTests {
         """#
         let lines = Lines()
         let store = EventStore(storage: MemoryEventStorage(), now: { noon }, zone: { shanghai })
-        let tool = FindEventsExecutor(finder: finder(store, searcher, Extract(json), lines: lines))
+        let tool = FindEventsExecutor(finder: finder(store, searcher, Extract(json), lines: lines), pack: .zh)
         let r = await tool.execute(findCall(["cities": ["珠海", "澳门"], "from": "2026-11-25", "to": "2026-12-31"]))
         #expect(r.ok && r.data["source"] == "search" && r.data["dropped"] == 4, "\(r)")
         guard case .array(let list)? = r.data["events"] else { Issue.record("no events"); return }
@@ -151,7 +151,7 @@ struct FindEventsTests {
         let store = EventStore(storage: MemoryEventStorage(), now: { at.withLock { $0 } }, zone: { shanghai })
         let searcher = Searches()
         let said = Mutex<[String]>([])
-        let tool = FindEventsExecutor(finder: finder(store, searcher, Extract(#"{"events": []}"#)),
+        let tool = FindEventsExecutor(finder: finder(store, searcher, Extract(#"{"events": []}"#)), pack: .zh,
                                       onHandoff: { l in said.withLock { $0.append(l) } })
         let args: JSONValue = ["cities": ["澳门"], "from": "2026-11-25", "to": "2026-11-29", "kinds": "免费展览"]
         let first = await tool.execute(findCall(args))
@@ -177,7 +177,7 @@ struct FindEventsTests {
         let lines = Lines()
         let steps = Lines()
         let store = EventStore(storage: MemoryEventStorage(), now: { noon }, zone: { shanghai })
-        let tool = FindEventsExecutor(finder: finder(store, searcher, Extract(json), lines: lines, steps: steps))
+        let tool = FindEventsExecutor(finder: finder(store, searcher, Extract(json), lines: lines, steps: steps), pack: .zh)
         let r = await tool.execute(findCall(["cities": ["珠海", "广州"], "from": "2026-11-25", "to": "2026-12-31"]))
         #expect(r.ok && r.data["source"] == "search", "\(r)")
         #expect(lines.all.last?.contains("queries=10 failed=3 kept=1") == true, "\(lines.all)")
@@ -187,7 +187,7 @@ struct FindEventsTests {
 
         let none = Searches(failing: Set(all))
         let failed = await FindEventsExecutor(finder: finder(EventStore(storage: MemoryEventStorage(), now: { noon }, zone: { shanghai }),
-                                                             none, Extract("{}")))
+                                                             none, Extract("{}")), pack: .zh)
             .execute(findCall(["cities": ["珠海", "广州"], "from": "2026-11-25", "to": "2026-12-31"]))
         #expect(!failed.ok && failed.data["next"]?.stringValue == FindEventsExecutor.failedNext)
     }
@@ -206,7 +206,7 @@ struct FindEventsTests {
             EventSearchRun(searcher: Searches { _ in EventSearchAnswer(text: "a", sources: [acgSource]) }, extractor: Refuses(),
                            clock: ManualClock(), now: { noon }, onLine: lines.add)
         }
-        let r = await FindEventsExecutor(finder: f).execute(findCall(["cities": ["珠海"], "from": "2026-11-25", "to": "2026-11-29"]))
+        let r = await FindEventsExecutor(finder: f, pack: .zh).execute(findCall(["cities": ["珠海"], "from": "2026-11-25", "to": "2026-11-29"]))
         #expect(!r.ok && r.data["next"]?.stringValue == FindEventsExecutor.failedNext)
         let line = lines.all.first { $0.hasPrefix("events extract failed ") } ?? ""
         #expect(line.hasPrefix(#"events extract failed status=400 body={"code":"InvalidParameter""#))

@@ -71,5 +71,6 @@
   "note.tripPlace": "行程位置（{trip}）",
   "reask.newest": "请回答我最新的这句话：「{words}」",
   "reask.plain": "请回应我刚才说的话。",
-  "note.tripPlan": "行程：{plan}"
+  "note.tripPlan": "行程：{plan}",
+  "note.guidanceRelay": "请一字不改地朗读下面这句导航提示，不要添加或省略任何内容：{text}"
 }
