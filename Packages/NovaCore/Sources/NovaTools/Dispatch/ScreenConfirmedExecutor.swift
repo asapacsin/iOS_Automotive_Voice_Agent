@@ -26,9 +26,9 @@ public struct ScreenConfirmedExecutor: ToolExecutor {
     /// F-09b §17 item 4 (T-031zb): the panels `exit_navigation_mode` closes itself through `close` when one is the top
     /// (the navigation panels and `tripScreen` go through the navigation flow, as before), with the name her `next` uses.
     public static let ownClose: [ScreenPanel: Phrase] = [
-        .tripDetail: Phrase(zh: "地方卡片", en: "the place card"), .tripPlans: Phrase(zh: "我的行程", en: "the trips list"),
-        .camera: Phrase(zh: "摄像头画面", en: "the camera view"), .musicCard: Phrase(zh: "音乐卡片", en: "the music card"),
-        .mapPin: Phrase(zh: "地图标记", en: "the map pin"),
+        .tripDetail: Phrase(byPack: { $0.result.panelTripDetail }), .tripPlans: Phrase(byPack: { $0.result.panelTripPlans }),
+        .camera: Phrase(byPack: { $0.result.panelCamera }), .musicCard: Phrase(byPack: { $0.result.panelMusicCard }),
+        .mapPin: Phrase(byPack: { $0.result.panelMapPin }),
     ]
 
     private let inner: any ToolExecutor

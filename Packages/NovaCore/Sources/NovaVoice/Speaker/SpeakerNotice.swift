@@ -3,8 +3,8 @@ import NovaKit
 /// §14 item 8: what the screen says when the lock drops a sentence or a wake word. Text only: no sound, no driver line,
 /// no turn. Pure.
 public enum SpeakerRejectionNotice {
-    public static let speech = "没听出是录入的声音，这句没有发送"
-    public static let wake = "没听出是录入的声音，没有唤醒"
+    public static let speech = LanguagePack.zh.speaker.notEnrolledNotSent
+    public static let wake = LanguagePack.zh.speaker.notEnrolledNoWake
     /// Shown for 3 s; a new one restarts it.
     public static let duration = NovaDuration.seconds(3)
 

@@ -37,13 +37,13 @@ struct PlanRig {
         self.files = files
         let lines = self.lines
         nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: clock,
-                                   onTripLine: { lines.append($0) })
+                                   language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         let start = Date(timeIntervalSince1970: 1_000_000)
         let tick = Mutex(0.0)
         planner = TripPlanner(search: search, navigation: nav, origin: { origin }, clock: clock, files: files,
                               now: { tick.withLock { $0 += 60; return start.addingTimeInterval($0) } },
-                              onLine: { lines.append($0) })
+                              onLine: { lines.append($0) }, language: .zh)
     }
 
     func run(_ name: String, _ args: [String: JSONValue]) async -> ToolResult { await planner.execute(trip(name, args)) }
@@ -217,10 +217,10 @@ struct TripReviewFixTests {
     func rig(_ search: HeldPhotoSearch) async -> (NavigationController, TripPlanner, ScriptedNaviEngine, TripLines) {
         let engine = ScriptedNaviEngine(routes: [route(1, meters: 20_000, seconds: 1_800)])
         let lines = TripLines()
-        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock())
+        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         let planner = TripPlanner(search: search, navigation: nav, origin: { origin }, clock: ManualClock(),
-                                  onLine: { lines.append($0) })
+                                  onLine: { lines.append($0) }, language: .zh)
         return (nav, planner, engine, lines)
     }
 
@@ -229,10 +229,10 @@ struct TripReviewFixTests {
         let search = HeldPhotoSearch(hold: true)
         let seen = Mutex<[TripList]>([])
         let engine = ScriptedNaviEngine(routes: [route(1, meters: 20_000, seconds: 1_800)])
-        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock())
+        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         let planner = TripPlanner(search: search, navigation: nav, origin: { origin }, clock: ManualClock(),
-                                  onChange: { list in seen.withLock { $0.append(list) } })
+                                  onChange: { list in seen.withLock { $0.append(list) } }, language: .zh)
         _ = await planner.execute(planCall(["places": names(["古文化街", "五大道", "瓷房子"])]))
         for _ in 0..<2000 where search.waiting < TripTuning().parallelLookups { try? await Task.sleep(for: .milliseconds(1)) }
         _ = await planner.tap(.move(from: 3, to: 1), moving: false)

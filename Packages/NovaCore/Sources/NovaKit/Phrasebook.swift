@@ -71,11 +71,9 @@ public enum Phrasebook {
     // MARK: Guidance (F-26 §5 item 8, T-095e)
 
     /// The route engine's own spoken lines (F-15a §8).
-    public static let offRoute = Phrase(zh: "已偏离路线，正在重新规划。", en: "You are off the route. Recalculating.")
-    public static let signalWeak = Phrase(zh: "定位信号弱，导航暂停更新。",
-                                          en: "The location signal is weak. Guidance is paused.")
-    public static let rerouteFailed = Phrase(zh: "重新规划失败，继续按原路线。",
-                                             en: "Recalculating failed. Continuing on the current route.")
+    public static let offRoute = Phrase(byPack: { $0.spoken.guidanceOffRoute })
+    public static let signalWeak = Phrase(byPack: { $0.spoken.guidanceSignalWeak })
+    public static let rerouteFailed = Phrase(byPack: { $0.spoken.guidanceRerouteFailed })
     // MARK: App's own lines (F-26 §5 item 4; F-05a §15 item 5; F-27 §6: spoken.json, agent.json `reask.*`)
 
     public static let fallbackLine = Phrase(byPack: { $0.spoken.didNotCatch })
@@ -128,24 +126,12 @@ public enum Phrasebook {
 
     // MARK: Weekdays and weather words (F-26 §5 item 4: code-table words in the app language)
 
-    public static let weekdays: [Phrase] = [
-        Phrase(zh: "星期日", en: "Sunday"), Phrase(zh: "星期一", en: "Monday"), Phrase(zh: "星期二", en: "Tuesday"),
-        Phrase(zh: "星期三", en: "Wednesday"), Phrase(zh: "星期四", en: "Thursday"), Phrase(zh: "星期五", en: "Friday"),
-        Phrase(zh: "星期六", en: "Saturday"),
-    ]
+    public static let weekdays: [Phrase] = (0..<7).map { i in Phrase(byPack: { $0.format.weekdays[i] }) }
     /// The WMO words of `ForecastWeather.wmo` (F-18 §26 item 7) and 未知.
-    public static let weatherWords: [Phrase] = [
-        Phrase(zh: "晴", en: "clear"), Phrase(zh: "大致晴", en: "mainly clear"), Phrase(zh: "局部多云", en: "partly cloudy"),
-        Phrase(zh: "阴", en: "overcast"), Phrase(zh: "雾", en: "fog"), Phrase(zh: "雾凇", en: "rime fog"),
-        Phrase(zh: "小毛毛雨", en: "light drizzle"), Phrase(zh: "毛毛雨", en: "drizzle"), Phrase(zh: "大毛毛雨", en: "dense drizzle"),
-        Phrase(zh: "冻毛毛雨", en: "freezing drizzle"), Phrase(zh: "小雨", en: "light rain"), Phrase(zh: "中雨", en: "moderate rain"),
-        Phrase(zh: "大雨", en: "heavy rain"), Phrase(zh: "冻雨", en: "freezing rain"), Phrase(zh: "小雪", en: "light snow"),
-        Phrase(zh: "中雪", en: "moderate snow"), Phrase(zh: "大雪", en: "heavy snow"), Phrase(zh: "雪粒", en: "snow grains"),
-        Phrase(zh: "小阵雨", en: "light showers"), Phrase(zh: "阵雨", en: "showers"), Phrase(zh: "强阵雨", en: "violent showers"),
-        Phrase(zh: "小阵雪", en: "light snow showers"), Phrase(zh: "大阵雪", en: "heavy snow showers"),
-        Phrase(zh: "雷阵雨", en: "thunderstorm"), Phrase(zh: "雷阵雨伴有冰雹", en: "thunderstorm with hail"),
-        Phrase(zh: "未知", en: "unknown"),
-    ]
+    /// `format.weatherWords` (services.json): the WMO words in `ForecastWeather.wmoIndex` order, the last one unknown.
+    public static let weatherWords: [Phrase] = LanguagePack.zh.format.weatherWords.indices.map { i in
+        Phrase(byPack: { $0.format.weatherWords[i] })
+    }
 
     // MARK: Trip and navigation notes (F-26 §5 item 3, T-095b review; F-15b §29, §57; F-27 §6: agent.json `note.*`)
 

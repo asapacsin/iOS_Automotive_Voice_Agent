@@ -42,7 +42,7 @@ struct ToolReplyStage2ToolsTests {
             let rules = values(r.data["must_not"])
             #expect(rules.contains("claim_started") && rules.contains("claim_done") && rules.contains("describe_view"))
             #expect(r.data["next"]?.stringValue?.contains("不要描述画面") == true)
-            #expect(CameraQuestionHandler.screenLine(r) == line, "\(code)")
+            #expect(CameraQuestionHandler.screenLine(r, pack: .zh) == line, "\(code)")
         }
     }
 

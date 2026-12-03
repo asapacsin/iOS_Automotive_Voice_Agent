@@ -21,9 +21,9 @@ public struct ConnectionNotice: Sendable {
 
     public static let showAfter = NovaDuration.seconds(1)
     public static let backFor = NovaDuration.seconds(3)
-    public static let reconnectingText = "重新连接中…"
-    public static let backText = "已重新连接"
-    public static let failedText = "连接失败，点按重试"
+    public static let reconnectingText = LanguagePack.zh.connection.reconnecting
+    public static let backText = LanguagePack.zh.connection.reconnected
+    public static let failedText = LanguagePack.zh.connection.connectionFailedTapTo
 
     /// F-26 §5 item 4 (T-095b): the three texts in the app language, from the Phrasebook.
     public static func reconnectingText(_ language: AppLanguage) -> String { Phrasebook.reconnecting.text(language) }

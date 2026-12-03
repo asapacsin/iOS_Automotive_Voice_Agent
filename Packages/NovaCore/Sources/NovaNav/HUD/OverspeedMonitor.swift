@@ -23,7 +23,7 @@ public struct OverspeedMonitor: Sendable {
     /// Camera-over-facility precedence is PROPOSED pending `OverspeedAlert.kt` via EVIDENCE_REQUEST.
     public var limitKmh: Int { cameraLimitKmh > 0 ? cameraLimitKmh : facilityLimitKmh }
 
-    public static func alertText(limitKmh: Int) -> String { "您已超速，限速\(limitKmh)公里" }
+    public static func alertText(limitKmh: Int) -> String { LanguagePack.zh.spoken.overspeed(kmh: limitKmh) }
 
     /// Keeps the nearest camera that carries a limit; cameras with limit 0 carry no data.
     public mutating func observe(cameras: [CameraInfo]) {

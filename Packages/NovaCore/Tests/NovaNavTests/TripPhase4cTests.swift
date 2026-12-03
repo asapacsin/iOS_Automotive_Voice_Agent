@@ -56,7 +56,7 @@ struct TripPhase4cTests {
         let fix = LocationFix(coordinate: GeoCoordinate(latitude: 35.68, longitude: 139.76, datum: .wgs84),
                               horizontalAccuracyMeters: 20, timestamp: .zero)
         let nav = NavigationController(search: FakeApple(["古文化街": [jp("古文化街", lat: 39.1, lng: 117.2, country: "CN")]]), engine: engine, location: FixLocation(fix: fix),
-                                       clock: ManualClock())
+                                       clock: ManualClock(), language: .zh)
         await nav.start()
         await nav.setAbroad(search: FakeApple(["浅草寺 (Senso-ji)": [jp("浅草寺", lat: 35.71)]]), center: { _ in
             GeoCoordinate(latitude: 35.6812, longitude: 139.7671, datum: .gcj02)

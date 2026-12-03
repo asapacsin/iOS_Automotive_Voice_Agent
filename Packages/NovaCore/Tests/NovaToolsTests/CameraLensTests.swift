@@ -141,7 +141,7 @@ struct CameraLensTests {
         #expect(rear.code == .cameraUnavailable)
         // F-09b §13 item 4 (T-031m): the lens is a fact; the screen line is the app's own.
         #expect(rear.data["facts"]?["camera"] == .string(CameraLens.rearView.rawValue))
-        #expect(CameraQuestionHandler.screenLine(rear) == "后面的摄像头现在用不了。")
+        #expect(CameraQuestionHandler.screenLine(rear, pack: .zh) == "后面的摄像头现在用不了。")
         #expect(rear.data["answer"] == nil)
         #expect(await handler.lens == .frontView)
         #expect(await handler.switchLens() == nil)

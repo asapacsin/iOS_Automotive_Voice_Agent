@@ -34,7 +34,7 @@ struct AbroadPhotoRig {
         self.files = files
         let lines = self.lines
         let nav = NavigationController(search: amap, engine: ScriptedNaviEngine(routes: [route(1, meters: 5_000, seconds: 600)]),
-                                       location: NoLocation(), clock: ManualClock())
+                                       location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         let apple = FakeApple([
             sensoAsked: [jp("浅草寺", lat: 35.7148, lng: 139.7967)],
@@ -42,7 +42,7 @@ struct AbroadPhotoRig {
         ])
         planner = TripPlanner(search: amap, navigation: nav, origin: { GeoCoordinate(latitude: 35.68, longitude: 139.76, datum: .gcj02) },
                               clock: ManualClock(), files: files, onLine: { lines.append($0) }, abroadSearch: apple,
-                              abroadPhotos: photos)
+                              abroadPhotos: photos, language: .zh)
     }
 
     func make() async {

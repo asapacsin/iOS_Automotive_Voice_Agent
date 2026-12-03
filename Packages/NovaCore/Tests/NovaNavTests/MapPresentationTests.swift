@@ -26,7 +26,7 @@ struct MapPresentationTests {
     func afterCancel() async {
         let engine = ScriptedNaviEngine(routes: routes)
         let nav = NavigationController(search: FixedSearch(places: [place("珠海站", 3_000)]), engine: engine,
-                                       location: NoLocation(), clock: ManualClock())
+                                       location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         #expect(!MapPresentation(await nav.current).routes.isEmpty)
@@ -40,9 +40,9 @@ struct MapPresentationTests {
         let clock = ManualClock()
         let stations = [place("珠海站", 3_000), place("珠海北站", 9_000)]
         let voice = NavigationController(search: FixedSearch(places: stations), engine: ScriptedNaviEngine(routes: routes),
-                                         location: NoLocation(), clock: clock)
+                                         location: NoLocation(), clock: clock, language: .zh)
         let tapped = NavigationController(search: FixedSearch(places: stations), engine: ScriptedNaviEngine(routes: routes),
-                                          location: NoLocation(), clock: clock)
+                                          location: NoLocation(), clock: clock, language: .zh)
         await voice.start()
         await tapped.start()
         _ = await voice.execute(tool("navigate_to", ["destination": "珠海站"]))

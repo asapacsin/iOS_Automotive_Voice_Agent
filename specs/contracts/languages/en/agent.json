@@ -71,5 +71,6 @@
   "note.tripPlace": "trip location ({trip})",
   "reask.newest": "Please answer my latest words: “{words}”",
   "reask.plain": "Please answer what I just said.",
-  "note.tripPlan": "Trip: {plan}"
+  "note.tripPlan": "Trip: {plan}",
+  "note.guidanceRelay": "Read the following navigation prompt aloud word for word, adding or leaving out nothing: {text}"
 }

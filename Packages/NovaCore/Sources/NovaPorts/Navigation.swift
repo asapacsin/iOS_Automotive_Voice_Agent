@@ -326,7 +326,7 @@ extension Place {
         guard !rest.isEmpty, statusWords.contains(where: inner.contains) else { return (name, nil) }
         return (rest, inner)
     }
-    public static let statusWords = ["暂停", "停业", "歇业", "关闭", "装修"]
+    public static let statusWords = LanguagePack.source.closedStatusWords
 
     /// §75 item 1: the same place with its status tag split from the name (unchanged without one, or once split).
     public func splittingStatus() -> Place {
@@ -454,19 +454,20 @@ public enum SpecialRegion: String, Sendable, Hashable, CaseIterable {
     case macau, hongKong
 
     public static let adcodePrefixes = ["82", "81"]
-    public static let cities: Set<String> = ["澳门", "澳门特别行政区", "香港", "香港特别行政区"]
+    public static let cities: Set<String> = [LanguagePack.source.macau, LanguagePack.source.macauSar, LanguagePack.source.hongKong,
+                                           LanguagePack.source.hongKongSar]
 
     public var adcodePrefix: String { self == .macau ? "82" : "81" }
-    public var provinceName: String { self == .macau ? "澳门特别行政区" : "香港特别行政区" }
+    public var provinceName: String { self == .macau ? LanguagePack.source.macauSar : LanguagePack.source.hongKongSar }
     /// The short name put in front of a retried lookup (§71 item 2b).
-    public var shortName: String { self == .macau ? "澳门" : "香港" }
+    public var shortName: String { self == .macau ? LanguagePack.source.macau : LanguagePack.source.hongKong }
 
     public static func isSpecial(_ city: String?) -> Bool { region(ofCity: city) != nil }
 
     /// The SAR a lookup city names exactly (§68's list); nil for any other city.
     public static func region(ofCity city: String?) -> SpecialRegion? {
         guard let c = city?.trimmingCharacters(in: .whitespaces), cities.contains(c) else { return nil }
-        return c.hasPrefix("澳门") ? .macau : .hongKong
+        return c.hasPrefix(LanguagePack.source.macau) ? .macau : .hongKong
     }
 
     /// §70 item 1: how a place is in a SAR (`adcode` or `province`); nil when it is in neither.

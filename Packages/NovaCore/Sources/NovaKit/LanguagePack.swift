@@ -16,10 +16,21 @@ extension LanguagePack {
         return (phraseLists[id] ?? []) + others.flatMap { $0 }
     }
 
-    /// F-27 §4 item 3 (T-096f): a driver-word list of every pack together (understanding stays wider than speaking),
-    /// in pack-code order. A list one pack does not have is empty there.
+    /// F-27 §4 item 3 (T-096f): a driver-word list of this pack and of the packs in its `alsoUnderstands`, this pack
+    /// first, each word once.
+    public func understood(_ list: (LanguagePack) -> [String]) -> [String] {
+        LanguagePack.once(([self] + alsoUnderstands.compactMap { LanguagePack.all[$0] }).flatMap(list))
+    }
+
+    /// F-27 §4 item 3 (T-096f): a driver-word list for code that runs before a pack is chosen or is shared by every
+    /// run: what any pack understands (each pack with its `alsoUnderstands`), in pack-code order, each word once.
     public static func understood(_ list: (LanguagePack) -> [String]) -> [String] {
-        all.keys.sorted().compactMap { all[$0] }.flatMap(list)
+        once(all.keys.sorted().compactMap { all[$0] }.flatMap { $0.understood(list) })
+    }
+
+    static func once(_ words: [String]) -> [String] {
+        var seen = Set<String>()
+        return words.filter { seen.insert($0).inserted }
     }
 
     /// A `word=number` list of a pack (`date.weekdayNumbers`, `date.searchRelative`…) as pairs, in list order; an
@@ -29,6 +40,20 @@ extension LanguagePack {
             guard let eq = item.lastIndex(of: "="), let n = Int(item[item.index(after: eq)...]) else { return nil }
             return (String(item[..<eq]), n)
         }
+    }
+
+    /// A `key=value` list of a pack (`source.photonTags`, `audioTest.rejectionLabels`…) as pairs, split at the first
+    /// `=`, in list order; an item without `=` is skipped (T-096f).
+    public static func pairs(_ items: [String]) -> [(key: String, value: String)] {
+        items.compactMap { item in
+            guard let eq = item.firstIndex(of: "=") else { return nil }
+            return (String(item[..<eq]), String(item[item.index(after: eq)...]))
+        }
+    }
+
+    /// `pairs` as a lookup table (the first item of a key wins).
+    public static func table(_ items: [String]) -> [String: String] {
+        Dictionary(pairs(items).map { ($0.key, $0.value) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// `numbered` of one-character words, as a lookup table (later items win).

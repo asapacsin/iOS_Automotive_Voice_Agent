@@ -15,7 +15,7 @@ struct ShownPlacesTests {
     func row11c() async {
         let search = CountingSearch(places: [huafa, other])
         let engine = ScriptedNaviEngine(routes: [route(1, meters: 3_000, seconds: 600)])
-        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock())
+        let nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         let shown = ShownPlaces()
         await nav.setShownPlaces(shown)
@@ -43,7 +43,7 @@ struct ShownPlacesTests {
         // Chinese mode keeps nothing (no ShownPlaces): the same name is searched.
         let zhSearch = CountingSearch(places: [huafa])
         let zh = NavigationController(search: zhSearch, engine: ScriptedNaviEngine(routes: [route(1, meters: 1, seconds: 1)]),
-                                      location: NoLocation(), clock: ManualClock())
+                                      location: NoLocation(), clock: ManualClock(), language: .zh)
         await zh.start()
         _ = await zh.execute(tool("navigate_to", ["destination": "Zhuhai Huafa Shopping Center"]))
         #expect(zhSearch.queries.withLock { $0.count } == 1)
@@ -75,7 +75,7 @@ struct ShownPlacesTests {
         }
         let search = CountingSearch(places: places)
         let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: [route(1, meters: 900, seconds: 200)]),
-                                       location: NoLocation(), clock: ManualClock())
+                                       location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         await nav.setShownPlaces(ShownPlaces())
         _ = await nav.execute(tool("navigate_to", ["destination": "星巴克"]))

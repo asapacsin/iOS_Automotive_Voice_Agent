@@ -42,10 +42,10 @@ struct PhotoRig {
         let engine = ScriptedNaviEngine(routes: [route(1, meters: 20_000, seconds: 1_800)])
         let lines = self.lines
         nav = NavigationController(search: search, engine: engine, location: NoLocation(), clock: ManualClock(),
-                                   onTripLine: { lines.append($0) })
+                                   language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         planner = TripPlanner(search: search, navigation: nav, origin: { origin }, clock: ManualClock(),
-                              onLine: { lines.append($0) })
+                              onLine: { lines.append($0) }, language: .zh)
     }
 
     func make(_ places: [String]) async {

@@ -27,15 +27,15 @@ public struct ContextPlace: Sendable, Hashable {
     public static func city(formatted: String, district: String?) -> String? {
         var head = formatted
         if let district, !district.isEmpty, let r = formatted.range(of: district) { head = String(formatted[..<r.lowerBound]) }
-        for end in ["自治区", "特别行政区", "省"] {
+        for end in LanguagePack.source.provinceEnds {
             if let r = head.range(of: end) {
                 // A special administrative region is the city itself (澳门特别行政区).
-                if end == "特别行政区" { return String(head[..<r.upperBound]) }
+                if end == LanguagePack.source.sarSuffix { return String(head[..<r.upperBound]) }
                 head = String(head[r.upperBound...])
                 break
             }
         }
-        for end in ["自治州", "地区", "市", "州", "盟"] {
+        for end in LanguagePack.source.cityEnds {
             if let r = head.range(of: end) { return String(head[..<r.upperBound]) }
         }
         return head.isEmpty || district == nil ? nil : head

@@ -21,17 +21,14 @@ public struct FindEventsExecutor: ToolExecutor {
     /// §39 item 7.
     /// F-27 §6 (T-096c): spoken.json `spoken.handoff.events` (`zh` reference here; the executor says its pack's).
     public static let handoffLine = LanguagePack.zh.spoken.handoffEvents
-    public static let stepStart = "正在查活动"
-    public static func stepProgress(done: Int, of total: Int) -> String { "已查\(done)/\(total)" }
+    public static let stepStart = LanguagePack.zh.core.workEvents
+    public static func stepProgress(done: Int, of total: Int) -> String { LanguagePack.zh.core.eventsProgress(done: done, total: total) }
 
     /// Item 1: a province is never a city.
-    static let provinces: Set<String> = [
-        "河北", "山西", "辽宁", "吉林", "黑龙江", "江苏", "浙江", "安徽", "福建", "江西", "山东", "河南", "湖北", "湖南", "广东",
-        "海南", "四川", "贵州", "云南", "陕西", "甘肃", "青海", "台湾", "内蒙古", "广西", "西藏", "宁夏", "新疆",
-    ]
+    static let provinces = Set(LanguagePack.source.provinces)
     static func isProvince(_ name: String) -> Bool {
         var n = name
-        for suffix in ["维吾尔自治区", "壮族自治区", "回族自治区", "自治区", "省"] where n.hasSuffix(suffix) {
+        for suffix in LanguagePack.source.provinceSuffixes where n.hasSuffix(suffix) {
             n = String(n.dropLast(suffix.count))
             break
         }
@@ -44,7 +41,7 @@ public struct FindEventsExecutor: ToolExecutor {
     private let pack: LanguagePack
 
     /// `onHandoff` says item 7's line (the guidance voice, as for `plan_trip`); not called on a store hit.
-    public init(finder: EventFinder, pack: LanguagePack = .zh, onHandoff: @escaping @Sendable (String) async -> Void = { _ in }) {
+    public init(finder: EventFinder, pack: LanguagePack, onHandoff: @escaping @Sendable (String) async -> Void = { _ in }) {
         self.finder = finder
         self.pack = pack
         self.onHandoff = onHandoff
@@ -223,7 +220,7 @@ public actor EventFinder {
             work?.clear(.handoff)
             return .searched(await store.events(cities: r.cities, from: from, to: to, verified: v), outcome)
         } catch {
-            work?.finish("活动没查完", failed: true)
+            work?.finish(LanguagePack.zh.core.eventsNotFinished, failed: true)
             return .failed(error)
         }
     }
@@ -232,14 +229,14 @@ public actor EventFinder {
 /// F-18 §35 item 5 (T-046x): the city of a regeo address (「广东省珠海市香洲区…」 → 珠海) or of a trip city, for the
 /// app-open refresh. Direct-administered cities and SARs come first; nil when no city is found.
 public enum EventCity {
-    static let whole = ["北京", "上海", "天津", "重庆", "澳门", "香港"]
+    static let whole = LanguagePack.source.wholeCities
 
     public static func from(address: String) -> String? {
         let text = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let w = whole.first(where: { text.hasPrefix($0) || text.hasPrefix("中国" + $0) }) { return w }
+        if let w = whole.first(where: { text.hasPrefix($0) || text.hasPrefix(LanguagePack.source.china + $0) }) { return w }
         var rest = Substring(text)
-        if let p = rest.range(of: "省") ?? rest.range(of: "自治区") { rest = rest[p.upperBound...] }
-        if let c = rest.range(of: "市") {
+        if let p = rest.range(of: LanguagePack.source.provinceSuffix) ?? rest.range(of: LanguagePack.source.regionSuffix) { rest = rest[p.upperBound...] }
+        if let c = rest.range(of: LanguagePack.source.citySuffix) {
             let city = String(rest[..<c.lowerBound])
             return city.isEmpty || city.count > 8 || FindEventsExecutor.isProvince(city) ? nil : city
         }

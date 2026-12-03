@@ -51,7 +51,7 @@ public enum EventPicture {
 
     /// §43 item 4b: 「<event name> <YYYY> 海报」 (the start's year).
     public static func query(_ e: EventEntry) -> String {
-        "\(e.name) \(EventDay(e.start)?.year ?? 0) 海报"
+        "\(e.name) \(EventDay(e.start)?.year ?? 0) " + LanguagePack.source.posterWord
     }
 
     /// Lower-cased, spaces removed.

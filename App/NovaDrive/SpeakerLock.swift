@@ -284,7 +284,7 @@ struct SpeakerLockSection: View {
         if let note { Text(ScreenText.localized(note)).font(.footnote).foregroundStyle(.red) }
         // §16 item 6: the buttons from `SpeakerLockSettings` (no 校准).
         ForEach(SpeakerLockSettings.buttons(status), id: \.self) { title in
-            if title == "删除声纹" {
+            if title == LanguagePack.zh.speaker.deleteVoiceId {
                 Button(ScreenText.localized(title), role: .destructive) { confirmDelete = true }
                     .confirmationDialog(String(localized: "speaker.deleteVoiceIdConfirm", bundle: L10n.bundle), isPresented: $confirmDelete, titleVisibility: .visible) {
                         Button(String(localized: "settings.delete", bundle: L10n.bundle), role: .destructive) { SpeakerLockService.shared.deleteProfile(); refresh() }

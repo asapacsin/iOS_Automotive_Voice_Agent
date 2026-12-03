@@ -38,10 +38,10 @@ public enum EventSourceCheck {
     /// Item 1a: the venue when the text has it right after a place word (then optionally 「广东」/「广东省」 and one of the
     /// call's cities, with or without 「市」); empty otherwise. F-15b §77 item 4 (T-040zzd): checked whole, never split.
     public static func venue(_ venue: String, in texts: [Text], cities: [String]) -> [String] {
-        let cityGroup = cities.isEmpty ? "" : "(?:(?:" + cities.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|") + ")市?)?"
+        let cityGroup = cities.isEmpty ? "" : "(?:(?:" + cities.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|") + ")" + LanguagePack.source.citySuffix + "?)?"
         let whole = venue.trimmingCharacters(in: .whitespacesAndNewlines)
         return (whole.isEmpty ? [] : [whole]).filter { part in
-            let pattern = #"(?:地点|地址|场地|场馆|会场|举办地|在|于|at|venue)[\s：:]{0,3}(?:广东省|广东)?"# + cityGroup
+            let pattern = LanguagePack.source.venuePattern + cityGroup
                 + NSRegularExpression.escapedPattern(for: part)
             return texts.contains { has(pattern, in: $0.body) }
         }
@@ -57,7 +57,7 @@ public enum EventSourceCheck {
         let m = d.month, dd = d.day
         let mm = String(format: "%02d", m), d2 = String(format: "%02d", dd)
         return [
-            #"(?<!\d)0?\#(m)月0?\#(dd)[日号]"#,
+            LanguagePack.source.monthDayPattern.replacingOccurrences(of: "{m}", with: "\(m)").replacingOccurrences(of: "{d}", with: "\(dd)"),
             #"(?<![\d.])\#(m)\.\#(dd)(?![\d.])"#,
             #"(?<![\d/])\#(m)/\#(dd)(?![\d/])"#,
             #"(?<!\d)\#(mm)-\#(d2)(?!\d)"#,
@@ -82,7 +82,7 @@ public enum EventSourceCheck {
                 if end.year == start.year, end.month == start.month {
                     let after = body.substring(with: NSRange(location: m.location + m.length,
                                                              length: min(20, body.length - m.location - m.length)))
-                    if has(#"[-–—~～至到]\s*0?\#(end.day)[日号]"#, in: after) { return true }
+                    if has(LanguagePack.source.rangeEndPattern.replacingOccurrences(of: "{d}", with: "\(end.day)"), in: after) { return true }
                 }
             }
         }
@@ -97,10 +97,12 @@ public enum EventSourceCheck {
         let p = hhmm.split(separator: ":").compactMap { Int($0) }
         guard p.count == 2, (0...23).contains(p[0]), (0...59).contains(p[1]) else { return nil }
         let h = p[0], m = p[1], mm = String(format: "%02d", m)
-        var forms = [#"(?<!\d)0?\#(h):\#(mm)(?!\d)"#, m == 0 ? #"(?<!\d)\#(h)点(?!\d)"# : #"(?<!\d)\#(h)点\#(mm)(?!\d)"#]
+        var forms = [#"(?<!\d)0?\#(h):\#(mm)(?!\d)"#, m == 0 ? LanguagePack.source.hourPattern.replacingOccurrences(of: "{h}", with: "\(h)")
+                     : LanguagePack.source.hourMinutePattern.replacingOccurrences(of: "{h}", with: "\(h)")
+                        .replacingOccurrences(of: "{mm}", with: mm)]
         if h >= 12, m == 0 {
             let h12 = h - 12
-            forms += [#"(?:下午|晚上)\#(h12)[时点](?!\d)"#, #"(?<!\d)\#(h12)pm\b"#, #"(?<!\d)\#(h12) p\.m\."#]
+            forms += [LanguagePack.source.pmHourPattern.replacingOccurrences(of: "{h}", with: "\(h12)"), #"(?<!\d)\#(h12)pm\b"#, #"(?<!\d)\#(h12) p\.m\."#]
         }
         let pattern = forms.map { "(?:\($0))" }.joined(separator: "|")
         return texts.contains { has(pattern, in: $0.body) } ? String(format: "%02d:%02d", h, m) : nil
@@ -121,14 +123,15 @@ public enum EventSourceCheck {
         }
         func any(_ words: [String]) -> Bool { windows.contains { w in words.contains { w.range(of: $0, options: .caseInsensitive) != nil } } }
         var notes: [String] = []
-        if any(["售罄", "sold out"]) { notes.append("售罄") }
-        if any(["无需门票", "免费参与", "免费入场", "免费参观"]) { notes.append("免费") }
-        if any(["预约"]) { notes.append("需预约") }
-        if any(["票价", "门票价钱", "购票", "开票", "公开发售"]) { notes.append("需购票") }
+        let src = LanguagePack.source, say = LanguagePack.zh.result
+        if any(src.soldOutWords) { notes.append(say.eventTicketSoldOut) }
+        if any(src.freeWords) { notes.append(say.eventTicketFree) }
+        if any(src.bookingWords) { notes.append(say.eventTicketBooking) }
+        if any(src.ticketWords) { notes.append(say.eventTicketTickets) }
         if let close = windows.lazy.compactMap({ registrationClose($0, year: today.year) }).first {
-            notes.append(close < today ? "报名已截止" : "报名截止\(close.month)月\(close.day)日")
-        } else if any(["报名", "registration"]) {
-            notes.append("需报名")
+            notes.append(close < today ? say.eventTicketRegistrationClosed : say.eventTicketRegistrationUntil(month: close.month, day: close.day))
+        } else if any(src.registrationWords) {
+            notes.append(say.eventTicketRegistration)
         }
         return notes
     }
@@ -137,7 +140,7 @@ public enum EventSourceCheck {
     /// `on <English month> D`); the date in `year`.
     static func registrationClose(_ w: String, year: Int) -> EventDay? {
         let months = englishMonths.joined(separator: "|")
-        let pattern = #"(?:报名|registration)[\s\S]{0,40}?(?:截止|close)[\s\S]{0,30}?(?:(\d{1,2})月(\d{1,2})日|on\s+("#
+        let pattern = LanguagePack.source.registrationClosePattern
             + months + #")\s+(\d{1,2})(?!\d))"#
         guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
               let m = re.firstMatch(in: w, range: NSRange(location: 0, length: (w as NSString).length)) else { return nil }

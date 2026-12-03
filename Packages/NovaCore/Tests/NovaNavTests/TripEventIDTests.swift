@@ -61,7 +61,7 @@ private func rig(_ answers: [ScriptPlanner.Answer], table: [String: [Place]] = t
     let r = await LookupRig(answers, search: AmapLookupSearch(table))
     let f = await finder()
     await r.planner.setEvents(f)
-    if listed { _ = await FindEventsExecutor(finder: f).execute(findCall) }
+    if listed { _ = await FindEventsExecutor(finder: f, pack: .zh).execute(findCall) }
     return (r, f)
 }
 
@@ -79,7 +79,7 @@ struct TripEventIDTests {
     @Test("T-040zza F-15b §74 row 364: find_events lists X as e1, Y once per venue as e2a P / e2b Q with its own venue in facts; next ends with item 1's sentence")
     func row364() async throws {
         let f = await finder()
-        let result = await FindEventsExecutor(finder: f).execute(findCall)
+        let result = await FindEventsExecutor(finder: f, pack: .zh).execute(findCall)
         #expect(result.ok, "\(result)")
         guard case .array(let items)? = result.data["events"] else { Issue.record("no events"); return }
         // F-15b §77: one item per event; its venues listed, one id each.
@@ -89,7 +89,7 @@ struct TripEventIDTests {
                                        ["id": "e2b", "name": "澳门威尼斯人金光会展中心", "city": "澳门"]], "\(items[1])")
         #expect(result.data["next"]?.stringValue?.hasSuffix("同一个活动有几个场馆时分开列出，每个场馆一个 id。") == true)
         // Kept for the conversation: listed again, the same ids; a new conversation starts at e1.
-        _ = await FindEventsExecutor(finder: f).execute(findCall)
+        _ = await FindEventsExecutor(finder: f, pack: .zh).execute(findCall)
         #expect(await f.ids.chosen("e2b")?.venue == "澳门威尼斯人金光会展中心")
         await f.ids.reset()
         #expect(await f.ids.chosen("e2b") == nil)

@@ -151,7 +151,7 @@ public struct RecordHeader: Sendable, Hashable {
         out += agentLines
         if let voiceModel { out.append("voiceModel \(voiceModel)") }
         if let appLanguage { out.append("appLanguage \(appLanguage.rawValue)") }
-        out += ["comfortMode \(comfortMode)", "可以打断她 \(interruptible ? "on" : "off")",
+        out += ["comfortMode \(comfortMode)", LanguagePack.source.recordInterruptible + " \(interruptible ? "on" : "off")",
                 "speakingStyle \(speakingStyle)", "webSearch \(webSearch ? "on" : "off")"]
         if let searchKey { out.append("searchKey \(searchKey ? "saved" : "missing")") }
         if let startedBy { out.append("startedBy \(startedBy)") }
@@ -181,7 +181,7 @@ public enum BuildStamp {
 
     /// 设置's last 状态 row: 「版本 0.1.0 · b305c60」.
     public static func settingsLabel(short: String?, commit raw: String?) -> String {
-        "版本 \(short ?? "?") · \(commit(raw))"
+        LanguagePack.zh.settings.version(version: short ?? "?") + " · \(commit(raw))"
     }
 }
 
@@ -225,7 +225,7 @@ public struct ConversationRecorder: Sendable {
         func line(_ kind: String, _ content: String) -> String { "\(ms) \(kind) \(content)" }
         switch event {
         case .heardLocal(let words):
-            return settle(ms, reason: nil) + [line("heard-local", (words ?? "（没听清）") + " asr=stream")]
+            return settle(ms, reason: nil) + [line("heard-local", (words ?? LanguagePack.zh.core.unclearDriverLine) + " asr=stream")]
         case .asrModelRemoved(let bytes): return [line("asr-model", "removed bytes=\(bytes)")]
         case .heardGemini(let text): return [line("heard-gemini", text)]
         case .utterance(let id, let sent, let mute): return [line("utterance", "id=\(id) sent=\(sent) mute=\(mute)")]

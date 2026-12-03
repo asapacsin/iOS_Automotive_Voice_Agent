@@ -157,16 +157,28 @@ class LanguagePackTests(unittest.TestCase):
         found = gate.problems(root)
         self.assertEqual(len(found), 1, found)
         self.assertIn("A.swift: 1 Swift literal", found[0])
-        allow = root / gate.ALLOW
-        allow.write_text("Packages/NovaCore/Sources/NovaKit/A.swift 1\n", encoding="utf-8")
-        self.assertEqual(gate.problems(root), [])
-        allow.write_text("Packages/NovaCore/Sources/NovaKit/A.swift 2\n", encoding="utf-8")
-        self.assertTrue(any("lower its allow-list count" in p for p in gate.problems(root)))
-        (src / "A.swift").write_text('let a = "导航" + "再说"\n', encoding="utf-8")
-        allow.write_text("Packages/NovaCore/Sources/NovaKit/A.swift 1\n", encoding="utf-8")
-        self.assertTrue(any("may only shrink" in p for p in gate.problems(root)))
+        # T-096f: strict; an allow-list file is no longer read.
+        (root / "scripts" / "gates" / "language_packs_allow.txt").write_text(
+            "Packages/NovaCore/Sources/NovaKit/A.swift 1\n", encoding="utf-8")
+        self.assertEqual(len(gate.problems(root)), 1)
         (src / "A.swift").write_text('let a = "go"\n', encoding="utf-8")
-        self.assertTrue(any("remove it from the list" in p for p in gate.problems(root)))
+        self.assertEqual(gate.problems(root), [])
+
+    def test_t096f_source_services_same_in_every_pack(self):
+        packs = gen.load_all(ROOT)
+        self.assertEqual(gen.check(packs), [])
+        en = packs["en"]
+        en["services"]["source.china"] = "中华"
+        self.assertTrue(any("source data, the same in every pack" in p for p in gen.check(packs)))
+
+    def test_t096f_kws_tokens_in_model_token_list(self):
+        packs = gen.load_all(ROOT)
+        self.assertEqual(gen.kws_token_problems(packs), [])
+        packs["zh"]["phrases"]["stop.kwsTokens"] = ["b ié sh uō l e", "zz ié"]
+        self.assertTrue(any("'zz'" in p for p in gen.kws_token_problems(packs)))
+
+    def test_t096f_repository_has_no_words_in_code(self):
+        self.assertEqual(gate.counts(ROOT), {})
 
     def test_t096a_stale_generated_file_fails(self):
         (self.root / "Packages/NovaCore/Sources/NovaKit").mkdir(parents=True)

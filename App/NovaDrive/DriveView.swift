@@ -152,7 +152,7 @@ struct PanelCloseButton: View {
             Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.white, .black.opacity(0.6))
                 .frame(width: 44, height: 44).contentShape(Rectangle())
         }
-        .accessibilityLabel(PanelCloseTap.label(panel))
+        .accessibilityLabel(PanelCloseTap.label(panel, pack: runtime.pack))
         .accessibilityIdentifier(PanelCloseTap.identifier(panel))
     }
 }
@@ -810,7 +810,7 @@ private struct DriveContent: View {
         VStack {
             if UITestDrive.enabled {
                 // T-048: stands in for the driver's 「导航去珠海站」 in the simulator drive.
-                Button("导航去珠海站") { Task { await runtime.navigate(to: "珠海站") } }
+                Button(LanguagePack.zh.uitest.navigateButton) { Task { await runtime.navigate(to: LanguagePack.zh.uitest.navigateTo) } }
                     .accessibilityIdentifier("uitest-navigate")
             }
             voiceButton

@@ -129,7 +129,7 @@ public struct ShowPlaceTool: ToolExecutor {
     /// City compared: no spaces, a trailing 「市」 removed (高德 `cityname` 清远市 is her 清远).
     static func sameCity(_ s: String) -> String {
         var t = s.filter { !$0.isWhitespace }
-        if t.hasSuffix("市"), t.count > 1 { t.removeLast() }
+        if t.hasSuffix(LanguagePack.source.citySuffix), t.count > 1 { t.removeLast() }
         return t
     }
 

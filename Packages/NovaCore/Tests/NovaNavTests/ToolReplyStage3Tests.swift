@@ -36,7 +36,7 @@ struct ToolReplyStage3Tests {
         let stations = [place("珠海站", 3_000), place("珠海北站", 9_000)]
         let nav = NavigationController(search: FixedSearch(places: stations),
                                        engine: ScriptedNaviEngine(routes: [route(1, meters: 12_300, seconds: 1_500)]),
-                                       location: NoLocation(), clock: ManualClock())
+                                       location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         let listed = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         expectSuccess(listed, "listed")

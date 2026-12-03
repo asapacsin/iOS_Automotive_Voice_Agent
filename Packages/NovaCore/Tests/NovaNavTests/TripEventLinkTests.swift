@@ -223,7 +223,7 @@ struct TripEventLinkTests {
         // No confirmed dates: 「日期未找到」, not checked against the day.
         let noDates = TripPlannerShape.linkedEvent(entry("某展", venue: "", start: "2026-12-01", end: "2026-12-02",
                                                         venueVia: "none", datesVia: "none"), hall: nil)
-        #expect(noDates.shortDates == "日期未找到" && TripPlannerShape.eventFact(noDates, date: EventDay("2026-12-20")) == nil)
+        #expect(noDates.shortDates == "日期未找到" && TripPlannerShape.eventFact(noDates, date: EventDay("2026-12-20"), pack: .zh) == nil)
     }
 
     @Test("T-040zs F-15b §66 row 313b (§77 item 4): AIE with both halls and no id: each stop keeps the planner's location (珠海国际会展中心, 横琴)")
@@ -246,21 +246,21 @@ struct TripEventLinkTests {
     @Test("T-040zs F-15b §66 row 313c: day from 09:00: 150-min stop, 23-min drive, event at 16:00: no line; six 90-min stops before it: 「…16:00开始，按行程…才到」; a leg into 澳门 with no drive time: 「…16:00开始，到澳门的车程查不到」")
     func row313c() async throws {
         let t = "横琴AI嘉年华"
-        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: [(150, nil, "珠海")], legIn: 23, city: "珠海") == nil)
+        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: [(150, nil, "珠海")], legIn: 23, city: "珠海", pack: .zh) == nil)
         let six = [(minutes: 150, legIn: Int?.none, city: String?("珠海"))] + Array(repeating: (minutes: 90, legIn: Int?(20), city: String?("珠海")), count: 6)
         // 09:00 + 150 + 6×90 + 6×20 + 23 = 22:53.
-        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: six, legIn: 23, city: "珠海") == "横琴AI嘉年华16:00开始，按行程22:53才到")
+        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: six, legIn: 23, city: "珠海", pack: .zh) == "横琴AI嘉年华16:00开始，按行程22:53才到")
         let macau = [(minutes: 150, legIn: Int?.none, city: String?("珠海")), (minutes: 60, legIn: Int?(23), city: String?("珠海"))]
-        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: macau, legIn: nil, city: "澳门") == "横琴AI嘉年华16:00开始，到澳门的车程查不到")
+        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: macau, legIn: nil, city: "澳门", pack: .zh) == "横琴AI嘉年华16:00开始，到澳门的车程查不到")
         // No drive table for the whole day: the leg across the border is named.
         let none = [(minutes: 150, legIn: Int?.none, city: String?("珠海")), (minutes: 60, legIn: Int?.none, city: String?("珠海市"))]
-        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: none, legIn: nil, city: "澳门特别行政区") == "横琴AI嘉年华16:00开始，到澳门的车程查不到")
+        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: none, legIn: nil, city: "澳门特别行政区", pack: .zh) == "横琴AI嘉年华16:00开始，到澳门的车程查不到")
         // Review fix: a leg into a stop not on the map (no city) names the event's city, never 「到的」.
         let unplaced = [(minutes: 150, legIn: Int?.none, city: String?("珠海")), (minutes: 60, legIn: Int?.none, city: String?.none)]
-        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: unplaced, legIn: 20, city: "珠海") == "横琴AI嘉年华16:00开始，到珠海的车程查不到")
+        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: unplaced, legIn: 20, city: "珠海", pack: .zh) == "横琴AI嘉年华16:00开始，到珠海的车程查不到")
         // 15 minutes before the start is on time; one minute later is counted.
-        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: [(405, nil, "珠海")], legIn: 0, city: "珠海") == nil)
-        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: [(406, nil, "珠海")], legIn: 0, city: "珠海") == "横琴AI嘉年华16:00开始，按行程15:46才到")
+        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: [(405, nil, "珠海")], legIn: 0, city: "珠海", pack: .zh) == nil)
+        #expect(TripPlannerShape.startFact(title: t, time: "16:00", before: [(406, nil, "珠海")], legIn: 0, city: "珠海", pack: .zh) == "横琴AI嘉年华16:00开始，按行程15:46才到")
         // Wired into the counts and the card: a start time from the list; no drive table in this rig.
         let r = await rig([[["name": "珠海渔女", "city": "珠海", "minutes": 60], ["name": "AI嘉年华", "city": "珠海", "minutes": 120]]],
                           events: [carnival(time: "16:00")])

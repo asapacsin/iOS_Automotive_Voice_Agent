@@ -113,16 +113,18 @@ public struct EventSearchRun: Sendable {
     public static let qiniuExtractLimit = NovaDuration.seconds(60)
     /// §42 item 4: the kind groups with no `kinds`, and the default kinds each covers (for the store's marks).
     public static let qiniuGroups: [(text: String, covers: [String])] = [
-        ("展览展会 科技展", ["展览展会", "AI 科技展"]),
-        ("演唱会 演出", ["演唱会 演出"]),
-        ("漫展 节庆 嘉年华", ["漫展 ACG", "节庆活动"]),
+        (LanguagePack.source.qiniuGroupTexts[0], [kind(0), kind(3)]),
+        (LanguagePack.source.qiniuGroupTexts[1], [kind(2)]),
+        (LanguagePack.source.qiniuGroupTexts[2], [kind(1), kind(4)]),
     ]
     /// §42 item 4: a result's content in the extraction message, first this many characters.
     public static let snippetChars = 300
     /// Item 1: the default five kinds.
-    public static let defaultKinds = ["展览展会", "漫展 ACG", "演唱会 演出", "AI 科技展", "节庆活动"]
+    public static let defaultKinds = LanguagePack.source.eventKinds
+    /// The default kind at `i` (`source.eventKinds`: exhibitions, ACG, concerts, tech, festivals).
+    static func kind(_ i: Int) -> String { LanguagePack.source.eventKinds[i] }
     /// Item 1: the cities that get one extra English query, and their English names.
-    static let english = ["澳门": "Macau", "香港": "Hong Kong"]
+    static let english = LanguagePack.table(LanguagePack.source.englishCityNames)
     static let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
                          "October", "November", "December"]
 
@@ -162,7 +164,8 @@ public struct EventSearchRun: Sendable {
 
     static func when(_ r: EventRequest) -> String {
         let ms = months(r)
-        return "\(ms[0].0)年\(ms[0].1)月" + ms.dropFirst().map { " \($0.1)月" }.joined()
+        let y = LanguagePack.source.yearMark, m = LanguagePack.source.monthMark
+        return "\(ms[0].0)\(y)\(ms[0].1)\(m)" + ms.dropFirst().map { " \($0.1)\(m)" }.joined()
     }
 
     /// §42 item 4: 「<城市1> <城市2> … <YYYY>年<M>月[ <M>月…] <kind group>」, at most 3, no English query. With no `kinds` the
@@ -480,7 +483,7 @@ public struct EventSearchRun: Sendable {
     /// result that names the event, then that result's page (at most 3 pages), in result order, until confirmed.
     /// Only what is missing is filled.
     func fill(_ e: inout EventEntry, request r: EventRequest, cache: PageCache) async {
-        let text = "\(e.name) \(EventDay(e.start)?.year ?? r.today.year) 时间 地点"
+        let text = "\(e.name) \(EventDay(e.start)?.year ?? r.today.year) " + LanguagePack.source.eventTimePlaceWords
         let answer: EventSearchAnswer
         do {
             answer = try await within(Self.queryLimit) { [fillSearcher] in try await fillSearcher.search(text, timeout: Self.queryLimit) }
@@ -554,7 +557,7 @@ public struct EventSearchRun: Sendable {
     static func city(_ text: String, in cities: [String]) -> String? {
         let t = text.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return nil }
-        let aliases = ["Macau": "澳门", "Macao": "澳门", "澳門": "澳门", "Hong Kong": "香港"]
+        let aliases = LanguagePack.table(LanguagePack.source.cityAliases)
         let named = aliases.first { t.localizedCaseInsensitiveContains($0.key) }?.value ?? t
         return cities.first { named.contains($0) || (named.count >= 2 && $0.contains(named)) }
     }

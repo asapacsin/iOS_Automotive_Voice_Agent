@@ -109,8 +109,8 @@ final class LocalSpeechModels: @unchecked Sendable {
         lock.withLock {
             switch asrState {
             case .ready: .ready
-            case .loading: .unavailable(reason: "模型加载中")
-            case .failed: .unavailable(reason: "模型加载失败")
+            case .loading: .unavailable(reason: LanguagePack.zh.speechModels.loading)
+            case .failed: .unavailable(reason: LanguagePack.zh.speechModels.failed)
             }
         }
     }
@@ -119,11 +119,11 @@ final class LocalSpeechModels: @unchecked Sendable {
     var diagnostics: String {
         lock.withLock {
             let asr: String = switch asrState {
-            case .ready: "识别：本机（内置 \(recognizer?.modelName ?? "")）"
-            case .loading: "识别：云端（本机不可用：模型加载中）"
-            case .failed: "识别：云端（本机不可用：模型加载失败）"
+            case .ready: LanguagePack.zh.speechModels.asrLocal(model: recognizer?.modelName ?? "")
+            case .loading: LanguagePack.zh.speechModels.asrCloudLoading
+            case .failed: LanguagePack.zh.speechModels.asrCloudFailed
             }
-            let kws = spotterLoaded != nil ? "打断词：本机" : "打断词：仅文字"
+            let kws = spotterLoaded != nil ? LanguagePack.zh.speechModels.kwsLocal : LanguagePack.zh.speechModels.kwsTextOnly
             return asr + "\n" + kws
         }
     }

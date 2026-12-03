@@ -11,7 +11,10 @@ extension Phrasebook {
     public static func climateChipOn(fan: String, temperature: String) -> Phrase { Phrase(id: "core.climateChipOn", ["fan": fan, "temperature": temperature]) }
     public static let connectionFailed = Phrase(id: "core.connectionFailed")
     public static let datesMissing = Phrase(id: "core.datesMissing")
+    public static func distanceKm(km: String) -> Phrase { Phrase(id: "core.distanceKm", ["km": km]) }
     public static let emptyDay = Phrase(id: "core.emptyDay")
+    public static let eventsNotFinished = Phrase(id: "core.eventsNotFinished")
+    public static func eventsProgress(done: String, total: String) -> Phrase { Phrase(id: "core.eventsProgress", ["done": done, "total": total]) }
     public static let handedOver = Phrase(id: "core.handedOver")
     public static func hudEnterRoad(road: String) -> Phrase { Phrase(id: "core.hudEnterRoad", ["road": road]) }
     public static func hudKilometres(km: String) -> Phrase { Phrase(id: "core.hudKilometres", ["km": km]) }
@@ -24,11 +27,16 @@ extension Phrasebook {
     public static let listSeparator = Phrase(id: "core.listSeparator")
     public static func lookingUp(what: String) -> Phrase { Phrase(id: "core.lookingUp", ["what": what]) }
     public static func mapStatus(status: String) -> Phrase { Phrase(id: "core.mapStatus", ["status": status]) }
+    public static let musicPreviewAttribution = Phrase(id: "core.musicPreviewAttribution")
     public static let osrmAttribution = Phrase(id: "core.osrmAttribution")
     public static func outOfAreaMany(count: String) -> Phrase { Phrase(id: "core.outOfAreaMany", ["count": count]) }
     public static func outOfAreaOne(count: String) -> Phrase { Phrase(id: "core.outOfAreaOne", ["count": count]) }
     public static let reconnected = Phrase(id: "core.reconnected")
     public static let reconnecting = Phrase(id: "core.reconnecting")
+    public static let routeFaster = Phrase(id: "core.routeFaster")
+    public static let routeNoToll = Phrase(id: "core.routeNoToll")
+    public static func routeRow(n: String) -> Phrase { Phrase(id: "core.routeRow", ["n": n]) }
+    public static let routeShorter = Phrase(id: "core.routeShorter")
     public static let searching = Phrase(id: "core.searching")
     public static func seatChipDriver(level: String) -> Phrase { Phrase(id: "core.seatChipDriver", ["level": level]) }
     public static func seatChipPassenger(level: String) -> Phrase { Phrase(id: "core.seatChipPassenger", ["level": level]) }
@@ -41,9 +49,11 @@ extension Phrasebook {
     public static let tripChecking = Phrase(id: "core.tripChecking")
     public static func tripCounting(round: String) -> Phrase { Phrase(id: "core.tripCounting", ["round": round]) }
     public static let tripEdit = Phrase(id: "core.tripEdit")
+    public static let tripFailedShort = Phrase(id: "core.tripFailedShort")
     public static let tripFind = Phrase(id: "core.tripFind")
     public static func tripFinding(name: String) -> Phrase { Phrase(id: "core.tripFinding", ["name": name]) }
     public static func tripNotSaved(line: String) -> Phrase { Phrase(id: "core.tripNotSaved", ["line": line]) }
+    public static let tripPlannerFailed = Phrase(id: "core.tripPlannerFailed")
     public static let tripPlanning = Phrase(id: "core.tripPlanning")
     public static func tripRevising(round: String) -> Phrase { Phrase(id: "core.tripRevising", ["round": round]) }
     public static let tripTimes = Phrase(id: "core.tripTimes")
@@ -66,6 +76,7 @@ extension Phrasebook {
     public static let unclearDriverLine = Phrase(id: "core.unclearDriverLine")
     public static let unplaced = Phrase(id: "core.unplaced")
     public static let venueMissing = Phrase(id: "core.venueMissing")
+    public static func venueMissingInCity(city: String) -> Phrase { Phrase(id: "core.venueMissingInCity", ["city": city]) }
     public static let wakeHint = Phrase(id: "core.wakeHint")
     public static let webImage = Phrase(id: "core.webImage")
     public static func windowsChipAll(percent: String) -> Phrase { Phrase(id: "core.windowsChipAll", ["percent": percent]) }

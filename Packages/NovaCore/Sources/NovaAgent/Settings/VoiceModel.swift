@@ -13,9 +13,9 @@ public enum VoiceModel: String, Sendable, Hashable, CaseIterable {
     public static let settingsKey = SettingsKey.voiceModel
     public static let `default` = VoiceModel.geminiLive
     /// Item 1: the row says a change applies from the next connect.
-    public static let nextConnectNote = "下次连接时生效"
+    public static let nextConnectNote = LanguagePack.zh.settings.appliesNextConnection
     /// Item 1: why a Qwen choice is shown disabled.
-    public static let qwenKeyMissingMessage = "先在设置里填百炼 key"
+    public static let qwenKeyMissingMessage = LanguagePack.zh.settings.firstEnterABailian
 
     /// The 设置 label.
     public var label: String {

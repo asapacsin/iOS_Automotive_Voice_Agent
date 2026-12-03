@@ -69,7 +69,7 @@ func forecastSetup(amap: [LookedUpPlace] = [zhuhaiCity], foreign: [LookedUpPlace
     -> (LiveInfoExecutor, RecordingQWeather?, RecordingLookup, RecordingLookup, RecordingForecast) {
     let location = FixedLocation()
     let nav = NavigationController(search: FixedSearch(places: []), engine: ScriptedNaviEngine(routes: []), location: location,
-                                   clock: ManualClock())
+                                   clock: ManualClock(), language: .zh)
     let amapLookup = RecordingLookup(amap), foreignLookup = RecordingLookup(foreign)
     let forecast = RecordingForecast(days, current: current, error: forecastError, hours: hours, utcOffset: utcOffset)
     let executor = LiveInfoExecutor(navigation: nav, geocoder: geocoder, location: location,

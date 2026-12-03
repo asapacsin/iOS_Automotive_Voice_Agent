@@ -88,7 +88,7 @@ public struct TripCard: Sendable, Hashable, Identifiable {
         case .start, .end:
             let name = stop.place.name
             // The place name as the map gives it (Chinese words to find an airport).
-            let airport = name.contains("机场") || name.contains("空港") || name.localizedCaseInsensitiveContains("airport")
+            let airport = LanguagePack.source.airportWords.contains(where: name.contains) || name.localizedCaseInsensitiveContains("airport")
             return airport ? Phrasebook.tagAirport.text(language) : nil
         // §45 item 9 (T-040q): 租 on a rental pickup or return.
         case .rentalPickup, .rentalReturn: return Phrasebook.tagRental.text(language)

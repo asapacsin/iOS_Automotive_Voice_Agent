@@ -86,7 +86,7 @@ struct TripMapStatusTests {
         let table = tagged.merging(["加油站": [mapPlace("中石化", 22.26, city: "珠海市"), mapPlace("中石油", 22.25, city: "珠海市")]]) { $1 }
         let lines = TripLines()
         let nav = NavigationController(search: AmapLookupSearch(table), engine: ScriptedNaviEngine(routes: [route(1, meters: 9_000, seconds: 900)]),
-                                       location: NoLocation(), clock: ManualClock(), onTripLine: { lines.append($0) })
+                                       location: NoLocation(), clock: ManualClock(), language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         #expect(await nav.execute(ToolCall(id: CallID("n1")!, name: "navigate_to", arguments: ["destination": "珠海渔女"])).ok)
         let list = await nav.execute(ToolCall(id: CallID("n2")!, name: "navigate_to", arguments: ["destination": "加油站"]))
@@ -98,7 +98,7 @@ struct TripMapStatusTests {
     func row383() async throws {
         let lines = TripLines()
         let nav = NavigationController(search: AmapLookupSearch(tagged), engine: ScriptedNaviEngine(routes: [route(1, meters: 9_000, seconds: 900)]),
-                                       location: NoLocation(), clock: ManualClock(), onTripLine: { lines.append($0) })
+                                       location: NoLocation(), clock: ManualClock(), language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         let result = await nav.execute(ToolCall(id: CallID("n1")!, name: "navigate_to", arguments: ["destination": "珠海渔女"]))
         #expect(result.ok, "\(result)")

@@ -47,7 +47,7 @@ public struct NavigationFlowState: Sendable, Hashable {
     public var routeTapTargets: [AlternativeRoute] {
         guard phase == .navigating, !alongRouteList else { return [] }
         guard mode == .gps else { return alternatives }
-        return alternatives.map { AlternativeRoute(row: $0.row, route: $0.route, text: "第\($0.row + 1)条") }
+        return alternatives.map { AlternativeRoute(row: $0.row, route: $0.route, text: LanguagePack.zh.core.routeRow(n: $0.row + 1)) }
     }
 
     /// F-16 §15 item 2 (T-042d): the list `show_places` opened, with an about line per place and the names 高德 could
@@ -225,7 +225,7 @@ public actor NavigationController: ToolExecutor {
 
     public init(search: any PlaceSearch, engine: any NaviEngine, location: any LocationProvider,
                 clock: any NovaClock, tuning: NavigationTuning = NavigationTuning(), saved: SavedPlaces? = nil,
-                mode: (@Sendable () -> NaviMode)? = nil, nearFirst: NearFirstSearch? = nil, language: AppLanguage = .zh,
+                mode: (@Sendable () -> NaviMode)? = nil, nearFirst: NearFirstSearch? = nil, language: AppLanguage,
                 onTripLine: @escaping @Sendable (String) -> Void = { _ in },
                 onChange: @escaping @Sendable (NavigationFlowState) -> Void = { _ in }) {
         self.language = language
@@ -416,12 +416,7 @@ public actor NavigationController: ToolExecutor {
     /// F-15b §51 item 8 (row 189): `near_country` as an ISO 3166 alpha-2 code. The live model often writes the name
     /// (「日本」), which is two characters and passed the length check, then failed the country check. Common names map
     /// to their code; anything else that is not two ASCII letters counts as missing (the model is asked again).
-    static let countryNames: [String: String] = [
-        "中国": "CN", "中国大陆": "CN", "日本": "JP", "韩国": "KR", "香港": "HK", "中国香港": "HK", "澳门": "MO",
-        "中国澳门": "MO", "台湾": "TW", "中国台湾": "TW", "美国": "US", "新加坡": "SG", "泰国": "TH", "马来西亚": "MY",
-        "越南": "VN", "英国": "GB", "法国": "FR", "德国": "DE", "意大利": "IT", "西班牙": "ES", "澳大利亚": "AU",
-        "新西兰": "NZ", "加拿大": "CA",
-    ]
+    static let countryNames: [String: String] = LanguagePack.table(LanguagePack.source.countryNames)
     static func nearCountry(_ raw: String?) -> String? {
         guard let s = raw?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
         if let code = countryNames[s] { return code }
@@ -1253,11 +1248,12 @@ public actor NavigationController: ToolExecutor {
         calculated.enumerated().compactMap { index, other in
             guard other.id != running.id else { return nil }
             var notes: [String] = []
-            if other.durationSeconds < running.durationSeconds { notes.append("更快") }
-            if other.lengthMeters < running.lengthMeters { notes.append("更短") }
-            if other.tollYuan == 0, running.tollYuan > 0 { notes.append("不收费") }
+            let screen = LanguagePack.zh.core
+            if other.durationSeconds < running.durationSeconds { notes.append(screen.routeFaster) }
+            if other.lengthMeters < running.lengthMeters { notes.append(screen.routeShorter) }
+            if other.tollYuan == 0, running.tollYuan > 0 { notes.append(screen.routeNoToll) }
             let minutes = max(1, other.durationSeconds / 60)
-            let text = (["第\(index + 1)条", "约\(minutes)分钟"] + notes).joined(separator: " · ")
+            let text = ([screen.routeRow(n: index + 1), LanguagePack.zh.format.aboutMinutes(minutes: minutes)] + notes).joined(separator: " · ")
             return AlternativeRoute(row: index, route: other, text: text)
         }
     }
@@ -1385,12 +1381,12 @@ public actor NavigationController: ToolExecutor {
                                                                                   "already_on_it": true])) { $1 })
             }
             let label = switch args["preference"]?.stringValue {
-            case "fastest": "最快的"
-            case "shortest": "最短的"
-            case "no_toll": "不收费的"
-            case "fewest_lights": "红绿灯少的"
-            case "recommended": "推荐的"
-            default: "第\(index + 1)条"
+            case "fastest": pack.result.routeFastest
+            case "shortest": pack.result.routeShortest
+            case "no_toll": pack.result.routeNoToll
+            case "fewest_lights": pack.result.routeFewestLights
+            case "recommended": pack.result.routeRecommended
+            default: pack.result.routeRow(n: index + 1)
             }
             let before = calculated
             let generation = snapshot.generation
@@ -1599,7 +1595,7 @@ public actor NavigationController: ToolExecutor {
     // MARK: query_live_info along_route / place_details (F-18, F-16)
 
     /// Category keywords for `/v3/place/polygon` (catalog enum: fuel, charging, service_area, toilet).
-    static let categories = ["fuel": "加油站", "charging": "充电站", "service_area": "服务区", "toilet": "厕所"]
+    static let categories = LanguagePack.table(LanguagePack.source.alongRouteKeywords)
 
     /// Up to 5 places of `category` in the route corridor, listed over the running guidance.
     public func alongRoute(category: String?) async -> ToolResult {
@@ -1610,7 +1606,7 @@ public actor NavigationController: ToolExecutor {
         }
         guard let category, let keywords = Self.categories[category] else {
             return ToolReply.failure(.invalidArgument,
-                                     facts: ["allowed": .array(["加油站", "充电站", "服务区", "厕所"])],
+                                     facts: ["allowed": .array(pack.alongRoute.allowedNames.map(JSONValue.string))],
                                      may: [.askPick, .askWhat], mustNot: [.invent]).result
         }
         let line = snapshot.routes.first?.polyline ?? []
@@ -1732,7 +1728,7 @@ public actor NavigationController: ToolExecutor {
         if let trip = await nearTrip?(), !trip.hidden, let next = trip.next {
             let car = snapshot.navigating && snapshot.tripStopID != nil && snapshot.mode == .emulator
                 ? await simulatedCar?() : nil
-            return ContextCenter(coordinate: car ?? next.coordinate, trip: car == nil ? next.name : "模拟车")
+            return ContextCenter(coordinate: car ?? next.coordinate, trip: car == nil ? next.name : pack.fact.searchedAroundSimulatedCar)
         }
         return await usableFix().map { ContextCenter(coordinate: $0, trip: nil) }
     }

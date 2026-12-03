@@ -86,7 +86,7 @@ struct ToolReplyStage1Tests {
         for (location, around, radius) in [(FixedLocation() as any LocationProvider, "phone", Double?(50)),
                                            (NoLocation(), "city", Double?.none)] {
             let nav = NavigationController(search: FixedSearch(places: []), engine: ScriptedNaviEngine(routes: []),
-                                           location: location, clock: ManualClock())
+                                           location: location, clock: ManualClock(), language: .zh)
             await nav.start()
             let result = await nav.execute(tool("navigate_to", ["destination": "附近的咖啡店"]))
             #expect(result.code == .noCandidates)
@@ -102,7 +102,7 @@ struct ToolReplyStage1Tests {
     @Test("F-09b §13 row 4: stage 1 failures return ToolReply: key, network, quota, no location, save_place, details")
     func stage1Results_keyNetworkQuotaLocationSaveDetails() async {
         let noKey = NavigationController(search: FixedSearch(places: [], error: .keyMissing),
-                                         engine: ScriptedNaviEngine(routes: []), location: NoLocation(), clock: ManualClock())
+                                         engine: ScriptedNaviEngine(routes: []), location: NoLocation(), clock: ManualClock(), language: .zh)
         await noKey.start()
         let key = await noKey.execute(tool("navigate_to", ["destination": "珠海站"]))
         #expect(key.code == .amapWebKeyMissing && key.data["facts"]?["cause"] == "key_missing")
@@ -110,7 +110,7 @@ struct ToolReplyStage1Tests {
         #expect(replyValues(key.data["may"]) == ["name_setting"])
 
         let down = NavigationController(search: FixedSearch(places: [], error: .timeout),
-                                        engine: ScriptedNaviEngine(routes: []), location: NoLocation(), clock: ManualClock())
+                                        engine: ScriptedNaviEngine(routes: []), location: NoLocation(), clock: ManualClock(), language: .zh)
         await down.start()
         let network = await down.execute(tool("navigate_to", ["destination": "珠海站"]))
         #expect(network.code == .liveInfoUnavailable && network.data["facts"]?["cause"] == "network")

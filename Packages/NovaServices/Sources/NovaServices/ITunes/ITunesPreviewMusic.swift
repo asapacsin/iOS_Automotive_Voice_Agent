@@ -20,10 +20,10 @@ public enum MusicCountry: String, Sendable, Hashable, CaseIterable {
 
     public var label: String {
         switch self {
-        case .jp: "日本"
-        case .hk: "香港"
-        case .tw: "台湾"
-        case .us: "美国"
+        case .jp: LanguagePack.zh.settings.japan
+        case .hk: LanguagePack.zh.settings.hongKong
+        case .tw: LanguagePack.zh.settings.taiwan
+        case .us: LanguagePack.zh.settings.unitedStates
         }
     }
 }
@@ -50,7 +50,7 @@ public struct ITunesSong: Sendable, Hashable {
 
 /// F-13 §14 item 7: what the overlay card shows while a preview plays.
 public struct PreviewCard: Sendable, Hashable {
-    public static let attribution = "30 秒试听 · provided courtesy of iTunes"
+    public static let attribution = LanguagePack.zh.core.musicPreviewAttribution
     public let title: String
     public let artist: String?
     public let artworkURL: URL?

@@ -1,4 +1,5 @@
 import Foundation
+import NovaKit
 import NovaPorts
 
 /// F-15b §71 (T-040zx): Macau and Hong Kong lookups, the name check and the router of legs that touch them.
@@ -7,8 +8,8 @@ public enum TripSar {
 
     /// §71 item 1: the city texts that make a lookup a Macau or Hong Kong one (case-insensitive, contained).
     public static let aliases: [(region: SpecialRegion, words: [String])] = [
-        (.macau, ["澳门", "澳門", "macau", "macao", "氹仔", "凼仔", "路环", "路環", "路氹"]),
-        (.hongKong, ["香港", "hong kong", "九龙", "九龍", "尖沙咀", "新界", "香港岛"]),
+        (.macau, LanguagePack.source.macauAliases),
+        (.hongKong, LanguagePack.source.hongKongAliases),
     ]
 
     /// A SAR lookup: the SARs its city text names, and the mainland cities it names beside them (「珠海,澳门」 → 珠海).
@@ -29,11 +30,11 @@ public enum TripSar {
             }
         }
         guard !regions.isEmpty else { return nil }
-        for w in ["特别行政区", "特別行政區"] { text = text.replacingOccurrences(of: w, with: ",") }
-        let separators = CharacterSet(charactersIn: ",，、/;；|和与及 ").union(.whitespacesAndNewlines)
+        for w in LanguagePack.source.sarSuffixes { text = text.replacingOccurrences(of: w, with: ",") }
+        let separators = CharacterSet(charactersIn: LanguagePack.source.listSeparators).union(.whitespacesAndNewlines)
         let mainland = text.components(separatedBy: separators)
             .map { $0.trimmingCharacters(in: .whitespaces) }
-            .map { $0.hasSuffix("市") && $0.count > 1 ? String($0.dropLast()) : $0 }
+            .map { $0.hasSuffix(LanguagePack.source.citySuffix) && $0.count > 1 ? String($0.dropLast()) : $0 }
             .filter { !$0.isEmpty }
         return Lookup(regions: regions, mainland: mainland)
     }
@@ -49,7 +50,7 @@ public enum TripSar {
     public static func inCity(_ place: Place, _ cities: [String]) -> Bool {
         let names = [place.city, place.province].compactMap { $0 }.filter { !$0.isEmpty }
         return cities.contains { c in
-            let city = c.hasSuffix("市") && c.count > 1 ? String(c.dropLast()) : c
+            let city = c.hasSuffix(LanguagePack.source.citySuffix) && c.count > 1 ? String(c.dropLast()) : c
             return !city.isEmpty && names.contains { $0.contains(city) }
         }
     }
@@ -64,17 +65,17 @@ public enum TripSar {
 
     /// §71 item 2b: the name asked again with the SAR's name in front; nil when it already starts with it.
     public static func prefixed(_ name: String, _ region: SpecialRegion) -> String? {
-        let starts = region == .macau ? ["澳门", "澳門"] : ["香港"]
+        let starts = region == .macau ? LanguagePack.source.macauPrefixes : [LanguagePack.source.hongKong]
         if starts.contains(where: name.hasPrefix) { return nil }
         return region.shortName + name
     }
 
     // MARK: Item 2: the name check
 
-    static let prefixes = ["澳门", "澳門", "香港"]
-    static let tails = ["度假村", "酒店", "景区", "广场", "公园"]
+    static let prefixes = LanguagePack.source.macauPrefixes + [LanguagePack.source.hongKong]
+    static let tails = LanguagePack.source.sarNameTails
     /// A result that names the asked place only as a landmark near it (「Public Toilet near Ruins of St. Paul's」).
-    static let nearWords = [" near ", "附近", "旁边", "对面", "周边"]
+    static let nearWords = LanguagePack.source.nearWords
 
     /// §71 item 2: the asked name with the SAR prefix and one generic tail removed, in simplified form.
     public static func core(_ asked: String) -> String {
@@ -163,6 +164,6 @@ public enum TripSar {
     }
 
     /// §71 item 6: the card's line and the plan result's sentence (once per plan).
-    public static let borderCardText = "过关时间未计入"
-    public static let permitNext = "跨境自驾需粤车南下等通行证，过关排队时间没算进去。"
+    public static let borderCardText = LanguagePack.zh.core.borderCard
+    public static let permitNext = LanguagePack.zh.result.tripPermitNext
 }

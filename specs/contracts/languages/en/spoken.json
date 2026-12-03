@@ -21,5 +21,9 @@
   "spoken.handoff.events": "OK, I'll look up events for those days; about half a minute.",
   "spoken.handoff.tripChange": "OK, I've asked the trip planner to change the trip; I'll tell you when it's done.",
   "spoken.handoff.tripNew": "OK, I've handed it to the trip planner; about half a minute, and I'll tell you when it's ready.",
-  "spoken.cameraFallback": "I couldn't see that clearly; please ask me again."
+  "spoken.cameraFallback": "I couldn't see that clearly; please ask me again.",
+  "spoken.guidance.offRoute": "You are off the route. Recalculating.",
+  "spoken.guidance.signalWeak": "The location signal is weak. Guidance is paused.",
+  "spoken.guidance.rerouteFailed": "Recalculating failed. Continuing on the current route.",
+  "spoken.overspeed": "You are over the speed limit of {kmh} km/h"
 }

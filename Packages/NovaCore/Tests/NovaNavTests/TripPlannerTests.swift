@@ -80,7 +80,7 @@ func planNames(_ v: JSONValue?) -> JSONValue {
         return .array(stops.map { s in
             let role = TripRole(rawValue: s["role"]?.stringValue ?? "") ?? .sight
             let mark = s["mark"]?.stringValue
-            return .string((s["name"]?.stringValue ?? "") + TripPlanner.roleNote(role)
+            return .string((s["name"]?.stringValue ?? "") + roleNote(role)
                            + (mark == "visited" ? "（已去过）" : mark == "skipped" ? "（跳过）" : ""))
         })
     })
@@ -412,7 +412,7 @@ struct TripLookupTests {
         #expect(TripTuning().parallelLookups == 2)
         let rig = await TripRig(search: search)
         let planner = TripPlanner(search: search, navigation: rig.nav, origin: { origin }, clock: ManualClock(), tuning: t,
-                                  onLine: { line in rig.lines.append(line) })
+                                  onLine: { line in rig.lines.append(line) }, language: .zh)
         let r = await planner.execute(planCall(["places": names(["古文化街", "五大道", "天津之眼"])]))
         #expect(r.ok && r.data["count"] == .int(3) && r.data["not_found"] == names([]))
         // F-15b row 43: the same names again cost no lookup (cache), even with 高德 refusing everything now.
@@ -426,4 +426,16 @@ struct TripLookupTests {
 
 @Suite("T-040i F-15b owner 2026-11-16 no trip route during guidance")
 struct TripDuringGuidanceTests {
+}
+
+/// The role mark a scripted planner writes after a stop name (was `TripPlanner.roleNote`, test-only).
+private func roleNote(_ role: TripRole) -> String {
+    switch role {
+    case .start: "（出发）"
+    case .hotel: "（酒店）"
+    case .end: "（结束）"
+    case .rentalPickup: "（取车）"
+    case .rentalReturn: "（还车）"
+    case .sight: ""
+    }
 }

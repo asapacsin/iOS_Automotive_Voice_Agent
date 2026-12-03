@@ -75,10 +75,10 @@ private struct ModelPlanRig {
         let lines = self.lines
         let clock = self.clock
         let nav = NavigationController(search: search, engine: ScriptedNaviEngine(routes: [route(1, meters: 9_000, seconds: 900)]),
-                                       location: NoLocation(), clock: clock, onTripLine: { lines.append($0) })
+                                       location: NoLocation(), clock: clock, language: .zh, onTripLine: { lines.append($0) })
         await nav.start()
         planner = TripPlanner(search: search, navigation: nav, origin: { GeoCoordinate(latitude: 31.2, longitude: 121.4, datum: .gcj02) },
-                              clock: clock, onLine: { lines.append($0) }, abroadSearch: abroad, abroadTimes: abroadTimes, grounder: grounder, abroadArea: area, driverTurns: turns)
+                              clock: clock, onLine: { lines.append($0) }, abroadSearch: abroad, abroadTimes: abroadTimes, grounder: grounder, abroadArea: area, driverTurns: turns, language: .zh)
         await planner.connectCards()
     }
     func run(_ call: ToolCall) async -> ToolResult { await planner.execute(call) }

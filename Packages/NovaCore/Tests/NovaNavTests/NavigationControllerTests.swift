@@ -91,7 +91,7 @@ struct NavigationControllerTests {
     func controller(_ engine: ScriptedNaviEngine, search: FixedSearch? = nil,
                     clock: ManualClock = ManualClock()) async -> NavigationController {
         let nav = NavigationController(search: search ?? FixedSearch(places: stations), engine: engine,
-                                       location: NoLocation(), clock: clock)
+                                       location: NoLocation(), clock: clock, language: .zh)
         await nav.start()
         return nav
     }
@@ -283,7 +283,7 @@ struct NavigationRaceTests {
         let engine = SlowFirstEngine(routes: [route(1, meters: 5_000, seconds: 600)])
         let search = FixedSearch(places: [place("珠海站", 3_000), place("珠海北站", 9_000)])
         let nav = NavigationController(search: search, engine: engine,
-                                       location: NoLocation(), clock: ManualClock())
+                                       location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         async let old = nav.execute(tool("choose_navigation_option", ["index": .int(1)]))
@@ -328,7 +328,7 @@ struct RouteChangeTests {
         let engine = FirstStartOnlyEngine(routes: [route(1, meters: 12_000, seconds: 1_500),
                                                    route(2, meters: 13_000, seconds: 1_200)])
         let nav = NavigationController(search: FixedSearch(places: [place("珠海站", 3_000)]), engine: engine,
-                                       location: NoLocation(), clock: clock)
+                                       location: NoLocation(), clock: clock, language: .zh)
         await nav.start()
         let started = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         #expect(started.data["offer_preference"] == "fastest")
@@ -346,7 +346,7 @@ struct RouteChangeTests {
         let engine = RecalcEngine(batches: [[route(1, meters: 12_000, seconds: 1_500), route(2, meters: 13_000, seconds: 1_200)],
                                             [route(11, meters: 9_000, seconds: 900), route(12, meters: 8_000, seconds: 700)]])
         let nav = NavigationController(search: FixedSearch(places: [place("珠海站", 3_000)]), engine: engine,
-                                       location: FixedLocation(), clock: ManualClock(), mode: { .gps })
+                                       location: FixedLocation(), clock: ManualClock(), mode: { .gps }, language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         let changed = await nav.execute(tool("choose_navigation_option", ["preference": "fastest"]))
@@ -360,7 +360,7 @@ struct RouteChangeTests {
     func gpsRecalcFailureKeepsTrip() async {
         let engine = RecalcEngine(batches: [[route(1, meters: 12_000, seconds: 1_500), route(2, meters: 13_000, seconds: 1_200)], []])
         let nav = NavigationController(search: FixedSearch(places: [place("珠海站", 3_000)]), engine: engine,
-                                       location: FixedLocation(), clock: ManualClock(), mode: { .gps })
+                                       location: FixedLocation(), clock: ManualClock(), mode: { .gps }, language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         let changed = await nav.execute(tool("choose_navigation_option", ["preference": "fastest"]))
@@ -378,7 +378,7 @@ extension RouteChangeTests {
         let engine = RecalcEngine(batches: [[route(1, meters: 12_000, seconds: 1_500)],
                                             [route(11, meters: 9_000, seconds: 900), route(12, meters: 8_000, seconds: 700)]])
         let nav = NavigationController(search: FixedSearch(places: [place("珠海站", 3_000)]), engine: engine,
-                                       location: FixedLocation(), clock: ManualClock(), mode: { .gps })
+                                       location: FixedLocation(), clock: ManualClock(), mode: { .gps }, language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         let bad = await nav.execute(tool("choose_navigation_option", ["index": 3]))
@@ -398,7 +398,7 @@ extension RouteChangeTests {
         let engine = RecalcEngine(batches: [[route(1, meters: 12_000, seconds: 1_500, toll: 5),
                                              route(2, meters: 13_000, seconds: 1_200), route(3, meters: 11_000, seconds: 1_800, toll: 5)]])
         let nav = NavigationController(search: FixedSearch(places: [place("珠海站", 3_000)]), engine: engine,
-                                       location: NoLocation(), clock: ManualClock())
+                                       location: NoLocation(), clock: ManualClock(), language: .zh)
         await nav.start()
         _ = await nav.execute(tool("navigate_to", ["destination": "珠海站"]))
         var snapshot = await nav.current
