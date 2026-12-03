@@ -18,7 +18,8 @@ public struct FindEventsExecutor: ToolExecutor {
     public static let idsNext = "同一个活动有几个场馆时分开列出，每个场馆一个 id。"
     public static let failedNext = "活动没查完，跟司机说现在查不到，等一下再试；不要说没有活动。"
     /// §39 item 7.
-    public static let handoffLine = "好，我查一下这几天的活动，半分钟左右。"
+    /// F-27 §6 (T-096c): spoken.json `spoken.handoff.events` (`zh` reference here; the executor says its pack's).
+    public static let handoffLine = LanguagePack.zh.spoken.handoffEvents
     public static let stepStart = "正在查活动"
     public static func stepProgress(done: Int, of total: Int) -> String { "已查\(done)/\(total)" }
 
@@ -38,10 +39,13 @@ public struct FindEventsExecutor: ToolExecutor {
 
     private let finder: EventFinder
     private let onHandoff: @Sendable (String) async -> Void
+    /// F-27 §4 item 2 (T-096c): the session pack of the handoff line.
+    private let pack: LanguagePack
 
     /// `onHandoff` says item 7's line (the guidance voice, as for `plan_trip`); not called on a store hit.
-    public init(finder: EventFinder, onHandoff: @escaping @Sendable (String) async -> Void = { _ in }) {
+    public init(finder: EventFinder, pack: LanguagePack = .zh, onHandoff: @escaping @Sendable (String) async -> Void = { _ in }) {
         self.finder = finder
+        self.pack = pack
         self.onHandoff = onHandoff
     }
 
@@ -72,7 +76,8 @@ public struct FindEventsExecutor: ToolExecutor {
         let kinds = call.arguments["kinds"]?.stringValue ?? ""
         let request = EventRequest(cities: cities, from: from, to: to, kinds: kinds, today: today,
                                    name: call.arguments["name"]?.stringValue ?? "")
-        switch await finder.find(request, onMiss: onHandoff) {
+        let line = pack.spoken.handoffEvents
+        switch await finder.find(request, onMiss: { _ in await onHandoff(line) }) {
         case .store(let events, let minutes):
             var data = await Self.data(events, dropped: 0, source: "store", next: Self.storeNext(minutes: minutes), ids: finder.ids)
             data["searched_minutes_ago"] = .int(Int64(minutes))

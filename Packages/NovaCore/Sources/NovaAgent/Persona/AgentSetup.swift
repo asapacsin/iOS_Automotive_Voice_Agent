@@ -83,9 +83,9 @@ public struct AgentSetup: Sendable, Hashable {
     /// The `[系统]` note templates with their variable parts as placeholders (item 1).
     public static var noteTemplates: [(String, String)] { noteTemplates(.zh) }
 
-    /// F-26 §5 item 3 (T-095b): the templates in the app language; every `[系统]` note the app builds is English
-    /// (`[System]`) in English mode. Only the F-15b §72 trip state line stays as the plan gives it (stop names and the
-    /// planner's words; trip planning in English is item 10, T-095f).
+    /// F-26 §5 item 3 (T-095b), F-27 §6 (T-096b): the templates in the app language's pack; every `[系统]` note the
+    /// app builds, the trip state line included, comes from that pack's `agent.json` (`note.*`, `correction.*`), so an
+    /// English session reads `[System]` notes. Only the values filled in (stop names, the driver's words) are as given.
     public static func noteTemplates(_ l: AppLanguage) -> [(String, String)] {
         let pack = LanguagePack.of(l)
         var out = CorrectionReason.allCases.map { ("correction.\($0.rawValue)", $0.instruction(pack)) }

@@ -128,10 +128,10 @@ public struct NearFirstSearch: Sendable {
         self.onLine = onLine
     }
 
-    /// Item 6: what she is told after the second no.
-    public static let rejectedText = "这个地名刚被否定了，请问司机要去哪里。"
-    /// Item 3: no fit.
-    public static let noFitText = "没有找到和这个名字相符的地点。请只问一句司机要去哪里，不要重复刚才听到的地名。"
+    /// Item 6: what she is told after the second no (`zh` reference; the flow uses its pack's `result.navigation.rejected`).
+    public static let rejectedText = LanguagePack.zh.result.navigationRejected
+    /// Item 3: no fit (`result.navigation.noFit`).
+    public static let noFitText = LanguagePack.zh.result.navigationNoFit
 }
 
 /// F-15 flow: search → pick → route → navigate → cancel, for `navigate_to`, `choose_navigation_option`
@@ -254,6 +254,8 @@ public actor NavigationController: ToolExecutor {
     public var current: NavigationFlowState { snapshot }
     /// F-26 §5 items 3-4 (T-095b review): the app language of the lines the flow builds for her.
     public let language: AppLanguage
+    /// F-27 §4 item 2 (T-096c): the pack of `language`; every text the flow puts in a result is built in it.
+    var pack: LanguagePack { .of(language) }
 
     public func execute(_ call: ToolCall) async -> ToolResult {
         switch call.name {
@@ -626,7 +628,7 @@ public actor NavigationController: ToolExecutor {
         guard r.ok, let after = routeMark, after != before, let place = snapshot.destination,
               let status = place.mapStatus else { return r }
         onTripLine(Self.placeStatusLine(name: place.name, status: status, via: "nav"))
-        return Self.addMapStatus(Self.withFacts(r, ["map_status": .string(status)]), status: status)
+        return Self.addMapStatus(Self.withFacts(r, ["map_status": .string(status)]), status: status, pack: pack)
     }
 
     /// The running route's destination; nil while not guiding (a list shown over guidance keeps it).
@@ -636,15 +638,28 @@ public actor NavigationController: ToolExecutor {
         return RouteMark(id: d.id)
     }
 
-    /// §75 item 5's sentence, added to `next`.
-    public static func mapStatusNext(_ status: String) -> String {
-        "路线已经开始。提一句高德上标着\(status)，出发前确认一下；不要说不能导航。"
+    /// §75 item 5's sentence, added to `next` (`result.navigation.mapStatusNext`).
+    public static func mapStatusNext(_ status: String, pack: LanguagePack = .zh) -> String {
+        pack.result.navigationMapStatusNext(status: status)
     }
 
-    public static func addMapStatus(_ r: ToolResult, status: String) -> ToolResult {
+    /// F-27 §4 item 2 (T-096c): a reply-shape `next` (from `may`/`must_not`) is first put in `pack`, so the whole
+    /// `next` is in the session's words (the `zh` text is unchanged).
+    public static func addMapStatus(_ r: ToolResult, status: String, pack: LanguagePack = .zh) -> ToolResult {
         var data = r.data
-        data["next"] = .string((data["next"]?.stringValue ?? "") + mapStatusNext(status))
+        var next = data["next"]?.stringValue ?? ""
+        if let may = codes(data["may"], ReplyMay.init(rawValue:)), let mustNot = codes(data["must_not"], ReplyMustNot.init(rawValue:)),
+           next == ToolReply.next(may: may, mustNot: mustNot, pack: .zh) {
+            next = ToolReply.next(may: may, mustNot: mustNot, pack: pack)
+        }
+        data["next"] = .string(next + mapStatusNext(status, pack: pack))
         return ToolResult(ok: r.ok, code: r.code, data: data, advice: r.advice)
+    }
+
+    private static func codes<T>(_ value: JSONValue?, _ make: (String) -> T?) -> [T]? {
+        guard case .array(let items)? = value else { return nil }
+        let out = items.compactMap { $0.stringValue.flatMap(make) }
+        return out.count == items.count ? out : nil
     }
 
     /// §75 item 7: `place status name=<name> status=<status> via=<trip|nav>` (local record only, I-8).
@@ -907,7 +922,7 @@ public actor NavigationController: ToolExecutor {
             rejectedName = key
             near.onLine(DestinationSearchLine(destination: key, step: step, count: 0, top: nil, score: 0, km: 0,
                                               check: .rejected))
-            return .failure(.destinationRejected, advice: NearFirstSearch.rejectedText)
+            return .failure(.destinationRejected, advice: pack.result.navigationRejected)
         }
         if var again = asked, again.destination == key {
             // Item 6: she asked and the driver said no; the same name once more is the next candidate.
@@ -936,7 +951,7 @@ public actor NavigationController: ToolExecutor {
                 "check": .string(check.rawValue),
                 "count": 1,
                 "candidates": .array([Self.describe(next, index: 1)]),
-                "next": .string(Self.question(next, check: check, destination: key)),
+                "next": .string(Self.question(next, check: check, destination: key, pack: pack)),
             ])
         }
         asked = nil
@@ -973,7 +988,7 @@ public actor NavigationController: ToolExecutor {
             // F-16 §15 item 4 (T-042d): 高德 may have returned places none of which fit the name; the facts say how
             // many were found and that none matched, never `found=0` (the caller's `found` does not override these).
             let facts: [String: JSONValue] = ["found": .int(Int64(found.places.count)), "name_matched": 0]
-            return .failure(.noCandidates, advice: NearFirstSearch.noFitText, data: ["facts": .object(facts)])
+            return .failure(.noCandidates, advice: pack.result.navigationNoFit, data: ["facts": .object(facts)])
         }
         if check == .sure, top.count == 1, !guiding { return await route(to: top[0].place) }
         // Item 5: the turn is read after the search, so an utterance during the search is not the later turn.
@@ -1004,7 +1019,7 @@ public actor NavigationController: ToolExecutor {
             "check": .string(check.rawValue),
             "count": .int(Int64(top.count)),
             "candidates": .array(top.enumerated().map { Self.describe($0.element, index: $0.offset + 1) }),
-            "next": .string(Self.question(top[0], check: check, destination: key)),
+            "next": .string(Self.question(top[0], check: check, destination: key, pack: pack)),
         ])
     }
 
@@ -1065,13 +1080,15 @@ public actor NavigationController: ToolExecutor {
     }
 
     /// Items 3–4: what she says about the top candidate.
-    private static func question(_ top: ScoredPlace, check: DestinationCheck, destination: String) -> String {
+    private static func question(_ top: ScoredPlace, check: DestinationCheck, destination: String, pack: LanguagePack) -> String {
         let km = DestinationMatch.kmText(top.km ?? 0)
+        let words = pack.result
         switch check {
-        case .sure: return "找到\(top.place.name)，在\(km)公里外，说第一个就去，或说第几个。"
+        case .sure: return words.navigationAskSure(name: top.place.name, km: km)
         case .farOnly:
-            return "附近没找到\(destination)，最近的在\(km)公里外的\(top.place.city ?? top.place.district ?? "外地")，要去那里吗？"
-        default: return "是去\(top.place.name)吗？在\(km)公里外。"
+            return words.navigationAskFarOnly(destination: destination, km: km,
+                                    place: top.place.city ?? top.place.district ?? words.navigationAskFarPlaceUnknown)
+        default: return words.navigationAskUnsure(name: top.place.name, km: km)
         }
     }
 
@@ -1216,19 +1233,20 @@ public actor NavigationController: ToolExecutor {
     }
 
     /// F-15a §2.5 (T-040h): the other routes of the calculation, for her one short offer.
-    private func alternatives(besides chosen: RouteSummary) -> (data: [JSONValue], offer: String?) {
+    /// `preference`: the one other route worth offering (`fastest`, `shortest`, `no_toll`), or nil.
+    private func alternatives(besides chosen: RouteSummary) -> (data: [JSONValue], preference: String?) {
         let others = calculated.enumerated().filter { $0.element.id != chosen.id }
         let data = others.map { Self.describe($0.element, index: $0.offset + 1) }
-        let offer: String? = if others.contains(where: { $0.element.durationSeconds < chosen.durationSeconds }) {
-            "还有一条更快的，要换吗？"
+        let preference: String? = if others.contains(where: { $0.element.durationSeconds < chosen.durationSeconds }) {
+            "fastest"
         } else if others.contains(where: { $0.element.lengthMeters < chosen.lengthMeters }) {
-            "还有一条更短的，要换吗？"
+            "shortest"
         } else if chosen.tollYuan > 0, others.contains(where: { $0.element.tollYuan == 0 }) {
-            "还有一条不收费的，要换吗？"
+            "no_toll"
         } else {
             nil
         }
-        return (data, offer)
+        return (data, preference)
     }
 
     static func alternativeRoutes(_ calculated: [RouteSummary], running: RouteSummary) -> [AlternativeRoute] {
@@ -1296,14 +1314,13 @@ public actor NavigationController: ToolExecutor {
         listedAt = nil
         publish()
         let minutes = max(1, route.durationSeconds / 60)
-        let (others, offer) = alternatives(besides: route)
+        let (others, offerPreference) = alternatives(besides: route)
         // F-16 §14 item 8: name, km and hours+minutes; a long trip asks once more and a no cancels.
         var longTrip = false
         if let nearFirst, !replacing {
             longTrip = nearFirst.match.startSentence(name: snapshot.destination?.name ?? "", meters: route.lengthMeters,
                                                      seconds: route.durationSeconds).longTrip
         }
-        let offerPreference = offer.map { $0.contains("更快") ? "fastest" : $0.contains("更短") ? "shortest" : "no_toll" }
         // F-09b §13 item 5 (T-031n): what changed as facts; she says it in her own words.
         var facts: [String: JSONValue] = [
             replacing ? "route_changed_to" : "started": replacing ? .string(label ?? "") : .bool(true),
@@ -1314,7 +1331,7 @@ public actor NavigationController: ToolExecutor {
         if longTrip { facts["long_trip"] = true }
         if let offerPreference, !longTrip, !replacing { facts["offer_other_route"] = .string(offerPreference) }
         // Item 8: the cancel rule stays outside what she says.
-        let ifNo: JSONValue = longTrip ? "如果司机说不去，调用 exit_navigation_mode 取消导航。" : .null
+        let ifNo: JSONValue = longTrip ? .string(pack.result.navigationIfNo) : .null
         return .success([
             "status": replacing ? "route_changed" : "navigation_started",
             "destination": .string(snapshot.destination?.name ?? ""),
@@ -1454,7 +1471,7 @@ public actor NavigationController: ToolExecutor {
             }
         case .destinationList where snapshot.alongRouteList:
             closeAlongRouteList()
-            return .success(["status": "list_closed_guidance_kept", "next": .string(LanguagePack.zh.result.guidanceKeptNext)])
+            return .success(["status": "list_closed_guidance_kept", "next": .string(pack.result.guidanceKeptNext)])
         case .destinationList, .routePicking, .routeCalculating:
             if selecting.contains(snapshot.phase) { return await exit() }
         default:
@@ -1468,27 +1485,27 @@ public actor NavigationController: ToolExecutor {
         if snapshot.alongRouteList {
             // Cancel with a list over kept guidance closes the list only.
             closeAlongRouteList()
-            return .success(["status": "list_closed_guidance_kept", "next": .string(LanguagePack.zh.result.guidanceKeptNext)])
+            return .success(["status": "list_closed_guidance_kept", "next": .string(pack.result.guidanceKeptNext)])
         }
         switch snapshot.phase {
         case .navigating, .arrived:
             let generation = snapshot.generation
             reset()
             await engine.stop(generation: generation)
-            return .success(["status": "navigation_stopped", "next": .string(LanguagePack.zh.result.navigationStoppedNext)])
+            return .success(["status": "navigation_stopped", "next": .string(pack.result.navigationStoppedNext)])
         case .awaitingDestinationSelection, .awaitingRouteSelection, .resolvingDestination, .planningRoute,
              .calculatingRoute, .routeReady:
             let generation = snapshot.generation
             reset()
             await engine.stop(generation: generation)
             _ = await hideTripCards?()
-            return .success(["status": "navigation_selection_cancelled", "next": "说一句：好的，已取消。"])
+            return .success(["status": "navigation_selection_cancelled", "next": .string(pack.result.navigationCancelledNext)])
         case .idle, .stopped, .error:
             // F-15b §22 item 2: nothing open, the cards shown: they are put away; the plan stays.
             if await hideTripCards?() == true {
                 return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden) { $1 })
             }
-            return .success(["status": "no_navigation_active", "next": "如实说当前没有在导航。"])
+            return .success(["status": "no_navigation_active", "next": .string(pack.result.navigationNoneActiveNext)])
         }
     }
 
@@ -1505,7 +1522,7 @@ public actor NavigationController: ToolExecutor {
             "destination": .string(snapshot.destination?.name ?? ""),
             "remaining_km": .double(Self.km(meters)),
             "remaining_min": .int(Int64(max(1, seconds / 60))),
-            "next": "按 remaining_km 和 remaining_min 用一句话回答，时间是导航引擎的估计。没有实时拥堵数据，不要编造路况。",
+            "next": .string(pack.result.navigationRouteStatusNext),
         ]
         if let road = snapshot.info?.nextRoadName, !road.isEmpty { data["next_road"] = .string(road) }
         return .success(data)
@@ -1672,9 +1689,7 @@ public actor NavigationController: ToolExecutor {
         if let address = detail.address { object["address"] = .string(address) }
         if let hours = detail.openingHours { object["opening_hours"] = .string(hours) }
         if let phone = detail.phone { object["phone"] = .string(phone) }
-        object["next"] = .string(detail.openingHours == nil
-            ? "高德没有给出营业时间。只按这些字段回答；问营业时间就如实说查不到，不要编造。"
-            : "只按这些字段用一两句话回答，不要编造。")
+        object["next"] = .string(detail.openingHours == nil ? pack.result.placeDetailNoHoursNext : pack.result.placeDetailNext)
         return .success(object)
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import NovaKit
 
 /// F-15b §49 item 4 (T-040u), §55 item 8 (T-040zh): the checks code runs after every plan write. Pure. Each is pass or fail; a failure carries one
 /// line for the model, and all failed lines go back together (LLM-Modulo, Gundawar et al. 2024: binary critics whose
@@ -80,7 +81,10 @@ public enum TripChecks {
     /// §55 item 8: the failed checks in §55's order (empty, over, under, driving, not_found, hotel), one line each.
     /// `nightsWithoutHotel`: 1-based nights of a plan of 2 days or more with no hotel stop.
     public static func run(days: [Day], budgetMinutes: Int, spareEmpty: Bool = true, notFound: [String] = [],
-                           nightsWithoutHotel: [Int] = [], city: String = "城市") -> [Issue] {
+                           nightsWithoutHotel: [Int] = [], city: String? = nil, pack: LanguagePack = .zh) -> [Issue] {
+        // F-27 §6 (T-096c): the lines in `pack` (`result.tripCheck.*`).
+        let w = pack.result
+        let city = city ?? w.tripCheckCity
         var out: [Issue] = []
         // The fullest and the emptiest day by minutes (the first such day on a tie).
         let fullest = days.indices.max { days[$0].minutes < days[$1].minutes }.map { $0 + 1 } ?? 1
@@ -89,25 +93,27 @@ public enum TripChecks {
         }
         let empty = Set(days.indices.filter { (days[$0].sights ?? 1) == 0 })
         for d in days.indices where empty.contains(d) {
-            out.append(Issue(kind: .empty, line: "第\(d + 1)天没有安排，把第\(fullest)天的一部分挪过来或者加几个地方"))
+            out.append(Issue(kind: .empty, line: w.tripCheckEmpty(day: String(d + 1), fullest: String(fullest))))
         }
         for (d, day) in days.enumerated() where isOver(day, budgetMinutes: budgetMinutes) {
-            out.append(Issue(kind: .over, line: "第\(d + 1)天大约\(hours(day.minutes))小时，太满了，挪一部分到第\(emptiest(besides: d))天"))
+            out.append(Issue(kind: .over, line: w.tripCheckOver(day: String(d + 1), hours: String(hours(day.minutes)),
+                                                       other: String(emptiest(besides: d)))))
         }
         // §53 item 3 (thin day), its line unchanged; an empty day is `empty`, not thin.
         if spareEmpty {
             for (d, day) in days.enumerated() where !empty.contains(d) && isThin(day, budgetMinutes: budgetMinutes, dayCount: days.count) {
-                let area = day.area.map { "在\($0)附近" } ?? ""
-                out.append(Issue(kind: .under, line: "第\(d + 1)天还空约\(hours(budgetMinutes - day.minutes))小时，\(area)加1到2个"))
+                let area = day.area.map { w.tripCheckUnderArea(area: $0) } ?? ""
+                out.append(Issue(kind: .under, line: w.tripCheckUnder(day: String(d + 1), hours: String(hours(budgetMinutes - day.minutes)),
+                                                         area: area)))
             }
         }
         for (d, day) in days.enumerated() where day.minutes > 0 && Double(day.drivingMinutes) > drivingShare * Double(day.minutes) {
-            out.append(Issue(kind: .driving, line: "第\(d + 1)天大半时间在开车，考虑把这天换到一个区域"))
+            out.append(Issue(kind: .driving, line: w.tripCheckDriving(day: String(d + 1))))
         }
-        for name in notFound { out.append(Issue(kind: .notFound, line: "\(name)在\(city)没找到，换一个或者去掉")) }
+        for name in notFound { out.append(Issue(kind: .notFound, line: w.tripCheckNotFound(name: name, city: city))) }
         if days.count >= 2 {
             for night in nightsWithoutHotel {
-                out.append(Issue(kind: .hotel, line: "第\(night)晚还没有酒店，写一个酒店或者 near"))
+                out.append(Issue(kind: .hotel, line: w.tripCheckHotel(night: String(night))))
             }
         }
         return out

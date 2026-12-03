@@ -500,7 +500,7 @@ public enum TripPlannerShape {
 
     /// §62 item 12: the handoff line the app says itself at every `plan_trip` dispatch (`ToolCatalog`, so the agent
     /// core says it without the trip module).
-    public static func handoffLine(_ call: ToolCall) -> String { ToolCatalog.planTripHandoffLine(call) }
+    public static func handoffLine(_ call: ToolCall) -> String { ToolCatalog.planTripHandoffLine(call, pack: .of(call.language)) }
 
     /// §62 item 5: at most this many planner rounds.
     public static let maxRounds = 3

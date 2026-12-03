@@ -77,10 +77,11 @@ public struct ToolDispatcher: Sendable {
     /// `set_trip_plan` carries `problems` (one line each) and §56's `next`; it is never an empty `{}`.
     public static func refusal(_ call: ToolCall, _ code: ToolErrorCode) -> ToolResult {
         guard code == .invalidFields, call.name == "set_trip_plan", case .object(let a) = call.arguments else { return failure(code) }
-        let lines = ToolCatalog.tripPlanProblems(a)
+        let pack = LanguagePack.of(call.language)
+        let lines = ToolCatalog.tripPlanProblems(a, pack: pack)
         return ToolResult(ok: false, code: .invalidFields,
                           data: ["problems": .array(lines.map(JSONValue.string)), "changed": false,
-                                 "next": .string(ToolCatalog.tripProblemsNext)], advice: nil)
+                                 "next": .string(pack.result.tripPlanCheckNext)], advice: nil)
     }
 
     /// `repeatedInTurn`: the same repeat-sensitive call with the same arguments twice in one driver

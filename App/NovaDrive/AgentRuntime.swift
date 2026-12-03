@@ -1113,7 +1113,7 @@ final class AgentRuntime {
                                         onWeather: { log in
             RuntimeLog.agent.notice("\(log.line, privacy: .public)")
             voiceLines.record?.submit(.weather(log.line))
-        })
+        }, pack: self.pack)  // F-27 §4 item 2 (T-096c): results built in the session pack
         var executors: [String: any ToolExecutor] = [:]
         for name in VehicleToolExecutor.tools { executors[name] = vehicleTools }
         // F-12: scenarios go through the same simulated vehicle; the car card refreshes after each run.
@@ -1320,7 +1320,7 @@ final class AgentRuntime {
         }
         // F-18 §35 (T-046x): find_events, declared only with search on; the store and the loop outlive the session.
         if webSearch {
-            executors[FindEventsExecutor.tool] = FindEventsExecutor(finder: events, onHandoff: { [weak self] line in
+            executors[FindEventsExecutor.tool] = FindEventsExecutor(finder: events, pack: pack, onHandoff: { [weak self] line in
                 await MainActor.run { if let core = self?.core { Task { await core.send(.handoffLine(line, tool: .findEvents)) } } }
             })
         } else {

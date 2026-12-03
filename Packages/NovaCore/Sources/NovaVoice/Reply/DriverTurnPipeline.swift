@@ -106,16 +106,17 @@ public enum PipelineOutput: Sendable, Hashable {
 /// phantom-turn gate (F-06). Invariants I-1, I-5: claim text and audio are held together until an
 /// `ok=true` result proves them, and dropped otherwise. I-11: all of it is code, not prompt.
 public struct DriverTurnPipeline: Sendable {
-    public static let reaskText = "请回应我刚才说的话。"
-    /// F-05a §15 item 5: said by the app with the system voice when the re-ask fails.
-    public static let fallbackLineText = "没听清，请再说一遍"
+    /// F-27 §6 (T-096b): the `zh` pack's re-ask (agent.json `reask.plain`).
+    public static let reaskText = LanguagePack.zh.reask.plain
+    /// F-05a §15 item 5: said by the app with the system voice when the re-ask fails (`zh` pack, `spoken.didNotCatch`).
+    public static let fallbackLineText = LanguagePack.zh.spoken.didNotCatch
     /// F-05a §15 item 3: her first audio waits at most this long for the language verdict.
     public static let languageHold = NovaDuration.milliseconds(800)
     /// F-05a §15 item 5: no reply this long after the WRONG_LANGUAGE re-ask says the fallback line.
     public static let fallbackAfter = NovaDuration.seconds(6)
     /// F-08 §15 item 3: the re-ask names the driver's newest words, so the model never returns to an old topic.
     public static func reaskText(newest: String) -> String {
-        newest.allSatisfy(\.isWhitespace) ? reaskText : "请回答我最新的这句话：「\(newest)」"
+        reaskText(newest: newest, pack: .zh)
     }
 
     private struct Turn {
@@ -205,12 +206,16 @@ public struct DriverTurnPipeline: Sendable {
     public let language: AppLanguage
 
     /// F-26 §5 item 4: the fallback line in the app language.
-    public static func fallbackLine(_ language: AppLanguage) -> String { Phrasebook.fallbackLine.text(language) }
+    public static func fallbackLine(_ language: AppLanguage) -> String { LanguagePack.of(language).spoken.didNotCatch }
 
     /// F-26 §5 item 4: the re-ask in the app language.
     public static func reaskText(newest: String, language: AppLanguage) -> String {
-        guard language == .en else { return reaskText(newest: newest) }
-        return newest.allSatisfy(\.isWhitespace) ? Phrasebook.reask.en : Phrasebook.reaskNewest(newest).en
+        reaskText(newest: newest, pack: .of(language))
+    }
+
+    /// F-27 §6 (T-096b): the re-ask in `pack` (agent.json `reask.*`).
+    public static func reaskText(newest: String, pack: LanguagePack) -> String {
+        newest.allSatisfy(\.isWhitespace) ? pack.reask.plain : pack.reask.newest(words: newest)
     }
 
     /// §58 item 3 (review): a call cancelled or dropped at a reconnect never sends a result; it is no longer running,

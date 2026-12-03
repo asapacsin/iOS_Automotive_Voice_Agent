@@ -11,7 +11,8 @@ public enum ForecastWeather {
 
     // MARK: Item 1: arguments
 
-    public static let argumentAdvice = "日期用 yyyy-MM-dd（只填 day 或 date 其中一个）；国外地点 country 填两个大写字母，例如 NO。part 只能是 morning、afternoon、evening，不能和 day=now 一起用。"
+    /// F-27 §6 (T-096c): the advice texts are the pack's `result.weather.*`; the `zh` ones are the reference wording.
+    public static let argumentAdvice = LanguagePack.zh.result.weatherArgumentAdvice
 
     /// §28: the reading now, a whole day, or the hours of part of a day.
     public enum View: String, Sendable, Hashable { case now, day, hours }
@@ -99,8 +100,7 @@ public enum ForecastWeather {
     public static func weekday(_ iso: String) -> String? {
         guard let d = isoDay(iso),
               let date = gregorian.date(from: DateComponents(year: d.year, month: d.month, day: d.day)) else { return nil }
-        let names = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
-        return names[gregorian.component(.weekday, from: date) - 1]
+        return Phrasebook.weekdays[gregorian.component(.weekday, from: date) - 1].zh
     }
 
     // MARK: Item 2: finding the place
@@ -129,8 +129,8 @@ public enum ForecastWeather {
         }
     }
 
-    public static let amapNotFoundAdvice = "高德没有找到这个地点。如果是国外的地方，用英文名并填 country 再调用一次，例如 where=Oslo, country=NO。"
-    public static let notFoundAdvice = "没有找到这个地点。请用一句话如实说没找到，问一下是哪里。"
+    public static let amapNotFoundAdvice = LanguagePack.zh.result.weatherAmapNotFoundAdvice
+    public static let notFoundAdvice = LanguagePack.zh.result.weatherNotFoundAdvice
 
     /// Item 2 name check (ours): 省, 市, 区, 县, 镇 removed from `where`; every remaining character must appear in
     /// `formatted_address`.
@@ -153,9 +153,9 @@ public enum ForecastWeather {
 
     // MARK: Item 5: which day
 
-    public static let pastAdvice = "过去的天气查不到，请如实说明。"
-    public static func notOutAdvice(last: SearchDate.Day) -> String {
-        "预报只到\(last.month)月\(last.day)日，这一天的预报还没出来。请如实说还没有预报，不要用 web_search 查这一天的预报。可以说这个时候一般的气温，并说明不是预报。"
+    public static let pastAdvice = LanguagePack.zh.result.weatherPastAdvice
+    public static func notOutAdvice(last: SearchDate.Day, pack: LanguagePack = .zh) -> String {
+        pack.result.weatherNotOutAdvice(month: String(last.month), day: String(last.day))
     }
 
     public enum Pick: Sendable, Hashable {
@@ -189,7 +189,7 @@ public enum ForecastWeather {
     public static let next = ToolReply.success(facts: [:], mustNot: [.invent]).next
     public static let nowNext = next
     public static let hoursNext = next
-    public static let partPassedAdvice = "这段时间已经过去了。请如实说明，可以说现在的天气。"
+    public static let partPassedAdvice = LanguagePack.zh.result.weatherPartPassedAdvice
 
     /// §28 item 2: Open-Meteo's current block as `weather.now`.
     public static func now(_ c: CurrentWeather?) -> JSONValue? {

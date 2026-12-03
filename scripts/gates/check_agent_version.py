@@ -3,9 +3,9 @@
 
 Rows newest first; each has a note and a spec section; each has agent-setup-parts/<version>.json whose setupHash
 equals the row; and the kind of change from the previous (older) version's parts matches the version bump:
-major = a tool or tool parameter added/removed, a whole base part (【…】 section) rewritten, a tool description
-rewritten as a whole (F-27 §8 item 2, T-096b: a language's tool texts replaced), or the model changed;
+major = a tool or tool parameter added/removed, a whole base part (【…】 section) rewritten, or the model changed;
 minor = any other base, tool or note text change; patch = only `tuning.*` parts changed.
+A row may be major where these rules give minor only for a version the owner recorded as major (OWNER_MAJOR).
 """
 import difflib
 import json
@@ -17,6 +17,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 REGISTRY = "specs/contracts/agent-versions.md"
 PARTS = "specs/contracts/agent-setup-parts"
 REWRITE = 0.5  # a 【…】 section kept under half its text counts as rewritten
+# Versions the owner decided are major although item 4's rules give minor, with where the decision is recorded.
+# One entry per decision; the rules themselves are not widened.
+OWNER_MAJOR = {"16.0.0": "F-27 §8 item 2"}
 
 
 def rows(text: str) -> list[dict]:
@@ -59,9 +62,6 @@ def kind(old: dict, new: dict) -> str | None:
         return "major"
     for name in set(old) & set(new):
         if name.endswith(".schema") and params(old[name]) != params(new[name]):
-            return "major"
-        if name.startswith("tool.") and name.endswith(".description") and old[name] != new[name] and \
-                difflib.SequenceMatcher(None, old[name], new[name]).ratio() < REWRITE:
             return "major"
         if name.startswith("base."):
             a, b = sections(old[name]), sections(new[name])
@@ -111,7 +111,7 @@ def problems(root: pathlib.Path = ROOT) -> list[str]:
             need = kind(parts[older["version"]], parts[newer["version"]])
             if need is None:
                 out.append(f"{newer['version']}: nothing changed since {older['version']}")
-            elif need != b:
+            elif need != b and not (b == "major" and need == "minor" and newer["version"] in OWNER_MAJOR):
                 out.append(f"{newer['version']}: the change needs a {need} bump, row is {b} (F-09b §15 item 4)")
     return out
 

@@ -23,26 +23,16 @@ extension SpeakingStyle {
         }
     }
 
-    /// F-26 §5 item 4: `confirmation` in English.
-    public var englishConfirmation: String {
-        switch self {
-        case .default: "Okay, from the next conversation I'll talk normally again."
-        case .sweet: "Okay, from the next conversation I'll sound a little sweeter."
-        case .tsundere: "Hmph, from the next conversation I'll be tsundere."
-        case .gentle: "Okay, from the next conversation I'll speak more gently."
-        case .lively: "Okay, from the next conversation I'll be full of energy!"
-        }
-    }
-
     /// F-21 §17 item 3 (T-034d): the one line she says; the tone starts with the next conversation, and no line
-    /// promises a different voice or sound.
-    public var confirmation: String {
+    /// promises a different voice or sound. F-27 §6 (T-096c): results.json `result.style.confirm*`.
+    public func confirmation(_ pack: LanguagePack) -> String {
+        let s = pack.result
         switch self {
-        case .default: "好的，下次对话开始我恢复正常的说法。"
-        case .sweet: "好呀，下次对话开始我说话甜一点。"
-        case .tsundere: "哼，下次对话开始就换傲娇的说法。"
-        case .gentle: "好的，下次对话开始我说话温柔一点。"
-        case .lively: "好嘞，下次对话开始我说话元气一点！"
+        case .default: return s.styleConfirmDefault
+        case .sweet: return s.styleConfirmSweet
+        case .tsundere: return s.styleConfirmTsundere
+        case .gentle: return s.styleConfirmGentle
+        case .lively: return s.styleConfirmLively
         }
     }
 }
@@ -99,9 +89,9 @@ public struct SpeakingStyleHandler: ToolExecutor {
         settings.set(style.rawValue, for: SettingsKey.personaStyle)
         // The catalog description tells the model to answer from `instruction`; `next` matches the other tools.
         // F-21 §17 item 3: nothing is sent to Gemini mid-session, so the line says the tone starts next time.
-        // F-26 §5 item 4 (T-095b): the line in the app language.
-        let reply = "只说这一句：" + style.confirmation
-        let line = call.language == .en ? "Say only this line: " + style.englishConfirmation : reply
+        // F-26 §5 item 4 (T-095b), F-27 §6 (T-096c): the line in the call's pack (`result.style.*`).
+        let pack = LanguagePack.of(call.language)
+        let line = pack.result.styleSayOnly(line: style.confirmation(pack))
         return .success(["style": .string(style.rawValue), "instruction": .string(line), "next": .string(line)])
     }
 }

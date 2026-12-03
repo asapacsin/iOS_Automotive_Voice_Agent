@@ -215,107 +215,117 @@ public struct WindowToolHandler: Sendable {
 }
 
 /// `A/vehicle/ActionAnnouncement.kt`: the sentence after a body action, built from the state read back.
+/// F-27 §6 (T-096c): every word is the pack's (`result.window.*`, `result.seat.*`); a sentence about several windows
+/// takes the `…Many` form (English plural), the same text in `zh`.
 public enum ActionAnnouncement {
     static let front: Set<WindowID> = [.frontLeft, .frontRight]
     static let rear: Set<WindowID> = [.rearLeft, .rearRight]
     static let all = Set(WindowID.allCases)
 
-    public static func windowName(_ id: WindowID) -> String {
+    public static func windowName(_ id: WindowID, pack: LanguagePack = .zh) -> String {
+        let w = pack.result
         switch id {
-        case .frontLeft: "主驾车窗"
-        case .frontRight: "副驾车窗"
-        case .rearLeft: "左后车窗"
-        case .rearRight: "右后车窗"
+        case .frontLeft: return w.windowNameDriver
+        case .frontRight: return w.windowNamePassenger
+        case .rearLeft: return w.windowNameRearLeft
+        case .rearRight: return w.windowNameRearRight
         }
     }
 
-    static func groupName(_ targets: Set<WindowID>) -> String? {
-        if targets == all { return "车窗都" }
-        if targets == front { return "前排车窗" }
-        if targets == rear { return "后排车窗" }
-        return targets.count == 1 ? windowName(targets.first!) : nil
+    static func groupName(_ targets: Set<WindowID>, pack: LanguagePack) -> String? {
+        let w = pack.result
+        if targets == all { return w.windowGroupAll }
+        if targets == front { return w.windowGroupFront }
+        if targets == rear { return w.windowGroupRear }
+        return targets.count == 1 ? windowName(targets.first!, pack: pack) : nil
     }
+
+    /// The first letter upper-cased (a sentence that starts with a name); no change to Chinese.
+    static func capital(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
 
     public static func window(_ action: String, _ targets: Set<WindowID>, _ state: CabinState, _ limitReached: Bool,
                               _ delta: Int? = nil, language: AppLanguage) -> String {
-        language == .en ? English.window(action, targets, state, limitReached, delta) : window(action, targets, state, limitReached, delta)
+        window(action, targets, state, limitReached, delta, pack: .of(language))
     }
 
     public static func seat(_ action: String, _ seat: SeatID, _ level: Int, _ limitReached: Bool, _ delta: Int? = nil,
                             language: AppLanguage) -> String {
-        language == .en ? English.seat(action, seat, level, limitReached, delta) : self.seat(action, seat, level, limitReached, delta)
+        self.seat(action, seat, level, limitReached, delta, pack: .of(language))
     }
 
     public static func window(_ action: String, _ targets: Set<WindowID>, _ state: CabinState, _ limitReached: Bool,
-                              _ delta: Int? = nil) -> String {
-        if action == "get_state" { return windowState(state) }
+                              _ delta: Int? = nil, pack: LanguagePack = .zh) -> String {
+        let w = pack.result
+        if action == "get_state" { return windowState(state, pack: pack) }
         let values = Set(targets.map { state.windows[$0] ?? 0 })
-        let name = groupName(targets)
+        let name = groupName(targets, pack: pack)
         let atEnd = delta.map { d in values.count == 1 && values.first == (d > 0 ? CabinLimits.windowMax : CabinLimits.windowMin) }
             ?? false
+        let many = targets.count > 1
         if limitReached, atEnd, let name {
-            let subject = targets == all ? "车窗" : name
-            return delta! > 0 ? "\(subject)已经全开了" : "\(subject)已经关到底了"
+            let subject = targets == all ? w.windowAllSubject : name
+            let line = delta! > 0
+                ? (many ? w.windowAlreadyOpenMany(name: subject) : w.windowAlreadyOpenOne(name: subject))
+                : (many ? w.windowAlreadyClosedMany(name: subject) : w.windowAlreadyClosedOne(name: subject))
+            return capital(line)
         }
         if values.count == 1, let name {
             let value = values.first!
             if targets == all {
                 switch value {
-                case CabinLimits.windowMax: return "车窗都打开了"
-                case CabinLimits.windowMin: return "车窗都关好了"
-                case 50: return "车窗都开了一半"
-                default: return "车窗都开到了\(value)%"
+                case CabinLimits.windowMax: return w.windowAllOpen
+                case CabinLimits.windowMin: return w.windowAllClosed
+                case 50: return w.windowAllHalf
+                default: return w.windowAllPercent(value: String(value))
                 }
             }
-            switch value {
-            case CabinLimits.windowMax: return "\(name)全打开了"
-            case CabinLimits.windowMin: return "\(name)关好了"
-            default: return "\(name)开到了\(value)%"
+            let line = switch value {
+            case CabinLimits.windowMax: many ? w.windowOpenMany(name: name) : w.windowOpenOne(name: name)
+            case CabinLimits.windowMin: many ? w.windowClosedMany(name: name) : w.windowClosedOne(name: name)
+            case 50 where many: w.windowHalfMany(name: name)
+            default: many ? w.windowPercentMany(name: name, value: String(value)) : w.windowPercentOne(name: name, value: String(value))
             }
+            return capital(line)
         }
-        return WindowID.allCases.filter(targets.contains)
-            .map { perWindow($0, state.windows[$0] ?? 0, "开到了", "关好了") }.joined(separator: "，")
+        return capital(WindowID.allCases.filter(targets.contains).map { id in
+            let value = state.windows[id] ?? 0
+            let name = windowName(id, pack: pack)
+            return value == CabinLimits.windowMin ? w.windowEachClosed(name: name) : w.windowEachOpen(name: name, value: String(value))
+        }.joined(separator: w.windowSeparator))
     }
 
-    static func windowState(_ state: CabinState) -> String {
+    static func windowState(_ state: CabinState, pack: LanguagePack) -> String {
+        let w = pack.result
         let values = Set(state.windows.values)
         if values.count == 1 {
             switch values.first! {
-            case CabinLimits.windowMin: return "车窗现在都关着"
-            case CabinLimits.windowMax: return "车窗现在都全开着"
-            case let v: return "车窗现在都开着\(v)%"
+            case CabinLimits.windowMin: return w.windowStateAllClosed
+            case CabinLimits.windowMax: return w.windowStateAllOpen
+            case let v: return w.windowStateAllPercent(value: String(v))
             }
         }
-        return "现在" + WindowID.allCases.map { perWindow($0, state.windows[$0] ?? 0, "开着", "关着") }.joined(separator: "，")
+        return w.windowStateEach(list: WindowID.allCases.map { id in
+            let value = state.windows[id] ?? 0
+            let name = windowName(id, pack: pack)
+            return value == CabinLimits.windowMin ? w.windowStateEachClosed(name: name) : w.windowStateEachOpen(name: name, value: String(value))
+        }.joined(separator: w.windowSeparator))
     }
 
-    static func perWindow(_ id: WindowID, _ value: Int, _ openVerb: String, _ closed: String) -> String {
-        value == CabinLimits.windowMin ? "\(windowName(id))\(closed)" : "\(windowName(id))\(openVerb)\(value)%"
-    }
-
-    public static func seat(_ action: String, _ seat: SeatID, _ level: Int, _ limitReached: Bool, _ delta: Int? = nil) -> String {
-        let name = seat == .driver ? "座椅" : "副驾座椅"
+    public static func seat(_ action: String, _ seat: SeatID, _ level: Int, _ limitReached: Bool, _ delta: Int? = nil,
+                            pack: LanguagePack = .zh) -> String {
+        let s = pack.result
+        let name = seat == .driver ? s.seatNameDriver : s.seatNamePassenger
+        let at = String(level)
         switch action {
         case "adjust_height":
             let step = delta ?? 0
-            if limitReached && step < 0 { return "\(name)已经是最低了" }
-            if limitReached { return "\(name)已经是最高了" }
-            return step < 0 ? "\(name)降低了\(steps(-step))档，现在是\(level)档" : "\(name)升高了\(steps(step))档，现在是\(level)档"
-        case "set_height": return "\(name)调到了\(level)档"
-        default: return "\(name)现在是\(level)档"
-        }
-    }
-
-    static func steps(_ n: Int) -> String { n == 1 ? "一" : String(n) }
-
-    public static func climate(_ action: String, powerOn: Bool, temperatureC: Double, fanLevel: Int) -> String {
-        let degrees = ClimateToolHandler.formatTemperature(temperatureC)
-        switch action {
-        case "power_on": return "空调打开了"
-        case "power_off": return "空调关了"
-        case "set_temperature", "adjust_temperature": return "温度调到了\(degrees)度"
-        case "set_fan", "adjust_fan": return "风量调到了\(fanLevel)档"
-        default: return powerOn ? "空调现在\(degrees)度，风\(fanLevel)档" : "空调现在关着"
+            if limitReached && step < 0 { return s.seatLowest(name: name) }
+            if limitReached { return s.seatHighest(name: name) }
+            let n = abs(step)
+            if step < 0 { return n == 1 ? s.seatDownOne(name: name, level: at) : s.seatDown(name: name, steps: String(n), level: at) }
+            return n == 1 ? s.seatUpOne(name: name, level: at) : s.seatUp(name: name, steps: String(n), level: at)
+        case "set_height": return s.seatSet(name: name, level: at)
+        default: return s.seatState(name: name, level: at)
         }
     }
 }
@@ -345,77 +355,4 @@ public struct VehicleToolExecutor: ToolExecutor {
     }
 
     public func execute(_ call: ToolCall) async -> ToolResult { await outcome(call).result }
-}
-
-/// F-26 §5 item 4 (T-095b): the English announcements, from the same read-back; window names from the Phrasebook.
-extension ActionAnnouncement {
-    enum English {
-        static func name(_ id: WindowID) -> String {
-            let i = WindowID.allCases.firstIndex(of: id) ?? 0
-            return Phrasebook.windowNames[[WindowID.frontLeft, .frontRight, .rearLeft, .rearRight].firstIndex(of: id) ?? i].en
-        }
-
-        static func groupName(_ targets: Set<WindowID>) -> String? {
-            if targets == all { return "all the windows" }
-            if targets == front { return "the front windows" }
-            if targets == rear { return "the rear windows" }
-            return targets.count == 1 ? name(targets.first!) : nil
-        }
-
-        static func capital(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
-
-        static func window(_ action: String, _ targets: Set<WindowID>, _ state: CabinState, _ limitReached: Bool,
-                           _ delta: Int?) -> String {
-            if action == "get_state" { return windowState(state) }
-            let values = Set(targets.map { state.windows[$0] ?? 0 })
-            let name = groupName(targets)
-            let atEnd = delta.map { d in values.count == 1 && values.first == (d > 0 ? CabinLimits.windowMax : CabinLimits.windowMin) }
-                ?? false
-            let plural = targets.count > 1
-            if limitReached, atEnd, let name {
-                return capital(name) + (plural ? " are" : " is") + (delta! > 0 ? " already fully open" : " already fully closed")
-            }
-            if values.count == 1, let name {
-                let value = values.first!
-                let verb = plural ? " are" : " is"
-                switch value {
-                case CabinLimits.windowMax: return capital(name) + verb + " fully open"
-                case CabinLimits.windowMin: return capital(name) + verb + " closed"
-                case 50 where plural: return capital(name) + verb + " half open"
-                default: return capital(name) + verb + " open to \(value)%"
-                }
-            }
-            return capital(WindowID.allCases.filter(targets.contains).map { perWindow($0, state.windows[$0] ?? 0) }.joined(separator: ", "))
-        }
-
-        static func perWindow(_ id: WindowID, _ value: Int) -> String {
-            value == CabinLimits.windowMin ? "\(name(id)) is closed" : "\(name(id)) is open to \(value)%"
-        }
-
-        static func windowState(_ state: CabinState) -> String {
-            let values = Set(state.windows.values)
-            if values.count == 1 {
-                switch values.first! {
-                case CabinLimits.windowMin: return "All the windows are closed now"
-                case CabinLimits.windowMax: return "All the windows are fully open now"
-                case let v: return "All the windows are open \(v)% now"
-                }
-            }
-            return "Now " + WindowID.allCases.map { perWindow($0, state.windows[$0] ?? 0) }.joined(separator: ", ")
-        }
-
-        static func seat(_ action: String, _ seat: SeatID, _ level: Int, _ limitReached: Bool, _ delta: Int?) -> String {
-            let name = seat == .driver ? "The seat" : "The passenger seat"
-            switch action {
-            case "adjust_height":
-                let step = delta ?? 0
-                if limitReached && step < 0 { return "\(name) is already at the lowest" }
-                if limitReached { return "\(name) is already at the highest" }
-                let n = abs(step)
-                return "\(name) went \(step < 0 ? "down" : "up") \(n) \(n == 1 ? "level" : "levels"), now at level \(level)"
-            case "set_height": return "\(name) is set to level \(level)"
-            default: return "\(name) is at level \(level)"
-            }
-        }
-    }
 }

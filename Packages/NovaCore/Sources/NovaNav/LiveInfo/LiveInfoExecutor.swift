@@ -23,13 +23,16 @@ public struct LiveInfoExecutor: ToolExecutor {
     /// F-18 §31 (T-046t): 和风天气, the first source for every weather answer.
     private let qweather: (any ViewForecastService)?
     private let onWeather: @Sendable (WeatherSourceLog) -> Void
+    /// F-27 §4 item 2 (T-096c): the session's pack; every text of a result is built in it.
+    private let pack: LanguagePack
 
     public init(webSearch: Bool = false, navigation: NavigationController, geocoder: (any ReverseGeocoder)?,
                 location: any LocationProvider, now: @escaping @Sendable () -> Date = { Date() },
                 zone: @escaping @Sendable () -> TimeZone = { TimeZone.current },
                 amapLookup: (any PlaceLookup)? = nil, forecastLookup: (any PlaceLookup)? = nil,
                 forecast: (any DailyForecastService)? = nil, qweather: (any ViewForecastService)? = nil,
-                onWeather: @escaping @Sendable (WeatherSourceLog) -> Void = { _ in }) {
+                onWeather: @escaping @Sendable (WeatherSourceLog) -> Void = { _ in }, pack: LanguagePack = .zh) {
+        self.pack = pack
         self.amapLookup = amapLookup
         self.forecastLookup = forecastLookup
         self.forecast = forecast
@@ -57,9 +60,9 @@ public struct LiveInfoExecutor: ToolExecutor {
             return await navigation.alongRoute(category: call.arguments["category"]?.stringValue)
         case "place_details":
             let result = await navigation.placeDetails(target: call.arguments["target"])
-            return webSearch ? Self.searchFallback(result) : result
+            return webSearch ? Self.searchFallback(result, pack: pack) : result
         default:
-            return .failure(.liveInfoUnavailable, advice: LanguagePack.zh.result.liveInfoNoSourceAdvice)
+            return .failure(.liveInfoUnavailable, advice: pack.result.liveInfoNoSourceAdvice)
         }
     }
 
@@ -82,7 +85,7 @@ public struct LiveInfoExecutor: ToolExecutor {
 
     private func weatherCall(_ args: JSONValue) async -> ToolResult {
         guard let parsed = ForecastWeather.arguments(args) else {
-            return .failure(.invalidArgument, advice: ForecastWeather.argumentAdvice)
+            return .failure(.invalidArgument, advice: pack.result.weatherArgumentAdvice)
         }
         let view = parsed.view.rawValue
         // §31 item 2: find the place; every view is then answered by 和风 at its coordinates.
@@ -102,7 +105,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             } catch let error as AmapWebError where error == .timeout || error == .failed {
                 return noLocation
             } catch {
-                return Self.failure(error)
+                return failure(error)
             }
             guard let adcode else { return noLocation }
             coordinate = here
@@ -110,13 +113,13 @@ public struct LiveInfoExecutor: ToolExecutor {
             place = await placeName(nil, parsed, here)
         case "destination":
             guard let destination = await navigation.current.destination else {
-                return .failure(.noDestination, advice: LanguagePack.zh.result.noDestinationAdvice)
+                return .failure(.noDestination, advice: pack.result.noDestinationAdvice)
             }
             // As before §31: a regeo key error is a key failure; no adcode is "the destination was not found".
             let noDestination = LookupReply.notFound(.noLocation, what: "destination_location")
             guard let geocoder else { return noDestination }
             let adcode: String?
-            do { adcode = try await geocoder.adcode(at: destination.coordinate) } catch { return Self.failure(error) }
+            do { adcode = try await geocoder.adcode(at: destination.coordinate) } catch { return failure(error) }
             guard let adcode else { return noDestination }
             coordinate = destination.coordinate
             country = ForecastWeather.hongKongOrMacau(adcode: adcode)
@@ -141,7 +144,7 @@ public struct LiveInfoExecutor: ToolExecutor {
                         ?? (found.country == "中国" ? nil : found.country ?? parsed.country)
                 } catch QWeatherError.notFound {
                     report("qweather", ok: false, reason: "not_found", view: view)
-                    return .failure(.liveInfoUnavailable, advice: ForecastWeather.notFoundAdvice)
+                    return .failure(.liveInfoUnavailable, advice: pack.result.weatherNotFoundAdvice)
                 } catch {
                     // §31 item 5: a lookup failure other than "not found" uses Open-Meteo geocoding.
                     report("qweather", ok: false, reason: Self.reason(error), view: view)
@@ -157,12 +160,12 @@ public struct LiveInfoExecutor: ToolExecutor {
                     found = try await amapLookup.lookUp(parsed.where, country: nil).first
                 } catch {
                     report("amap", ok: false, reason: Self.reason(error), view: view)
-                    return Self.failure(error)
+                    return failure(error)
                 }
                 guard let found, let at = found.coordinate,
                       ForecastWeather.nameMatches(parsed.where, formatted: found.formatted) else {
                     report("amap", ok: false, reason: "not_found", view: view)
-                    return .failure(.liveInfoUnavailable, advice: ForecastWeather.amapNotFoundAdvice)
+                    return .failure(.liveInfoUnavailable, advice: pack.result.weatherAmapNotFoundAdvice)
                 }
                 coordinate = at
                 place = found.name
@@ -194,7 +197,7 @@ public struct LiveInfoExecutor: ToolExecutor {
     }
 
     /// §26 item 6, §28 item 4: `place` for an answer at `here`: the regeo district (else the address), never the
-    /// word "here"; a failed regeo leaves 「当前位置」.
+    /// word "here"; a failed regeo leaves the pack's `result.weather.herePlace` (「当前位置」).
     private func placeName(_ name: String?, _ parsed: ForecastWeather.Arguments, _ coordinate: GeoCoordinate?) async -> String {
         if let name { return name }
         guard ["here", ""].contains(parsed.where) else { return parsed.where }
@@ -202,7 +205,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             if let district = address.district, !district.isEmpty { return district }
             if !address.formatted.isEmpty { return Self.trimProvince(address.formatted) }
         }
-        return "当前位置"
+        return pack.result.weatherHerePlace
     }
 
     /// §26 item 2, §31 item 5: Open-Meteo geocoding (largest population), then its forecast.
@@ -212,7 +215,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             let places = try await forecastLookup.lookUp(parsed.where, country: parsed.country)
             guard let found = ForecastWeather.pick(places), let coordinate = found.coordinate else {
                 report("open-meteo", ok: false, reason: "not_found", view: parsed.view.rawValue)
-                return .failure(.liveInfoUnavailable, advice: ForecastWeather.notFoundAdvice)
+                return .failure(.liveInfoUnavailable, advice: pack.result.weatherNotFoundAdvice)
             }
             if let hkmo = ForecastWeather.hongKongOrMacau(countryCode: parsed.country ?? found.countryCode) {
                 return await openMeteo(at: coordinate, place: found.name, country: hkmo, parsed, okReason: "hkmo")
@@ -221,7 +224,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             return await openMeteo(at: coordinate, place: found.name, country: country, parsed)
         } catch {
             report("open-meteo", ok: false, reason: Self.reason(error), view: parsed.view.rawValue)
-            return Self.failure(error)
+            return failure(error)
         }
     }
 
@@ -231,7 +234,7 @@ public struct LiveInfoExecutor: ToolExecutor {
         let view = parsed.view.rawValue
         guard let forecast, let coordinate else {
             report("open-meteo", ok: false, reason: "not_configured", view: view)
-            return .failure(.liveInfoUnavailable, advice: Self.noForecastAdvice)
+            return .failure(.liveInfoUnavailable, advice: pack.result.weatherNoForecastAdvice)
         }
         let result: DailyForecast
         do {
@@ -239,7 +242,7 @@ public struct LiveInfoExecutor: ToolExecutor {
                                                     longitude: ForecastWeather.rounded(coordinate.longitude))
         } catch {
             report("open-meteo", ok: false, reason: Self.reason(error), view: view)
-            return Self.failure(error)
+            return failure(error)
         }
         return render(result, source: "open-meteo", place: place, country: country, parsed, okReason: okReason)
     }
@@ -273,13 +276,13 @@ public struct LiveInfoExecutor: ToolExecutor {
             return .success(["weather": summary, "date": .string(entry.time)].merging(ForecastWeather.reply(summary)) { $1 })
         case .past:
             report(source, ok: false, reason: "past", view: view)
-            return .failure(.liveInfoUnavailable, advice: ForecastWeather.pastAdvice)
+            return .failure(.liveInfoUnavailable, advice: pack.result.weatherPastAdvice)
         case .notOut(let last):
             report(source, ok: false, reason: "not_out", view: view)
-            return .failure(.liveInfoUnavailable, advice: ForecastWeather.notOutAdvice(last: last))
+            return .failure(.liveInfoUnavailable, advice: ForecastWeather.notOutAdvice(last: last, pack: pack))
         case .missing:
             report(source, ok: false, reason: "no_day", view: view)
-            return Self.failure(ForecastError.failed)
+            return failure(ForecastError.failed)
         }
     }
 
@@ -291,7 +294,7 @@ public struct LiveInfoExecutor: ToolExecutor {
         guard let todayText = placeNow.map({ String($0.prefix(10)) }) ?? result.days.first?.time ?? result.hours.first.map({ String($0.time.prefix(10)) }),
               let placeToday = ForecastWeather.isoDay(todayText) else {
             report(source, ok: false, reason: "no_day", view: "hours")
-            return Self.failure(ForecastError.failed)
+            return failure(ForecastError.failed)
         }
         let date = parsed.date ?? ForecastWeather.adding(WeatherDay.names.firstIndex(of: parsed.day ?? "today") ?? 0, to: placeToday)
         switch ForecastWeather.hours(result.hours, part: part, date: date, placeNow: placeNow) {
@@ -306,16 +309,16 @@ public struct LiveInfoExecutor: ToolExecutor {
                 .merging(ForecastWeather.reply(.object(w))) { $1 })
         case .passed:
             report(source, ok: false, reason: "passed", view: "hours")
-            return .failure(.liveInfoUnavailable, advice: ForecastWeather.partPassedAdvice)
+            return .failure(.liveInfoUnavailable, advice: pack.result.weatherPartPassedAdvice)
         case .past:
             report(source, ok: false, reason: "past", view: "hours")
-            return .failure(.liveInfoUnavailable, advice: ForecastWeather.pastAdvice)
+            return .failure(.liveInfoUnavailable, advice: pack.result.weatherPastAdvice)
         case .notOut(let last):
             report(source, ok: false, reason: "not_out", view: "hours")
-            return .failure(.liveInfoUnavailable, advice: ForecastWeather.notOutAdvice(last: last))
+            return .failure(.liveInfoUnavailable, advice: ForecastWeather.notOutAdvice(last: last, pack: pack))
         case .missing:
             report(source, ok: false, reason: "no_day", view: "hours")
-            return Self.failure(ForecastError.failed)
+            return failure(ForecastError.failed)
         }
     }
 
@@ -343,10 +346,10 @@ public struct LiveInfoExecutor: ToolExecutor {
         }
     }
 
-    static func failure(_ error: any Error) -> ToolResult { LiveInfoFailure.result(error, what: LanguagePack.zh.fact.whatWeather) }
+    func failure(_ error: any Error) -> ToolResult { LiveInfoFailure.result(error, what: pack.fact.whatWeather) }
 
     /// F-18 §23 item 2: no `casts` entry for the asked date.
-    static let noForecastAdvice = "天气没有查到。请如实说明，不要编造。"
+    static let noForecastAdvice = LanguagePack.zh.result.weatherNoForecastAdvice
 
     /// F-18 §23 item 2: `day` → offset 0–3 and that day's `yyyy-MM-dd` on the phone clock. Anything else is today,
     /// as before.
@@ -357,9 +360,9 @@ public struct LiveInfoExecutor: ToolExecutor {
     }
 
     /// F-18 §23 item 3: search on, Amap's detail without opening hours fails with the search advice.
-    static func searchFallback(_ result: ToolResult) -> ToolResult {
+    static func searchFallback(_ result: ToolResult, pack: LanguagePack = .zh) -> ToolResult {
         guard result.ok, result.data["opening_hours"] == nil, let name = result.data["name"]?.stringValue else { return result }
-        return .failure(.liveInfoUnavailable, advice: "高德没有\(name)的营业时间，请用 web_search 查，query 带上「\(name)」。")
+        return .failure(.liveInfoUnavailable, advice: pack.result.placeDetailSearchAdvice(name: name))
     }
 
     // MARK: current_location
@@ -392,7 +395,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             if let road = address.road, !road.isEmpty { data["road"] = .string(road) }
             return .success(data)
         } catch let error as AmapWebError where error != .timeout && error != .failed {
-            return LiveInfoFailure.result(error, what: LanguagePack.zh.fact.whatAddress)
+            return LiveInfoFailure.result(error, what: pack.fact.whatAddress)
         } catch {
             // F-18 §8: a failed regeo is "no location", not a generic outage.
             return LookupReply.failed(.noLocation, what: "address", cause: .network, mustNot: [.guessLocation])

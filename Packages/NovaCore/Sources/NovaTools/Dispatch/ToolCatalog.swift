@@ -138,11 +138,12 @@ public enum ToolCatalog {
     /// keeps `tripWorkingLine`). There is no immediate tool result for a NON_BLOCKING call here, so it is in the text.
     public static let tripEditWorkingLine = "先只说一句：好，我在改行程，好了告诉你。然后不要说话，等结果。"
     /// §62 item 12: the line the app says itself (guidance voice, with its subtitle) when `plan_trip` is dispatched.
-    public static let planTripHandoffNew = "好，我交给规划助手了，大概半分钟，好了告诉你。"
-    public static let planTripHandoffChange = "好，我交给规划助手改行程，好了告诉你。"
-    public static func planTripHandoffLine(_ call: ToolCall) -> String {
+    /// F-27 §6 (T-096c): spoken.json `spoken.handoff.tripNew`, `spoken.handoff.tripChange` (`zh` reference here).
+    public static let planTripHandoffNew = LanguagePack.zh.spoken.handoffTripNew
+    public static let planTripHandoffChange = LanguagePack.zh.spoken.handoffTripChange
+    public static func planTripHandoffLine(_ call: ToolCall, pack: LanguagePack = .zh) -> String {
         let change = call.arguments["change"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return change.isEmpty ? planTripHandoffNew : planTripHandoffChange
+        return change.isEmpty ? pack.spoken.handoffTripNew : pack.spoken.handoffTripChange
     }
     /// §62 item 1: `change`, the driver's words for a change, as said.
     public static let maxTripChange = 120
@@ -190,69 +191,72 @@ public enum ToolCatalog {
     /// §56 item 1: the plan fields; any other key is ignored and listed.
     public static let tripPlanFields: Set<String> = ["days", "pace", "optimise", "city", "asked"]
     /// §55 item 2, §56 item 2: the line of a new plan without `city`.
-    public static let tripCityMissing = "新行程要写 city（城市，跨城市就写省或地区）"
-    /// §56 item 3: the `next` of an `INVALID_FIELDS` refusal of `set_trip_plan`, exactly as §56 gives it.
-    public static let tripProblemsNext = "先不要跟司机说话，按 problems 改好整份行程，再调用 set_trip_plan。"
+    public static let tripCityMissing = LanguagePack.zh.result.tripProblemCityMissing
+    /// §56 item 3: the `next` of an `INVALID_FIELDS` refusal of `set_trip_plan`, exactly as §56 gives it
+    /// (`result.tripPlanCheckNext`).
+    public static let tripProblemsNext = LanguagePack.zh.result.tripPlanCheckNext
 
     /// F-15b §56 items 1–3 (T-040zi): what keeps a `set_trip_plan` call from running, one line per problem with the
     /// day, the stop's place in it and the field; empty when it may run. Only item 2's checks: an `id` stop's `name`,
     /// `placed`, `picked_by` and `near` are ignored (never checked), so is `near` beside a `name`; `importance` and
     /// `optimise` are read when valid and otherwise ignored; unknown keys are ignored.
-    public static func tripPlanProblems(_ a: [String: JSONValue]) -> [String] {
+    /// F-27 §6 (T-096c): the lines in `pack` (`result.tripProblem.*`).
+    public static func tripPlanProblems(_ a: [String: JSONValue], pack: LanguagePack = .zh) -> [String] {
+        let w = pack.result
         func text(_ v: JSONValue, max: Int) -> Bool {
             guard let s = v.stringValue else { return false }
             return !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && s.utf16.count <= max
         }
         guard case .array(let days)? = a["days"], (1...maxTripDays).contains(days.count) else {
-            return ["days 要写1到\(maxTripDays)天，每天是一组地点"]
+            return [w.tripProblemDays(max: String(maxTripDays))]
         }
         var lines: [String] = []
         var stopCount = 0
         var keepsID = false
         for (d, day) in days.enumerated() {
             guard case .array(let stops) = day else {
-                lines.append("第\(d + 1)天：要写成一组地点")
+                lines.append(w.tripProblemDayNotList(day: String(d + 1)))
                 continue
             }
-            if stops.count > maxTripStops + 4 { lines.append("第\(d + 1)天：最多\(maxTripStops + 4)个地点") }
+            if stops.count > maxTripStops + 4 { lines.append(w.tripProblemDayTooMany(day: String(d + 1), max: String(maxTripStops + 4))) }
             for (i, stop) in stops.enumerated() {
                 stopCount += 1
-                let at = "第\(d + 1)天第\(i + 1)个地点："
+                let at = w.tripProblemAt(day: String(d + 1), stop: String(i + 1))
                 guard case .object(let o) = stop else {
-                    lines.append(at + "要写 id、name 或者 near")
+                    lines.append(at + w.tripProblemNeedsField)
                     continue
                 }
                 if let r = o["role"], !(r.stringValue.map(tripRoles.contains) ?? false) {
-                    lines.append(at + "role 只能是 " + tripRoles.joined(separator: "、"))
+                    lines.append(at + w.tripProblemRole(roles: tripRoles.joined(separator: w.tripProblemListSeparator)))
                 }
                 if let m = o["minutes"], !(m.intValue.map { (0...Int64(maxTripMinutes)).contains($0) } ?? false) {
-                    lines.append(at + "minutes 要是0到\(maxTripMinutes)的整数")
+                    lines.append(at + w.tripProblemMinutes(max: String(maxTripMinutes)))
                 }
                 if let id = o["id"] {
                     keepsID = true
-                    if !text(id, max: maxTripStopID) { lines.append(at + "id 要是1到\(maxTripStopID)个字") }
+                    if !text(id, max: maxTripStopID) { lines.append(at + w.tripProblemStopId(max: String(maxTripStopID))) }
                 } else if let name = o["name"] {
-                    if !text(name, max: maxTripName) { lines.append(at + "name 要是1到\(maxTripName)个字") }
+                    if !text(name, max: maxTripName) { lines.append(at + w.tripProblemName(max: String(maxTripName))) }
                 } else if let near = o["near"] {
                     if o["role"]?.stringValue != "hotel" {
-                        lines.append(at + "near 只能用在酒店（role 写 hotel）")
+                        lines.append(at + w.tripProblemNearHotelOnly)
                     } else if !text(near, max: maxTripName) {
-                        lines.append(at + "near 要是1到\(maxTripName)个字")
+                        lines.append(at + w.tripProblemNear(max: String(maxTripName)))
                     }
                 } else {
-                    lines.append(at + "要写 id、name 或者 near")
+                    lines.append(at + w.tripProblemNeedsField)
                 }
             }
         }
         // §55 item 2: a new plan (stops, none kept by id) needs its city; a kept plan keeps its own.
-        if stopCount > 0, !keepsID, !(a["city"].map { text($0, max: Int.max) } ?? false) { lines.append(tripCityMissing) }
+        if stopCount > 0, !keepsID, !(a["city"].map { text($0, max: Int.max) } ?? false) { lines.append(w.tripProblemCityMissing) }
         // §61 item 3 (T-040zn): `asked`, when sent, is an object with a non-empty `text`.
         if let asked = a["asked"] {
             let t = asked["text"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if t.isEmpty || t.utf16.count > 120 { lines.append("asked 要是 {text, must, days, city, notes}，text 写司机要什么（1到120个字）") }
+            if t.isEmpty || t.utf16.count > 120 { lines.append(w.tripProblemAsked) }
         }
         if let pace = a["pace"], !(pace.stringValue.map(tripPaces.contains) ?? false) {
-            lines.append("pace 只能是 " + tripPaces.joined(separator: "、"))
+            lines.append(w.tripProblemPace(paces: tripPaces.joined(separator: w.tripProblemListSeparator)))
         }
         return lines
     }

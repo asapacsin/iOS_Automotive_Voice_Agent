@@ -984,7 +984,7 @@ public struct AgentState: Sendable {
     /// dispatch. Her catalog text asks her to say nothing, so there is no double line; a barge-in stops it as any
     /// guidance line.
     private mutating func handoff(_ call: ToolCall) -> [AgentEffect] {
-        handoff(line: ToolCatalog.planTripHandoffLine(call), tool: .planTrip)
+        handoff(line: ToolCatalog.planTripHandoffLine(call, pack: .of(language)), tool: .planTrip)
     }
 
     private mutating func handoff(line: String, tool: AsyncTool) -> [AgentEffect] {

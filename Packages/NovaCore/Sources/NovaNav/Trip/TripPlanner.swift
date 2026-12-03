@@ -2428,7 +2428,7 @@ public actor TripPlanner: ToolExecutor {
         data.merge(ToolReply.success(facts: facts, mustNot: [.readRoutes]).result.data) { $1 }
         if let status = target.place.mapStatus {
             onLine(NavigationController.placeStatusLine(name: target.place.name, status: status, via: "nav"))
-            return NavigationController.addMapStatus(.success(data), status: status)
+            return NavigationController.addMapStatus(.success(data), status: status, pack: pack)
         }
         return .success(data)
     }

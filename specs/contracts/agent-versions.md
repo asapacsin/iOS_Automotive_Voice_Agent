@@ -10,9 +10,9 @@ by `AgentSetupTests` with `AGENT_SETUP_WRITE=1`); `scripts/gates/check_agent_ver
 previous version's parts.
 
 Bump rules (§15 item 4): **major** — a tool or a tool parameter added or removed, a whole part of the base
-instruction rewritten, a tool description rewritten as a whole (kept under half its text, as a language's tool texts
-are replaced; F-27 §8 item 2), or the model id changed; **minor** — any other text change in the base instruction, a tool
-description or a note template; **patch** — a marked `Tuning` value changed. The note names the rule.
+instruction rewritten, or the model id changed; **minor** — any other text change in the base instruction, a tool
+description or a note template; **patch** — a marked `Tuning` value changed. The note names the rule. 16.0.0 is major
+by owner decision (F-27 §8 item 2) where these rules give minor; the gate lists it as that one exception.
 
 | Version | agentSetupHash | Date | First commit | Note | Spec |
 |---|---|---|---|---|---|

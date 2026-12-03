@@ -88,7 +88,10 @@ public struct ScreenState: Sendable, Hashable {
     private func word(_ b: Bool) -> String { b ? "on" : "off" }
 
     /// Item 4, exact form: every key in the fixed order, `music` and `musicVolume` after `musicCard`.
-    public var line: String {
+    public var line: String { line(.zh) }
+
+    /// F-26 §5 item 3 (T-095b): the same keys and values (codes) in the app language's frame (F-27 §6: `note.screen`).
+    public func line(_ language: AppLanguage) -> String {
         var parts: [String] = []
         for panel in ScreenPanel.allCases {
             parts.append("\(panel.rawValue) \(word(on.contains(panel)))")
@@ -99,14 +102,7 @@ public struct ScreenState: Sendable, Hashable {
         }
         // §17 item 5: one field at the end, the top panel.
         parts.append("top \(top?.rawValue ?? "none")")
-        return Phrasebook.screenNote(parts).zh
-    }
-
-    /// F-26 §5 item 3 (T-095b): the same keys and values (codes) in the app language's frame.
-    public func line(_ language: AppLanguage) -> String {
-        guard language == .en else { return line }
-        let body = line.dropFirst("[系统] 屏幕：".count).dropLast("。这句不用回答。".count)
-        return Phrasebook.screenNote(body.components(separatedBy: "；")).en
+        return Phrasebook.screenNote(parts).text(language)
     }
 
     /// Item 9: the record form, `screen <key>=<on|off> … musicVolume=<n>` (codes only, I-8).

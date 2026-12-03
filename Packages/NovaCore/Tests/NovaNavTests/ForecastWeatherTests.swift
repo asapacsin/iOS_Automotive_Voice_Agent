@@ -65,7 +65,7 @@ final class LogBox: @unchecked Sendable { let lines = Mutex<[WeatherSourceLog]>(
 func forecastSetup(amap: [LookedUpPlace] = [zhuhaiCity], foreign: [LookedUpPlace] = [oslo], days: [DailyForecastDay] = forecastDays(),
                    qweather: RecordingQWeather? = nil, log: LogBox = LogBox(), forecastError: ForecastError? = nil,
                    current: CurrentWeather? = nil, hours: [HourlyForecast] = [], utcOffset: Int? = nil,
-                   now: Date = phoneNov6, geocoder: any ReverseGeocoder = FakeGeocoder())
+                   now: Date = phoneNov6, geocoder: any ReverseGeocoder = FakeGeocoder(), pack: LanguagePack = .zh)
     -> (LiveInfoExecutor, RecordingQWeather?, RecordingLookup, RecordingLookup, RecordingForecast) {
     let location = FixedLocation()
     let nav = NavigationController(search: FixedSearch(places: []), engine: ScriptedNaviEngine(routes: []), location: location,
@@ -74,7 +74,8 @@ func forecastSetup(amap: [LookedUpPlace] = [zhuhaiCity], foreign: [LookedUpPlace
     let forecast = RecordingForecast(days, current: current, error: forecastError, hours: hours, utcOffset: utcOffset)
     let executor = LiveInfoExecutor(navigation: nav, geocoder: geocoder, location: location,
                                     now: { now }, zone: { shanghai }, amapLookup: amapLookup, forecastLookup: foreignLookup,
-                                    forecast: forecast, qweather: qweather, onWeather: { l in log.lines.withLock { $0.append(l) } })
+                                    forecast: forecast, qweather: qweather, onWeather: { l in log.lines.withLock { $0.append(l) } },
+                                    pack: pack)
     return (executor, qweather, amapLookup, foreignLookup, forecast)
 }
 
@@ -225,6 +226,28 @@ struct ForecastWeatherTests {
         // F-09b §13 item 3 (T-031l): the cause as a fact, no sentence.
         #expect(r.code == .liveInfoUnavailable && r.advice == nil)
         #expect(r.data["facts"]?["cause"] == .string("network") && r.data["facts"]?["what"] == .string("天气"))
+    }
+
+    @Test("T-096c F-27 row 8: English mode, the real executor's weather failure says what=weather and no Chinese")
+    func row8EnglishWeatherFailure() async {
+        let (ex, _, _, _, _) = forecastSetup(forecastError: .timeout, pack: .en)
+        let r = await ex.execute(weatherCall(["where": "Oslo", "country": "NO"]))
+        #expect(r.code == .liveInfoUnavailable)
+        #expect(r.data["facts"]?["what"] == .string("weather") && r.data["facts"]?["cause"] == .string("network"))
+        // The session sends `next` rebuilt in its pack from the result's own `may`/`must_not` codes (ResultLanguage,
+        // NovaAgent); the codes are the executor's, so the English line follows from them.
+        func codes(_ key: String) -> [String] {
+            guard case .array(let list)? = r.data[key] else { return [] }
+            return list.compactMap(\.stringValue)
+        }
+        let may = codes("may").compactMap(ReplyMay.init(rawValue:))
+        let mustNot = codes("must_not").compactMap(ReplyMustNot.init(rawValue:))
+        #expect(r.data["next"]?.stringValue == ToolReply.next(may: may, mustNot: mustNot, pack: .zh))
+        let next = ToolReply.next(may: may, mustNot: mustNot, pack: .en)
+        #expect(!next.isEmpty && !HanOut.containsHan(next), "\(next)")
+        #expect(!HanOut.containsHan(r.advice ?? ""))
+        let (zh, _, _, _, _) = forecastSetup(forecastError: .timeout)
+        #expect(await zh.execute(weatherCall(["where": "Oslo", "country": "NO"])).data["facts"]?["what"] == .string("天气"))
     }
 
     @Test("F-18 §26 row 09: the query_live_info arguments and description are exactly items 1 and 8; 设置 credit")
