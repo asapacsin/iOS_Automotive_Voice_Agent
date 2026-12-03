@@ -10,7 +10,7 @@ import NovaVoice
 /// Not in it: audio, UI, network and log code, keys (item 1).
 public struct AgentSetup: Sendable, Hashable {
     /// Item 3: equals the newest row of specs/contracts/agent-versions.md.
-    public static let version = "16.0.0"
+    public static let version = "16.1.0"
 
     /// One session's settings that change what is sent (item 1). Comfort mode has one value ("model"). F-26 §5 item 3
     /// (T-095b): the app language is a dimension; Chinese keeps the names it always had, English parts start `en.`.
@@ -90,6 +90,11 @@ public struct AgentSetup: Sendable, Hashable {
         let pack = LanguagePack.of(l)
         var out = CorrectionReason.allCases.map { ("correction.\($0.rawValue)", $0.instruction(pack)) }
         out.append(("correction.wrongLanguageHeard", CorrectionReason.wrongLanguage(heard: "<words>", pack: pack)))
+        // F-27 §4 item 5 (T-096h): only a pack that forbids Chinese replies sends these (Chinese parts unchanged).
+        if pack.forbidsHan {
+            out.append(("correction.replyLanguage", CorrectionReason.replyLanguage(pack)))
+            out.append(("correction.replyLanguageHeard", CorrectionReason.replyLanguage(heard: "<words>", pack: pack)))
+        }
         out.append(("summary", ExchangeMemory.summaryText(ExchangeMemory.summaryLine(driver: "<driver>", reply: "<reply>",
                                                                                        tools: ["<tool>", "<tool>"], language: l),
                                                           language: l)))
