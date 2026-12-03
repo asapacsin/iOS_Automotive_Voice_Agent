@@ -77,8 +77,8 @@ struct TripDaysTests {
         let calls = r.model.calls.withLock { $0 }
         #expect(calls[0][0].content.hasSuffix("\n天数：2天（司机定的，不能加减天；排不下就去掉或缩短景点，在 note 里说）"), "\(calls[0][0].content)")
         let counts = calls[1].last?.content ?? ""
-        #expect(counts.hasSuffix("天数必须是2天；超出预算就去掉或缩短景点，不能加天。\n" + TripPlannerShape.countsClose), "\(counts)")
-        #expect(TripPlannerShape.system.contains("天数照给你的写，不能加减天。") && !TripPlannerShape.system.contains("天数按司机说的"))
+        #expect(counts.hasSuffix("天数必须是2天；超出预算就去掉或缩短景点，不能加天。\n" + TripPlannerShape.countsClose(.zh)), "\(counts)")
+        #expect(TripPlannerShape.system(.zh).contains("天数照给你的写，不能加减天。") && !TripPlannerShape.system(.zh).contains("天数按司机说的"))
         #expect(r.line("trip days ") == ["trip days want=2 from=asked"])
     }
 

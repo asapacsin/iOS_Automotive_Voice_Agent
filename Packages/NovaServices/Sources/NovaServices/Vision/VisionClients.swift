@@ -63,6 +63,8 @@ public struct GLMVisionClient: VisionPort {
     public static let defaultModel = "glm-4.6v-flash"
 
     private let key: @Sendable () -> String?
+    /// F-27 T-096d: the system text, the pack's `prompt.vision` (passed in by the caller).
+    private let system: String
     private let model: String
     private let transport: any HTTPTransport
     private let timeout: TimeInterval
@@ -70,11 +72,12 @@ public struct GLMVisionClient: VisionPort {
     private let budget: CallBudget?
 
     /// `key` is read per request, so a key saved in 设置 works without a restart.
-    public init(key: @escaping @Sendable () -> String?, model: String = defaultModel,
+    public init(key: @escaping @Sendable () -> String?, model: String = defaultModel, system: String,
                 transport: any HTTPTransport = URLSessionTransport(), timeout: NovaDuration = .seconds(8),
                 budget: CallBudget? = nil) {
         self.budget = budget
         self.key = key
+        self.system = system
         self.model = model
         self.transport = transport
         self.timeout = Double(timeout.milliseconds) / 1000
@@ -96,7 +99,7 @@ public struct GLMVisionClient: VisionPort {
             "model": model,
             "thinking": ["type": "disabled"],
             "messages": [
-                ["role": "system", "content": GeminiVisionClient.systemText],
+                ["role": "system", "content": system],
                 ["role": "user", "content": [
                     ["type": "image_url", "image_url": ["url": Data(image.data).base64EncodedString()]],
                     ["type": "text", "text": question],
@@ -132,9 +135,10 @@ public struct GeminiVisionClient: VisionPort {
     public static let host = "https://generativelanguage.googleapis.com"
     /// F-20a §14 item 5: a pinned GA model, never a `-latest` alias.
     public static let defaultModel = "gemini-3.5-flash-lite"
-    static let systemText = "只根据图片回答，看不清就说看不清，不要猜。用一两句中文口语回答。"
 
     private let key: @Sendable () -> String?
+    /// F-27 T-096d: the system text, the pack's `prompt.vision` (passed in by the caller).
+    private let system: String
     private let model: String
     private let transport: any HTTPTransport
     private let timeout: TimeInterval
@@ -142,11 +146,12 @@ public struct GeminiVisionClient: VisionPort {
     private let budget: CallBudget?
 
     /// `key` is read per request, so a key saved in 设置 works without a restart.
-    public init(key: @escaping @Sendable () -> String?, model: String = defaultModel,
+    public init(key: @escaping @Sendable () -> String?, model: String = defaultModel, system: String,
                 transport: any HTTPTransport = URLSessionTransport(), timeout: NovaDuration = .seconds(8),
                 budget: CallBudget? = nil) {
         self.budget = budget
         self.key = key
+        self.system = system
         self.model = model
         self.transport = transport
         self.timeout = Double(timeout.milliseconds) / 1000
@@ -166,7 +171,7 @@ public struct GeminiVisionClient: VisionPort {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(key, forHTTPHeaderField: "x-goog-api-key")
         let body: [String: Any] = [
-            "systemInstruction": ["parts": [["text": Self.systemText]]],
+            "systemInstruction": ["parts": [["text": system]]],
             "contents": [["role": "user", "parts": [
                 ["inline_data": ["mime_type": "image/jpeg", "data": Data(image.data).base64EncodedString()]],
                 ["text": question],
@@ -200,13 +205,16 @@ public struct QianfanVisionClient: VisionPort {
     public static let endpoint = "https://qianfan.baidubce.com/v2/chat/completions"
 
     private let key: @Sendable () -> String?
+    /// F-27 T-096d: the system text, the pack's `prompt.vision` (passed in by the caller).
+    private let system: String
     private let model: String
     private let transport: any HTTPTransport
     private let timeout: TimeInterval
 
-    public init(key: @escaping @Sendable () -> String?, model: String,
+    public init(key: @escaping @Sendable () -> String?, model: String, system: String,
                 transport: any HTTPTransport = URLSessionTransport(), timeout: NovaDuration = .seconds(8)) {
         self.key = key
+        self.system = system
         self.model = model
         self.transport = transport
         self.timeout = Double(timeout.milliseconds) / 1000
@@ -228,7 +236,7 @@ public struct QianfanVisionClient: VisionPort {
         let body: [String: Any] = [
             "model": model,
             "messages": [
-                ["role": "system", "content": GeminiVisionClient.systemText],
+                ["role": "system", "content": system],
                 ["role": "user", "content": [
                     ["type": "image_url", "image_url": ["url": dataURL]],
                     ["type": "text", "text": question],

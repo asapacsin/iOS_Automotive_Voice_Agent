@@ -23,7 +23,10 @@ struct LanguagePackTests {
             #expect(!phrases.contains(where: HanOut.containsHan), "en \(id)")
         }
         // The "han" entries (T-096b): the place tools' Chinese-name sentence; the sweep skips them on purpose.
-        #expect(en.hanIDs == ["tool.navigateTo.description", "tool.showPlace.description", "tool.showOnMap.description"])
+        // T-096d: the trip planner's prompts stay Chinese in en until F-26 §3b's PC test (`#han:` first line).
+        #expect(Set(en.hanIDs.filter { !$0.hasPrefix("prompt.trip_planner") }) == ["tool.navigateTo.description",
+                                                                                "tool.showPlace.description", "tool.showOnMap.description"])
+        #expect(en.hanIDs.contains("prompt.trip_planner") && !en.hanIDs.contains("prompt.trip_planner_language"))
     }
 
     @Test("T-096a F-27 row 1: both packs have the same ids (generated; the generator fails otherwise)")

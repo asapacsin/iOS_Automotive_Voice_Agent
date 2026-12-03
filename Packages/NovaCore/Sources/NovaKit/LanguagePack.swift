@@ -40,6 +40,10 @@ extension LanguagePack {
 
     /// True when this pack's replies are not Chinese, so a Chinese character in what it sends is a leak (F-27 §5 item 4).
     public var forbidsHan: Bool { !["zh", "ja"].contains(replyLanguage) }
+
+    /// F-27 §5 item 4: true when this pack forbids Chinese and `text` (built from a dynamic value) still has Chinese
+    /// characters; the caller then records `han-out kind=<kind> id=<id>` (T-096d).
+    public func leaksHan(_ text: String) -> Bool { forbidsHan && HanOut.containsHan(text) }
 }
 
 /// F-27 §5 item 4 (T-096a): the record line `han-out kind=<screen|model|prompt> id=<id>`, written when a pack that

@@ -1,0 +1,2 @@
+#han: F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English
+第{day}天：{sights}个景点；景点{sightMinutes}分＋开车{driving}分（各段[{legs}]）＝{total}分，预算{budget}分。

@@ -27,7 +27,7 @@ struct VisionClientTests {
     func geminiRequest() async throws {
         let t = StubTransport()
         t.body = reply(" 前面是红灯。 ")
-        let answer = await GeminiVisionClient(key: { "k" }, transport: t).ask("前面是什么", image: image)
+        let answer = await GeminiVisionClient(key: { "k" }, system: LanguagePack.zh.prompt.vision, transport: t).ask("前面是什么", image: image)
         #expect(answer == .answer("前面是红灯。"))
         let r = try #require(t.requests.first)
         #expect(r.url?.absoluteString
@@ -39,15 +39,15 @@ struct VisionClientTests {
         #expect((parts[0]["inline_data"] as? [String: Any])?["data"] as? String == Data(image.data).base64EncodedString())
         #expect(parts[1]["text"] as? String == "前面是什么")
         let system = ((body["systemInstruction"] as? [String: Any])?["parts"] as? [[String: Any]])?.first?["text"]
-        #expect(system as? String == GeminiVisionClient.systemText)
+        #expect(system as? String == LanguagePack.zh.prompt.vision)
     }
 
     @Test("Gemini failures: no key sends nothing; 403 and bad key are AuthFailed; 5xx is Busy; empty is Failed")
     func geminiFailures() async {
         let t = StubTransport()
-        #expect(await GeminiVisionClient(key: { nil }, transport: t).ask("q", image: image) == .notConfigured)
+        #expect(await GeminiVisionClient(key: { nil }, system: LanguagePack.zh.prompt.vision, transport: t).ask("q", image: image) == .notConfigured)
         #expect(t.requests.isEmpty)
-        let client = GeminiVisionClient(key: { "k" }, transport: t)
+        let client = GeminiVisionClient(key: { "k" }, system: LanguagePack.zh.prompt.vision, transport: t)
         t.status = 403
         #expect(await client.ask("q", image: image) == .authFailed)
         t.status = 400
@@ -66,7 +66,7 @@ struct VisionClientTests {
     func qianfan() async throws {
         let t = StubTransport()
         t.body = choice("一辆公交车")
-        let answer = await QianfanVisionClient(key: { "q" }, model: "m", transport: t).ask("这是什么车", image: image)
+        let answer = await QianfanVisionClient(key: { "q" }, model: "m", system: LanguagePack.zh.prompt.vision, transport: t).ask("这是什么车", image: image)
         #expect(answer == .answer("一辆公交车"))
         let r = try #require(t.requests.first)
         #expect(r.value(forHTTPHeaderField: "Authorization") == "Bearer q")
@@ -82,7 +82,7 @@ struct VisionClientTests {
         #expect(GeminiVisionClient.defaultModel == "gemini-3.5-flash-lite")
         #expect(!GeminiVisionClient.defaultModel.contains("latest"))
         let t = StubTransport()
-        let client = GeminiVisionClient(key: { "k" }, transport: t)
+        let client = GeminiVisionClient(key: { "k" }, system: LanguagePack.zh.prompt.vision, transport: t)
         t.status = 503
         #expect(await client.reply("q", image: image) == VisionReply(.busy, status: "503"))
         t.status = 429
@@ -93,7 +93,7 @@ struct VisionClientTests {
     func glmRequest() async throws {
         let t = StubTransport()
         t.body = choice("<|begin_of_box|> 前面是绿灯。 <|end_of_box|>")
-        let answer = await GLMVisionClient(key: { "z" }, transport: t).ask("前面是什么灯", image: image)
+        let answer = await GLMVisionClient(key: { "z" }, system: LanguagePack.zh.prompt.vision, transport: t).ask("前面是什么灯", image: image)
         #expect(answer == .answer("前面是绿灯。"))
         let r = try #require(t.requests.first)
         #expect(r.url?.absoluteString == "https://open.bigmodel.cn/api/paas/v4/chat/completions")
@@ -106,7 +106,7 @@ struct VisionClientTests {
         #expect((body["thinking"] as? [String: Any])?["type"] as? String == "disabled")
         let messages = try #require(body["messages"] as? [[String: Any]])
         #expect(messages.first?["role"] as? String == "system")
-        #expect(messages.first?["content"] as? String == GeminiVisionClient.systemText)
+        #expect(messages.first?["content"] as? String == LanguagePack.zh.prompt.vision)
         let user = try #require(messages.last?["content"] as? [[String: Any]])
         #expect(user[0]["type"] as? String == "image_url")
         #expect((user[0]["image_url"] as? [String: Any])?["url"] as? String == Data(image.data).base64EncodedString())
@@ -117,9 +117,9 @@ struct VisionClientTests {
     @Test("F-20a §14 item 2: GLM status mapping; empty content is Failed; no key sends nothing")
     func glmFailures() async {
         let t = StubTransport()
-        #expect(await GLMVisionClient(key: { "" }, transport: t).ask("q", image: image) == .notConfigured)
+        #expect(await GLMVisionClient(key: { "" }, system: LanguagePack.zh.prompt.vision, transport: t).ask("q", image: image) == .notConfigured)
         #expect(t.requests.isEmpty)
-        let client = GLMVisionClient(key: { "z" }, transport: t)
+        let client = GLMVisionClient(key: { "z" }, system: LanguagePack.zh.prompt.vision, transport: t)
         t.body = choice(" <|begin_of_box|><|end_of_box|> ")
         #expect(await client.ask("q", image: image) == .failed)
         for (status, expected) in [(401, VisionAnswer.authFailed), (403, .authFailed), (429, .busy), (500, .busy),
@@ -128,10 +128,10 @@ struct VisionClientTests {
             #expect(await client.reply("q", image: image) == VisionReply(expected, status: "\(status)"))
         }
         let broken = ThrowingTransport(error: URLError(.timedOut))
-        #expect(await GLMVisionClient(key: { "z" }, transport: broken).reply("q", image: image)
+        #expect(await GLMVisionClient(key: { "z" }, system: LanguagePack.zh.prompt.vision, transport: broken).reply("q", image: image)
                 == VisionReply(.busy, status: "timeout"))
         let offline = ThrowingTransport(error: URLError(.notConnectedToInternet))
-        #expect(await QianfanVisionClient(key: { "q" }, model: "m", transport: offline).reply("q", image: image)
+        #expect(await QianfanVisionClient(key: { "q" }, model: "m", system: LanguagePack.zh.prompt.vision, transport: offline).reply("q", image: image)
                 == VisionReply(.busy, status: "network"))
     }
 }

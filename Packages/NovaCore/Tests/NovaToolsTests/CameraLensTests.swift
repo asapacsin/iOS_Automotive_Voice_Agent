@@ -72,7 +72,7 @@ struct CameraLensTests {
     func resultCarriesCamera() async {
         let camera = TwoLensCamera()
         let lenses = Mutex<[CameraLens]>([])
-        let handler = CameraQuestionHandler(camera: camera, vision: FixedVision(), clock: ManualClock(),
+        let handler = CameraQuestionHandler(camera: camera, vision: FixedVision(), clock: ManualClock(), pack: .zh,
                                             lensChanged: { l in lenses.withLock { $0.append(l) } })
         let rear = await handler.execute(call("describe_camera_view", ["question": "后面是什么？"]))
         #expect(rear.data["camera"] == .string("rear_view"))
@@ -89,7 +89,7 @@ struct CameraLensTests {
     func switchKeepsQuestion() async {
         let camera = TwoLensCamera()
         let vision = GatedVision()
-        let handler = CameraQuestionHandler(camera: camera, vision: vision, clock: ManualClock())
+        let handler = CameraQuestionHandler(camera: camera, vision: vision, clock: ManualClock(), pack: .zh)
         async let answer = handler.ask("前面是什么")
         await until { vision.waiting }
         #expect(await handler.switchLens() == .rearView)
@@ -103,7 +103,7 @@ struct CameraLensTests {
     @Test("§10 row 4: a question during a switch waits for it, then captures from the new lens")
     func questionWaitsForSwitch() async {
         let camera = TwoLensCamera(gated: true)
-        let handler = CameraQuestionHandler(camera: camera, vision: FixedVision(), clock: ManualClock())
+        let handler = CameraQuestionHandler(camera: camera, vision: FixedVision(), clock: ManualClock(), pack: .zh)
         async let switched = handler.switchLens()
         await until { camera.selecting }
         #expect(await handler.switchLens() == nil)  // second tap while switching is ignored
@@ -120,7 +120,7 @@ struct CameraLensTests {
     @Test("A question cancelled while waiting for a switch never switches the lens")
     func cancelledQuestionKeepsLens() async {
         let camera = TwoLensCamera(gated: true)
-        let handler = CameraQuestionHandler(camera: camera, vision: FixedVision(), clock: ManualClock())
+        let handler = CameraQuestionHandler(camera: camera, vision: FixedVision(), clock: ManualClock(), pack: .zh)
         async let switched = handler.switchLens()
         await until { camera.selecting }
         async let answer = handler.ask("前面是什么？")
@@ -136,7 +136,7 @@ struct CameraLensTests {
     @Test("§10 row 7: rear lens failure says 后面的摄像头现在用不了; 前方 still answers")
     func rearFailure() async {
         let camera = TwoLensCamera(rearBroken: true)
-        let handler = CameraQuestionHandler(camera: camera, vision: FixedVision(), clock: ManualClock())
+        let handler = CameraQuestionHandler(camera: camera, vision: FixedVision(), clock: ManualClock(), pack: .zh)
         let rear = await handler.ask("后面有车吗？")
         #expect(rear.code == .cameraUnavailable)
         // F-09b §13 item 4 (T-031m): the lens is a fact; the screen line is the app's own.

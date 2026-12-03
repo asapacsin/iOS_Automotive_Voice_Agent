@@ -1,0 +1,2 @@
+#han: F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English
+天数：{days}天（司机定的，不能加减天；排不下就去掉或缩短景点，在 note 里说）

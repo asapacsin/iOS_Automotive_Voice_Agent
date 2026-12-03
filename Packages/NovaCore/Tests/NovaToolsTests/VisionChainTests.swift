@@ -75,7 +75,7 @@ struct VisionChainTests {
     func allBusy() async {
         let c = chain(glm: FakeBackend(.busy, status: "429"), gemini: FakeBackend(.busy, status: "503"), qianfan: nil)
         #expect(await c.ask("q", image: image) == .busy)
-        let handler = CameraQuestionHandler(camera: Camera(), vision: c, clock: ManualClock())
+        let handler = CameraQuestionHandler(camera: Camera(), vision: c, clock: ManualClock(), pack: .zh)
         let r = await handler.ask("前面是什么")
         #expect(r.code == .visionBusy)
         #expect(r.advice?.hasPrefix("识图服务现在忙或者连不上") == true)
@@ -120,7 +120,7 @@ struct VisionChainTests {
     func none() async {
         let c = chain(glm: nil, gemini: nil, qianfan: nil)
         #expect(await c.ask("q", image: image) == .notConfigured)
-        let r = await CameraQuestionHandler(camera: Camera(), vision: c, clock: ManualClock()).ask("q")
+        let r = await CameraQuestionHandler(camera: Camera(), vision: c, clock: ManualClock(), pack: .zh).ask("q")
         #expect(r.code == .notConfigured)
     }
 
@@ -139,7 +139,7 @@ struct VisionChainTests {
     func failedAdvice() async {
         let r = await CameraQuestionHandler(camera: Camera(), vision: chain(glm: FakeBackend(.failed), gemini: nil,
                                                                              qianfan: nil),
-                                            clock: ManualClock()).ask("q")
+                                            clock: ManualClock(), pack: .zh).ask("q")
         #expect(r.code == .visionFailed)
         #expect(r.advice?.hasPrefix("这次看图没有成功") == true)
     }

@@ -227,7 +227,7 @@ struct TripSarRouteTests {
 
     @Test("T-040zx F-15b §71 item 4: the planner's system text names SAR places by their common simplified names")
     func item4() {
-        #expect(TripPlannerShape.system.contains("- 澳门、香港的地方用地图上常用的简体中文名（如大三巴牌坊、澳门旅游塔、澳门威尼斯人），不要用英文名或别名。"))
+        #expect(TripPlannerShape.system(.zh).contains("- 澳门、香港的地方用地图上常用的简体中文名（如大三巴牌坊、澳门旅游塔、澳门威尼斯人），不要用英文名或别名。"))
     }
 
     @Test("T-040zx F-15b §71 item 5: guidance to a Macau stop asks for an OSRM route with the datum shift")

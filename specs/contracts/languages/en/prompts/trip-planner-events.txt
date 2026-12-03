@@ -1,0 +1,2 @@
+#han: F-26 §5 item 10: the trip planner is prompted in Chinese (an English version waits for the §3b PC test); only its shown fields are asked for in English
+这几天开放的活动（只能排在开放的日子）：

@@ -28,12 +28,12 @@ struct ToolReplyStage2ToolsTests {
     func camera() async {
         let clock = ManualClock()
         let cases: [(CameraQuestionHandler, ToolErrorCode, String)] = [
-            (CameraQuestionHandler(camera: BrokenCamera(), vision: nil, clock: clock), .notConfigured, "看图功能还没有配置。"),
+            (CameraQuestionHandler(camera: BrokenCamera(), vision: nil, clock: clock, pack: .zh), .notConfigured, "看图功能还没有配置。"),
             (CameraQuestionHandler(camera: BrokenCamera(error: .permissionDenied), vision: OneAnswer(answer: .answer("x")),
-                                   clock: clock), .cameraPermissionDenied, "摄像头没有权限，请在设置里允许。"),
+                                   clock: clock, pack: .zh), .cameraPermissionDenied, "摄像头没有权限，请在设置里允许。"),
             (CameraQuestionHandler(camera: BrokenCamera(error: .unavailable), vision: OneAnswer(answer: .answer("x")),
-                                   clock: clock), .cameraUnavailable, "摄像头现在用不了。"),
-            (CameraQuestionHandler(camera: BrokenCamera(), vision: OneAnswer(answer: .authFailed), clock: clock),
+                                   clock: clock, pack: .zh), .cameraUnavailable, "摄像头现在用不了。"),
+            (CameraQuestionHandler(camera: BrokenCamera(), vision: OneAnswer(answer: .authFailed), clock: clock, pack: .zh),
              .authFailed, "看图服务的密钥无效。"),
         ]
         for (handler, code, line) in cases {

@@ -133,7 +133,7 @@ struct TavilyWebSearchTests {
         let wire = Wire([(200, #"{"answer":"大三巴牌坊是圣保禄教堂的前壁。","results":[{"title":"t","url":"https://x.example"}]}"#)])
         let service = LiveWebSearch(tavilyKey: { "k" }, tavily: TavilyWebSearchClient(key: { "k" }, send: wire.send),
                                     qwen: QwenWebSearchClient(key: { nil }))
-        let intro = TripIntro(search: service, clock: ManualClock())
+        let intro = TripIntro(search: service, clock: ManualClock(), pack: .zh)
         let card = TripCard(index: 1, placeID: "p", name: "大三巴牌坊", district: nil, km: nil, photoURL: nil, initial: "大",
                             passed: false, city: "澳门")
         _ = await intro.answer(for: card)

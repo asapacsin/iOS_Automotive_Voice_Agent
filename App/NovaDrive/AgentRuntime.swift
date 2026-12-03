@@ -620,19 +620,24 @@ final class AgentRuntime {
         func has(_ k: CredentialKey) -> @Sendable () -> Bool {
             { ((try? KeychainCredentialStore().value(for: k)) ?? nil)?.isEmpty == false }
         }
+        // F-27 T-096d: the vision system text and the language check come from the app language's pack.
+        let pack = LanguagePack.of(language)
         // F-20a §14 item 3: the one place the backend order is set (GLM → Gemini → Qianfan).
         let vision = VisionChain([
-            VisionBackend(.glm, hasKey: has(.zhipuKey), port: GLMVisionClient(key: key(.zhipuKey), budget: .shared)),
-            VisionBackend(.gemini, hasKey: has(.geminiAPIKey), port: GeminiVisionClient(key: key(.geminiAPIKey), budget: .shared)),
+            VisionBackend(.glm, hasKey: has(.zhipuKey), port: GLMVisionClient(key: key(.zhipuKey), system: pack.prompt.vision,
+                                                                              budget: .shared)),
+            VisionBackend(.gemini, hasKey: has(.geminiAPIKey), port: GeminiVisionClient(key: key(.geminiAPIKey),
+                                                                                        system: pack.prompt.vision, budget: .shared)),
             VisionBackend(.qianfan, hasKey: has(.qianfanKey),
-                          port: QianfanVisionClient(key: key(.qianfanKey), model: DriveSettings.qianfanVisionModel)),
+                          port: QianfanVisionClient(key: key(.qianfanKey), model: DriveSettings.qianfanVisionModel,
+                                                    system: pack.prompt.vision)),
         ], clock: SystemClock(), log: { line in RuntimeLog.agent.notice("\(line, privacy: .public)") })
         // F-20b: the 前方/后方 label follows a voice-driven switch before the still is taken.
         // Each change takes a number in the handler's order; a main-actor hop that arrives after a newer
         // one is ignored, so the label never ends on a stale lens.
         let model = model
         let order = LensOrder()
-        return CameraQuestionHandler(camera: camera, vision: vision, clock: SystemClock(), lensChanged: { lens in
+        return CameraQuestionHandler(camera: camera, vision: vision, clock: SystemClock(), pack: pack, lensChanged: { lens in
             let n = order.take()
             Task { @MainActor in
                 guard order.isLatest(n) else { return }
@@ -953,7 +958,7 @@ final class AgentRuntime {
     /// 问一下: the fixed question. The answer shows as her bubble and on the window (F-20a §7 as amended). F-07 §18
     /// (T-020e): the 千问 TTS that could read it out is removed; as with Gemini 原声 before, it is shown only.
     func tapAsk() async {
-        let result = await askCamera(CameraQuestionHandler.tapQuestion)
+        let result = await askCamera(LanguagePack.of(language).prompt.visionTap)
         // Window closed meanwhile (or a newer question): say nothing.
         guard result.code != .superseded, model.cameraOpen else { return }
         // `askCamera` already checked (and recorded) the answer; the advice is the app's own Chinese.
@@ -1946,7 +1951,7 @@ final class AgentRuntime {
         let tavilyKey: @Sendable () -> String? = { try? KeychainCredentialStore().value(for: .tavilyAPIKey) }
         let intro = TripIntro(search: LiveWebSearch(tavilyKey: tavilyKey, tavily: TavilyWebSearchClient(key: tavilyKey),
                                                     qwen: QwenWebSearchClient(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })),
-                              clock: navigationClock, onLine: tripLine)
+                              clock: navigationClock, pack: .of(language), onLine: tripLine)
         // F-15b §11 item 4: moving at ≥ 8 km/h or while 真实导航 runs; still after 3 s below 3 km/h; a stale fix's
         // speed is unknown. `trip strip moving=<yes|no>` on each change.
         tripMonitor?.cancel()
