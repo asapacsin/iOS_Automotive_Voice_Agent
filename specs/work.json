@@ -1097,15 +1097,16 @@
     },
     {
       "id": "T-096b",
-      "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "Row 4 PC replay with T-096h",
       "priority": 1,
       "action": "F-27 §3, §6: Her texts from the packs: agent.json, tools.json (base instruction per tone, name, [System] notes, corrections, tool and schema descriptions); agent setup 16.0.0 built from the packs; F-27 row 4.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none. Agent setup 16.0.0.",
-      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
+      "evidence": "2026-12-03 Code PASS: spec-reviewer high FAIL on af10184, fixes d739f90, re-check medium PASS (5be70d7). ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096c",
