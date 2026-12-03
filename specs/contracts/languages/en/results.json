@@ -262,5 +262,16 @@
   "fact.dimension.temperature": "temperature",
   "fact.dimension.fan": "fan speed",
   "fact.dimension.seat": "seat",
-  "fact.dimension.window": "window"
+  "fact.dimension.window": "window",
+  "result.route.fastest": "the fastest",
+  "result.route.shortest": "the shortest",
+  "result.route.noToll": "the toll-free one",
+  "result.route.fewestLights": "the one with fewest lights",
+  "result.route.recommended": "the recommended one",
+  "result.route.row": "route {n}",
+  "fact.savedPlace.home": "home",
+  "fact.savedPlace.work": "work",
+  "fact.savedPlace.homeCommand": "take me home",
+  "fact.savedPlace.workCommand": "go to work",
+  "result.trip.cityFallback": "the city"
 }

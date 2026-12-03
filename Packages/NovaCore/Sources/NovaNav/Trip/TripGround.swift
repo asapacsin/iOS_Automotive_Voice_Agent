@@ -63,6 +63,6 @@ public enum TripGround {
     /// The city part of "Tokyo, Japan" for spoken lines.
     public static func cityName(_ city: String?) -> String {
         let c = city?.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
-        return c.isEmpty ? "城市" : c
+        return c.isEmpty ? LanguagePack.zh.result.tripCityFallback : c
     }
 }

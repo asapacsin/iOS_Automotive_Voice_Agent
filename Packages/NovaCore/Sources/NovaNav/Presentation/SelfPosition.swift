@@ -46,7 +46,7 @@ public struct SelfPosition: Sendable, Hashable {
         }
     }
 
-    public static let demoCaption = "演示位置"
+    public static let demoCaption = LanguagePack.zh.drive.demoLocation
 
     /// Set exactly when `hidden` is nil.
     public let marker: Marker?

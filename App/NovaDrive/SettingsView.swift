@@ -238,7 +238,7 @@ struct SettingsView: View {
         Section {
             Picker(String(localized: "settings.language", bundle: L10n.bundle), selection: $storedLanguage) {
                 Text(verbatim: "English").tag(AppLanguage.en.rawValue)
-                Text(verbatim: "中文").tag(AppLanguage.zh.rawValue)
+                Text(verbatim: LanguagePack.zh.name).tag(AppLanguage.zh.rawValue)
             }
             .accessibilityIdentifier("app-language")
             .onChange(of: storedLanguage) { _, picked in

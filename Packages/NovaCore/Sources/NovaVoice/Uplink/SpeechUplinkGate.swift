@@ -407,7 +407,7 @@ public struct SpeechUplinkGate: Sendable {
         case true?:
             return open()
         case false? where waited:
-            lastRejection = classifications.last?.result.topNonSpeech ?? "非语音"
+            lastRejection = classifications.last?.result.topNonSpeech ?? LanguagePack.zh.audioTest.notSpeech
             rejections += 1
             clearConfirming()
             return []

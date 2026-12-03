@@ -1,3 +1,5 @@
+import NovaKit
+
 /// F-04b §12 (T-013f): where the speaker model comes from — the bundle (Debug builds) or the Apple-hosted asset
 /// pack downloaded at install (App Store / TestFlight). Pure: the app passes in what it found.
 public enum SpeakerModelPin {
@@ -47,9 +49,9 @@ public enum SpeakerModelAvailability: Sendable, Hashable {
     public var note: String? {
         switch self {
         case .bundle, .pack: nil
-        case .downloading: "声纹模型下载中"
-        case .failed: "声纹模型下载失败"
-        case .unsupportedSystem: "声纹锁定需要 iOS 26 或更新版本"
+        case .downloading: LanguagePack.zh.speaker.modelDownloading
+        case .failed: LanguagePack.zh.speaker.modelDownloadFailed
+        case .unsupportedSystem: LanguagePack.zh.speaker.needsIOS26
         }
     }
 

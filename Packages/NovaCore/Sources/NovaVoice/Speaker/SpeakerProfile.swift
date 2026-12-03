@@ -108,11 +108,11 @@ public enum SpeakerLockStatus: Sendable, Hashable {
 
     public var text: String {
         switch self {
-        case .notEnrolled: "未录入"
-        case .ready(let n): "已录入 · 和 \(n) 个公开声音比较，自动区分"
-        case .invalidModel: "声纹模型已更换，请重新录入"
-        case .modelUnavailable: "声纹模型不可用"
-        case .cohortMissing: "声纹对比数据缺失"
+        case .notEnrolled: LanguagePack.zh.speaker.notSetUp
+        case .ready(let n): LanguagePack.zh.speaker.enrolledComparedWithPublic(count: n)
+        case .invalidModel: LanguagePack.zh.speaker.theVoiceIdModel
+        case .modelUnavailable: LanguagePack.zh.speaker.voiceIdModelUnavailable
+        case .cohortMissing: LanguagePack.zh.speaker.voiceComparisonDataMissing
         }
     }
 }
@@ -129,9 +129,9 @@ public enum SpeakerLockPolicy {
         case cohortMissing
     }
 
-    public static let switchText = "开：只有录入的声音能唤醒和使用小诺。说话重叠时可能听不准。"
+    public static let switchText = LanguagePack.zh.speaker.onOnlyTheEnrolled
     /// §6 item 11.
-    public static let unavailableChip = "声纹不可用，可在设置关闭"
+    public static let unavailableChip = LanguagePack.zh.speaker.voiceIdUnavailableYou
     /// §16 item 7, §12 item 4: a switch that is on with no usable cohort stays locked and fails closed. No score is
     /// ever at or above this, and the scorer reports a failure.
     public static let failClosedThreshold = Double.infinity
@@ -192,9 +192,9 @@ public enum SpeakerLockPolicy {
 public enum SpeakerLockSettings {
     public static func buttons(_ status: SpeakerLockStatus) -> [String] {
         switch status {
-        case .notEnrolled: ["录入声纹"]
-        case .invalidModel: ["录入声纹", "删除声纹"]
-        case .ready, .cohortMissing: ["重新录入", "删除声纹"]
+        case .notEnrolled: [LanguagePack.zh.speaker.setUpVoiceId]
+        case .invalidModel: [LanguagePack.zh.speaker.setUpVoiceId, LanguagePack.zh.speaker.deleteVoiceId]
+        case .ready, .cohortMissing: [LanguagePack.zh.speaker.setUpAgain, LanguagePack.zh.speaker.deleteVoiceId]
         case .modelUnavailable: []
         }
     }
@@ -245,12 +245,12 @@ public enum EnrollmentProblem: String, Sendable, Hashable, Error {
     /// §4 item 3: names the problem and asks for a retry.
     public var text: String {
         switch self {
-        case .wrongCount: "需要读完 3 句，请重试。"
-        case .tooShort: "说话时间不够 8 秒，请慢一点、完整地读，再试一次。"
-        case .clipped: "声音太大，有破音。请离手机远一点再试。"
-        case .noisy: "周围太吵。请在安静的车里（停车、关窗、关音乐）再试。"
-        case .disagree: "3 句听起来不像同一个人，可能有别人说话或有一句没录好。请重试。"
-        case .noEmbedding: "没能提取声纹，请重试。"
+        case .wrongCount: LanguagePack.zh.speaker.all3SentencesAre
+        case .tooShort: LanguagePack.zh.speaker.lessThan8Seconds
+        case .clipped: LanguagePack.zh.speaker.tooLoudTheSound
+        case .noisy: LanguagePack.zh.speaker.tooNoisyTryAgain
+        case .disagree: LanguagePack.zh.speaker.notSamePerson
+        case .noEmbedding: LanguagePack.zh.speaker.couldNotExtractA
         }
     }
 }
@@ -259,9 +259,8 @@ public enum EnrollmentProblem: String, Sendable, Hashable, Error {
 public enum SpeakerEnrollment {
     /// About 15 s read aloud in total (§4 item 1).
     public static let sentences = [
-        "今天天气不错，阳光很好，我们吃完午饭以后一起开车出去走走吧。",
-        "帮我导航到最近的加油站，顺便看看附近有没有可以停车的地方。",
-        "把空调温度调到二十四度，风量小一点，再放一首轻松的音乐。",
+        LanguagePack.zh.speaker.enrollSentence1, LanguagePack.zh.speaker.enrollSentence2,
+        LanguagePack.zh.speaker.enrollSentence3,
     ]
     public static let minSpeech = NovaDuration.seconds(8)
     public static let maxClippedSamples = 16

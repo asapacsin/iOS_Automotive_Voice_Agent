@@ -1159,7 +1159,7 @@ final class AgentRuntime {
         for name in NavigationController.tools { executors[name] = navigation }
         for name in TripPlanner.tools { executors[name] = trip.planner }
         executors["query_live_info"] = ObservedLiveInfoExecutor(inner: liveInfo, work: work)
-        executors[SavePlaceExecutor.tool] = SavePlaceExecutor(places: savedPlaces, search: web)
+        executors[SavePlaceExecutor.tool] = SavePlaceExecutor(places: savedPlaces, search: web, pack: pack)
         // F-09b §16 item 8 (T-031za), §18 (T-031zc): show_place(name, city); code looks up exactly that (on screen, her city),
         // fills and shows the card; done only when the sheet holds that place. `show place` line: codes only (I-8).
         let placesOnScreen: @Sendable () async -> [Place] = { [model] in
@@ -2483,32 +2483,22 @@ final class GateBox: @unchecked Sendable {
     func resetClassifier() { lock.withLock { gate.resetClassifier() } }
 
     /// 音频测试 labels for common SoundAnalysis identifiers; anything else shows its raw id.
-    static let rejectionLabels: [String: String] = [
-        "car_horn": "喇叭", "air_horn": "喇叭", "honk": "喇叭",
-        "music": "音乐", "singing": "唱歌", "siren": "警笛", "emergency_vehicle": "警笛",
-        "police_siren": "警笛", "ambulance_siren": "警笛", "fire_engine_siren": "警笛",
-        "engine": "发动机", "engine_idling": "发动机", "engine_starting": "发动机",
-        "car_passing_by": "路过车辆", "traffic_noise": "交通噪声", "wind": "风声", "wind_noise_microphone": "风噪",
-        "rain": "雨声", "door": "关门", "door_slam": "关门", "dog": "狗叫", "dog_bark": "狗叫",
-        "typing": "键盘", "typing_computer_keyboard": "键盘", "telephone_bell_ringing": "铃声",
-        "ringtone": "铃声", "laughter": "笑声", "cough": "咳嗽", "clapping": "拍手",
-        "tick": "滴答声", "tick_tock": "滴答声",
-    ]
+    static let rejectionLabels: [String: String] = LanguagePack.table(LanguagePack.zh.audioTest.rejectionLabels)
 
     static func rejectionLabel(_ id: String) -> String { rejectionLabels[id] ?? id }
 
     /// 「语音概率 0.91 · 噪声 62 dB · 上次拒绝：car_horn」, labels only.
     var diagnostics: String {
         lock.withLock {
-            guard gate.suppressionEnabled else { return "抗噪已关闭" }
+            guard gate.suppressionEnabled else { return LanguagePack.zh.audioTest.noiseFilterOff }
             let probability = gate.lastSpeechProbability.map { String(format: "%.2f", $0) } ?? "—"
             let decibels = Int((20 * log10(max(gate.noiseRMS, 1) / 32_768) + 96).rounded())
-            let rejected = gate.lastRejection.map { "上次拒绝：\(Self.rejectionLabel($0))（共 \(gate.rejections) 次）" }
-                ?? "未拒绝"
+            let rejected = gate.lastRejection.map { LanguagePack.zh.audioTest.lastRejection(label: Self.rejectionLabel($0), count: gate.rejections) }
+                ?? LanguagePack.zh.audioTest.noRejection
             // A stale probability is not shown as live: the classifier failed or stopped sending results.
             return !gate.classifierFresh
-                ? "抗噪不可用（分类器没有结果）· 噪声 \(decibels) dB"
-                : "语音概率 \(probability) · 噪声 \(decibels) dB · \(rejected)"
+                ? LanguagePack.zh.audioTest.classifierStale(decibels: decibels)
+                : LanguagePack.zh.audioTest.live(probability: probability, decibels: decibels, rejected: rejected)
         }
     }
     /// Where outputs that do not come from a frame go (the force-close of an open segment).

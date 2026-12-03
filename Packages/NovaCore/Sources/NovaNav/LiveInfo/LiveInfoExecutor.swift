@@ -141,7 +141,7 @@ public struct LiveInfoExecutor: ToolExecutor {
                     place = found.name
                     // The client names 香港/澳门 from adm1 (§29 item 1); other places in 中国 carry no country.
                     country = ForecastWeather.hongKongOrMacau(countryCode: parsed.country)
-                        ?? (found.country == "中国" ? nil : found.country ?? parsed.country)
+                        ?? (found.country == LanguagePack.source.china ? nil : found.country ?? parsed.country)
                 } catch QWeatherError.notFound {
                     report("qweather", ok: false, reason: "not_found", view: view)
                     return .failure(.liveInfoUnavailable, advice: pack.result.weatherNotFoundAdvice)
@@ -179,7 +179,7 @@ public struct LiveInfoExecutor: ToolExecutor {
     /// unreadable answer falls back to Open-Meteo at the same coordinates.
     private func weather(at coordinate: GeoCoordinate, place: String, country: String?,
                          _ parsed: ForecastWeather.Arguments) async -> ToolResult {
-        let okReason = ["香港", "澳门"].contains(country ?? "") ? "hkmo" : "ok"
+        let okReason = [LanguagePack.source.hongKong, LanguagePack.source.macau].contains(country ?? "") ? "hkmo" : "ok"
         let view = parsed.view.rawValue
         if let qweather {
             let request: ForecastRequest = switch parsed.view { case .now: .now; case .day: .day; case .hours: .hours }
@@ -411,20 +411,20 @@ public struct LiveInfoExecutor: ToolExecutor {
     /// with the city right after it; a municipality named twice (「北京市北京市朝阳区」) keeps one name. Anything
     /// else (no province, or no city right after it) is left as Amap wrote it.
     static func trimProvince(_ address: String) -> String {
-        for marker in ["省", "自治区", "市"] {
+        for marker in LanguagePack.source.provinceMarkers {
             guard let range = address.range(of: marker) else { continue }
             let province = address[..<range.upperBound]
             let rest = address[range.upperBound...]
-            if marker == "市" {
+            if marker == LanguagePack.source.citySuffix {
                 // Municipality: province and city are the same name.
                 return rest.hasPrefix(province) ? String(rest) : address
             }
             if rest.hasPrefix(province) { return String(rest) }
-            guard let city = rest.firstIndex(where: { $0 == "市" || $0 == "州" || $0 == "盟" }) else { return address }
+            guard let city = rest.firstIndex(where: { LanguagePack.source.cityMarks.contains($0) }) else { return address }
             let cityName = rest[..<city]
             // The city must follow directly: a short name, no district/county marker before it.
             let direct = !cityName.isEmpty && cityName.count <= 12
-                && !cityName.contains(where: { "区县镇乡街路道号".contains($0) })
+                && !cityName.contains(where: { LanguagePack.source.districtChars.contains($0) })
             return direct ? String(rest) : address
         }
         return address

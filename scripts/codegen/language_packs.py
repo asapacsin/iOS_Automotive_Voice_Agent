@@ -47,6 +47,9 @@ INFOPLIST_GROUP = "infoPlist"  # `infoPlist.<name>` → InfoPlist.xcstrings key 
 CATALOG_LANGUAGE = {"zh": "zh-Hans"}  # pack code → String Catalog / .lproj language (AppLanguage.lproj)
 TEXT_FILES = ["screen.json", "agent.json", "tools.json", "results.json", "spoken.json"]
 HAN = re.compile(r"[㐀-䶿一-鿿]")
+# T-096f: `source.*` services are words of the data sources (map, weather, event pages: admin suffixes, region names,
+# category keywords, date patterns), the same in every pack and marked "han"; `LanguagePack.source` reads them.
+SOURCE_GROUP = "source"
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 ID = re.compile(r"^[a-z][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$")
 CODE = re.compile(r"^[a-z]{2,3}$")
@@ -138,16 +141,26 @@ def load_pack(folder: pathlib.Path) -> dict:
                 raise PackError(f"{folder.name}/phrases.json: {i}: not a list of phrases")
             phrases[i] = entry
     services: dict[str, object] = {}
+    services_han: set[str] = set()
     path = folder / "services.json"
     if path.exists():
         for i, entry in json.loads(path.read_text(encoding="utf-8")).items():
             claim(i, "services.json")
+            han = None
             if isinstance(entry, dict):
-                raise PackError(f"{folder.name}/services.json: {i}: objects are not allowed; use dotted ids")
+                # T-096f: {"value": v, "han": "<reason>"}: a service value with Chinese allowed in any pack (source data).
+                if set(entry) != {"value", "han"} or not isinstance(entry["han"], str) or not entry["han"].strip():
+                    raise PackError(f"{folder.name}/services.json: {i}: an object is only {{\"value\", \"han\"}}")
+                entry, han = entry["value"], entry["han"]
+                if isinstance(entry, dict):
+                    raise PackError(f"{folder.name}/services.json: {i}: objects are not allowed; use dotted ids")
+                services_han.add(i)
+            elif i.startswith(SOURCE_GROUP + "."):
+                raise PackError(f"{folder.name}/services.json: {i}: a {SOURCE_GROUP}.* value needs \"han\"")
             if isinstance(entry, list) and not all(isinstance(p, str) for p in entry):
                 raise PackError(f"{folder.name}/services.json: {i}: lists hold strings only")
             services[i] = entry
-    return {"meta": meta, "texts": texts, "phrases": phrases, "services": services}
+    return {"meta": meta, "texts": texts, "phrases": phrases, "services": services, "servicesHan": services_han}
 
 
 def load_all(root: pathlib.Path) -> dict[str, dict]:
@@ -202,13 +215,16 @@ def check(packs: dict[str, dict]) -> list[str]:
         for i, v in p["services"].items():
             if v == "" or v == []:
                 out.append(f"{c}/services.json: {i}: empty")
-            if forbids_han(p) and HAN.search(json.dumps(v, ensure_ascii=False)):
+            if forbids_han(p) and HAN.search(json.dumps(v, ensure_ascii=False)) and i not in p["servicesHan"]:
                 out.append(f"{c}/services.json: {i}: Chinese character in the {c} pack")
     for i in sorted(set().union(*(packs[c]["texts"] for c in codes))):
         sets = {c: sorted(placeholders(packs[c]["texts"][i][0])) for c in codes if i in packs[c]["texts"]}
         if len({tuple(s) for s in sets.values()}) > 1:
             out.append(f"id {i!r}: placeholders differ: " + "; ".join(f"{c} {s}" for c, s in sets.items()))
     for i in sorted(set().union(*(packs[c]["services"] for c in codes))):
+        if i.startswith(SOURCE_GROUP + ".") and len({json.dumps(packs[c]["services"].get(i), ensure_ascii=False)
+                                                     for c in codes}) > 1:
+            out.append(f"services {i!r}: a {SOURCE_GROUP}.* value is source data, the same in every pack")
         types = {c: swift_type(packs[c]["services"][i]) for c in codes if i in packs[c]["services"]}
         if len(set(types.values())) > 1:
             out.append(f"services {i!r}: types differ: {types}")
@@ -384,6 +400,10 @@ def generate(packs: dict[str, dict]) -> str:
                 w(f"            {a}{',' if ai < len(args) - 1 else ''}")
             w(f"        ){sep}")
         w("    )")
+        w("")
+    if SOURCE_GROUP in groups:
+        w(f"    /// `{SOURCE_GROUP}.*` (services.json): source-data words, the same in every pack (T-096f).")
+        w(f"    public static let {SOURCE_GROUP} = LanguagePack.{ident(ref['meta']['code'])}.{SOURCE_GROUP}")
         w("")
     w("    /// Every pack, by code.")
     w("    public static let all: [String: LanguagePack] = [" + ", ".join(f"{lit(c)}: .{ident(c)}" for c in codes) + "]")

@@ -11,6 +11,7 @@ extension Phrasebook {
     public static func climateChipOn(fan: String, temperature: String) -> Phrase { Phrase(id: "core.climateChipOn", ["fan": fan, "temperature": temperature]) }
     public static let connectionFailed = Phrase(id: "core.connectionFailed")
     public static let datesMissing = Phrase(id: "core.datesMissing")
+    public static func distanceKm(km: String) -> Phrase { Phrase(id: "core.distanceKm", ["km": km]) }
     public static let emptyDay = Phrase(id: "core.emptyDay")
     public static let handedOver = Phrase(id: "core.handedOver")
     public static func hudEnterRoad(road: String) -> Phrase { Phrase(id: "core.hudEnterRoad", ["road": road]) }
@@ -24,11 +25,16 @@ extension Phrasebook {
     public static let listSeparator = Phrase(id: "core.listSeparator")
     public static func lookingUp(what: String) -> Phrase { Phrase(id: "core.lookingUp", ["what": what]) }
     public static func mapStatus(status: String) -> Phrase { Phrase(id: "core.mapStatus", ["status": status]) }
+    public static let musicPreviewAttribution = Phrase(id: "core.musicPreviewAttribution")
     public static let osrmAttribution = Phrase(id: "core.osrmAttribution")
     public static func outOfAreaMany(count: String) -> Phrase { Phrase(id: "core.outOfAreaMany", ["count": count]) }
     public static func outOfAreaOne(count: String) -> Phrase { Phrase(id: "core.outOfAreaOne", ["count": count]) }
     public static let reconnected = Phrase(id: "core.reconnected")
     public static let reconnecting = Phrase(id: "core.reconnecting")
+    public static let routeFaster = Phrase(id: "core.routeFaster")
+    public static let routeNoToll = Phrase(id: "core.routeNoToll")
+    public static func routeRow(n: String) -> Phrase { Phrase(id: "core.routeRow", ["n": n]) }
+    public static let routeShorter = Phrase(id: "core.routeShorter")
     public static let searching = Phrase(id: "core.searching")
     public static func seatChipDriver(level: String) -> Phrase { Phrase(id: "core.seatChipDriver", ["level": level]) }
     public static func seatChipPassenger(level: String) -> Phrase { Phrase(id: "core.seatChipPassenger", ["level": level]) }

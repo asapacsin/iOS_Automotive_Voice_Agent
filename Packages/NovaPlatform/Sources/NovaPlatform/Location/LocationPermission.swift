@@ -1,6 +1,7 @@
 import Combine
 import CoreLocation
 import Foundation
+import NovaKit
 
 /// F-16a: the When In Use state for 设置 → 位置来源; asks once when 手机定位 is chosen.
 @MainActor
@@ -18,9 +19,9 @@ public final class LocationPermission: NSObject, ObservableObject, CLLocationMan
 
     public var label: String {
         switch status {
-        case .notDetermined: "未询问"
-        case .denied, .restricted: "未允许"
-        default: "已允许"
+        case .notDetermined: LanguagePack.zh.settings.notAsked
+        case .denied, .restricted: LanguagePack.zh.settings.notAllowed
+        default: LanguagePack.zh.settings.allowed
         }
     }
 

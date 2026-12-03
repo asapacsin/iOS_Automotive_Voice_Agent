@@ -31,6 +31,20 @@ extension LanguagePack {
         }
     }
 
+    /// A `key=value` list of a pack (`source.photonTags`, `audioTest.rejectionLabels`…) as pairs, split at the first
+    /// `=`, in list order; an item without `=` is skipped (T-096f).
+    public static func pairs(_ items: [String]) -> [(key: String, value: String)] {
+        items.compactMap { item in
+            guard let eq = item.firstIndex(of: "=") else { return nil }
+            return (String(item[..<eq]), String(item[item.index(after: eq)...]))
+        }
+    }
+
+    /// `pairs` as a lookup table (the first item of a key wins).
+    public static func table(_ items: [String]) -> [String: String] {
+        Dictionary(pairs(items).map { ($0.key, $0.value) }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// `numbered` of one-character words, as a lookup table (later items win).
     public static func numberedCharacters(_ items: [String]) -> [Character: Int] {
         var out: [Character: Int] = [:]

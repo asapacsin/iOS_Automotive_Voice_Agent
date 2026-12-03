@@ -195,5 +195,18 @@
   "time.time": [],
   "time.beforeTime": [],
   "forecast.words": [],
-  "forecast.otherDayWords": []
+  "forecast.otherDayWords": [],
+  "place.homeTerms": [
+    "go home",
+    "home",
+    "drive home",
+    "take me home"
+  ],
+  "place.workTerms": [
+    "go to work",
+    "work",
+    "office",
+    "the office"
+  ],
+  "place.slotFillers": []
 }

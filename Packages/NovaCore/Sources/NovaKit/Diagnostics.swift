@@ -117,7 +117,7 @@ public enum AsyncTool: String, Sendable, Hashable, CaseIterable {
     /// F-15b §62 item 1 (T-040zo): `plan_trip` replaces `set_trip_plan`.
     public var isTrip: Bool { self == .planTrip }
     /// §52 item 12: the `next` of a turn while a trip tool's result has not come back.
-    public static let tripPendingNext = "结果还没回来，不要说已经做好"
+    public static let tripPendingNext = LanguagePack.zh.result.tripPendingNext
     /// The `scheduling` their response carries (F-18 §27 item 3).
     public static let scheduling = "WHEN_IDLE"
 }

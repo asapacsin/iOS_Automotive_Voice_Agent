@@ -1,6 +1,111 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "audioTest.classifierStale %@": {
+      "comment": "Arguments, in this order: decibels",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise filter unavailable (no classifier result) · noise %@ dB"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抗噪不可用（分类器没有结果）· 噪声 %@ dB"
+          }
+        }
+      }
+    },
+    "audioTest.lastRejection %@ %@": {
+      "comment": "Arguments, in this order: count, label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last rejected: %2$@ (%1$@ in all)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次拒绝：%2$@（共 %1$@ 次）"
+          }
+        }
+      }
+    },
+    "audioTest.live %@ %@ %@": {
+      "comment": "Arguments, in this order: decibels, probability, rejected",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speech probability %2$@ · noise %1$@ dB · %3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音概率 %2$@ · 噪声 %1$@ dB · %3$@"
+          }
+        }
+      }
+    },
+    "audioTest.noRejection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None rejected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未拒绝"
+          }
+        }
+      }
+    },
+    "audioTest.noiseFilterOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noise filter off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抗噪已关闭"
+          }
+        }
+      }
+    },
+    "audioTest.notSpeech": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not speech"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非语音"
+          }
+        }
+      }
+    },
     "connection.connectionFailedTapTo": {
       "extractionState": "manual",
       "localizations": {
@@ -2754,6 +2859,57 @@
         }
       }
     },
+    "speaker.enrollSentence1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The weather is lovely today, so after lunch let's take the car out for a relaxed drive together."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天天气不错，阳光很好，我们吃完午饭以后一起开车出去走走吧。"
+          }
+        }
+      }
+    },
+    "speaker.enrollSentence2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigate me to the nearest petrol station, and see if there is somewhere to park nearby."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帮我导航到最近的加油站，顺便看看附近有没有可以停车的地方。"
+          }
+        }
+      }
+    },
+    "speaker.enrollSentence3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the air conditioning to twenty-four degrees, turn the fan down a little and play some calm music."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把空调温度调到二十四度，风量小一点，再放一首轻松的音乐。"
+          }
+        }
+      }
+    },
     "speaker.enrolledComparedWithPublic %@": {
       "comment": "Arguments, in this order: count",
       "extractionState": "manual",
@@ -2785,6 +2941,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "说话时间不够 8 秒，请慢一点、完整地读，再试一次。"
+          }
+        }
+      }
+    },
+    "speaker.modelDownloadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice ID model download failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声纹模型下载失败"
+          }
+        }
+      }
+    },
+    "speaker.modelDownloading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice ID model downloading"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声纹模型下载中"
+          }
+        }
+      }
+    },
+    "speaker.needsIOS26": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice ID lock needs iOS 26 or later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声纹锁定需要 iOS 26 或更新版本"
           }
         }
       }
@@ -3160,6 +3367,143 @@
           "stringUnit": {
             "state": "translated",
             "value": "声纹不可用，可在设置关闭"
+          }
+        }
+      }
+    },
+    "speechModels.asrCloudFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognition: cloud (on device unavailable: model failed to load)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别：云端（本机不可用：模型加载失败）"
+          }
+        }
+      }
+    },
+    "speechModels.asrCloudLoading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognition: cloud (on device unavailable: model loading)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别：云端（本机不可用：模型加载中）"
+          }
+        }
+      }
+    },
+    "speechModels.asrLocal %@": {
+      "comment": "Arguments, in this order: model",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognition: on device (built-in %@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别：本机（内置 %@）"
+          }
+        }
+      }
+    },
+    "speechModels.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model failed to load"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型加载失败"
+          }
+        }
+      }
+    },
+    "speechModels.kwsLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop words: on device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打断词：本机"
+          }
+        }
+      }
+    },
+    "speechModels.kwsTextOnly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop words: text only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打断词：仅文字"
+          }
+        }
+      }
+    },
+    "speechModels.loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model loading"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型加载中"
+          }
+        }
+      }
+    },
+    "speechModels.recognitionError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognition error"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别出错"
           }
         }
       }
@@ -3675,6 +4019,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "已到"
+          }
+        }
+      }
+    },
+    "uitest.navigateButton": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigate to Zhuhai Station"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导航去珠海站"
+          }
+        }
+      }
+    },
+    "uitest.navigateTo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zhuhai Station"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "珠海站"
           }
         }
       }

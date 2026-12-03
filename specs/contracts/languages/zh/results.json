@@ -262,5 +262,16 @@
   "fact.dimension.temperature": "温度",
   "fact.dimension.fan": "风量",
   "fact.dimension.seat": "座椅",
-  "fact.dimension.window": "车窗"
+  "fact.dimension.window": "车窗",
+  "result.route.fastest": "最快的",
+  "result.route.shortest": "最短的",
+  "result.route.noToll": "不收费的",
+  "result.route.fewestLights": "红绿灯少的",
+  "result.route.recommended": "推荐的",
+  "result.route.row": "第{n}条",
+  "fact.savedPlace.home": "家",
+  "fact.savedPlace.work": "公司",
+  "fact.savedPlace.homeCommand": "回家",
+  "fact.savedPlace.workCommand": "去公司",
+  "result.trip.cityFallback": "城市"
 }

@@ -49,5 +49,286 @@
     "Thu",
     "Fri",
     "Sat"
+  ],
+  "source.recordInterruptible": {
+    "value": "可以打断她",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.hongKong": {
+    "value": "香港",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.macau": {
+    "value": "澳门",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.photonTags": {
+    "value": [
+      "酒店=hotel|tourism:hotel",
+      "宾馆=hotel|tourism:hotel",
+      "租车=car rental|amenity:car_rental",
+      "租车公司=car rental|amenity:car_rental",
+      "加油站=fuel|amenity:fuel",
+      "停车场=parking|amenity:parking"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.kindAirport": {
+    "value": [
+      "机场"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.kindRental": {
+    "value": [
+      "租车",
+      "汽车租赁"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.kindHotel": {
+    "value": [
+      "宾馆酒店",
+      "住宿服务",
+      "酒店",
+      "宾馆"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.kindTemple": {
+    "value": [
+      "寺庙",
+      "道观",
+      "教堂",
+      "清真寺",
+      "宗教"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.kindMuseum": {
+    "value": [
+      "博物馆",
+      "美术馆",
+      "展览馆",
+      "纪念馆",
+      "科技馆"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.kindTower": {
+    "value": [
+      "观景",
+      "塔"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.kindPark": {
+    "value": [
+      "公园",
+      "植物园",
+      "动物园",
+      "风景区",
+      "国家级景点",
+      "省级景点",
+      "自然"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.kindFood": {
+    "value": [
+      "餐饮服务",
+      "餐厅",
+      "小吃",
+      "咖啡"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.kindShop": {
+    "value": [
+      "购物服务",
+      "商场",
+      "市场",
+      "超市"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "audioTest.rejectionLabels": [
+    "car_horn=horn",
+    "air_horn=horn",
+    "honk=horn",
+    "music=music",
+    "singing=singing",
+    "siren=siren",
+    "emergency_vehicle=siren",
+    "police_siren=siren",
+    "ambulance_siren=siren",
+    "fire_engine_siren=siren",
+    "engine=engine",
+    "engine_idling=engine",
+    "engine_starting=engine",
+    "car_passing_by=passing car",
+    "traffic_noise=traffic noise",
+    "wind=wind",
+    "wind_noise_microphone=wind noise",
+    "rain=rain",
+    "door=door",
+    "door_slam=door",
+    "dog=dog",
+    "dog_bark=dog",
+    "typing=keyboard",
+    "typing_computer_keyboard=keyboard",
+    "telephone_bell_ringing=ringing",
+    "ringtone=ringing",
+    "laughter=laughter",
+    "cough=cough",
+    "clapping=clapping",
+    "tick=ticking",
+    "tick_tock=ticking"
+  ],
+  "source.china": {
+    "value": "中国",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.hongKongSar": {
+    "value": "香港特别行政区",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.macauSar": {
+    "value": "澳门特别行政区",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.sarSuffix": {
+    "value": "特别行政区",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.citySuffix": {
+    "value": "市",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.adminChars": {
+    "value": "省市区县镇",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.provinceMarkers": {
+    "value": [
+      "省",
+      "自治区",
+      "市"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.cityMarks": {
+    "value": "市州盟",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.districtChars": {
+    "value": "区县镇乡街路道号",
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.provinceEnds": {
+    "value": [
+      "自治区",
+      "特别行政区",
+      "省"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.cityEnds": {
+    "value": [
+      "自治州",
+      "地区",
+      "市",
+      "州",
+      "盟"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.countryNames": {
+    "value": [
+      "中国=CN",
+      "中国大陆=CN",
+      "日本=JP",
+      "韩国=KR",
+      "香港=HK",
+      "中国香港=HK",
+      "澳门=MO",
+      "中国澳门=MO",
+      "台湾=TW",
+      "中国台湾=TW",
+      "美国=US",
+      "新加坡=SG",
+      "泰国=TH",
+      "马来西亚=MY",
+      "越南=VN",
+      "英国=GB",
+      "法国=FR",
+      "德国=DE",
+      "意大利=IT",
+      "西班牙=ES",
+      "澳大利亚=AU",
+      "新西兰=NZ",
+      "加拿大=CA"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.alongRouteKeywords": {
+    "value": [
+      "fuel=加油站",
+      "charging=充电站",
+      "service_area=服务区",
+      "toilet=厕所"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.airportWords": {
+    "value": [
+      "机场",
+      "空港"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "source.closedStatusWords": {
+    "value": [
+      "暂停",
+      "停业",
+      "歇业",
+      "关闭",
+      "装修"
+    ],
+    "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
+  },
+  "format.weatherWords": [
+    "clear",
+    "mainly clear",
+    "partly cloudy",
+    "overcast",
+    "fog",
+    "rime fog",
+    "light drizzle",
+    "drizzle",
+    "dense drizzle",
+    "freezing drizzle",
+    "light rain",
+    "moderate rain",
+    "heavy rain",
+    "freezing rain",
+    "light snow",
+    "moderate snow",
+    "heavy snow",
+    "snow grains",
+    "light showers",
+    "showers",
+    "violent showers",
+    "light snow showers",
+    "heavy snow showers",
+    "thunderstorm",
+    "thunderstorm with hail",
+    "unknown"
+  ],
+  "alongRoute.allowedNames": [
+    "petrol station",
+    "charging station",
+    "service area",
+    "toilet"
   ]
 }

@@ -33,7 +33,7 @@ public actor TripIntro {
     /// already at the start of the name. F-27 T-096d: the words are the pack's `prompt.cardIntro`.
     public static func query(name: String, city: String?, pack: LanguagePack) -> String {
         var c = (city ?? "").trimmingCharacters(in: .whitespaces)
-        if c.hasSuffix("市") { c.removeLast() }
+        if c.hasSuffix(LanguagePack.source.citySuffix) { c.removeLast() }
         // F-27 T-096d fix: the card's city is the plan's Chinese city; a non-Chinese pack leaves it out (no English
         // city is kept on the card).
         if pack.leaksHan(c) { c = "" }

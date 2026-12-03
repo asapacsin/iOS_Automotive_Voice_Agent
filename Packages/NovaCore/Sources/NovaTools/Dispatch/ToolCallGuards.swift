@@ -5,7 +5,7 @@ import NovaPorts
 /// `A/voice/TranscriptText.kt`: drops whitespace runs that touch CJK characters or CJK / full-width
 /// punctuation (Gemini character-spaces transcripts: 「帮 我 把 天 窗 打 开 。」); Latin spacing stays.
 public enum TranscriptText {
-    private static let spaceAtCJK = ICURegex(#"(?<=[　-〿一-鿿＀-￯])[\s　]+|[\s　]+(?=[　-〿一-鿿＀-￯])"#)
+    private static let spaceAtCJK = ICURegex(#"(?<=[\u3000-\u303F\u4E00-\u9FFF\uFF00-\uFFEF])[\s\u3000]+|[\s\u3000]+(?=[\u3000-\u303F\u4E00-\u9FFF\uFF00-\uFFEF])"#)
 
     public static func normalize(_ text: String) -> String {
         spaceAtCJK.replace(text, with: "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -51,13 +51,11 @@ public struct GuardContext: Sendable, Hashable {
 public enum PlaceSlot: String, Sendable, Hashable, CaseIterable {
     case home, work
 
-    static let homeTerms = ["回家", "返家", "我家", "家里", "家裡", "我屋企", "返屋企", "屋企", "家",
-                            "go home", "home", "drive home", "take me home"]
-    static let workTerms = ["回公司", "去公司", "上班", "返工", "我公司", "公司", "单位", "單位", "办公室", "辦公室",
-                            "go to work", "work", "office", "the office"]
-    static let stripped = ["导航去", "导航到", "导航", "帶我", "带我", "送我", "我要", "我想", "麻烦", "帮我", "幫我",
-                           "请", "請", "现在", "現在", "立刻", "马上", "馬上", "吧", "啦", "喇", "了", "呀", "啊", "咯",
-                           "。", "，", "！", "!", "?", "？", " "]
+    /// F-27 §4 item 3 (T-096f): the driver's words of every pack (`place.homeTerms`, `place.workTerms`,
+    /// `place.slotFillers` in phrases.json); fillers keep their pack order, punctuation last.
+    static let homeTerms = LanguagePack.understood { $0.place.homeTerms }
+    static let workTerms = LanguagePack.understood { $0.place.workTerms }
+    static let stripped = LanguagePack.understood { $0.place.slotFillers } + ["。", "，", "！", "!", "?", "？", " "]
 
     /// `SavedPlaces.slotFor`: the whole utterance after filler is removed, never a substring
     /// (「家乐福」 is a supermarket).

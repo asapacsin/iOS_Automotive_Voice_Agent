@@ -21,5 +21,9 @@
   "spoken.handoff.events": "好，我查一下这几天的活动，半分钟左右。",
   "spoken.handoff.tripChange": "好，我交给规划助手改行程，好了告诉你。",
   "spoken.handoff.tripNew": "好，我交给规划助手了，大概半分钟，好了告诉你。",
-  "spoken.cameraFallback": "刚才没看清楚，再问我一次吧。"
+  "spoken.cameraFallback": "刚才没看清楚，再问我一次吧。",
+  "spoken.guidance.offRoute": "已偏离路线，正在重新规划。",
+  "spoken.guidance.signalWeak": "定位信号弱，导航暂停更新。",
+  "spoken.guidance.rerouteFailed": "重新规划失败，继续按原路线。",
+  "spoken.overspeed": "您已超速，限速{kmh}公里"
 }

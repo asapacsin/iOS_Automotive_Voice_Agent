@@ -68,7 +68,7 @@ public final class SherpaTranscriber: LocalTranscriber, @unchecked Sendable {
             _ = book.begin(id, now: Self.now)
             if stream == nil {
                 book = UtteranceBook()
-                continuation.yield(.failed(id, reason: "识别出错"))
+                continuation.yield(.failed(id, reason: LanguagePack.zh.speechModels.recognitionError))
             }
         }
     }

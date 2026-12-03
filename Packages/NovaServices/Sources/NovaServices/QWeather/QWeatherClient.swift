@@ -56,10 +56,10 @@ public final class QWeatherClient: ViewForecastService, @unchecked Sendable {
     /// 和风 lists 香港 and 澳门 under country 中国; `adm1` (or the id prefix 10132/10133) names them (§29 item 1).
     static func country(_ r: [String: Any]) -> String? {
         let country = r["country"] as? String
-        guard country == "中国" else { return country }
+        guard country == LanguagePack.source.china else { return country }
         let adm1 = r["adm1"] as? String ?? "", id = r["id"] as? String ?? ""
-        if adm1.hasPrefix("香港") || id.hasPrefix("10132") { return "香港" }
-        if adm1.hasPrefix("澳门") || id.hasPrefix("10133") { return "澳门" }
+        if adm1.hasPrefix(LanguagePack.source.hongKong) || id.hasPrefix("10132") { return LanguagePack.source.hongKong }
+        if adm1.hasPrefix(LanguagePack.source.macau) || id.hasPrefix("10133") { return LanguagePack.source.macau }
         return country
     }
 

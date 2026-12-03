@@ -49,7 +49,11 @@ public struct SavePlaceExecutor: ToolExecutor {
     private let places: SavedPlaces
     private let search: any PlaceSearch
 
-    public init(places: SavedPlaces, search: any PlaceSearch) {
+    /// F-27 §4 item 2 (T-096f): the words of the result (slot names, commands).
+    private let pack: LanguagePack
+
+    public init(places: SavedPlaces, search: any PlaceSearch, pack: LanguagePack = .zh) {
+        self.pack = pack
         self.places = places
         self.search = search
     }
@@ -57,7 +61,7 @@ public struct SavePlaceExecutor: ToolExecutor {
     public func execute(_ call: ToolCall) async -> ToolResult {
         guard let raw = call.arguments["slot"]?.stringValue, let slot = PlaceSlot(rawValue: raw) else {
             // F-09b §13 item 4 (T-031m): choosing; she may ask which slot. Nothing was saved.
-            return ToolReply.failure(.invalidFieldValue, facts: ["saved": false, "slots": .array(["家", "公司"])],
+            return ToolReply.failure(.invalidFieldValue, facts: ["saved": false, "slots": .array([.string(pack.fact.savedPlaceHome), .string(pack.fact.savedPlaceWork)])],
                                      may: [.askPick], mustNot: [.claimDone]).result
         }
         let address = (call.arguments["address"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -91,8 +95,8 @@ public struct SavePlaceExecutor: ToolExecutor {
             return ToolReply.failure(.placeNotSaved, facts: ["what": "address", "saved": false], may: [.tryLater],
                                      mustNot: [.claimDone, .invent]).result
         }
-        let label = slot == .home ? "家" : "公司"
-        let ask = slot == .home ? "回家" : "去公司"
+        let label = slot == .home ? pack.fact.savedPlaceHome : pack.fact.savedPlaceWork
+        let ask = slot == .home ? pack.fact.savedPlaceHomeCommand : pack.fact.savedPlaceWorkCommand
         // F-09b §13 item 5 (T-031n): what changed as facts.
         return .success([
             "slot": .string(slot.rawValue),

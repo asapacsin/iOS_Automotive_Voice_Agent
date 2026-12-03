@@ -17,11 +17,10 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
     public static let host = "https://photon.komoot.io/api/"
     public static let timeoutSeconds: Double = 3  // §52 item 11: one try
     /// Categories searched by tag (OpenStreetMap keys), so 「酒店」 finds hotels in any language.
-    static let tags: [String: (q: String, tag: String)] = [
-        "酒店": ("hotel", "tourism:hotel"), "宾馆": ("hotel", "tourism:hotel"),
-        "租车": ("car rental", "amenity:car_rental"), "租车公司": ("car rental", "amenity:car_rental"),
-        "加油站": ("fuel", "amenity:fuel"), "停车场": ("parking", "amenity:parking"),
-    ]
+    static let tags: [String: (q: String, tag: String)] = LanguagePack.table(LanguagePack.source.photonTags).mapValues {
+        let parts = $0.split(separator: "|", maxSplits: 1).map(String.init)
+        return (parts[0], parts.count > 1 ? parts[1] : "")
+    }
     /// §52 item 11 (T-040zd): each try opens a new connection (a fresh transport from `connect`).
     private let connect: @Sendable () -> any HTTPTransport
     private let timing: PhotonTiming

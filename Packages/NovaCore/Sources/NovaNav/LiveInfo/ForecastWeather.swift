@@ -7,7 +7,7 @@ import NovaTools
 /// check, the source and day choice, the WMO words and the result. The network sits behind NovaPorts.
 public enum ForecastWeather {
     /// Item 10, §31 item 8: the credit 设置 shows (Open-Meteo's data is CC BY 4.0).
-    public static let credit = "天气数据：和风天气；备用：Open-Meteo.com（CC BY 4.0）"
+    public static let credit = LanguagePack.zh.settings.weatherDataQweatherBackup
 
     // MARK: Item 1: arguments
 
@@ -111,14 +111,14 @@ public enum ForecastWeather {
     /// §29 item 1: 香港 (adcode 81…) or 澳门 (82…), else nil.
     public static func hongKongOrMacau(adcode: String?) -> String? {
         guard let adcode else { return nil }
-        if adcode.hasPrefix("81") { return "香港" }
-        if adcode.hasPrefix("82") { return "澳门" }
+        if adcode.hasPrefix("81") { return LanguagePack.source.hongKong }
+        if adcode.hasPrefix("82") { return LanguagePack.source.macau }
         return nil
     }
 
     /// §29 item 1: Open-Meteo `country_code` HK or MO as 香港 or 澳门, else nil.
     public static func hongKongOrMacau(countryCode: String?) -> String? {
-        switch countryCode { case "HK": "香港"; case "MO": "澳门"; default: nil }
+        switch countryCode { case "HK": LanguagePack.source.hongKong; case "MO": LanguagePack.source.macau; default: nil }
     }
 
     /// §29 item 3: true when the name has at least one Han character.
@@ -136,7 +136,7 @@ public enum ForecastWeather {
     /// `formatted_address`.
     public static func nameMatches(_ name: String, formatted: String?) -> Bool {
         guard let formatted else { return false }
-        return name.filter { !"省市区县镇".contains($0) }.allSatisfy { formatted.contains($0) }
+        return name.filter { !LanguagePack.source.adminChars.contains($0) }.allSatisfy { formatted.contains($0) }
     }
 
     /// Item 2: the largest `population` (missing is 0); on a tie, the first.
@@ -270,13 +270,13 @@ public enum ForecastWeather {
 
     // MARK: Item 7: WMO words
 
-    public static let wmo: [Int: String] = [
-        0: "晴", 1: "大致晴", 2: "局部多云", 3: "阴", 45: "雾", 48: "雾凇", 51: "小毛毛雨", 53: "毛毛雨", 55: "大毛毛雨",
-        56: "冻毛毛雨", 57: "冻毛毛雨", 61: "小雨", 63: "中雨", 65: "大雨", 66: "冻雨", 67: "冻雨", 71: "小雪", 73: "中雪",
-        75: "大雪", 77: "雪粒", 80: "小阵雨", 81: "阵雨", 82: "强阵雨", 85: "小阵雪", 86: "大阵雪", 95: "雷阵雨",
-        96: "雷阵雨伴有冰雹", 99: "雷阵雨伴有冰雹",
+    /// WMO code → its place in `format.weatherWords` (services.json); the list's last word is 「unknown」.
+    static let wmoIndex: [Int: Int] = [
+        0: 0, 1: 1, 2: 2, 3: 3, 45: 4, 48: 5, 51: 6, 53: 7, 55: 8, 56: 9, 57: 9, 61: 10, 63: 11, 65: 12, 66: 13, 67: 13,
+        71: 14, 73: 15, 75: 16, 77: 17, 80: 18, 81: 19, 82: 20, 85: 21, 86: 22, 95: 23, 96: 24, 99: 24,
     ]
-    public static func words(_ code: Int?) -> String { code.flatMap { wmo[$0] } ?? "未知" }
+    public static let wmo: [Int: String] = wmoIndex.mapValues { LanguagePack.zh.format.weatherWords[$0] }
+    public static func words(_ code: Int?) -> String { code.flatMap { wmo[$0] } ?? LanguagePack.zh.format.weatherWords[LanguagePack.zh.format.weatherWords.count - 1] }
 }
 
 /// F-18 §26 item 11, §30 item 5: what `RuntimeLog` and the record get:

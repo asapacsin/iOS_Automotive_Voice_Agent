@@ -1,3 +1,4 @@
+import NovaKit
 import NovaPorts
 
 /// F-15b §46 item 6 (T-040r): the kind of a place from the vendor's own category. Pure.
@@ -38,15 +39,15 @@ public enum PlaceKindMap {
     public static func amap(type: String?) -> PlaceKind? {
         guard let type, !type.isEmpty else { return nil }
         let rules: [([String], PlaceKind)] = [
-            (["机场"], .airport),
-            (["租车", "汽车租赁"], .rental),
-            (["宾馆酒店", "住宿服务", "酒店", "宾馆"], .hotel),
-            (["寺庙", "道观", "教堂", "清真寺", "宗教"], .temple),
-            (["博物馆", "美术馆", "展览馆", "纪念馆", "科技馆"], .museum),
-            (["观景", "塔"], .tower),
-            (["公园", "植物园", "动物园", "风景区", "国家级景点", "省级景点", "自然"], .park),
-            (["餐饮服务", "餐厅", "小吃", "咖啡"], .food),
-            (["购物服务", "商场", "市场", "超市"], .shop),
+            (LanguagePack.source.kindAirport, .airport),
+            (LanguagePack.source.kindRental, .rental),
+            (LanguagePack.source.kindHotel, .hotel),
+            (LanguagePack.source.kindTemple, .temple),
+            (LanguagePack.source.kindMuseum, .museum),
+            (LanguagePack.source.kindTower, .tower),
+            (LanguagePack.source.kindPark, .park),
+            (LanguagePack.source.kindFood, .food),
+            (LanguagePack.source.kindShop, .shop),
         ]
         for (words, kind) in rules where words.contains(where: { type.contains($0) }) { return kind }
         return .other
