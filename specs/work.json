@@ -1121,15 +1121,16 @@
     },
     {
       "id": "T-096d",
-      "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "Row 9 PC/device NOT_VERIFIED",
       "priority": 2,
       "action": "F-27 §3, §4 item 5, §6: Prompts to other models from the packs: prompts/ (trip planner, event search and extraction, vision, card intro, web search) with the output-language check for shown fields; F-27 row 9.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none. Qwen PC test ~25,000 tokens needs the owner's OK first.",
-      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
+      "evidence": "2026-12-03 Code PASS: spec-reviewer high FAIL on af10184, fixes 7695321, re-check medium PASS (c7fb0e7). ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096e",
@@ -1159,15 +1160,16 @@
     },
     {
       "id": "T-096g",
-      "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "Row 9 PC/device NOT_VERIFIED",
       "priority": 2,
       "action": "F-27 §4 item 4: PlaceName { display, search } through the search, trip and show tools; F-27 row 9.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
+      "evidence": "2026-12-03 Code PASS: spec-reviewer high FAIL on af10184, fixes 7695321, re-check medium PASS (c7fb0e7). ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096h",
