@@ -103,6 +103,40 @@ class LanguagePackTests(unittest.TestCase):
                          ("result", "navigationSelectionCancelledNext"))
         self.assertEqual(gen.ident("default"), "`default`")
 
+    def test_t096e_screen_outputs(self):
+        """T-096e: screen.json → String Catalogs (id keys, ` %@` per placeholder, positional values, `%` escaped only
+        in formats), InfoPlist keys, generated Phrasebook members, and the zh text → id table."""
+        self.edit("en", "screen.json", lambda d: d.update({"trip.summary": "{stops} stops, {days} days · 100%",
+                                                           "trip.done": "Done", "infoPlist.camera": "Uses the camera.",
+                                                           "core.hudTitle": "Navigating → {destination}"}))
+        self.edit("zh", "screen.json", lambda d: d.update({"trip.summary": "{days}天 · {stops}个地点 · 100%",
+                                                           "trip.done": "完成", "infoPlist.camera": "用摄像头。",
+                                                           "core.hudTitle": "导航中 → {destination}"}))
+        root = str(self.root)
+        self.assertEqual(gen.main(["--root", root]), 0)
+        self.assertEqual(gen.main(["--root", root, "--check"]), 0)
+        cat = json.loads((self.root / gen.LOCALIZABLE).read_text(encoding="utf-8"))
+        self.assertEqual(cat["sourceLanguage"], "en")
+        self.assertIn("trip.done", cat["strings"])
+        loc = cat["strings"]["trip.summary %@ %@"]["localizations"]
+        self.assertEqual(loc["en"]["stringUnit"]["value"], "%2$@ stops, %1$@ days · 100%%")
+        self.assertEqual(loc["zh-Hans"]["stringUnit"]["value"], "%1$@天 · %2$@个地点 · 100%%")
+        self.assertEqual(cat["strings"]["trip.done"]["localizations"]["zh-Hans"]["stringUnit"]["value"], "完成")
+        self.assertNotIn("core.hudTitle %@", cat["strings"])
+        plist = json.loads((self.root / gen.INFOPLIST).read_text(encoding="utf-8"))
+        self.assertIn("NSCameraUsageDescription", plist["strings"])
+        book = (self.root / gen.PHRASEBOOK).read_text(encoding="utf-8")
+        self.assertIn('public static func hudTitle(destination: String) -> Phrase { Phrase(id: "core.hudTitle"', book)
+        table = (self.root / gen.SCREEN_TEXT).read_text(encoding="utf-8")
+        self.assertIn('("完成", "trip.done"),', table)
+        self.assertNotIn('"core.', table)
+        (self.root / gen.LOCALIZABLE).write_text("{}", encoding="utf-8")
+        self.assertEqual(gen.main(["--root", root, "--check"]), 1)
+
+    def test_t096e_repository_outputs_current(self):
+        for rel, text in gen.outputs(gen.load_all(ROOT)).items():
+            self.assertEqual((ROOT / rel).read_text(encoding="utf-8"), text, rel)
+
     def test_t096a_row2_no_words_gate(self):
         root = self.root
         src = root / "Packages" / "NovaCore" / "Sources" / "NovaKit"

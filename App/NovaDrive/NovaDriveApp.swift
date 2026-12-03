@@ -53,9 +53,9 @@ struct NovaDriveApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $navigation.tab) {
-                DriveView().tabItem { Label(String(localized: "驾驶", bundle: L10n.bundle), systemImage: "steeringwheel") }.tag(AppTab.drive)
-                ContentView().tabItem { Label(String(localized: "车辆", bundle: L10n.bundle), systemImage: "car") }.tag(AppTab.vehicle)
-                SettingsView(language: RuntimeHolder.shared.runtime.language).screenPanel(.settings).tabItem { Label(String(localized: "设置", bundle: L10n.bundle), systemImage: "key") }.tag(AppTab.settings)
+                DriveView().tabItem { Label(String(localized: "tab.drive", bundle: L10n.bundle), systemImage: "steeringwheel") }.tag(AppTab.drive)
+                ContentView().tabItem { Label(String(localized: "tab.car", bundle: L10n.bundle), systemImage: "car") }.tag(AppTab.vehicle)
+                SettingsView(language: RuntimeHolder.shared.runtime.language).screenPanel(.settings).tabItem { Label(String(localized: "tab.settings", bundle: L10n.bundle), systemImage: "key") }.tag(AppTab.settings)
             }
         }
     }
@@ -84,22 +84,22 @@ struct ContentView: View {
     @StateObject private var model = VehicleModel()
 
     private let actions: [(String, String, [String: JSONValue])] = [
-        ("空调开", "climate", ["action": .string("power_on")]),
-        ("空调关", "climate", ["action": .string("power_off")]),
-        ("温度 +1", "climate", ["action": .string("adjust_temperature"), "value": .int(1)]),
-        ("温度 -1", "climate", ["action": .string("adjust_temperature"), "value": .int(-1)]),
-        ("风量 +1", "climate", ["action": .string("adjust_fan"), "value": .int(1)]),
-        ("风量 -1", "climate", ["action": .string("adjust_fan"), "value": .int(-1)]),
-        ("开车窗", "window", ["action": .string("open")]),
-        ("关车窗", "window", ["action": .string("close")]),
-        ("座椅升高", "seat", ["action": .string("adjust_height"), "value": .int(1)]),
-        ("座椅降低", "seat", ["action": .string("adjust_height"), "value": .int(-1)]),
+        ("tab.acOn", "climate", ["action": .string("power_on")]),
+        ("tab.acOff", "climate", ["action": .string("power_off")]),
+        ("tab.tempUp", "climate", ["action": .string("adjust_temperature"), "value": .int(1)]),
+        ("tab.tempDown", "climate", ["action": .string("adjust_temperature"), "value": .int(-1)]),
+        ("tab.fanUp", "climate", ["action": .string("adjust_fan"), "value": .int(1)]),
+        ("tab.fanDown", "climate", ["action": .string("adjust_fan"), "value": .int(-1)]),
+        ("tab.openWindow", "window", ["action": .string("open")]),
+        ("tab.closeWindow", "window", ["action": .string("close")]),
+        ("tab.seatUp", "seat", ["action": .string("adjust_height"), "value": .int(1)]),
+        ("tab.seatDown", "seat", ["action": .string("adjust_height"), "value": .int(-1)]),
     ]
 
     var body: some View {
         NavigationStack {
             List {
-                Section(String(localized: "模拟车辆", bundle: L10n.bundle)) {
+                Section(String(localized: "drive.simulatedCar", bundle: L10n.bundle)) {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]) {
                         ForEach(actions, id: \.0) { title, tool, args in
                             Button(String(localized: String.LocalizationValue(title), bundle: L10n.bundle)) { Task { await model.run(tool, args) } }
@@ -108,7 +108,7 @@ struct ContentView: View {
                         }
                     }
                 }
-                Section(String(localized: "结果", bundle: L10n.bundle)) {
+                Section(String(localized: "tab.results", bundle: L10n.bundle)) {
                     ForEach(Array(model.log.enumerated()), id: \.offset) { Text($0.element) }
                 }
             }

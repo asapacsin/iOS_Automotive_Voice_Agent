@@ -5,8 +5,10 @@
 - InfoPlist.xcstrings has the four usage descriptions in both languages; App/project.yml keeps each key (iOS needs it
   in Info.plist) with the zh-Hans text (row 21 as amended 2026-12-02).
 - No Swift string literal with a Han character is shown on screen outside the catalog and the `Phrasebook`: every such
-  literal (comments skipped) in App/NovaDrive and in NovaCore's screen-text files is a catalog key or matches an entry
-  of the allow-list (scripts/gates/app_language_allow.txt): `<path>: <literal text>  # why` or `<path>  # why`.
+  literal (comments skipped) in App/NovaDrive and in NovaCore's screen-text files is a catalog key, the `zh` text of a
+  screen id (F-27 T-096e: `ScreenText.localized` maps it to its id), or matches an entry of the allow-list
+  (scripts/gates/app_language_allow.txt): `<path>: <literal text>  # why` or `<path>  # why`. Generated files
+  (`*Generated.swift`, written from the packs) are skipped.
 - F-26 §9 items 5 and 8 (T-095g), row 29: project.yml's development language is `en` and each usage description holds
   the English text; no catalog lookup in App/NovaDrive (`Text("…"`, `Button("…"`, `Label("…"`, `Toggle("…"`,
   `Picker("…"`, `LabeledContent("…"`, `Section("…"`, `.navigationTitle("…"`, `.confirmationDialog("…"`, `.alert("…"`,
@@ -23,6 +25,7 @@ CATALOG = f"{APP}/Localizable.xcstrings"
 INFOPLIST = f"{APP}/InfoPlist.xcstrings"
 PROJECT = "App/project.yml"
 ALLOW = "scripts/gates/app_language_allow.txt"
+ZH_SCREEN = "specs/contracts/languages/zh/screen.json"  # F-27 (T-096e): the catalog's source
 # NovaCore files whose text goes to the screen; their words come from the Phrasebook.
 CORE_SCREEN = [
     "Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift",
@@ -201,16 +204,19 @@ def problems(root: pathlib.Path = ROOT) -> list[str]:
         out.append(f"{PROJECT}: developmentLanguage is not en (F-26 §9 item 5)")
     shaped = {shape(k) for k in keys}
     out += lookups_without_bundle(root, keys, shaped)
+    zh_path = root / ZH_SCREEN
+    zh_entries = json.loads(zh_path.read_text(encoding="utf-8")).values() if zh_path.exists() else []
+    zh_texts = {t for t in (v.get("text") if isinstance(v, dict) else v for v in zh_entries) if isinstance(t, str)}
     allow_files, allow_lines = allow_entries(root)
     files = sorted((root / APP).rglob("*.swift")) + [root / p for p in CORE_SCREEN]
     for f in files:
         rel = f.relative_to(root).as_posix()
-        if rel in allow_files or not f.exists():
+        if rel in allow_files or not f.exists() or rel.endswith("Generated.swift"):
             continue
         for text in literals(f.read_text(encoding="utf-8")):
             if not HAN.search(text):
                 continue
-            if text in keys or shape(text) in shaped or (rel, text) in allow_lines:
+            if text in keys or shape(text) in shaped or text in zh_texts or (rel, text) in allow_lines:
                 continue
             out.append(f"{rel}: Chinese text shown outside the catalog and Phrasebook: {text!r}")
     return out

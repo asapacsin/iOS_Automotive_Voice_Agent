@@ -15,8 +15,14 @@ Ids are dotted names `<group>.<rest…>`; `pack.<group>.<camelCasedRest>` in Swi
 written) fails on: ids not the same in every pack, a different placeholder set for one id, an empty entry, a Chinese
 character in a non-`zh` pack outside an entry marked `"han"`, an id in two files, or two ids with one Swift name.
 
+T-096e: from the `screen.json` texts it also writes App/NovaDrive/Localizable.xcstrings (every screen id but `core.*`
+and `infoPlist.*`; key = the id plus one ` %@` per placeholder, values by the placeholders' alphabetical place),
+App/NovaDrive/InfoPlist.xcstrings (`infoPlist.<name>` → `NS<Name>UsageDescription`),
+Packages/NovaCore/Sources/NovaKit/Phrasebook+Generated.swift (`core.<name>` → `Phrasebook.<name>`) and
+App/NovaDrive/ScreenText+Generated.swift (the zh text → id table for `ScreenText.localized`).
+
 Usage: language_packs.py [--check] [--root DIR] [--out FILE]
-  --check  only run the pack check and report whether the generated file is current (exit 1 if stale).
+  --check  only run the pack check and report whether the generated files are current (exit 1 if stale).
 """
 from __future__ import annotations
 
@@ -29,6 +35,14 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PACKS = "specs/contracts/languages"
 OUT = "Packages/NovaCore/Sources/NovaKit/LanguagePack+Generated.swift"
+# T-096e: the String Catalogs, the NovaCore Phrasebook and the App's Chinese-text → id table, all from `screen.json`.
+LOCALIZABLE = "App/NovaDrive/Localizable.xcstrings"
+INFOPLIST = "App/NovaDrive/InfoPlist.xcstrings"
+PHRASEBOOK = "Packages/NovaCore/Sources/NovaKit/Phrasebook+Generated.swift"
+SCREEN_TEXT = "App/NovaDrive/ScreenText+Generated.swift"
+PHRASEBOOK_GROUP = "core"  # `core.<name>` → `Phrasebook.<name>` (screen text NovaCore builds), not in the catalog
+INFOPLIST_GROUP = "infoPlist"  # `infoPlist.<name>` → InfoPlist.xcstrings key `NS<Name>UsageDescription`
+CATALOG_LANGUAGE = {"zh": "zh-Hans"}  # pack code → String Catalog / .lproj language (AppLanguage.lproj)
 TEXT_FILES = ["screen.json", "agent.json", "tools.json", "results.json", "spoken.json"]
 HAN = re.compile(r"[㐀-䶿一-鿿]")
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
@@ -373,6 +387,124 @@ def generate(packs: dict[str, dict]) -> str:
     return "\n".join(L) + "\n"
 
 
+def screen_ids(packs: dict[str, dict]) -> list[str]:
+    """T-096e: the `screen.json` ids of the reference pack, in id order."""
+    ref = packs["en"] if "en" in packs else packs[sorted(packs)[0]]
+    return sorted(i for i, (_, _, file) in ref["texts"].items() if file == "screen.json")
+
+
+def catalog_key(i: str, text: str) -> str:
+    """The String Catalog key of a screen id: the id, then one ` %@` per placeholder, which is what
+    `Text("<id> \\(a) \\(b)", bundle:)` / `String(localized: "<id> \\(a)", bundle:)` look up when each argument is a
+    String in the placeholders' alphabetical order."""
+    return i + " %@" * len(placeholders(text))
+
+
+def catalog_value(text: str) -> str:
+    """`{name}` → `%N$@` (N = the name's alphabetical place; plain `%@` for one); a literal `%` → `%%` when the text
+    takes arguments (the catalog value is then a format)."""
+    names = sorted(placeholders(text))
+    if not names:
+        return text
+    text = text.replace("%", "%%")
+    return PLACEHOLDER.sub(lambda m: "%@" if len(names) == 1 else f"%{names.index(m.group(1)) + 1}$@", text)
+
+
+def render_catalog(packs: dict[str, dict], rows: list[tuple[str, str, str | None]]) -> str:
+    """An Xcode String Catalog (source language en) of (key, id, comment)."""
+    langs = sorted(((c, CATALOG_LANGUAGE.get(c, c)) for c in packs), key=lambda p: p[1])
+    strings = {}
+    for key, i, comment in rows:
+        entry: dict = {}
+        if comment:
+            entry["comment"] = comment
+        entry["extractionState"] = "manual"
+        entry["localizations"] = {lang: {"stringUnit": {"state": "translated",
+                                                        "value": catalog_value(packs[c]["texts"][i][0])}}
+                                  for c, lang in langs}
+        strings[key] = entry
+    data = {"sourceLanguage": "en", "strings": dict(sorted(strings.items())), "version": "1.0"}
+    return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
+def render_localizable(packs: dict[str, dict]) -> str:
+    ref = packs["en"] if "en" in packs else packs[sorted(packs)[0]]
+    rows = []
+    for i in screen_ids(packs):
+        if i.split(".")[0] in (PHRASEBOOK_GROUP, INFOPLIST_GROUP):
+            continue
+        names = sorted(placeholders(ref["texts"][i][0]))
+        rows.append((catalog_key(i, ref["texts"][i][0]), i,
+                     f"Arguments, in this order: {', '.join(names)}" if names else None))
+    return render_catalog(packs, rows)
+
+
+def infoplist_key(i: str) -> str:
+    """`infoPlist.camera` → `NSCameraUsageDescription`."""
+    name = camel(i.split(".")[1:])
+    return "NS" + name[0].upper() + name[1:] + "UsageDescription"
+
+
+def render_infoplist(packs: dict[str, dict]) -> str:
+    rows = [(infoplist_key(i), i, "Privacy - usage description") for i in screen_ids(packs)
+            if i.split(".")[0] == INFOPLIST_GROUP]
+    return render_catalog(packs, rows)
+
+
+def render_phrasebook(packs: dict[str, dict]) -> str:
+    ref = packs["en"] if "en" in packs else packs[sorted(packs)[0]]
+    L = ["// GENERATED by scripts/codegen/language_packs.py from the `core.*` ids of specs/contracts/languages/*/screen.json.",
+         "// Do not edit: change the packs and run the generator (F-27 §4 item 1, T-096e).",
+         "",
+         "/// F-27 §6 (T-096e): the screen texts NovaCore builds, one `Phrase` per `core.<name>` id (`Phrasebook.<name>`);",
+         "/// a text with placeholders is a function of String values, labelled in alphabetical order.",
+         "extension Phrasebook {"]
+    for i in screen_ids(packs):
+        group, *rest = i.split(".")
+        if group != PHRASEBOOK_GROUP:
+            continue
+        name = ident(camel(rest))
+        names = sorted(placeholders(ref["texts"][i][0]))
+        if names:
+            params = ", ".join(f"{n}: String" for n in names)
+            values = ", ".join(f"{lit(n)}: {ident(n)}" for n in names)
+            L.append(f"    public static func {name}({params}) -> Phrase {{ Phrase(id: {lit(i)}, [{values}]) }}")
+        else:
+            L.append(f"    public static let {name} = Phrase(id: {lit(i)})")
+    L += ["}", ""]
+    return "\n".join(L)
+
+
+def render_screen_text(packs: dict[str, dict]) -> str:
+    """App side: the catalog id of each fixed `zh` screen text, so `ScreenText.localized` can show a package's Chinese
+    screen text (not moved to the pack yet) in the app language."""
+    ref = packs["en"] if "en" in packs else packs[sorted(packs)[0]]
+    zh = packs["zh"]["texts"] if "zh" in packs else {}
+    rows: dict[str, str] = {}
+    for i in screen_ids(packs):
+        if i.split(".")[0] in (PHRASEBOOK_GROUP, INFOPLIST_GROUP) or placeholders(ref["texts"][i][0]):
+            continue
+        if i in zh and HAN.search(zh[i][0]):
+            rows.setdefault(zh[i][0], i)
+    L = ["// GENERATED by scripts/codegen/language_packs.py from specs/contracts/languages/zh/screen.json. Do not edit",
+         "// (F-27 §4 item 1, T-096e).",
+         "",
+         "extension ScreenText {",
+         "    /// The catalog id (`Localizable.xcstrings` key) of each fixed Chinese screen text a package still gives.",
+         "    /// (Pairs, not a dictionary literal: a `\"… APIKey\": \"…\"` line reads as a secret to check_secrets.py.)",
+         "    static let ids: [String: String] = Dictionary(uniqueKeysWithValues: pairs)",
+         "    private static let pairs: [(String, String)] = ["]
+    L += [f"        ({lit(z)}, {lit(i)})," for z, i in sorted(rows.items())]
+    L += ["    ]", "}", ""]
+    return "\n".join(L)
+
+
+def outputs(packs: dict[str, dict], out: str = OUT) -> dict[str, str]:
+    """Every generated file, by its path relative to the root."""
+    return {out: generate(packs), LOCALIZABLE: render_localizable(packs), INFOPLIST: render_infoplist(packs),
+            PHRASEBOOK: render_phrasebook(packs), SCREEN_TEXT: render_screen_text(packs)}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -390,21 +522,24 @@ def main(argv: list[str] | None = None) -> int:
             print(f"language_packs: {p}", file=sys.stderr)
         print("language_packs: FAIL")
         return 1
-    text = generate(packs)
-    out = a.out or (a.root / OUT)
+    files = outputs(packs)
+    if a.out:
+        files[OUT] = files.pop(OUT)
+    targets = {(a.out if (rel == OUT and a.out) else a.root / rel): text for rel, text in files.items()}
     if a.check:
-        current = out.read_text(encoding="utf-8") if out.exists() else ""
-        if current != text:
-            print(f"language_packs: FAIL: {out.relative_to(a.root) if out.is_relative_to(a.root) else out} is stale; "
+        stale = [p for p, text in targets.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
+        for p in stale:
+            print(f"language_packs: FAIL: {p.relative_to(a.root) if p.is_relative_to(a.root) else p} is stale; "
                   "run scripts/codegen/language_packs.py")
+        if stale:
             return 1
         print("language_packs: OK")
         return 0
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text, encoding="utf-8")
-    print(f"language_packs: wrote {out}")
+    for p, text in targets.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+        print(f"language_packs: wrote {p}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

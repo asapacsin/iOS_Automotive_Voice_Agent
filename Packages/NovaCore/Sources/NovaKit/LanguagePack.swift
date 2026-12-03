@@ -28,7 +28,15 @@ extension LanguagePack {
 
     /// True when `template` has a `{name}` placeholder (the generator's placeholder form).
     public static func hasPlaceholders(_ template: String) -> Bool {
-        template.contains(/\{[A-Za-z_][A-Za-z0-9_]*\}/)
+        var rest = Substring(template)
+        while let open = rest.firstIndex(of: "{") {
+            rest = rest[rest.index(after: open)...]
+            guard let close = rest.firstIndex(of: "}") else { return false }
+            let name = rest[..<close]
+            if let first = name.first, first.isASCII, first.isLetter || first == "_",
+               name.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }) { return true }
+        }
+        return false
     }
 
     /// A code-table raw value as an id segment (`search_wider` → `searchWider`), for ids keyed by a closed enum.

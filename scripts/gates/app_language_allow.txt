@@ -9,6 +9,7 @@ App/NovaDrive/ComfortEvalView.swift  # debug view
 App/NovaDrive/RecorderView.swift  # debug view
 App/NovaDrive/UITestDrive.swift  # debug view
 App/NovaDrive/AgentRuntime.swift: 喇叭  # debug view
+App/NovaDrive/AgentRuntime.swift: 音乐  # debug view
 App/NovaDrive/AgentRuntime.swift: 唱歌  # debug view
 App/NovaDrive/AgentRuntime.swift: 警笛  # debug view
 App/NovaDrive/AgentRuntime.swift: 发动机  # debug view

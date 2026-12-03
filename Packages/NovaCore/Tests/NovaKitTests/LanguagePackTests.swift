@@ -22,10 +22,11 @@ struct LanguagePackTests {
         for (id, phrases) in en.phraseLists {
             #expect(!phrases.contains(where: HanOut.containsHan), "en \(id)")
         }
-        // The "han" entries (T-096b): the place tools' Chinese-name sentence; the sweep skips them on purpose.
+        // The "han" entries: the bilingual Language row (T-096e) and (T-096b) the place tools' Chinese-name sentence; the
+        // sweep skips them on purpose.
         // T-096d: the trip planner's prompts stay Chinese in en until F-26 §3b's PC test (`#han:` first line).
-        #expect(Set(en.hanIDs.filter { !$0.hasPrefix("prompt.trip_planner") }) == ["tool.navigateTo.description",
-                                                                                "tool.showPlace.description", "tool.showOnMap.description"])
+        #expect(Set(en.hanIDs.filter { !$0.hasPrefix("prompt.trip_planner") }) == ["settings.language",
+            "tool.navigateTo.description", "tool.showPlace.description", "tool.showOnMap.description"])
         #expect(en.hanIDs.contains("prompt.trip_planner") && !en.hanIDs.contains("prompt.trip_planner_language"))
     }
 

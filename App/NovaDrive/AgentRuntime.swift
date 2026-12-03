@@ -665,9 +665,9 @@ final class AgentRuntime {
             return true
         } catch CameraError.permissionDenied {
             model.cameraDenied = true
-            model.notice = String(localized: "摄像头没有权限，请在 设置 > Nova Drive 里允许相机。", bundle: L10n.bundle)
+            model.notice = String(localized: "notice.noCameraAccessAllow", bundle: L10n.bundle)
         } catch {
-            model.notice = String(localized: "摄像头现在用不了。", bundle: L10n.bundle)
+            model.notice = String(localized: "notice.theCameraIsNot", bundle: L10n.bundle)
         }
         return false
     }
@@ -995,10 +995,10 @@ final class AgentRuntime {
         let store = KeychainCredentialStore()
         switch SettingsReadiness(credentials: store, settings: DefaultsSettingsStore()).sessionBlocker {
         case .geminiConsentMissing?:
-            model.notice = String(localized: "请先在设置里同意 Gemini 使用条款", bundle: L10n.bundle)
+            model.notice = String(localized: "notice.firstAcceptTheGemini", bundle: L10n.bundle)
             return
         case .some:
-            model.notice = String(localized: "请先在设置里保存 Gemini key", bundle: L10n.bundle)
+            model.notice = String(localized: "notice.firstSaveAGemini", bundle: L10n.bundle)
             return
         case nil:
             break
@@ -1778,7 +1778,7 @@ final class AgentRuntime {
                 stopPhrases.frame(frame, inWindow: gate.stopPhraseWindow)
             }
         } catch {
-            model.notice = String(localized: "麦克风启动失败", bundle: L10n.bundle)
+            model.notice = String(localized: "notice.theMicrophoneCouldNot", bundle: L10n.bundle)
             stop()
             return
         }
