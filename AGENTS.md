@@ -37,3 +37,13 @@
   (same bundle id, keep its data and keys), never a delete-and-reinstall. Then hand over the checklist. Only ask the
   owner for what Claude cannot reach (a credential, or a computer connected to the phone). The steps are the
   `phone-test` skill (.claude/skills/phone-test/SKILL.md); fix it when a step is wrong so the next session knows.
+
+## Self-improvement (owner request 2026-12-02; .claude/skills/self-improvement, from pskoett/pskoett-ai-skills)
+- Hooks run it without a call: a reminder each prompt, one after a failed Bash command, and at session start the
+  `.learnings/` patterns that meet its promotion rule as candidates (`scripts/hooks/learning_candidates.py`).
+- After an unexpected failure, run the `self-healing` skill: diagnose, fix, re-run to verify, file a HEAL- entry in
+  `.learnings/HEALS.md` (same upstream; `new-heal.sh` creates the file). For the full cross-session gap report
+  (distinct tasks, approaching and stale patterns, gap type), run `learning-aggregator`; it only reads.
+- Log corrections, knowledge gaps and unexpected failures to `.learnings/` in its format, no keys or personal data;
+  commit them with the session's work (cloud containers are deleted).
+- Candidates are proposals: show the owner the diff to AGENTS.md or a skill and apply it only after approval.
