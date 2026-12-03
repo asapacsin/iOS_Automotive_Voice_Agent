@@ -1,8 +1,11 @@
-"""The self-improvement skill's hooks (.claude/skills/self-improvement, owner request 2026-12-02).
+"""The self-improvement skill's hooks (.claude/skills/self-improvement, owner request 2026-12-02), with the
+self-healing skill copied from the same upstream.
 
-Checks that the three hooks are registered, that the copied scripts give their reminders, and that
-scripts/hooks/learning_candidates.py lists only entries meeting the promotion rule and stays silent otherwise.
+Checks that the three hooks are registered, that the copied scripts give their reminders and match UPSTREAM.md, and
+that scripts/hooks/learning_candidates.py lists only patterns meeting the promotion rule and stays silent otherwise.
 """
+import hashlib
+import re
 import datetime
 import json
 import os
@@ -13,12 +16,19 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SKILL = ROOT / ".claude" / "skills" / "self-improvement"
+SKILLS = ROOT / ".claude" / "skills"
+SKILL = SKILLS / "self-improvement"
 CANDIDATES = ROOT / "scripts" / "hooks" / "learning_candidates.py"
 sys.path.insert(0, str(CANDIDATES.parent))
 import learning_candidates  # noqa: E402
 
 TODAY = datetime.date(2026, 12, 2)
+
+
+def heal(entry_id, status="verified", count=1, last_seen="2026-12-01", pattern="env.node_version"):
+    return (f"## [{entry_id}] node_version_mismatch\n\n**Logged**: 2026-12-01T10:00:00Z\n**Status**: {status}\n"
+            f"**Trigger**: env-issue\n\n### Failure\nnode 18 found, 20 required\n\n### Metadata\n"
+            f"- Pattern-Key: {pattern}\n- Recurrence-Count: {count}\n- Last-Seen: {last_seen}\n\n---\n")
 
 
 def entry(entry_id, status="pending", count=None, last_seen=None, pattern=None, summary="Use pnpm, not npm"):
@@ -35,12 +45,41 @@ def entry(entry_id, status="pending", count=None, last_seen=None, pattern=None, 
 
 
 class CandidatesTests(unittest.TestCase):
-    def scan(self, learnings: str, errors: str = ""):
+    def scan(self, learnings: str, errors: str = "", heals: str = ""):
         with tempfile.TemporaryDirectory() as d:
             os.mkdir(Path(d) / ".learnings")
             (Path(d) / ".learnings" / "LEARNINGS.md").write_text("# Learnings\n\n" + learnings)
             (Path(d) / ".learnings" / "ERRORS.md").write_text("# Errors\n\n" + errors)
+            (Path(d) / ".learnings" / "HEALS.md").write_text("# Heals\n\n" + heals)
             return learning_candidates.scan(d, TODAY)
+
+    def test_pattern_key_groups_add_up(self):
+        text = (entry("LRN-20261128-001", count=2, last_seen="2026-11-28", pattern="gates.app")
+                + entry("LRN-20261201-002", count=1, last_seen="2026-12-01", pattern="gates.app", summary="newest")
+                + entry("LRN-20261201-003", status="resolved", count=5, last_seen="2026-12-01", pattern="gates.app")
+                + entry("LRN-20261201-004", count=2, last_seen="2026-12-01", pattern="other"))
+        open_count, found = self.scan(text)
+        self.assertEqual(open_count, 3)
+        self.assertEqual(found, [{"id": "LRN-20261128-001,LRN-20261201-002", "count": 3, "last_seen": "2026-12-01",
+                                  "pattern": "gates.app", "summary": "newest"}])
+
+    def test_only_verified_heals_count(self):
+        heals = (heal("HEAL-20261201-001", count=3)
+                 + heal("HEAL-20261201-002", status="pending-verify", count=4, pattern="env.lockfile")
+                 + heal("HEAL-20261201-003", status="abandoned", count=4, pattern="env.port"))
+        open_count, found = self.scan("", heals=heals)
+        self.assertEqual(open_count, 1)
+        self.assertEqual([(c["id"], c["summary"]) for c in found],
+                         [("HEAL-20261201-001", "node 18 found, 20 required")])
+
+    def test_new_heal_entry_parses_and_is_not_yet_a_candidate(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = SKILLS / "self-healing" / "scripts" / "new-heal.sh"
+            run = subprocess.run([str(script), "port_conflict", "env-issue"], cwd=d, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertRegex(run.stdout.strip(), r"^HEAL-[0-9]{8}-001$")
+            open_count, found = learning_candidates.scan(d, datetime.date.today())
+            self.assertEqual((open_count, found), (0, []))
 
     def test_only_entries_meeting_the_rule_are_candidates(self):
         text = (entry("LRN-20261130-001", count=3, last_seen="2026-11-30", pattern="build.pnpm")
@@ -112,8 +151,20 @@ class SkillHookTests(unittest.TestCase):
             self.assertEqual((run.returncode, run.stdout), (0, ""), event)
 
     def test_learnings_folder_exists(self):
-        for name in ("LEARNINGS.md", "ERRORS.md", "FEATURE_REQUESTS.md"):
+        for name in ("LEARNINGS.md", "ERRORS.md", "FEATURE_REQUESTS.md", "HEALS.md"):
             self.assertTrue((ROOT / ".learnings" / name).is_file(), name)
+
+
+    def test_copies_match_upstream(self):
+        """Each skill is copied unchanged; UPSTREAM.md lists every file's SHA-256 (edit there, not here)."""
+        for name in ("self-improvement", "self-healing"):
+            table = (SKILLS / name / "UPSTREAM.md").read_text()
+            rows = re.findall(r"^\| ([\w./-]+) \| ([0-9a-f]{64}) \|$", table, re.M)
+            self.assertTrue(rows, name)
+            for path, digest in rows:
+                data = (SKILLS / name / path).read_bytes()
+                self.assertEqual(hashlib.sha256(data).hexdigest(), digest, f"{name}/{path}")
+            self.assertTrue((SKILLS / name / "LICENSE").is_file(), name)
 
 
 if __name__ == "__main__":

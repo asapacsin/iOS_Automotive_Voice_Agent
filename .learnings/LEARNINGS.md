@@ -98,3 +98,63 @@ diagnostic for non-SwiftUI code). Treat "Code PASS" as not covering App/ until C
 - Disposition: retain; Application: proposed
 
 ---
+
+## [LRN-20261203-001] knowledge_gap
+
+**Logged**: 2026-12-03T00:00:00Z
+**Priority**: medium
+**Status**: pending
+**Area**: config
+
+### Summary
+The ai-native Stop hook reads only the checked-out branch's specs/work.json, so it keeps naming work done on an unmerged branch
+
+### Details
+On claude/cool-mccarthy-qq84zr (based on main) the Stop hook named T-095g as NEXT_ACTION at the end of every turn,
+although T-095g is implemented on claude/youthful-curie-vuit5r (BLOCKED_EXTERNAL there) and the owner had stopped
+that work. The frontier only sees main's registry, where T-095g is still NOT_RUN. The hook stops after
+MAX_UNCHANGED_BLOCKS=3 unchanged blocks.
+
+### Suggested Action
+Before starting a NEXT_ACTION from the Stop hook, check `git branch -r --contains` / the other open branches for that
+task id (`git log --all --oneline --grep <id>`); if it is built elsewhere, say so once and do not rebuild it.
+
+### Metadata
+- Source: conversation
+- Related Files: .claude/settings.json, tools/ai-native/scripts/frontier.py, specs/work.json
+- Tags: stop-hook, work-registry, branches
+- Pattern-Key: harness.frontier_unmerged_branch
+- Recurrence-Count: 1
+- First-Seen: 2026-12-02
+- Last-Seen: 2026-12-03
+
+---
+
+## [LRN-20261203-002] correction
+
+**Logged**: 2026-12-03T00:00:00Z
+**Priority**: low
+**Status**: pending
+**Area**: docs
+
+### Summary
+A new AGENTS.md section was inserted above a section's last bullet, which moved that owner rule under the wrong heading
+
+### Details
+The self-improvement section was added after the AI-native "PASS" bullet, but the phone-test owner rule (2026-11-13)
+was the next bullet of the same section, so it ended up under "## Self-improvement". Caught before commit and moved.
+
+### Suggested Action
+Add a new AGENTS.md section at the end of the file (or after the last bullet of the previous section), then read the
+diff around the insertion point.
+
+### Metadata
+- Source: conversation
+- Related Files: AGENTS.md
+- Tags: agents-md, editing
+- Pattern-Key: docs.section_insert_point
+- Recurrence-Count: 1
+- First-Seen: 2026-12-03
+- Last-Seen: 2026-12-03
+
+---

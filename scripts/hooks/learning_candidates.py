@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """SessionStart hook: the self-improvement skill's promotion candidates (.claude/skills/self-improvement).
 
-Reads `.learnings/*.md` and lists the entries that meet SKILL.md's promotion rule as far as code can tell:
-status pending or in_progress, `Recurrence-Count` >= 3 and `Last-Seen` within 30 days (the third condition, "seen
-across at least 2 distinct tasks", is left to the agent). Also counts open entries. It only reads; it never writes a
-learning, edits AGENTS.md or a skill. Prints nothing when there is nothing to say. Any error of its own: silent, exit 0.
+Reads `.learnings/*.md` (LEARNINGS, ERRORS, FEATURE_REQUESTS, and HEALS from the self-healing skill) and lists what
+meets the promotion rule as far as code can tell. Like upstream's learning-aggregator skill, entries sharing a
+`Pattern-Key` form one group: a group is a candidate when its open entries' `Recurrence-Count` adds up to >= 3 and its
+latest `Last-Seen` is within 30 days. Open means pending or in_progress; for a HEAL entry, only verified counts
+(self-healing hands off verified heals; pending-verify and abandoned do not). Terminal statuses (promoted,
+promoted_to_skill, resolved, wont_fix) never count. "Seen across at least 2 distinct tasks" is left to the agent.
+It only reads; it never writes a learning, edits AGENTS.md or a skill. Prints nothing when there is no candidate.
+Any error of its own: silent, exit 0.
 """
 import datetime
 import json
@@ -16,15 +20,16 @@ MIN_RECURRENCE = 3
 WINDOW_DAYS = 30
 MAX_LISTED = 10
 MAX_SUMMARY = 120
-FILES = ("LEARNINGS.md", "ERRORS.md", "FEATURE_REQUESTS.md")
+FILES = ("LEARNINGS.md", "ERRORS.md", "FEATURE_REQUESTS.md", "HEALS.md")
 OPEN = {"pending", "in_progress"}
+OPEN_HEAL = {"verified"}
 
-HEADER = re.compile(r"^## \[((?:LRN|ERR|FEAT)-[0-9]{8}-[0-9A-Za-z]{3})\]", re.M)
-STATUS = re.compile(r"^\*\*Status\*\*:\s*([a-z_]+)", re.M)
+HEADER = re.compile(r"^## \[((?:LRN|ERR|FEAT|HEAL)-[0-9]{8}-[0-9A-Za-z]{3})\]", re.M)
+STATUS = re.compile(r"^\*\*Status\*\*:\s*([a-z_\-]+)", re.M)
 RECURRENCE = re.compile(r"Recurrence-Count:\s*([0-9]+)")
 LAST_SEEN = re.compile(r"Last-Seen:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})")
 PATTERN = re.compile(r"Pattern-Key:\s*([A-Za-z0-9_.\-]+)")
-SUMMARY = re.compile(r"^### (?:Summary|Requested Capability)\s*\n+(.+)$", re.M)
+SUMMARY = re.compile(r"^### (?:Summary|Requested Capability|Failure)\s*\n+(.+)$", re.M)
 
 
 def entries(text: str):
@@ -43,7 +48,7 @@ def clean(s: str) -> str:
 
 def scan(root: str, today: datetime.date):
     """(open count, candidates) for the `.learnings/` folder under `root`."""
-    open_count, candidates = 0, []
+    open_count, groups = 0, {}
     for name in FILES:
         try:
             with open(os.path.join(root, ".learnings", name), encoding="utf-8") as f:
@@ -52,24 +57,31 @@ def scan(root: str, today: datetime.date):
             continue
         for entry_id, body in entries(text):
             status = STATUS.search(body)
-            if not status or status.group(1) not in OPEN:
+            if not status or status.group(1) not in (OPEN_HEAL if entry_id.startswith("HEAL-") else OPEN):
                 continue
             open_count += 1
             count = RECURRENCE.search(body)
             seen = LAST_SEEN.search(body)
-            if not count or int(count.group(1)) < MIN_RECURRENCE or not seen:
+            if not count or not seen:
                 continue
             try:
                 last = datetime.date.fromisoformat(seen.group(1))
             except ValueError:
                 continue
-            if (today - last).days > WINDOW_DAYS:
-                continue
             key = PATTERN.search(body)
             summary = SUMMARY.search(body)
-            candidates.append({"id": entry_id, "count": int(count.group(1)), "last_seen": seen.group(1),
-                               "pattern": key.group(1) if key else None,
-                               "summary": clean(summary.group(1)) if summary else ""})
+            group = groups.setdefault(key.group(1) if key else entry_id,
+                                      {"ids": [], "count": 0, "last": last, "pattern": key.group(1) if key else None,
+                                       "summary": ""})
+            group["ids"].append(entry_id)
+            group["count"] += int(count.group(1))
+            if last >= group["last"]:
+                group["last"] = last
+                group["summary"] = clean(summary.group(1)) if summary else group["summary"]
+    candidates = [{"id": ",".join(g["ids"]), "count": g["count"], "last_seen": g["last"].isoformat(),
+                   "pattern": g["pattern"], "summary": g["summary"]}
+                  for g in groups.values()
+                  if g["count"] >= MIN_RECURRENCE and (today - g["last"]).days <= WINDOW_DAYS]
     # Most recurrences first, then most recently seen.
     candidates.sort(key=lambda c: (c["count"], c["last_seen"]), reverse=True)
     return open_count, candidates
@@ -80,7 +92,8 @@ def message(open_count: int, candidates) -> str:
     if not candidates:
         return ""
     lines = [f"<self-improvement-candidates open={open_count} candidates={len(candidates)}>",
-             "These .learnings/ entries meet the promotion rule (Recurrence-Count >= 3, Last-Seen within 30 days):"]
+             "These .learnings/ patterns meet the promotion rule (Recurrence-Count >= 3 per Pattern-Key,",
+             "Last-Seen within 30 days):"]
     for c in candidates[:MAX_LISTED]:
         key = f" pattern={c['pattern']}" if c["pattern"] else ""
         lines.append(f"- {c['id']} count={c['count']} last_seen={c['last_seen']}{key}: {c['summary']}")

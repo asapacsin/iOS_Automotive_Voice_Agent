@@ -23,7 +23,9 @@ which needs the owner's explicit approval anyway), `references/amp-setup.md`, `r
 
 How it runs here (no one calls it):
 - `UserPromptSubmit` → `scripts/activator.sh`: a short reminder to log what was learned to `.learnings/`.
-- `PostToolUseFailure` (Bash) → `scripts/error-detector.sh claude-code`: a reminder to log an unexpected failure.
-- `SessionStart` → `scripts/hooks/learning_candidates.py` (ours, not upstream): lists the `.learnings/` entries that
-  meet SKILL.md's promotion rule as candidates. Promotion to `AGENTS.md` or a skill is only proposed as a diff; the
-  owner approves before anything is written (SKILL.md "How to Promote" step 3).
+- `PostToolUseFailure` (Bash) → `scripts/error-detector.sh claude-code`: a reminder to log an unexpected failure, and
+  to run the `self-healing` skill (.claude/skills/self-healing) for active recovery.
+- `SessionStart` → `scripts/hooks/learning_candidates.py` (ours, not upstream): lists the `.learnings/` patterns
+  (grouped by `Pattern-Key`, including verified heals from HEALS.md) that meet SKILL.md's promotion rule as candidates,
+  using the grouping of upstream's `learning-aggregator` skill (not installed). Promotion to `AGENTS.md` or a skill
+  is only proposed as a diff; the owner approves before anything is written (SKILL.md "How to Promote" step 3).
