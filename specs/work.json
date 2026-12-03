@@ -1149,15 +1149,16 @@
     },
     {
       "id": "T-096f",
-      "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "Row 7 device NOT_VERIFIED",
       "priority": 2,
       "action": "F-27 §3, §4 item 3, §6: Driver phrases and service settings from the packs: phrases.json (wake, stop, intents, claim words, fillers, dates; alsoUnderstands), services.json (KWS, ASR, voice, map options, route templates, formats); allow-list empty, gate strict; F-27 row 7.",
       "depends_on": [
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "ported from claude/youthful-curie-vuit5r, review pending"
+      "evidence": "2026-12-03 Code PASS: high FAIL on af10184, fixes 5290c54/1f3d49f (allow-list removed, strict gate), re-check medium PASS (1dad7e0). ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
       "id": "T-096g",
