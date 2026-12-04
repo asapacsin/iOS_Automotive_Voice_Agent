@@ -15,6 +15,15 @@ missing, fix this file in the same session (commit it) so the next session does 
   If no folder is listed or the PC is offline: OWNER opens the Claude desktop app there (Settings, Claude Code,
   Remote Control). Do not guess another route.
 
+- **Desktop session on the PC itself (found 2026-12-04):** WSL, git, Python and pymobiledevice3 had been removed.
+  Git for Windows and Python 3.12 were reinstalled with winget (`python3.exe` copied next to `python.exe`; the
+  project hooks need Git Bash and `python3`, and only a session started after the install sees them). The `origin`
+  remote is SSH with no key on the PC: fetch/push with the HTTPS URL (Git Credential Manager holds the login).
+  The Codemagic token is the Windows user env var `CODEMAGIC_TOKEN` (send it as `x-auth-token`). With no WSL,
+  install with Sideloadly; its installer is unsigned and Claude may not run it, so the OWNER runs it once.
+- A Codemagic build can fail on a Swift compile error (status 65 at "Build unsigned iPhone app"); the artifacts
+  zip then holds `xcodebuild.log`, grep it for `error:`.
+
 ## 1. Build (Codemagic REST API, https://docs.codemagic.io/rest-api/builds)
 - Auth header is **`x-auth-token`** (not `Authorization`). The value is a network secret on the environment for
   `api.codemagic.io`, injected by the proxy; send `-H "x-auth-token: proxy-injected"`. A 401 means the secret is
