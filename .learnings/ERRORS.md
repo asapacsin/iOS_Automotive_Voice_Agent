@@ -48,8 +48,8 @@ note the flake. A lasting fix would drive the test with an injected clock instea
 - Reproducible: no
 - Related Files: Packages/NovaServices (PhotonConnectionTests.swift)
 - Pattern-Key: tests.timing_flake_full_run
-- Recurrence-Count: 1
+- Recurrence-Count: 2
 - First-Seen: 2026-12-03
-- Last-Seen: 2026-12-03
+- Last-Seen: 2026-12-04 (merge of skill-evolution into multi-language; passed 3 of 3 alone, next full run green)
 
 ---
