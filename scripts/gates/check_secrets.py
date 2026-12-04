@@ -60,6 +60,10 @@ SKIP_DIRS = {".build", ".git", "DerivedData", "specs", "__pycache__"}
 SKIP_FILES = {
     pathlib.Path("scripts/gates/tests/test_gates.py"),
     pathlib.Path("tools/ai-native/tests/test_process_security.py"),
+    # Copied unchanged from upstream (owner approved 2026-12-03): a YAML example in it sets pattern_key to a dotted
+    # learning-pattern name (harden.input_validation), not a key.
+    # scripts/gates/tests/test_self_improvement.py pins the file's SHA-256 (UPSTREAM.md), so it cannot change unseen.
+    pathlib.Path(".claude/skills/learning-aggregator/SKILL.md"),
 }
 
 
