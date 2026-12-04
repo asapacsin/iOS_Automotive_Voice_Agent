@@ -90,7 +90,7 @@ final class ComfortEvalModel: ObservableObject {
             },
             tools: tools)
         let instruction = PersonaInstruction.build(base: PersonaInstruction.base,
-                                                   style: SpeakingStyle.saved(in: DefaultsSettingsStore()))
+                                                   style: SpeakingStyle.saved(in: DefaultsSettingsStore()), pack: .zh)
         let config = SessionConfig(systemInstruction: instruction, tools: ToolCatalog.declarations, thinkingLevel: nil)
         let runner = ComfortEvalRunner(provider: GeminiLiveProvider(credentials: KeychainRealtimeCredentials()), config: config,
                                        harness: harness, clock: SystemClock())
