@@ -72,7 +72,12 @@ missing, fix this file in the same session (commit it) so the next session does 
 ## 4. Monitor during the test
 - phone_check report + screenshots in `--out`.
 - Device log while the owner tests (on the PC): `pymobiledevice3 syslog live` filtered to NovaDrive
-  (unverified flags: check `pymobiledevice3 syslog live --help` and record the working line here).
+  verified 2026-12-04: `$env:PYTHONIOENCODING="utf-8"; pymobiledevice3 syslog live -pn NovaDrive | Out-File -Encoding utf8
+  D:\ndrecords\syslog-<sha>.txt` (no tunnel needed). Hostnames are `<private>`; match a failing tool call by the
+  record's ms offset from the session start, then read `nw_flow_error`/`tcp signal error` lines for that connection.
+  A weather `reason=failed` in ~50-500 ms was "Connection refused" from the phone's VPN interface `utun4`.
+- The Claude desktop app is an MSIX package: its shell's writes under `%LOCALAPPDATA%` land in
+  `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\` (the venv above lives there when made from a session).
 - Conversation records after the test (F-12 §21, T-031u): `python scripts\records\collect.py` pulls
   `Documents/conversations` and files them under `D:\ndrecords\<commit>\` with `index.csv`. Working pull (verified
   2026-11-20): `pymobiledevice3 apps pull --documents <bundle> /Documents/conversations <local dir>` (leading slash
