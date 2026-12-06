@@ -1177,7 +1177,7 @@
     {
       "id": "T-022f",
       "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "status": "RUNNING",
       "priority": 1,
       "action": "F-08 §18: stop her voice on driver voice onset (speech 300 ms) and push the cancel to the model at once (Gemini activityStart, Qwen response.cancel); audio follows; setting on by default.",
       "depends_on": [],
