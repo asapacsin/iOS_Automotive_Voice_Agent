@@ -1175,6 +1175,26 @@
       "evidence": "2026-12-03 Code PASS: spec-reviewer high FAIL on af10184, fixes 7695321, re-check medium PASS (c7fb0e7). ported from claude/youthful-curie-vuit5r, review pending"
     },
     {
+      "id": "T-022f",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-08 §18: stop her voice on driver voice onset (speech 300 ms) and push the cancel to the model at once (Gemini activityStart, Qwen response.cancel); audio follows; setting on by default.",
+      "depends_on": [],
+      "notes": "Owner 2026-12-06. Device 3252336 (2026-12-03): barge-in rejected only at utterance close, after her reply had played.",
+      "evidence": []
+    },
+    {
+      "id": "T-096i",
+      "owner": "AUTONOMOUS",
+      "status": "NOT_RUN",
+      "priority": 1,
+      "action": "F-27 §4 item 2: no hard-coded LanguagePack.zh in shown or spoken text; the run's pack is passed in; gate with allow-list.",
+      "depends_on": ["T-096e", "T-096f"],
+      "notes": "Owner 2026-12-06: 已查 (events progress) shown in English mode; about 150 LanguagePack.zh call sites in Sources/App.",
+      "evidence": []
+    },
+    {
       "id": "T-096h",
       "owner": "EXTERNAL_RESOURCE",
       "status": "BLOCKED_EXTERNAL",

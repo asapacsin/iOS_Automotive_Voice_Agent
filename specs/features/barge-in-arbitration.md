@@ -22,7 +22,7 @@ R1 guidance speaking → HOLD; R5 transient focus loss → HOLD; R6a an unstarte
 manoeuvre → HOLD up to 8 s or until the distance jumps > 20 m; else PLAY.
 Uplink: open → closed while guidance speaks (+ 500 ms tail, reopens after at most 20 s); R0 if the driver
 is mid-utterance when guidance starts, it stays open up to 8 s.
-Barge-in (owner rule 2026-10-28, replaces sound barge-in): she stops speaking **only** when the driver
+Barge-in (owner rule 2026-10-28, replaces sound barge-in; with 「可以打断她」 on, replaced by §18, owner 2026-12-06): she stops speaking **only** when the driver
 says a stop phrase (ListeningIntent `shutUp`: 「别说了」「不要说了」「闭嘴」「安静」…) → playback epoch
 invalidated, audio flushed. SpeechStarted during playback alone (any sound, voice, or her own echo)
 never stops or flushes her reply; it is logged as `bargeIn(qualified: false)`. How the stop phrase is
@@ -331,3 +331,68 @@ Community review 2026-11-02: the common baseline is the platform canceller, spee
 | T-001a | Items 1–2: `EchoSpike` matches the app's audio setup, volume and AGC matrix, results recorded; row 12 | build, D |
 | T-022d | Items 3–8: `BargeInCheck`, driver bar, recent words, log-only lines, 800 ms echo tail, mute-end log; unit rows 1–6; device rows 9–11 | unit, build, D |
 | T-022e | Items 9–12 and 14–16, owner go-ahead 2026-11-02: setting, dip, buffered audio and stop flow, new `echoWords` rule; unit rows 7–8, 18 and row 3 still passing; device rows 13–17 | unit, build, D |
+
+## 18. Her voice ends when the driver's voice starts, and the model is told (iOS, APPROVED 2026-12-06)
+
+**Why.** Device runs 3252336 (2026-12-03 14:14 and 14:25, English mode, 「可以打断她」 on, Gemini): the owner talked
+over her and she never stopped. Every time, the record shows `barge-in rejected` only when the owner's utterance had
+closed, at the same millisecond as its `speaker-check` (`speechMs` 3320–13960, `waitMs` 2590–13760; records
+20261203-141413 at 69103 and 144065, 20261203-142557 at 45919, 49801 and 216081). By then her reply had played
+(`generationComplete` before it), and Gemini later cut its own turn (`session interrupted reason=server_vad`). So under
+§17 the decision comes too late to stop anything. The reject reason is not in the record. Owner 2026-12-06: "just
+write the spec that if there is a voice detected that just end the voice and that end would push to voice model".
+
+**Rule in plain words.** While she is speaking a reply, as soon as a voice is heard she stops at once, and the model is
+told at that same moment that her reply has ended. What the driver says is then sent to the model as the next turn.
+Nothing waits for words, for the end of the utterance or for Voice ID. This replaces the §5 rule of 2026-10-28 and the
+§17 Part C flow (dip, buffer, confirmed words) while she talks. 别说了 keeps its §14–§16 path.
+
+1. **What counts as a voice.** An utterance that starts while her reply is playing (`muteReason=reply`), with the
+   speech classifier at or above `minSpeechProbability` (0.7) for `minSpeech` (300 ms), the existing §17 item 3
+   `notSpeech` and `tooShort` stages. The `settling`, `lowLevel`, `noWords` and `echoWords` stages, the driver bar
+   and the dip are not used for this decision. Sound that is not voice (music, a cough, road noise) never stops her.
+2. **End her voice.** At that moment: flush her playback and raise the epoch (existing `bargeInStop` path), end the
+   reply mute and the echo tail (§15 item 2), and drop later audio of that turn by the epoch.
+3. **Push the end to the voice model, same moment.**
+   - Gemini: an empty activity (`activityStart` then `activityEnd`, §15 item 1; `START_OF_ACTIVITY_INTERRUPTS`), so
+     Gemini cancels the reply it is generating. When the driver's own activity is already open (Voice ID lock off, the
+     utterance is released with the stop), its `activityStart` has cancelled the reply and the empty one is skipped
+     (`GeminiLiveProvider.sendEmptyActivity` sends nothing while an activity is open).
+   - Qwen: the vendor's `response.cancel` (`QwenRealtimeCodec.responseCancel`, the call the stop phrase already
+     uses). `QwenRealtimeProvider.sendActivityStart()` is a no-op today and must not be the only signal.
+   - The core command is `ProviderCommand.cancelReply`; unlike the stop phrase's `interruptReply` it does not run the
+     gate's stop-phrase handling, so the candidate is kept and released. The server's `interrupted` closes the turn as
+     cancelled (existing `.interrupted` path). Until a driver utterance is sent, no other turn of hers is spoken
+     (§16 item 3, `postStopTurnDropped`), so a reply Gemini opens for the empty activity is not heard.
+4. **The driver's words follow.** The audio from the voice's onset (pre-roll included), then live audio, then
+   `activityEnd` at the close (Gemini), so the beginning of the sentence is not lost. Voice ID lock off: sent with the
+   stop. Lock on (F-04b §6 item 9): the stop and the cancel never wait for Voice ID, neither the early check nor the
+   whole verdict (`SpeakerActionHold.stopNow`); what is sent of the utterance still waits for the whole verdict. If
+   Voice ID rejects it, she stays stopped and nothing of it is sent; nothing is re-asked.
+5. **Unchanged.** Navigation guidance is never interrupted (§14 row 7). The stop phrase path and its speed (§14–§16),
+   tool calls already running, and `abandonNextTurn` scoping (§15 item 4).
+6. **Setting.** 「可以打断她（实验）」 is on by default (`DriveSettings.isInterruptible`, the 设置 toggle). Off is the
+   §5 rule: only a stop phrase stops her. The label keeps its text (a pack change is separate work).
+7. **Logs.** `wouldStopAt <id> ms=<from onset> by=voice` when item 1 passes, then the existing `bargeInStop <id>
+   heldMs=…`; the `bargeInShadow` line at the close still judges every §17 stage (measurement only). Numbers and enums
+   only (I-8).
+
+**Acceptance (iOS).**
+
+| # | Given / when | Then | Test |
+|---|---|---|---|
+| 1 | Reply playing, speech 300 ms at p ≥ 0.7, quiet, right after an engine start, no words | `early`, `wouldStop` at 300 ms; the live step stops her and sends the start and every frame from the onset; the core flushes, then `.provider(.cancelReply)` | unit (shadow, live, core) |
+| 2 | Core: stop, `interrupted`, Gemini opens a turn before the driver's utterance is sent; then it is sent | That turn is not spoken (`postStopTurnDropped`); the answer to the sent utterance is | unit |
+| 3 | Speech under 300 ms, classifier below 0.7 or none, guidance playing, or her echo tail | Not stopped; guidance and echo tail: no candidate | unit |
+| 4 | Voice ID pending when she is stopped / rejects at close / already rejected | The stop acts now, the sent part waits; rejected: still stopped, nothing sent | unit (`SpeakerActionHold`) |
+| 5 | Setting off | §17 check (a quiet voice with no words never stops her); with the lock on the stop waits for Voice ID | unit |
+| 6 | Device: 「Tell me about Zhuhai」, talk over her 10 times with new questions (English and Chinese) | She stops within 1 s of the voice starting in ≥9/10; each answer is to the new question; the first words are not lost | D (log) |
+| 7 | Device: long replies at normal volume, nobody speaks, 20 replies | Self-stops counted (bar: 0) | D (log) |
+| 8 | Device: music, a cough, road noise while she talks | Not stopped | D (log) |
+| 9 | Device: §14–§16 stop-phrase rows and guidance rows | Still pass | D |
+
+**Tasks.**
+
+| Task | Scope | Verify |
+|---|---|---|
+| T-022f | Items 1–7: stop on voice onset, cancel pushed to Gemini and Qwen, audio follows, Voice ID never holds the stop, setting on by default, logs; unit rows 1–5; device rows 6–9 | unit, build, D |

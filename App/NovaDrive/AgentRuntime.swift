@@ -175,7 +175,8 @@ enum DriveSettings {
     }
 
     static func isInterruptible(_ defaults: UserDefaults = .standard) -> Bool {
-        defaults.object(forKey: interruptible) as? Bool ?? false
+        // F-08 §18 item 6 (T-022f): on by default.
+        defaults.object(forKey: interruptible) as? Bool ?? true
     }
 
     static func usesNoiseSuppression(_ defaults: UserDefaults = .standard) -> Bool {
@@ -307,6 +308,9 @@ struct RuntimeSink: AgentEffectSink {
         case .interruptReply:
             realtime.sendEmptyActivity()
             gate.stopped()
+        case .cancelReply:
+            // F-08 §18 item 3 (T-022f): Gemini's empty activity / Qwen's `response.cancel`; the candidate stays.
+            realtime.sendEmptyActivity()
         }
     }
 
@@ -1218,7 +1222,7 @@ final class AgentRuntime {
         // session once the short goodbye has had time to play (PROPOSED 3 s).
         session += 1
         let thisSession = session
-        let gate = GateBox()
+        let gate = GateBox(pack: self.pack)
         let lifecycle = ConversationLifecycle(clock: SystemClock()) { effects in
             // Any state change re-applies the background policy (T-062).
             if effects.contains(where: { if case .stateChanged = $0 { true } else { false } }) {
@@ -2152,6 +2156,12 @@ final class SimulatedCarBox: @unchecked Sendable {
 
 /// The uplink gate behind a lock; it runs on the capture thread.
 final class GateBox: @unchecked Sendable {
+    /// F-27 §4 item 2 (T-096i): the run's pack, for the 音频测试 line.
+    private let pack: LanguagePack
+    init(pack: LanguagePack) {
+        self.pack = pack
+        rejectionLabels = LanguagePack.table(pack.audioTest.rejectionLabels)
+    }
     private let lock = NSLock()
     /// Held while outputs are computed and forwarded, so a release from the recognizer's thread and live capture
     /// frames go up in order (`route` takes only `lock`).
@@ -2311,7 +2321,12 @@ final class GateBox: @unchecked Sendable {
     func setInterruptible(_ on: Bool) {
         order.lock()
         defer { order.unlock() }
-        let (step, act, forward) = lock.withLock { (live.setEnabled(on), onBargeIn, self.forward) }
+        let (step, act, forward) = lock.withLock {
+            // F-08 §18 items 1, 4 (T-022f): on, a voice of 300 ms stops her and Voice ID does not hold the stop.
+            shadow.stopOnVoice = on
+            speakerActions.stopNow = on
+            return (live.setEnabled(on), onBargeIn, self.forward)
+        }
         step.actions.forEach { act?($0) }
         step.outputs.forEach { forward?($0) }
     }
@@ -2483,22 +2498,22 @@ final class GateBox: @unchecked Sendable {
     func resetClassifier() { lock.withLock { gate.resetClassifier() } }
 
     /// 音频测试 labels for common SoundAnalysis identifiers; anything else shows its raw id.
-    static let rejectionLabels: [String: String] = LanguagePack.table(LanguagePack.zh.audioTest.rejectionLabels)
+    private let rejectionLabels: [String: String]
 
-    static func rejectionLabel(_ id: String) -> String { rejectionLabels[id] ?? id }
+    func rejectionLabel(_ id: String) -> String { rejectionLabels[id] ?? id }
 
     /// 「语音概率 0.91 · 噪声 62 dB · 上次拒绝：car_horn」, labels only.
     var diagnostics: String {
         lock.withLock {
-            guard gate.suppressionEnabled else { return LanguagePack.zh.audioTest.noiseFilterOff }
+            guard gate.suppressionEnabled else { return pack.audioTest.noiseFilterOff }
             let probability = gate.lastSpeechProbability.map { String(format: "%.2f", $0) } ?? "—"
             let decibels = Int((20 * log10(max(gate.noiseRMS, 1) / 32_768) + 96).rounded())
-            let rejected = gate.lastRejection.map { LanguagePack.zh.audioTest.lastRejection(label: Self.rejectionLabel($0), count: gate.rejections) }
-                ?? LanguagePack.zh.audioTest.noRejection
+            let rejected = gate.lastRejection.map { pack.audioTest.lastRejection(label: rejectionLabel($0), count: gate.rejections) }
+                ?? pack.audioTest.noRejection
             // A stale probability is not shown as live: the classifier failed or stopped sending results.
             return !gate.classifierFresh
-                ? LanguagePack.zh.audioTest.classifierStale(decibels: decibels)
-                : LanguagePack.zh.audioTest.live(probability: probability, decibels: decibels, rejected: rejected)
+                ? pack.audioTest.classifierStale(decibels: decibels)
+                : pack.audioTest.live(probability: probability, decibels: decibels, rejected: rejected)
         }
     }
     /// Where outputs that do not come from a frame go (the force-close of an open segment).

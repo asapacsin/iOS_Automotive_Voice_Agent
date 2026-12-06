@@ -149,6 +149,10 @@ public enum ProviderCommand: Sendable, Hashable {
     case text([TextTurn], turnComplete: Bool)
     /// F-08 §15 item 1: `activityStart` then `activityEnd` with no audio between, so Gemini cancels its reply.
     case interruptReply
+    /// F-08 §18 item 3 (T-022f): the driver's voice stopped her; the model's reply is cancelled at once (Gemini an
+    /// empty activity, Qwen `response.cancel`). Unlike `interruptReply`, the gate's stop-phrase handling is not run:
+    /// the driver's utterance follows as a question.
+    case cancelReply
 }
 
 /// What the UI shows (contracts/voice-agent.md §1). A snapshot, not product state.
@@ -889,13 +893,20 @@ public struct AgentState: Sendable {
             }
             missCandidate = nil
             arbiter.replyDrained()
+            // F-08 §18 item 3 (T-022f): the model is told now, not when the utterance is released (Voice ID may
+            // hold it to its close). Until an utterance is sent, no other turn of hers is spoken (§16 item 3).
+            var cancel: [AgentEffect] = []
+            if session.state != .disconnected, session.state != .error {
+                noUtteranceSinceStop = true
+                cancel = [.provider(.cancelReply)]
+            }
             var spoken: [AgentEffect] = []
             if let waiting = waitingFallback {
                 waitingFallback = nil
                 spoken.append(.speakGuidance(waiting.text, waiting.id))
             }
             // F-18 §27 item 4 (T-020c, replaces §16 item 7 here): a barge-in does not cancel a running search.
-            return stop + spoken + [.diagnostic(.bargeInStopped)] + arbiterChanged(at: now)
+            return stop + cancel + spoken + [.diagnostic(.bargeInStopped)] + arbiterChanged(at: now)
         case .ui(.choose(let row)):
             uiCount += 1
             let call = ToolCall(id: CallID("ui_\(uiCount)")!, name: "choose_navigation_option",

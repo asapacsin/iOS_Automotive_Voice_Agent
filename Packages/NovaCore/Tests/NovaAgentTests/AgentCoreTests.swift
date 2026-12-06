@@ -755,18 +755,41 @@ struct BargeInStopCoreTests {
         out.compactMap { if case .diagnostic(let e) = $0 { e } else { nil } }
     }
 
-    @Test("Row 7: bargeInStop flushes her reply without an empty activity; the released utterance is a driver turn")
+    @Test("Row 7 / T-022f F-08 §18 row 1: bargeInStop flushes her reply and cancels it at the model; the released utterance is a driver turn")
     func stop() {
         var d = SendDecisionTests().playing()
         d.send(.speechStarted(recentSpeech: true, sentToModel: false))
         let out = d.send(.bargeInStop)
         #expect(out.contains { if case .flushPlayback = $0 { true } else { false } })
         #expect(diagnostics(out).contains(.bargeInStopped))
-        // Its own activityStart cancels her turn at Gemini; no empty activity, nothing abandoned.
-        #expect(!out.contains { if case .provider = $0 { true } else { false } })
+        // §18 item 3: the model is told at once (cancelReply), never the stop phrase's interruptReply; nothing abandoned.
+        #expect(out.contains(.provider(.cancelReply)))
+        #expect(!out.contains(.provider(.interruptReply)))
+        let flush = out.firstIndex { if case .flushPlayback = $0 { true } else { false } }
+        let cancel = out.firstIndex(of: .provider(.cancelReply))
+        #expect(flush != nil && cancel != nil && flush! < cancel!, "flush before the cancel")
         let started = d.send(.speechStarted(recentSpeech: true, sentToModel: true))
         #expect(!diagnostics(started).contains(.abandonCleared))
         #expect(!started.contains { if case .flushPlayback = $0 { true } else { false } })
+    }
+
+    @Test("T-022f F-08 §18 item 3: after the stop, a turn opened before the driver's utterance is sent is not spoken; the answer to it is")
+    func cancelThenQuestion() {
+        var d = SendDecisionTests().playing()
+        d.send(.speechStarted(recentSpeech: true, sentToModel: false))
+        d.send(.bargeInStop)
+        d.realtime(.interrupted(TurnID(1), reason: .bargeIn))
+        // Voice ID still deciding: Gemini answers the empty activity; not spoken.
+        let opened = d.realtime(.responseStarted(TurnID(2)))
+        #expect(diagnostics(opened).contains(.postStopTurnDropped))
+        #expect(!d.realtime(.replyText(TurnID(2), "请问有什么可以帮您？")).contains(where: isSpeech))
+        d.realtime(.responseDone(TurnID(2), outcome: .completed))
+        // The driver's utterance is released and sent: its answer is spoken.
+        d.send(.speechStarted(recentSpeech: true, sentToModel: true))
+        d.send(.driverWords(.final("现在几点")))
+        d.send(.speechStopped)
+        d.realtime(.responseStarted(TurnID(3)))
+        #expect(d.realtime(.replyText(TurnID(3), "现在是下午三点。")).contains(where: isSpeech))
     }
 
     @Test("Review B1: between clauses (arbiter thinks she stopped, the shell still plays) bargeInStop still flushes")

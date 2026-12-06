@@ -59,7 +59,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.geminiConsentAccepted) private var geminiConsent = false
     @AppStorage(DriveSettings.useDeviceLocation) private var useDeviceLocation = true
     @AppStorage(DriveSettings.noiseSuppression) private var noiseSuppression = true
-    @AppStorage(DriveSettings.interruptible) private var interruptible = false
+    @AppStorage(DriveSettings.interruptible) private var interruptible = true
     @AppStorage(DriveSettings.webSearch) private var webSearch = false
     @AppStorage(MusicCountry.settingKey) private var musicCountry = MusicCountry.default.rawValue
     @AppStorage(DriveSettings.conversationRecord) private var conversationRecord = false

@@ -194,6 +194,10 @@ public struct BargeInShadow: Sendable {
     }
 
     private let tuning: BargeInCheckTuning
+    /// F-08 §18 item 1 (T-022f): with 「可以打断她」 on, a candidate stops her as soon as it is a voice (classifier at
+    /// least `minSpeechProbability`, `minSpeech` long): `early` and `wouldStop` together, without the settle window,
+    /// the driver bar or words. The `bargeInShadow` line at the close still judges every stage (measurement).
+    public var stopOnVoice = false
     private var now = NovaDuration.zero
     private var engineStart = NovaDuration.zero
     private var utterance = 0
@@ -256,6 +260,15 @@ public struct BargeInShadow: Sendable {
             o.peakDb = max(o.peakDb, peakDb)
             if let p = speechProbability { o.classifierMax = max(o.classifierMax ?? 0, p) }
             open = o
+            if stopOnVoice, o.candidate, !o.early, !o.announced,
+               (o.classifierMax ?? 0) >= tuning.minSpeechProbability, now - o.start >= tuning.minSpeech {
+                open?.early = true
+                open?.announced = true
+                events.append(.early(id: o.id))
+                events.append(.wouldStop(id: o.id))
+                logs.append("wouldStopAt \(o.id) ms=\((now - o.start).milliseconds) by=voice")
+                return
+            }
             if o.candidate, !o.early, o.sinceEngine >= tuning.settleWindow,
                (o.classifierMax ?? 0) >= tuning.minSpeechProbability, o.peakDb >= barDb, now - o.start >= tuning.minSpeech {
                 open?.early = true

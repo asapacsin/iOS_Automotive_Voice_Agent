@@ -21,6 +21,9 @@ public struct SpeakerActionHold: Sendable {
     /// F-04b §19 item 2 (T-013n): a rejected window dropped this utterance's stop; a later accepted window gives it back.
     private var droppedStop: Int?
     private var logs: [String] = []
+    /// F-08 §18 item 4 (T-022f): with 「可以打断她」 on, a stop never waits for Voice ID (neither the early check nor
+    /// the whole verdict); only what is sent of the utterance (outputs, adopt) does.
+    public var stopNow = false
 
     public init() {}
 
@@ -46,11 +49,14 @@ public struct SpeakerActionHold: Sendable {
         case .rejected?:
             rejected = true
             early = nil
-            return Self.unsent(flush(utterance) + step)
+            let all = flush(utterance) + step
+            var out = Self.unsent(all)
+            if stopNow, all.actions.contains(.stop) { out.actions = [.stop] }
+            return out
         case .pending?:
             rejected = false
             if let e = early, e.utterance != utterance { early = nil }
-            if let e = early, !e.accepted {
+            if let e = early, !e.accepted, !stopNow {
                 // §17 item 3 (T-013l): not accepted early: no stop and no new dip for this utterance; its outputs
                 // and adopt still wait for the whole verdict, which alone decides the words.
                 var later = step
@@ -63,8 +69,8 @@ public struct SpeakerActionHold: Sendable {
                 queue.append((utterance, later))
                 return now
             }
-            let accepted = early?.accepted == true
-            // §17 item 1: a dip never waits; after an accepted early check neither does a stop.
+            let accepted = early?.accepted == true || stopNow
+            // §17 item 1: a dip never waits; after an accepted early check neither does a stop (nor ever, §18 item 4).
             var now = BargeInLive.Step()
             now.actions = step.actions.filter { accepted || Self.isDip($0) }
             var later = step
