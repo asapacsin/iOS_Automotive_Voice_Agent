@@ -231,6 +231,19 @@ struct QwenRealtimeProviderTests {
         await p.close()
     }
 
+    @Test("T-022f F-08 §18 item 3: the core's cancelReply on Qwen (sendEmptyActivity) sends response.cancel")
+    func cancelReply() async throws {
+        let server = FakeQwenServer(frames: [#"{"type":"session.updated"}"#])
+        let p = provider(server)
+        await p.connect(config(), resume: nil, connection: Generation(1))
+        _ = await collect(p) { $0 == .setupComplete }
+        p.sendEmptyActivity()
+        let socket = try #require(server.opened.withLock { $0.first })
+        await waitSent(socket, 2)
+        #expect(socket.messages.dropFirst().map { $0["type"] } == ["response.cancel"])
+        await p.close()
+    }
+
     @Test("T-016q F-05 §15 item 3: audio goes up as 40 ms appends; the utterance end flushes and adds silence")
     func audioAppends() async throws {
         let server = FakeQwenServer(frames: [#"{"type":"session.updated"}"#])

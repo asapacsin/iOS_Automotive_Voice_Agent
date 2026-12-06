@@ -260,6 +260,7 @@ public struct BargeInShadow: Sendable {
             o.peakDb = max(o.peakDb, peakDb)
             if let p = speechProbability { o.classifierMax = max(o.classifierMax ?? 0, p) }
             open = o
+            var stoppedByVoice = false
             if stopOnVoice, o.candidate, !o.early, !o.announced,
                (o.classifierMax ?? 0) >= tuning.minSpeechProbability, now - o.start >= tuning.minSpeech {
                 open?.early = true
@@ -267,14 +268,15 @@ public struct BargeInShadow: Sendable {
                 events.append(.early(id: o.id))
                 events.append(.wouldStop(id: o.id))
                 logs.append("wouldStopAt \(o.id) ms=\((now - o.start).milliseconds) by=voice")
-                return
+                // T-022f review: no early return, so an older candidate's final-wait below still closes on time.
+                stoppedByVoice = true
             }
-            if o.candidate, !o.early, o.sinceEngine >= tuning.settleWindow,
+            if !stoppedByVoice, o.candidate, !o.early, o.sinceEngine >= tuning.settleWindow,
                (o.classifierMax ?? 0) >= tuning.minSpeechProbability, o.peakDb >= barDb, now - o.start >= tuning.minSpeech {
                 open?.early = true
                 events.append(.early(id: o.id))
             }
-            if o.candidate, !o.announced, o.partials.contains(where: { PostStopHold.hasWords($0.text, partial: true) }) {
+            if !stoppedByVoice, o.candidate, !o.announced, o.partials.contains(where: { PostStopHold.hasWords($0.text, partial: true) }) {
                 announceIfDecided()
             }
         }

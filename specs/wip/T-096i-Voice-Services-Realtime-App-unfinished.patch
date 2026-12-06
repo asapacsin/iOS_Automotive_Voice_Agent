@@ -1,0 +1,1984 @@
+diff --git a/App/NovaDrive/AgentRuntime.swift b/App/NovaDrive/AgentRuntime.swift
+index c698ba1..2fb67be 100644
+--- a/App/NovaDrive/AgentRuntime.swift
++++ b/App/NovaDrive/AgentRuntime.swift
+@@ -298,8 +298,8 @@ struct RuntimeSink: AgentEffectSink {
+             if let record, !complete, let text = turns.last?.text {
+                 if text == AgentState.destinationNote(nil) {
+                     record.submit(.contextNote(destination: nil))
+-                } else if let name = text.firstRange(of: "「").flatMap({ open in
+-                    text[open.upperBound...].firstRange(of: "」").map { String(text[open.upperBound..<$0.lowerBound]) }
++                } else if let name = text.firstRange(of: "「").flatMap({ open in  // T-096i: understanding only: reads the sent note back for the record
++                    text[open.upperBound...].firstRange(of: "」").map { String(text[open.upperBound..<$0.lowerBound]) }  // T-096i: as above
+                 }), text == AgentState.destinationNote(name) {
+                     record.submit(.contextNote(destination: name))
+                 }
+@@ -431,6 +431,7 @@ struct ObservedVehicleExecutor: ToolExecutor {
+         await MainActor.run {
+             model.climate = climate
+             model.cabin = cabin
++            // T-096i: a status line of codes (`<tool> → ok|<CODE>|failed`), not text.
+             model.toolLine = "\(call.name) → \(result.ok ? "ok" : (result.code?.rawValue ?? "failed"))"
+         }
+         await changed()
+@@ -622,7 +623,7 @@ final class AgentRuntime {
+     private var speakerModelObserver: NSObjectProtocol?
+     private var network: NetworkPathWatcher?
+     private var tasks: [Task<Void, Never>] = []
+-    private let vehicle = SimulatedVehicle()
++    private let vehicle = SimulatedVehicle(pack: L10n.pack)
+     let camera = CameraSession()
+     private lazy var cameraQuestions: CameraQuestionHandler = {
+         func key(_ k: CredentialKey) -> @Sendable () -> String? { { try? KeychainCredentialStore().value(for: k) } }
+@@ -1296,7 +1297,7 @@ final class AgentRuntime {
+                 service: LiveWebSearch(tavilyKey: { try? KeychainCredentialStore().value(for: .tavilyAPIKey) },
+                                        tavily: TavilyWebSearchClient(key: { try? KeychainCredentialStore().value(for: .tavilyAPIKey) },
+                                                                      onExchange: onExchange),
+-                                       qwen: QwenWebSearchClient(key: qwenKey, onExchange: onExchange)),
++                                       qwen: QwenWebSearchClient(pack: pack, key: qwenKey, onExchange: onExchange)),
+                 clock: SystemClock(),
+                 onOutcome: { outcome in
+                 // F-18 §18 items 3, 8: the whole outcome goes to the local record; the log gets no words (I-8).
+@@ -1534,7 +1535,7 @@ final class AgentRuntime {
+             RuntimeLog.agent.notice("\(line.logLine, privacy: .public)")
+             record?.submit(.speakerCheck(line))
+             // F-04b §14 item 8: a rejected or unknown sentence says so on screen (numbers in the log, text on screen).
+-            if let text = SpeakerRejectionNotice.text(for: line) {
++            if let text = SpeakerRejectionNotice.text(for: line, pack: L10n.pack) {
+                 Task { @MainActor in model.showSpeakerNotice(text) }
+             }
+         }, note: { text in
+@@ -1894,7 +1895,7 @@ final class AgentRuntime {
+         CallBudget.shared.setStore(DefaultsBudgetStore())
+         CallBudget.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
+         QwenFallback.shared.setBudget(.shared)
+-        let picker = QwenPlacePicker(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })
++        let picker = QwenPlacePicker(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })
+         // §52 item 11 (T-040zd): `photon try=` lines (try number, reason, ms; no place text, I-8) to the log and record.
+         let photon = PhotonPlaceSearch(language: language, log: tripLine)
+         let planner = TripPlanner(search: web, navigation: navigation, origin: routeOrigin, clock: navigationClock, picker: picker,
+@@ -1931,7 +1932,7 @@ final class AgentRuntime {
+                                   abroadPhotos: WikipediaPhotos(),
+                                   // F-15b §50 items 1 and 9 (T-040v): Qwen `ground` route with web search, the F-18 key.
+                                   // F-18 §46 item 12 (T-046zi): back to §41 (Qwen `web_search`).
+-                                  grounder: QwenTripGrounder(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) }),
++                                  grounder: QwenTripGrounder(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) }),
+                                   // §50 item 3: the city's centre and country; trip lookups stay inside its box.
+                                   abroadArea: { city in await photon.area(city) },
+                                   // F-15b §52 item 13 (T-040ze): clearing the whole trip waits for the driver's next turn.
+@@ -1966,7 +1967,7 @@ final class AgentRuntime {
+         // F-18 §47 item 1 (T-046zj): Tavily with a Tavily key saved, else Qwen.
+         let tavilyKey: @Sendable () -> String? = { try? KeychainCredentialStore().value(for: .tavilyAPIKey) }
+         let intro = TripIntro(search: LiveWebSearch(tavilyKey: tavilyKey, tavily: TavilyWebSearchClient(key: tavilyKey),
+-                                                    qwen: QwenWebSearchClient(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })),
++                                                    qwen: QwenWebSearchClient(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })),
+                               clock: navigationClock, pack: pack, onLine: tripLine)
+         // F-15b §11 item 4: moving at ≥ 8 km/h or while 真实导航 runs; still after 3 s below 3 km/h; a stale fix's
+         // speed is unknown. `trip strip moving=<yes|no>` on each change.
+@@ -2500,7 +2501,9 @@ final class GateBox: @unchecked Sendable {
+     /// 音频测试 labels for common SoundAnalysis identifiers; anything else shows its raw id.
+     private let rejectionLabels: [String: String]
+ 
+-    func rejectionLabel(_ id: String) -> String { rejectionLabels[id] ?? id }
++    func rejectionLabel(_ id: String) -> String {
++        id == SpeechUplinkGate.notSpeechID ? pack.audioTest.notSpeech : rejectionLabels[id] ?? id
++    }
+ 
+     /// 「语音概率 0.91 · 噪声 62 dB · 上次拒绝：car_horn」, labels only.
+     var diagnostics: String {
+diff --git a/App/NovaDrive/ComfortEvalView.swift b/App/NovaDrive/ComfortEvalView.swift
+index 50be15f..a00e779 100644
+--- a/App/NovaDrive/ComfortEvalView.swift
++++ b/App/NovaDrive/ComfortEvalView.swift
+@@ -61,7 +61,7 @@ final class ComfortEvalModel: ObservableObject {
+ 
+     func start(trial: Bool) {
+         guard !running else { return }
+-        let vehicle = SimulatedVehicle()
++        let vehicle = SimulatedVehicle(pack: .zh)  // the eval runs in Chinese, as its instruction (below)
+         let music = EvalMusic()
+         let speed = EvalSpeed()
+         let speedKmh: @Sendable () async -> Double? = { speed.get() }
+diff --git a/App/NovaDrive/DriveView.swift b/App/NovaDrive/DriveView.swift
+index f56f5bb..daaa916 100644
+--- a/App/NovaDrive/DriveView.swift
++++ b/App/NovaDrive/DriveView.swift
+@@ -469,7 +469,7 @@ private struct DriveContent: View {
+         // F-24 §14 items 3–4: no network is not an error.
+         let network: (String, Color)? = if model.networkEnded && !model.running {
+             // F-24 §15 item 6 (T-016j): after giving up or the offline cap.
+-            (ScreenText.localized(SessionEndedChip.text(wakeArmed: model.wakeArmed)), .red)
++            (ScreenText.localized(SessionEndedChip.text(wakeArmed: model.wakeArmed, pack: L10n.pack)), .red)
+         } else if model.view.waitingForNetwork && model.running {
+             (String(localized: "drive.waitingForNetwork", bundle: L10n.bundle), .orange)
+         } else if model.running, model.connectionShow == .reconnecting {
+@@ -481,7 +481,7 @@ private struct DriveContent: View {
+         } else { nil }
+         // F-04b §6 item 11 (T-013e): 声纹锁定 failed closed.
+         let speaker: (String, Color)? = model.speakerUnavailable && model.running
+-            ? (ScreenText.localized(SpeakerLockPolicy.unavailableChip), .red) : nil
++            ? (ScreenText.localized(SpeakerLockPolicy.unavailableChip(L10n.pack)), .red) : nil
+         // F-04b §14 item 8 (T-013h): a dropped sentence (session) or wake word (idle), 3 s; the item 11 chip wins.
+         let dropped: (String, Color)? = speaker == nil ? model.speakerNotice.map { (ScreenText.localized($0), Color.orange) } : nil
+         let (text, color) = network ?? speaker ?? dropped ?? (model.sheTalks && model.running ? (String(localized: "drive.novaIsSpeaking", bundle: L10n.bundle), Color.blue) : state)
+diff --git a/App/NovaDrive/LocalSpeechModels.swift b/App/NovaDrive/LocalSpeechModels.swift
+index 11b73fb..6b76a90 100644
+--- a/App/NovaDrive/LocalSpeechModels.swift
++++ b/App/NovaDrive/LocalSpeechModels.swift
+@@ -49,7 +49,8 @@ final class LocalSpeechModels: @unchecked Sendable {
+         let start = Date()
+         do {
+             guard let root else { throw CocoaError(.fileNoSuchFile) }
+-            let asr = try SherpaTranscriber(directory: root.appendingPathComponent(Self.asrFolder(language), isDirectory: true))
++            let asr = try SherpaTranscriber(directory: root.appendingPathComponent(Self.asrFolder(language), isDirectory: true),
++                                            pack: LanguagePack.of(language))
+             // F-05a §12 item 10: one line per utterance, numbers only (I-8).
+             asr.onTiming = { timing in RuntimeLog.agent.notice("\(timing.logLine, privacy: .public)") }
+             let ms = Int(Date().timeIntervalSince(start) * 1000)
+diff --git a/App/NovaDrive/NovaDriveApp.swift b/App/NovaDrive/NovaDriveApp.swift
+index 41a762b..c7d2c06 100644
+--- a/App/NovaDrive/NovaDriveApp.swift
++++ b/App/NovaDrive/NovaDriveApp.swift
+@@ -64,7 +64,7 @@ struct NovaDriveApp: App {
+ @MainActor
+ final class VehicleModel: ObservableObject {
+     @Published var log: [String] = []
+-    private let vehicle = SimulatedVehicle()
++    private let vehicle = SimulatedVehicle(pack: L10n.pack)
+ 
+     func run(_ tool: String, _ args: [String: JSONValue]) async {
+         let outcome: VehicleToolOutcome
+@@ -75,6 +75,7 @@ final class VehicleModel: ObservableObject {
+         case "seat": outcome = await SeatToolHandler(port: vehicle).handle(args, language: language)
+         default: outcome = await WindowToolHandler(port: vehicle).handle(args, language: language)
+         }
++        // T-096i: the failure line is a code (`✗ <CODE>`), not text.
+         let line = outcome.chip ?? "✗ \(outcome.result.code?.rawValue ?? "failed")"
+         log.insert(line, at: 0)
+     }
+diff --git a/App/NovaDrive/SettingsView.swift b/App/NovaDrive/SettingsView.swift
+index 77b941c..18c5f80 100644
+--- a/App/NovaDrive/SettingsView.swift
++++ b/App/NovaDrive/SettingsView.swift
+@@ -135,7 +135,7 @@ struct SettingsView: View {
+                 // F-13 §14 item 2 (T-032b).
+                 Section(String(localized: "settings.music", bundle: L10n.bundle)) {
+                     Picker(String(localized: "settings.musicStoreRegion", bundle: L10n.bundle), selection: $musicCountry) {
+-                        ForEach(MusicCountry.allCases, id: \.rawValue) { Text(ScreenText.localized($0.label)).tag($0.rawValue) }
++                        ForEach(MusicCountry.allCases, id: \.rawValue) { Text(ScreenText.localized($0.label(L10n.pack))).tag($0.rawValue) }
+                     }
+                     Text("settings.aSongAskedFor", bundle: L10n.bundle)
+                         .font(.footnote).foregroundStyle(.secondary)
+@@ -182,7 +182,7 @@ struct SettingsView: View {
+                         Text("settings.demoStart", bundle: L10n.bundle).tag(false)
+                     }
+                     .pickerStyle(.segmented)
+-                    LabeledContent(String(localized: "settings.locationPermission", bundle: L10n.bundle), value: ScreenText.localized(locationPermission.label))
++                    LabeledContent(String(localized: "settings.locationPermission", bundle: L10n.bundle), value: ScreenText.localized(locationPermission.label(L10n.pack)))
+                     if locationPermission.denied {
+                         Button(String(localized: "settings.openIosSettings", bundle: L10n.bundle)) {
+                             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+@@ -238,6 +238,7 @@ struct SettingsView: View {
+         Section {
+             Picker(String(localized: "settings.language", bundle: L10n.bundle), selection: $storedLanguage) {
+                 Text(verbatim: "English").tag(AppLanguage.en.rawValue)
++                // T-096i: the picker names each language in itself (F-26 §9): the zh pack's own name in every language.
+                 Text(verbatim: LanguagePack.zh.name).tag(AppLanguage.zh.rawValue)
+             }
+             .accessibilityIdentifier("app-language")
+diff --git a/App/NovaDrive/SpeakerLock.swift b/App/NovaDrive/SpeakerLock.swift
+index a83c6bc..dcef6a3 100644
+--- a/App/NovaDrive/SpeakerLock.swift
++++ b/App/NovaDrive/SpeakerLock.swift
+@@ -267,12 +267,12 @@ struct SpeakerLockSection: View {
+     /// F-26 §5 item 2 (T-095a review): the ready line carries a count, so it has its own catalog key.
+     private var statusText: String {
+         if case .ready(let n) = status { return String(localized: "speaker.enrolledComparedWithPublic \(String(n))", bundle: L10n.bundle) }
+-        return ScreenText.localized(status.text)
++        return ScreenText.localized(status.text(L10n.pack))
+     }
+ 
+     var body: some View {
+         Toggle(String(localized: "speaker.voiceIdLock", bundle: L10n.bundle), isOn: Binding(get: { lockOn }, set: { requested($0) }))
+-        Text(ScreenText.localized(SpeakerLockPolicy.switchText)).font(.footnote).foregroundStyle(.secondary)
++        Text(ScreenText.localized(SpeakerLockPolicy.switchText(L10n.pack))).font(.footnote).foregroundStyle(.secondary)
+         Text("speaker.thisIsOnlyA", bundle: L10n.bundle)
+             .font(.footnote).foregroundStyle(.secondary)
+         // The sheet and refresh hang on this always-shown row: an EmptyView in a Form is never rendered, so
+@@ -283,9 +283,8 @@ struct SpeakerLockSection: View {
+             .onReceive(NotificationCenter.default.publisher(for: SpeakerModelLocator.changed)) { _ in refresh() }
+         if let note { Text(ScreenText.localized(note)).font(.footnote).foregroundStyle(.red) }
+         // §16 item 6: the buttons from `SpeakerLockSettings` (no 校准).
+-        ForEach(SpeakerLockSettings.buttons(status), id: \.self) { title in
+-            // T-096i: SpeakerLockSettings.buttons gives zh keys; the label shown is ScreenText.localized below.
+-            if title == LanguagePack.zh.speaker.deleteVoiceId {
++        ForEach(SpeakerLockSettings.buttons(status, pack: L10n.pack), id: \.self) { title in
++            if title == L10n.pack.speaker.deleteVoiceId {
+                 Button(ScreenText.localized(title), role: .destructive) { confirmDelete = true }
+                     .confirmationDialog(String(localized: "speaker.deleteVoiceIdConfirm", bundle: L10n.bundle), isPresented: $confirmDelete, titleVisibility: .visible) {
+                         Button(String(localized: "settings.delete", bundle: L10n.bundle), role: .destructive) { SpeakerLockService.shared.deleteProfile(); refresh() }
+@@ -324,7 +323,7 @@ struct SpeakerLockSection: View {
+ 
+     /// §12 item 4: why the model is not usable (download state), else the §3 text.
+     private static var unavailableNote: String {
+-        SpeakerModelLocator.shared.availability.note ?? String(localized: "speaker.voiceIdModelUnavailable", bundle: L10n.bundle)
++        SpeakerModelLocator.shared.availability.note(L10n.pack) ?? String(localized: "speaker.voiceIdModelUnavailable", bundle: L10n.bundle)
+     }
+ }
+ 
+@@ -395,7 +394,7 @@ struct SpeakerEnrollmentView: View {
+             // §16 item 6: no calibration; the lock can turn on once the cohort is there.
+             message = String(localized: "speaker.setUpYouCan", bundle: L10n.bundle)
+         case .failure(let problem):
+-            message = problem.text
++            message = problem.text(L10n.pack)
+             takes = []
+             index = 0
+         }
+diff --git a/App/NovaDrive/Wake/WakeListener.swift b/App/NovaDrive/Wake/WakeListener.swift
+index b0ea9c1..1329008 100644
+--- a/App/NovaDrive/Wake/WakeListener.swift
++++ b/App/NovaDrive/Wake/WakeListener.swift
+@@ -135,7 +135,7 @@ final class WakeListener {
+         guard let verdict = wakeCheck.result(outcome, check: request.utterance, generation: request.generation,
+                                              waitMs: waitMs) else { return false }
+         RuntimeLog.agent.notice("\(verdict.line.logLine, privacy: .public)")
+-        if let text = SpeakerRejectionNotice.text(for: verdict.line) { onSpeakerNotice(text) }
++        if let text = SpeakerRejectionNotice.text(for: verdict.line, pack: L10n.pack) { onSpeakerNotice(text) }
+         return verdict.act
+     }
+ 
+diff --git a/Packages/NovaAsrSherpa/Sources/NovaAsrSherpa/SherpaTranscriber.swift b/Packages/NovaAsrSherpa/Sources/NovaAsrSherpa/SherpaTranscriber.swift
+index 93bcc12..9f17adf 100644
+--- a/Packages/NovaAsrSherpa/Sources/NovaAsrSherpa/SherpaTranscriber.swift
++++ b/Packages/NovaAsrSherpa/Sources/NovaAsrSherpa/SherpaTranscriber.swift
+@@ -16,6 +16,8 @@ public final class SherpaTranscriber: LocalTranscriber, @unchecked Sendable {
+ 
+     private let continuation: AsyncStream<LocalTranscript>.Continuation
+     private let recognizer: OpaquePointer
++    /// F-27 §4 item 2 (T-096i): the run's pack, for the failure reason shown.
++    private let pack: LanguagePack
+     private let queue = DispatchQueue(label: "com.asapacsin.novadrive.sherpa-asr", qos: .userInitiated)
+     // Queue-confined.
+     private var stream: OpaquePointer?
+@@ -31,7 +33,9 @@ public final class SherpaTranscriber: LocalTranscriber, @unchecked Sendable {
+     }
+ 
+     /// Loads `<directory>/asr.json` and the model files it names. Slow (hundreds of ms): call it off the main actor.
+-    public init(directory: URL) throws {
++    /// `pack`: the run's pack (F-27 §4 item 2).
++    public init(directory: URL, pack: LanguagePack) throws {
++        self.pack = pack
+         let started = DispatchTime.now().uptimeNanoseconds
+         let manifest = try SherpaModelManifest.load(from: directory, file: SherpaModelManifest.asrFile)
+         let strings = CStrings()
+@@ -68,7 +72,7 @@ public final class SherpaTranscriber: LocalTranscriber, @unchecked Sendable {
+             _ = book.begin(id, now: Self.now)
+             if stream == nil {
+                 book = UtteranceBook()
+-                continuation.yield(.failed(id, reason: LanguagePack.zh.speechModels.recognitionError))
++                continuation.yield(.failed(id, reason: pack.speechModels.recognitionError))
+             }
+         }
+     }
+diff --git a/Packages/NovaAsrSherpa/Tests/NovaAsrSherpaTests/SherpaLogicTests.swift b/Packages/NovaAsrSherpa/Tests/NovaAsrSherpaTests/SherpaLogicTests.swift
+index 2ae9047..74667b1 100644
+--- a/Packages/NovaAsrSherpa/Tests/NovaAsrSherpaTests/SherpaLogicTests.swift
++++ b/Packages/NovaAsrSherpa/Tests/NovaAsrSherpaTests/SherpaLogicTests.swift
+@@ -103,7 +103,7 @@ struct SherpaLogicTests {
+ 
+     @Test("F-01 §14 item 3: the wake keywords carry the wake tuning, not a stop phrase's")
+     func wakeKeywordsUseWakeTuning() {
+-        let file = WakePhrase.keywordsFile(boost: Tuning.wakeBoost, threshold: Tuning.wakeThreshold)
++        let file = WakePhrase.keywordsFile(boost: Tuning.wakeBoost, threshold: Tuning.wakeThreshold, language: .zh)
+         let lines = file.split(separator: "\n")
+         #expect(lines.count == WakePhrase.forms.count)
+         #expect(lines[0] == "n ǐ h ǎo x iǎo n uò :\(Tuning.wakeBoost) #\(Tuning.wakeThreshold) @wake0")
+diff --git a/Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift b/Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift
+index eb1553b..3e1b911 100644
+--- a/Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift
++++ b/Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift
+@@ -64,7 +64,9 @@ public enum ClaimLexicon {
+     /// The trip guard's sentences; negated ones dropped by the zh negations only, as before T-096f (the trip words
+     /// are zh only).
+     private static func tripClauses(_ text: String) -> [String] {
+-        let negations = LanguagePack.zh.claim.negations
++        // T-096i: understanding only: her reply is parsed (the zh negations of the zh-only trip words, T-096f) and split
++        // at the marks of every language; nothing here is shown, said or sent.
++        let negations = LanguagePack.zh.claim.negations  // T-096i: understanding only (see above)
+         return text.split(whereSeparator: { "。！？!?；;\n".contains($0) }).map(String.init)
+             .filter { clause in !negations.contains(where: clause.contains) }
+     }
+@@ -101,6 +103,7 @@ public enum ClaimLexicon {
+     /// Clauses of a reply: the Chinese marks, and an English full stop before a space or the end (「22.5度」 stays whole).
+     static func clauses(_ text: String) -> [String] {
+         let marked = text.replacingOccurrences(of: "\\.(\\s|$)", with: "\n", options: .regularExpression)
++        // T-096i: understanding only: her reply is split at the clause marks of every language.
+         return marked.split(whereSeparator: { "。！？!?；;\n，,、：:".contains($0) }).map(String.init)
+     }
+ 
+diff --git a/Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift b/Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift
+index 3f09ed9..5e760ab 100644
+--- a/Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift
++++ b/Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift
+@@ -117,19 +117,10 @@ public enum PipelineOutput: Sendable, Hashable {
+ /// phantom-turn gate (F-06). Invariants I-1, I-5: claim text and audio are held together until an
+ /// `ok=true` result proves them, and dropped otherwise. I-11: all of it is code, not prompt.
+ public struct DriverTurnPipeline: Sendable {
+-    /// F-27 §6 (T-096b): the `zh` pack's re-ask (agent.json `reask.plain`).
+-    public static let reaskText = LanguagePack.zh.reask.plain
+-    /// F-05a §15 item 5: said by the app with the system voice when the re-ask fails (`zh` pack, `spoken.didNotCatch`).
+-    public static let fallbackLineText = LanguagePack.zh.spoken.didNotCatch
+     /// F-05a §15 item 3: her first audio waits at most this long for the language verdict.
+     public static let languageHold = NovaDuration.milliseconds(800)
+     /// F-05a §15 item 5: no reply this long after the WRONG_LANGUAGE re-ask says the fallback line.
+     public static let fallbackAfter = NovaDuration.seconds(6)
+-    /// F-08 §15 item 3: the re-ask names the driver's newest words, so the model never returns to an old topic.
+-    public static func reaskText(newest: String) -> String {
+-        reaskText(newest: newest, pack: .zh)
+-    }
+-
+     private struct Turn {
+         let id: TurnID
+         var text = ""
+@@ -218,7 +209,8 @@ public struct DriverTurnPipeline: Sendable {
+     /// F-26 §5 item 4 (T-095b): the app language of the re-ask text.
+     public let language: AppLanguage
+ 
+-    /// F-26 §5 item 4: the fallback line in the app language.
++    /// F-26 §5 item 4, F-05a §15 item 5: said by the app with the system voice when the re-ask fails, in the app
++    /// language (`spoken.didNotCatch`).
+     public static func fallbackLine(_ language: AppLanguage) -> String { LanguagePack.of(language).spoken.didNotCatch }
+ 
+     /// F-26 §5 item 4: the re-ask in the app language.
+@@ -226,7 +218,8 @@ public struct DriverTurnPipeline: Sendable {
+         reaskText(newest: newest, pack: .of(language))
+     }
+ 
+-    /// F-27 §6 (T-096b): the re-ask in `pack` (agent.json `reask.*`).
++    /// F-27 §6 (T-096b): the re-ask in `pack` (agent.json `reask.*`). F-08 §15 item 3: it names the driver's newest
++    /// words, so the model never returns to an old topic.
+     public static func reaskText(newest: String, pack: LanguagePack) -> String {
+         newest.allSatisfy(\.isWhitespace) ? pack.reask.plain : pack.reask.newest(words: newest)
+     }
+diff --git a/Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift b/Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift
+index 56974a9..4055b94 100644
+--- a/Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift
++++ b/Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift
+@@ -47,8 +47,8 @@ public struct KeptResumption: Sendable {
+ 
+ /// F-24 §15 item 6: the chip after giving up or the offline cap, until the next start.
+ public enum SessionEndedChip {
+-    public static let wakeText = LanguagePack.zh.connection.disconnectedSayHeyNova
+-    public static let tapText = LanguagePack.zh.connection.disconnectedTapToReconnect
+-    /// `wakeArmed`: the wake listener is armed (setting on and listening).
+-    public static func text(wakeArmed: Bool) -> String { wakeArmed ? wakeText : tapText }
++    /// `wakeArmed`: the wake listener is armed (setting on and listening). In the run's pack (F-27 §4 item 2, T-096i).
++    public static func text(wakeArmed: Bool, pack: LanguagePack) -> String {
++        wakeArmed ? pack.connection.disconnectedSayHeyNova : pack.connection.disconnectedTapToReconnect
++    }
+ }
+diff --git a/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift b/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift
+index 375e811..d554503 100644
+--- a/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift
++++ b/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift
+@@ -45,13 +45,13 @@ public enum SpeakerModelAvailability: Sendable, Hashable {
+ 
+     public var usable: Bool { self == .bundle || self == .pack }
+ 
+-    /// §12 item 4: the line under 声纹锁定; nil when usable.
+-    public var note: String? {
++    /// §12 item 4: the line under 声纹锁定 in the run's pack (F-27 §4 item 2, T-096i); nil when usable.
++    public func note(_ pack: LanguagePack) -> String? {
+         switch self {
+         case .bundle, .pack: nil
+-        case .downloading: LanguagePack.zh.speaker.modelDownloading
+-        case .failed: LanguagePack.zh.speaker.modelDownloadFailed
+-        case .unsupportedSystem: LanguagePack.zh.speaker.needsIOS26
++        case .downloading: pack.speaker.modelDownloading
++        case .failed: pack.speaker.modelDownloadFailed
++        case .unsupportedSystem: pack.speaker.needsIOS26
+         }
+     }
+ 
+diff --git a/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift b/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift
+index fc0ce97..d866e84 100644
+--- a/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift
++++ b/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift
+@@ -3,18 +3,19 @@ import NovaKit
+ /// §14 item 8: what the screen says when the lock drops a sentence or a wake word. Text only: no sound, no driver line,
+ /// no turn. Pure.
+ public enum SpeakerRejectionNotice {
+-    public static let speech = LanguagePack.zh.speaker.notEnrolledNotSent
+-    public static let wake = LanguagePack.zh.speaker.notEnrolledNoWake
++    /// In the run's pack (F-27 §4 item 2, T-096i).
++    public static func speech(_ pack: LanguagePack) -> String { pack.speaker.notEnrolledNotSent }
++    public static func wake(_ pack: LanguagePack) -> String { pack.speaker.notEnrolledNoWake }
+     /// Shown for 3 s; a new one restarts it.
+     public static let duration = NovaDuration.seconds(3)
+ 
+     /// The notice for one check line, nil for none. Lines exist only with the lock on, so lock off shows nothing.
+     /// Speech: rejected or unknown. Wake: not accepted. Stop phrases: nothing.
+-    public static func text(for line: SpeakerCheckLine) -> String? {
++    public static func text(for line: SpeakerCheckLine, pack: LanguagePack) -> String? {
+         switch (line.kind, line.result) {
+         case (_, .accepted): nil
+-        case (.speech, _): speech
+-        case (.wake, _): wake
++        case (.speech, _): speech(pack)
++        case (.wake, _): wake(pack)
+         case (.stop, _), (.early, _): nil  // §17: an early check only decides whether she stops
+         }
+     }
+diff --git a/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift b/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift
+index ef4131f..af6736d 100644
+--- a/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift
++++ b/Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift
+@@ -106,13 +106,14 @@ public enum SpeakerLockStatus: Sendable, Hashable {
+         return false
+     }
+ 
+-    public var text: String {
++    /// In the run's pack (F-27 §4 item 2, T-096i).
++    public func text(_ pack: LanguagePack) -> String {
+         switch self {
+-        case .notEnrolled: LanguagePack.zh.speaker.notSetUp
+-        case .ready(let n): LanguagePack.zh.speaker.enrolledComparedWithPublic(count: n)
+-        case .invalidModel: LanguagePack.zh.speaker.theVoiceIdModel
+-        case .modelUnavailable: LanguagePack.zh.speaker.voiceIdModelUnavailable
+-        case .cohortMissing: LanguagePack.zh.speaker.voiceComparisonDataMissing
++        case .notEnrolled: pack.speaker.notSetUp
++        case .ready(let n): pack.speaker.enrolledComparedWithPublic(count: n)
++        case .invalidModel: pack.speaker.theVoiceIdModel
++        case .modelUnavailable: pack.speaker.voiceIdModelUnavailable
++        case .cohortMissing: pack.speaker.voiceComparisonDataMissing
+         }
+     }
+ }
+@@ -129,9 +130,10 @@ public enum SpeakerLockPolicy {
+         case cohortMissing
+     }
+ 
+-    public static let switchText = LanguagePack.zh.speaker.onOnlyTheEnrolled
++    /// The line under the switch, in the run's pack (F-27 §4 item 2, T-096i).
++    public static func switchText(_ pack: LanguagePack) -> String { pack.speaker.onOnlyTheEnrolled }
+     /// §6 item 11.
+-    public static let unavailableChip = LanguagePack.zh.speaker.voiceIdUnavailableYou
++    public static func unavailableChip(_ pack: LanguagePack) -> String { pack.speaker.voiceIdUnavailableYou }
+     /// §16 item 7, §12 item 4: a switch that is on with no usable cohort stays locked and fails closed. No score is
+     /// ever at or above this, and the scorer reports a failure.
+     public static let failClosedThreshold = Double.infinity
+@@ -190,11 +192,12 @@ public enum SpeakerLockPolicy {
+ 
+ /// §16 item 6 (T-013j): 设置 has no 校准. The buttons under 「声纹」 for each status. Pure.
+ public enum SpeakerLockSettings {
+-    public static func buttons(_ status: SpeakerLockStatus) -> [String] {
++    /// In the run's pack (F-27 §4 item 2, T-096i).
++    public static func buttons(_ status: SpeakerLockStatus, pack: LanguagePack) -> [String] {
+         switch status {
+-        case .notEnrolled: [LanguagePack.zh.speaker.setUpVoiceId]
+-        case .invalidModel: [LanguagePack.zh.speaker.setUpVoiceId, LanguagePack.zh.speaker.deleteVoiceId]
+-        case .ready, .cohortMissing: [LanguagePack.zh.speaker.setUpAgain, LanguagePack.zh.speaker.deleteVoiceId]
++        case .notEnrolled: [pack.speaker.setUpVoiceId]
++        case .invalidModel: [pack.speaker.setUpVoiceId, pack.speaker.deleteVoiceId]
++        case .ready, .cohortMissing: [pack.speaker.setUpAgain, pack.speaker.deleteVoiceId]
+         case .modelUnavailable: []
+         }
+     }
+@@ -242,15 +245,15 @@ public struct EnrollmentTake: Sendable, Hashable {
+ public enum EnrollmentProblem: String, Sendable, Hashable, Error {
+     case wrongCount, tooShort, clipped, noisy, disagree, noEmbedding
+ 
+-    /// §4 item 3: names the problem and asks for a retry.
+-    public var text: String {
++    /// §4 item 3: names the problem and asks for a retry, in the run's pack (F-27 §4 item 2, T-096i).
++    public func text(_ pack: LanguagePack) -> String {
+         switch self {
+-        case .wrongCount: LanguagePack.zh.speaker.all3SentencesAre
+-        case .tooShort: LanguagePack.zh.speaker.lessThan8Seconds
+-        case .clipped: LanguagePack.zh.speaker.tooLoudTheSound
+-        case .noisy: LanguagePack.zh.speaker.tooNoisyTryAgain
+-        case .disagree: LanguagePack.zh.speaker.notSamePerson
+-        case .noEmbedding: LanguagePack.zh.speaker.couldNotExtractA
++        case .wrongCount: pack.speaker.all3SentencesAre
++        case .tooShort: pack.speaker.lessThan8Seconds
++        case .clipped: pack.speaker.tooLoudTheSound
++        case .noisy: pack.speaker.tooNoisyTryAgain
++        case .disagree: pack.speaker.notSamePerson
++        case .noEmbedding: pack.speaker.couldNotExtractA
+         }
+     }
+ }
+diff --git a/Packages/NovaCore/Sources/NovaVoice/Speech/ClauseSegmenter.swift b/Packages/NovaCore/Sources/NovaVoice/Speech/ClauseSegmenter.swift
+index 41f5f1f..7484d31 100644
+--- a/Packages/NovaCore/Sources/NovaVoice/Speech/ClauseSegmenter.swift
++++ b/Packages/NovaCore/Sources/NovaVoice/Speech/ClauseSegmenter.swift
+@@ -4,8 +4,9 @@ import Foundation
+ /// ADR-016). A clause is released at a sentence end at once, at a comma once it is long enough, and
+ /// at `maxChars` regardless. The first clause may be short so the voice starts early. Pure.
+ public struct ClauseSegmenter: Sendable {
++    // T-096i: understanding only: her reply text is cut at the sentence marks of every language, never shown or sent.
+     static let hard: Set<Character> = ["。", "！", "？", "!", "?", "；", ";", "…", "\n"]
+-    static let soft: Set<Character> = ["，", ",", "、", "：", ":"]
++    static let soft: Set<Character> = ["，", ",", "、", "：", ":"]  // T-096i: understanding only (clause marks, as above)
+ 
+     private let firstSoftChars: Int
+     private let softChars: Int
+diff --git a/Packages/NovaCore/Sources/NovaVoice/Uplink/SpeechUplinkGate.swift b/Packages/NovaCore/Sources/NovaVoice/Uplink/SpeechUplinkGate.swift
+index c3eea5a..6c9e8e6 100644
+--- a/Packages/NovaCore/Sources/NovaVoice/Uplink/SpeechUplinkGate.swift
++++ b/Packages/NovaCore/Sources/NovaVoice/Uplink/SpeechUplinkGate.swift
+@@ -111,8 +111,13 @@ public struct SpeechUplinkGate: Sendable {
+     private var onsetBegan: NovaDuration?
+     /// Voiced time since `onsetBegan` (the onset counter restarts on every unvoiced frame).
+     private var onsetVoiced = NovaDuration.zero
+-    /// F-04a diagnostics (音频测试): the last onset rejected as non-speech and why.
++    /// F-04a diagnostics (音频测试): the last onset rejected as non-speech and why: the classifier's top non-speech
++    /// identifier, or `notSpeechID` when it named none. An identifier, not a text: the screen shows the run's pack's
++    /// label for it (F-27 §4 item 2, T-096i).
+     public private(set) var lastRejection: String?
++    /// `lastRejection` when the classifier named no non-speech sound (shown as `audioTest.notSpeech`).
++    public static let notSpeechID = "not_speech"
++
+     public private(set) var rejections = 0
+     public var lastSpeechProbability: Double? { classifications.last?.result.speechProbability }
+     /// 抗噪 switch (F-04a §2): off = F-04 behaviour exactly.
+@@ -407,7 +412,7 @@ public struct SpeechUplinkGate: Sendable {
+         case true?:
+             return open()
+         case false? where waited:
+-            lastRejection = classifications.last?.result.topNonSpeech ?? LanguagePack.zh.audioTest.notSpeech
++            lastRejection = classifications.last?.result.topNonSpeech ?? Self.notSpeechID
+             rejections += 1
+             clearConfirming()
+             return []
+diff --git a/Packages/NovaCore/Sources/NovaVoice/Wake/WakePhrase.swift b/Packages/NovaCore/Sources/NovaVoice/Wake/WakePhrase.swift
+index f5fd80d..c8f6eb0 100644
+--- a/Packages/NovaCore/Sources/NovaVoice/Wake/WakePhrase.swift
++++ b/Packages/NovaCore/Sources/NovaVoice/Wake/WakePhrase.swift
+@@ -52,10 +52,6 @@ public enum WakePhrase {
+         keywordsFile(boost: boost, threshold: threshold, pack: LanguagePack.of(language))
+     }
+ 
+-    public static func keywordsFile(boost: Float, threshold: Float) -> String {
+-        keywordsFile(boost: boost, threshold: threshold, pack: LanguagePack.zh)
+-    }
+-
+     /// The form a spotter hit names (`wake1` or `@wake1`), or nil for any other keyword.
+     public static func form(ofKeyword keyword: String) -> Int? {
+         var label = Substring(keyword.trimmingCharacters(in: .whitespaces))
+diff --git a/Packages/NovaCore/Tests/NovaAgentTests/AgentCoreTests.swift b/Packages/NovaCore/Tests/NovaAgentTests/AgentCoreTests.swift
+index 4e1ae79..cde51bf 100644
+--- a/Packages/NovaCore/Tests/NovaAgentTests/AgentCoreTests.swift
++++ b/Packages/NovaCore/Tests/NovaAgentTests/AgentCoreTests.swift
+@@ -704,7 +704,7 @@ struct StopSyncTests {
+         d.send(.speechStopped)
+         let reask = d.fire(.reask)
+         #expect(reask.contains(.provider(.text([TextTurn(role: .user, text: "请回答我最新的这句话：「讲个笑话」")], turnComplete: true))))
+-        #expect(!reask.contains(.provider(.text([TextTurn(role: .user, text: DriverTurnPipeline.reaskText)], turnComplete: true))))
++        #expect(!reask.contains(.provider(.text([TextTurn(role: .user, text: LanguagePack.zh.reask.plain)], turnComplete: true))))
+     }
+ 
+     @Test("F-08 §15 item 3: the stop's own sent utterance starts no clock")
+diff --git a/Packages/NovaCore/Tests/NovaAgentTests/EnglishModeTests.swift b/Packages/NovaCore/Tests/NovaAgentTests/EnglishModeTests.swift
+index aa50a98..a00fed6 100644
+--- a/Packages/NovaCore/Tests/NovaAgentTests/EnglishModeTests.swift
++++ b/Packages/NovaCore/Tests/NovaAgentTests/EnglishModeTests.swift
+@@ -66,7 +66,7 @@ struct EnglishModeTests {
+         #expect(CorrectionReason.wrongLanguage.instruction(.en)
+                 == "[System] WRONG_LANGUAGE: your last reply was not Chinese, English or Japanese and was dropped. Briefly ask the driver, in English, to say it again.")
+         #expect(DriverTurnPipeline.fallbackLine(.en) == "Sorry, I didn't catch that. Please say it again.")
+-        #expect(DriverTurnPipeline.fallbackLine(.zh) == DriverTurnPipeline.fallbackLineText)
++        #expect(DriverTurnPipeline.fallbackLine(.zh) == LanguagePack.zh.spoken.didNotCatch)
+         #expect(WakePhrase.hint(armed: true, sessionRunning: false, language: .en) == "Say “Hey Nova” to wake me")
+         #expect(ConnectionNotice.failedText(.en) == "Connection failed, tap to retry")
+         // Notes.
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripEnglishLookupTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripEnglishLookupTests.swift
+index 86ece61..2321c6b 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripEnglishLookupTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripEnglishLookupTests.swift
+@@ -58,7 +58,9 @@ struct TripEnglishLookupTests {
+         let search = AmapLookupSearch(["珠海渔女": [mapPlace("珠海渔女", 22.26, city: "珠海市")],
+                                        "圆明新园": [mapPlace("圆明新园", 22.24, city: "珠海市")],
+                                        "情侣路": [mapPlace("情侣路", 22.25, city: "珠海市")]])
+-        let rig = await LookupRig([answer, answer], search: search, language: .en)
++        // Three answers: the sight names are Chinese in English mode, so the output-language check asks once more
++        // (`trip planner language again`) before the two rounds; with two, the third call waits forever.
++        let rig = await LookupRig([answer, answer, answer], search: search, language: .en)
+         _ = await rig.run(planCall("Zhuhai three days", days: 3))
+         #expect(!search.asked.contains("Harbour Hotel") && !search.asked.contains("Garden Inn"), "\(search.asked)")
+         let hotels = await rig.planner.currentPlan.allStops.map(\.stop).filter { $0.role == .hotel }
+diff --git a/Packages/NovaCore/Tests/NovaVoiceTests/EnglishPhrasesTests.swift b/Packages/NovaCore/Tests/NovaVoiceTests/EnglishPhrasesTests.swift
+index 96021dc..49e52b8 100644
+--- a/Packages/NovaCore/Tests/NovaVoiceTests/EnglishPhrasesTests.swift
++++ b/Packages/NovaCore/Tests/NovaVoiceTests/EnglishPhrasesTests.swift
+@@ -9,7 +9,7 @@ struct EnglishPhrasesTests {
+     func keywords() {
+         #expect(WakePhrase.keywordsFile(boost: 1.0, threshold: 0.25, language: .en) == "▁HE Y ▁NO V A :1.0 #0.25 @wake0\n")
+         #expect(WakePhrase.keywordsFile(boost: 1.0, threshold: 0.25, language: .zh)
+-            == WakePhrase.keywordsFile(boost: 1.0, threshold: 0.25))
++            == WakePhrase.keywordsFile(boost: 1.0, threshold: 0.25, pack: LanguagePack.zh))
+         #expect(StopPhrases.all(.en).map(\.text) == ["stop", "stop talking", "be quiet", "shut up", "that's enough"])
+         #expect(StopPhrases.keywordsFile(.en).split(separator: "\n").first == "▁ST O P @0")
+         #expect(StopPhrases.keywordsFile(.zh) == StopPhrases.keywordsFile)
+diff --git a/Packages/NovaCore/Tests/NovaVoiceTests/PackPhrasesTests.swift b/Packages/NovaCore/Tests/NovaVoiceTests/PackPhrasesTests.swift
+index 8da9402..528e844 100644
+--- a/Packages/NovaCore/Tests/NovaVoiceTests/PackPhrasesTests.swift
++++ b/Packages/NovaCore/Tests/NovaVoiceTests/PackPhrasesTests.swift
+@@ -48,7 +48,7 @@ import Testing
+             ān j ìng @6
+ 
+             """)
+-        #expect(WakePhrase.keywordsFile(boost: 1, threshold: 0.2) == "n ǐ h ǎo x iǎo n uò :1.0 #0.2 @wake0\nn í h ǎo x iǎo n uò :1.0 #0.2 @wake1\n")
++        #expect(WakePhrase.keywordsFile(boost: 1, threshold: 0.2, language: .zh) == "n ǐ h ǎo x iǎo n uò :1.0 #0.2 @wake0\nn í h ǎo x iǎo n uò :1.0 #0.2 @wake1\n")
+         #expect(WakePhrase.keywordsFile(boost: 1, threshold: 0.2, language: .en) == "▁HE Y ▁NO V A :1.0 #0.2 @wake0\n")
+     }
+ 
+diff --git a/Packages/NovaCore/Tests/NovaVoiceTests/SessionGiveUpTests.swift b/Packages/NovaCore/Tests/NovaVoiceTests/SessionGiveUpTests.swift
+index 2f13a81..6a9bde9 100644
+--- a/Packages/NovaCore/Tests/NovaVoiceTests/SessionGiveUpTests.swift
++++ b/Packages/NovaCore/Tests/NovaVoiceTests/SessionGiveUpTests.swift
+@@ -175,8 +175,8 @@ struct SessionGiveUpTests {
+ 
+     @Test("§15 item 6: chip text follows the wake listener")
+     func chip() {
+-        #expect(SessionEndedChip.text(wakeArmed: true) == "连接断开，说“你好小诺”重连")
+-        #expect(SessionEndedChip.text(wakeArmed: false) == "连接断开，点按重连")
++        #expect(SessionEndedChip.text(wakeArmed: true, pack: .zh) == "连接断开，说“你好小诺”重连")
++        #expect(SessionEndedChip.text(wakeArmed: false, pack: .zh) == "连接断开，点按重连")
+     }
+ 
+     @Test("§15 item 8: log lines carry numbers and codes only")
+diff --git a/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerCohortTests.swift b/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerCohortTests.swift
+index fba6f33..aeee0c7 100644
+--- a/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerCohortTests.swift
++++ b/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerCohortTests.swift
+@@ -146,12 +146,12 @@ struct SpeakerCohortTests {
+         let m = meta(threshold: 1.0)
+         let ready = SpeakerLockPolicy.status(profile: Self.profile, model: Self.model, cohort: m)
+         #expect(ready == .ready(cohort: 5))
+-        #expect(ready.text == "已录入 · 和 5 个公开声音比较，自动区分")
++        #expect(ready.text(.zh) == "已录入 · 和 5 个公开声音比较，自动区分")
+         #expect(SpeakerLockPolicy.requestOn(profile: Self.profile, model: Self.model, cohort: m) == .on(threshold: 1.0))
+         for bad in [nil, meta(sha: String(repeating: "0", count: 64), threshold: 1.0)] {
+             let status = SpeakerLockPolicy.status(profile: Self.profile, model: Self.model, cohort: bad)
+             #expect(status == .cohortMissing)
+-            #expect(status.text == "声纹对比数据缺失")
++            #expect(status.text(.zh) == "声纹对比数据缺失")
+             #expect(SpeakerLockPolicy.requestOn(profile: Self.profile, model: Self.model, cohort: bad) == .cohortMissing)
+             // The switch cannot turn on; one that is on fails closed (locked, nothing passes) and is not turned off.
+             let live = SpeakerLockPolicy.threshold(switchOn: true, profile: Self.profile, model: Self.model, cohort: bad)
+@@ -237,10 +237,10 @@ struct SpeakerCohortTests {
+         #expect(SpeakerLegacyCalibration.standardDraftURL()?.path.hasSuffix("SpeakerLock/calibration.json") == true)
+         let all: [SpeakerLockStatus] = [.notEnrolled, .ready(cohort: 797), .invalidModel, .modelUnavailable, .cohortMissing]
+         for status in all {
+-            #expect(!SpeakerLockSettings.buttons(status).contains { $0.contains("校准") })
+-            #expect(!status.text.contains("校准"))
++            #expect(!SpeakerLockSettings.buttons(status, pack: .zh).contains { $0.contains("校准") })
++            #expect(!status.text(.zh).contains("校准"))
+         }
+-        #expect(SpeakerLockSettings.buttons(.ready(cohort: 797)) == ["重新录入", "删除声纹"])
+-        #expect(SpeakerLockSettings.buttons(.notEnrolled) == ["录入声纹"])
++        #expect(SpeakerLockSettings.buttons(.ready(cohort: 797), pack: .zh) == ["重新录入", "删除声纹"])
++        #expect(SpeakerLockSettings.buttons(.notEnrolled, pack: .zh) == ["录入声纹"])
+     }
+ }
+diff --git a/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerLockTests.swift b/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerLockTests.swift
+index 550b17d..4a06b9a 100644
+--- a/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerLockTests.swift
++++ b/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerLockTests.swift
+@@ -304,7 +304,7 @@ struct SpeakerProfileTests {
+         #expect(enroll([Self.good[0], Self.good[1], Self.take([1, 0, 0], noise: 70)]) == .noisy)
+         #expect(enroll([Self.good[0], Self.good[1], Self.take([0, 1, 0])]) == .disagree)
+         #expect(store.profile == nil)
+-        #expect(EnrollmentProblem.disagree.text.contains("重试"))
++        #expect(EnrollmentProblem.disagree.text(.zh).contains("重试"))
+         #expect(enroll(Self.good) == nil)
+         let p = try! #require(store.profile)
+         #expect(p.threshold == nil)
+@@ -345,8 +345,8 @@ struct SpeakerProfileTests {
+         #expect(SpeakerLockPolicy.requestOn(profile: enrolled, model: Self.model, cohort: Self.cohort) == .on(threshold: 1.2))
+         #expect(SpeakerLockPolicy.requestOn(profile: enrolled, model: nil, cohort: Self.cohort) == .modelUnavailable)
+         #expect(SpeakerLockPolicy.threshold(switchOn: false, profile: enrolled, model: Self.model, cohort: Self.cohort) == nil)
+-        #expect(SpeakerLockPolicy.status(profile: nil, model: Self.model, cohort: Self.cohort).text == "未录入")
+-        #expect(SpeakerLockPolicy.status(profile: enrolled, model: nil, cohort: Self.cohort).text == "声纹模型不可用")
++        #expect(SpeakerLockPolicy.status(profile: nil, model: Self.model, cohort: Self.cohort).text(.zh) == "未录入")
++        #expect(SpeakerLockPolicy.status(profile: enrolled, model: nil, cohort: Self.cohort).text(.zh) == "声纹模型不可用")
+     }
+ }
+ 
+diff --git a/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerModelSourceTests.swift b/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerModelSourceTests.swift
+index abf9bf9..e3dcc67 100644
+--- a/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerModelSourceTests.swift
++++ b/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerModelSourceTests.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import NovaKit
+ import NovaVoice
+ import Testing
+ 
+@@ -10,7 +11,7 @@ struct SpeakerModelSourceTests {
+             #expect(SpeakerModelAvailability.resolve(bundlePresent: true, pack: pack) == .bundle)
+         }
+         #expect(SpeakerModelAvailability.bundle.usable)
+-        #expect(SpeakerModelAvailability.bundle.note == nil)
++        #expect(SpeakerModelAvailability.bundle.note(.zh) == nil)
+     }
+ 
+     @Test("F-04b row 20: no bundled model, downloaded pack with the pinned checksum is used")
+@@ -19,7 +20,7 @@ struct SpeakerModelSourceTests {
+                                                  pack: .downloaded(sha256: SpeakerModelPin.sha256.uppercased()))
+         #expect(a == .pack)
+         #expect(a.usable)
+-        #expect(a.note == nil)
++        #expect(a.note(.zh) == nil)
+     }
+ 
+     @Test("F-04b row 21: wrong checksum, missing file, downloading, failed and old iOS are not usable")
+@@ -35,7 +36,7 @@ struct SpeakerModelSourceTests {
+             let a = SpeakerModelAvailability.resolve(bundlePresent: false, pack: pack)
+             #expect(a == expected)
+             #expect(!a.usable)
+-            #expect(a.note == note)
++            #expect(a.note(.zh) == note)
+             #expect(a.canRetry == (expected == .failed))
+         }
+     }
+diff --git a/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerRejectionNoticeTests.swift b/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerRejectionNoticeTests.swift
+index 43f82e9..84d7480 100644
+--- a/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerRejectionNoticeTests.swift
++++ b/Packages/NovaCore/Tests/NovaVoiceTests/SpeakerRejectionNoticeTests.swift
+@@ -41,25 +41,25 @@ struct SpeakerRejectionNoticeTests {
+         }
+         let rejected = speechLine(frames: 150, score: 0.2)
+         #expect(rejected.map(\.result) == [.rejected])
+-        #expect(rejected.compactMap(SpeakerRejectionNotice.text) == ["没听出是录入的声音，这句没有发送"])
++        #expect(rejected.compactMap { SpeakerRejectionNotice.text(for: $0, pack: .zh) } == ["没听出是录入的声音，这句没有发送"])
+         let unknown = speechLine(frames: 30, score: nil)
+         #expect(unknown.map(\.result) == [.unknown])
+-        #expect(unknown.compactMap(SpeakerRejectionNotice.text) == [SpeakerRejectionNotice.speech])
+-        #expect(speechLine(frames: 150, score: 0.9).compactMap(SpeakerRejectionNotice.text).isEmpty)
+-        #expect(phrase(.wake, score: 0.2).flatMap(SpeakerRejectionNotice.text) == "没听出是录入的声音，没有唤醒")
+-        #expect(phrase(.wake, score: 0.9).flatMap(SpeakerRejectionNotice.text) == nil)
++        #expect(unknown.compactMap { SpeakerRejectionNotice.text(for: $0, pack: .zh) } == [SpeakerRejectionNotice.speech(.zh)])
++        #expect(speechLine(frames: 150, score: 0.9).compactMap { SpeakerRejectionNotice.text(for: $0, pack: .zh) }.isEmpty)
++        #expect(phrase(.wake, score: 0.2).flatMap { SpeakerRejectionNotice.text(for: $0, pack: .zh) } == "没听出是录入的声音，没有唤醒")
++        #expect(phrase(.wake, score: 0.9).flatMap { SpeakerRejectionNotice.text(for: $0, pack: .zh) } == nil)
+         #expect(phrase(.stop, score: 0.2).map(\.result) == .rejected)
+-        #expect(phrase(.stop, score: 0.2).flatMap(SpeakerRejectionNotice.text) == nil)
++        #expect(phrase(.stop, score: 0.2).flatMap { SpeakerRejectionNotice.text(for: $0, pack: .zh) } == nil)
+         #expect(speechLine(frames: 150, score: 0.2, locked: false).isEmpty)  // lock off: no lines, no notice
+         #expect(phrase(.wake, score: 0.2, locked: false) == nil)
+ 
+         // 3 s, a new one restarts it (never stacks), the §6 item 11 chip wins.
+         var board = SpeakerNoticeBoard()
+-        board.show(SpeakerRejectionNotice.speech, now: .zero)
+-        #expect(board.visible(now: .milliseconds(2_999), chipShowing: false) == SpeakerRejectionNotice.speech)
++        board.show(SpeakerRejectionNotice.speech(.zh), now: .zero)
++        #expect(board.visible(now: .milliseconds(2_999), chipShowing: false) == SpeakerRejectionNotice.speech(.zh))
+         #expect(board.visible(now: .seconds(3), chipShowing: false) == nil)
+-        board.show(SpeakerRejectionNotice.speech, now: .seconds(2))
+-        #expect(board.visible(now: .milliseconds(4_500), chipShowing: false) == SpeakerRejectionNotice.speech)
++        board.show(SpeakerRejectionNotice.speech(.zh), now: .seconds(2))
++        #expect(board.visible(now: .milliseconds(4_500), chipShowing: false) == SpeakerRejectionNotice.speech(.zh))
+         #expect(board.visible(now: .milliseconds(4_500), chipShowing: true) == nil)
+         #expect(board.visible(now: .seconds(5), chipShowing: false) == nil)
+     }
+diff --git a/Packages/NovaCore/Tests/NovaVoiceTests/WakeSherpaTests.swift b/Packages/NovaCore/Tests/NovaVoiceTests/WakeSherpaTests.swift
+index 8e7f71f..072f1aa 100644
+--- a/Packages/NovaCore/Tests/NovaVoiceTests/WakeSherpaTests.swift
++++ b/Packages/NovaCore/Tests/NovaVoiceTests/WakeSherpaTests.swift
+@@ -43,7 +43,7 @@ struct WakeSherpaTests {
+ 
+     @Test("F-01 §14 item 3: keywords file carries the wake boost and threshold and labels each form")
+     func keywordsFile() {
+-        let file = WakePhrase.keywordsFile(boost: 1.5, threshold: 0.3)
++        let file = WakePhrase.keywordsFile(boost: 1.5, threshold: 0.3, language: .zh)
+         #expect(file == "n ǐ h ǎo x iǎo n uò :1.5 #0.3 @wake0\nn í h ǎo x iǎo n uò :1.5 #0.3 @wake1\n")
+         #expect(WakePhrase.form(ofKeyword: "wake0") == 0)
+         #expect(WakePhrase.form(ofKeyword: "@wake1") == 1)
+diff --git a/Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift b/Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift
+index d4b4228..8432951 100644
+--- a/Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift
++++ b/Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift
+@@ -17,11 +17,12 @@ public final class LocationPermission: NSObject, ObservableObject, CLLocationMan
+ 
+     public var denied: Bool { status == .denied || status == .restricted }
+ 
+-    public var label: String {
++    /// The 设置 row's value in the run's pack (F-27 §4 item 2, T-096i).
++    public func label(_ pack: LanguagePack) -> String {
+         switch status {
+-        case .notDetermined: LanguagePack.zh.settings.notAsked
+-        case .denied, .restricted: LanguagePack.zh.settings.notAllowed
+-        default: LanguagePack.zh.settings.allowed
++        case .notDetermined: pack.settings.notAsked
++        case .denied, .restricted: pack.settings.notAllowed
++        default: pack.settings.allowed
+         }
+     }
+ 
+diff --git a/Packages/NovaRealtime/Sources/NovaRealtime/Codec/QwenRealtimeCodec.swift b/Packages/NovaRealtime/Sources/NovaRealtime/Codec/QwenRealtimeCodec.swift
+index 308d412..16cadea 100644
+--- a/Packages/NovaRealtime/Sources/NovaRealtime/Codec/QwenRealtimeCodec.swift
++++ b/Packages/NovaRealtime/Sources/NovaRealtime/Codec/QwenRealtimeCodec.swift
+@@ -5,16 +5,11 @@ import NovaPorts
+ /// F-05 §15 items 3-4 (T-016q): the Qwen-Audio realtime wire format (Alibaba Model Studio WebSocket API, the client and
+ /// server events the spec copies). Client messages are built as `JSONValue` and encoded canonically.
+ public enum QwenRealtimeCodec {
+-    /// Vendor default voice of the 3.1 models (first `session.update` only).
+-    public static let defaultVoice = LanguagePack.zh.voice.qwen
+-    /// F-26 §5 item 4a (T-095b): the English-mode voice. The 3.1 realtime models take the voices of the
+-    /// qwen-audio-3.1-tts lists (https://help.aliyun.com/en/model-studio/qwen-audio-realtime-user-guides);
++    /// Item 4a: the session's voice for the app language: the pack's `voice.qwen` (services.json, F-27 T-096f).
++    /// zh: the vendor default voice of the 3.1 models. en (F-26 §5 item 4a, T-095b): the 3.1 realtime models take the
++    /// voices of the qwen-audio-3.1-tts lists (https://help.aliyun.com/en/model-studio/qwen-audio-realtime-user-guides);
+     /// `Ava_v3.1` is a female American English voice of qwen-audio-3.1-tts-flash
+     /// (https://help.aliyun.com/en/model-studio/qwen-audio-tts-voice-list).
+-    public static let englishVoice = LanguagePack.en.voice.qwen
+-
+-    /// Item 4a: the session's voice for the app language (Chinese mode keeps the default voice): the pack's
+-    /// `voice.qwen` (services.json, F-27 T-096f).
+     public static func voice(_ language: AppLanguage) -> String { LanguagePack.of(language).voice.qwen }
+     /// Item 3: the most turns the server keeps (1–50).
+     public static let maxHistoryTurns = 50
+diff --git a/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenFallback.swift b/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenFallback.swift
+index 35ad148..06928cc 100644
+--- a/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenFallback.swift
++++ b/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenFallback.swift
+@@ -64,6 +64,7 @@ public final class QwenFallback: Sendable {
+     }
+ 
+     /// §47 item 5: the start of the Responses API's message when the free quota is used up.
++    // T-096i: understanding only: the vendor's own error message, matched by prefix, never shown or sent.
+     public static let freeQuotaMessage = "Free quota exhausted"
+ 
+     /// The error `message` of a reply (`{"message"}` or `{"error": {"message"}}`); read only to compare its start.
+diff --git a/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift b/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift
+index 812b2dc..2d65fa3 100644
+--- a/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift
++++ b/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift
+@@ -22,30 +22,35 @@ public struct QwenPlacePicker: PlacePicker {
+     private let key: @Sendable () -> String?
+     private let send: Send
+     private let fallback: QwenFallback
++    /// F-27 §4 item 2 (T-096i): the run's pack; the question is its `prompt.qwen_picker_*`.
++    private let pack: LanguagePack
+ 
+-    public init(key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
++    public init(pack: LanguagePack, key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
+                 fallback: QwenFallback = .shared) {
++        self.pack = pack
+         self.key = key
+         self.fallback = fallback
+         self.send = send
+     }
+ 
+-    public static let instruction = "Select the entity which best describes the mention."
++    /// The pack's `prompt.qwen_picker_instruction` (prompts/qwen-picker-instruction.txt, F-27 §4 item 2, T-096i).
++    public static func instruction(_ pack: LanguagePack) -> String { pack.prompt.qwenPickerInstruction }
+ 
+     /// One question per name: EntGPT's mention line and lettered options become numbered options; 0 is "None of the
+-    /// above". The answer format closes the message.
+-    public static func question(_ choices: [PlaceChoice]) -> String {
++    /// above". The answer format closes the message. The words are the pack's `prompt.qwen_picker_*`.
++    public static func question(_ choices: [PlaceChoice], pack: LanguagePack) -> String {
+         var parts: [String] = []
+         for (n, choice) in choices.enumerated() {
+-            var lines = ["Mention \(n + 1): \(choice.asked)" + (choice.city.map { " (city: \($0))" } ?? "")]
++            let mention = pack.prompt.qwenPickerMention(number: n + 1, name: choice.asked)
++            var lines = [mention + (choice.city.map { " " + pack.prompt.qwenPickerCity(city: $0) } ?? "")]
+             for (i, place) in choice.candidates.enumerated() {
+                 let detail = [place.address, place.district].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+                 lines.append("(\(i + 1)) \(place.name)" + (detail.isEmpty ? "" : " — \(detail)"))
+             }
+-            lines.append("(0) None of the above")
++            lines.append(pack.prompt.qwenPickerNone)
+             parts.append(lines.joined(separator: "\n"))
+         }
+-        parts.append("Answer with one line per mention: `<mention number>: <option number>`.")
++        parts.append(pack.prompt.qwenPickerAnswer)
+         return parts.joined(separator: "\n\n")
+     }
+ 
+@@ -57,8 +62,8 @@ public struct QwenPlacePicker: PlacePicker {
+         let body: JSONValue = [
+             "model": .string(route.model),
+             "input": ["messages": [
+-                ["role": "system", "content": [["text": .string(Self.instruction)]]],
+-                ["role": "user", "content": [["text": .string(Self.question(choices))]]],
++                ["role": "system", "content": [["text": .string(Self.instruction(pack))]]],
++                ["role": "user", "content": [["text": .string(Self.question(choices, pack: pack))]]],
+             ]],
+             "parameters": route.parameters(),
+         ]
+@@ -69,7 +74,7 @@ public struct QwenPlacePicker: PlacePicker {
+     public func pick(_ choices: [PlaceChoice]) async throws -> [Int?] {
+         guard let key = key(), !key.isEmpty else { throw PlacePickerNotConfigured() }
+         // §50 item 10 (T-040x): a 429 or a quota 403 switches once to the backup, within what is left of 2.5 s.
+-        let (status, body) = try await fallback.run(.picker, request: Self.question(choices)) { route, timeout in
++        let (status, body) = try await fallback.run(.picker, request: Self.question(choices, pack: pack)) { route, timeout in
+             var req = request(choices, key: key, route: route)
+             req.limit(timeout)
+             return try await send(req)
+diff --git a/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift b/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift
+index afcd2df..d5ae99c 100644
+--- a/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift
++++ b/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift
+@@ -23,10 +23,13 @@ public struct QwenTripGrounder: TripGrounder {
+     private let now: @Sendable () -> Date
+     private let zone: @Sendable () -> TimeZone
+     private let fallback: QwenFallback
++    /// F-27 §4 item 2 (T-096i): the run's pack; the prompts are its `prompt.qwen_ground_*` and `prompt.qwen_search_date_*`.
++    private let pack: LanguagePack
+ 
+-    public init(key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
++    public init(pack: LanguagePack, key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
+                 now: @escaping @Sendable () -> Date = { Date() }, zone: @escaping @Sendable () -> TimeZone = { .current },
+                 fallback: QwenFallback = .shared) {
++        self.pack = pack
+         self.key = key
+         self.fallback = fallback
+         self.send = send
+@@ -38,16 +41,16 @@ public struct QwenTripGrounder: TripGrounder {
+ 
+     /// Copied from Alibaba Cloud Model Studio's published web-search example (system message of the Chat Completions
+     /// and DashScope samples), https://www.alibabacloud.com/help/en/model-studio/web-search (checked 2026-11-19).
+-    public static let searchSystem = "You are a helpful assistant."
++    /// The pack's `prompt.qwen_ground_search` (prompts/qwen-ground-search.txt, F-27 §4 item 2, T-096i).
++    public static func searchSystem(_ pack: LanguagePack) -> String { pack.prompt.qwenGroundSearch }
+ 
+     /// Copied from Alibaba Cloud Model Studio's published structured-output (JSON mode) curl example, whose system
+     /// message is "You need to extract the name (string), age (string), and email (string). Output the result as a
+     /// JSON string." (https://www.alibabacloud.com/help/en/model-studio/json-mode, checked 2026-11-19). Only the field
+     /// list is ours (§50 item 1 output); the sentence frame is the example's. The page requires the word "JSON" in
+-    /// the prompt for JSON mode, which this sentence carries.
+-    public static let jsonSystem = "You need to extract the places (array of objects: name (string), english (string), "
+-        + "minutes (integer), importance (integer)), hotels (array of objects: night (integer), name (string), "
+-        + "english (string)), and area (string). Output the result as a JSON string."
++    /// the prompt for JSON mode, which this sentence carries. The pack's `prompt.qwen_ground_json`
++    /// (prompts/qwen-ground-json.txt).
++    public static func jsonSystem(_ pack: LanguagePack) -> String { pack.prompt.qwenGroundJson }
+ 
+     /// §50 item 1 input, as values only: the field names and the driver's values, no instruction text.
+     public static func input(_ r: TripGroundRequest) -> String {
+@@ -72,10 +75,10 @@ public struct QwenTripGrounder: TripGrounder {
+     public func request(_ r: TripGroundRequest, key: String, route: QwenRoute = Self.route) -> URLRequest {
+         let date = now(), zone = zone()
+         return route.responsesRequest([
+-            ("system", Self.searchSystem + " " + Self.jsonSystem),
++            ("system", Self.searchSystem(pack) + " " + Self.jsonSystem(pack)),
+             // F-18 §24: the date turn, so opening hours and seasonal places fit the trip dates.
+-            ("user", QwenWebSearchClient.dateQuestion),
+-            ("assistant", QwenWebSearchClient.dateAnswer(now: date, zone: zone)),
++            ("user", QwenWebSearchClient.dateQuestion(pack)),
++            ("assistant", QwenWebSearchClient.dateAnswer(now: date, zone: zone, pack: pack)),
+             ("user", Self.input(r)),
+         ], key: key)
+     }
+diff --git a/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift b/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift
+index debec75..bc04563 100644
+--- a/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift
++++ b/Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift
+@@ -29,10 +29,13 @@ public struct QwenWebSearchClient: WebSearchService {
+     private let now: @Sendable () -> Date
+     private let zone: @Sendable () -> TimeZone
+     private let fallback: QwenFallback
++    /// F-27 §4 item 2 (T-096i): the run's pack; the system text and date turn are its `prompt.qwen_search_*`.
++    private let pack: LanguagePack
+ 
+-    public init(key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
++    public init(pack: LanguagePack, key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
+                 now: @escaping @Sendable () -> Date = { Date() }, zone: @escaping @Sendable () -> TimeZone = { .current },
+                 onExchange: (@Sendable (WebSearchExchange) -> Void)? = nil, fallback: QwenFallback = .shared) {
++        self.pack = pack
+         self.key = key
+         self.fallback = fallback
+         self.onExchange = onExchange
+@@ -59,15 +62,17 @@ public struct QwenWebSearchClient: WebSearchService {
+ 
+     /// F-18 §24 items 2-3: copied from FreshPrompt (github.com/freshllms/freshqa, freshprompt.ipynb) with nothing
+     /// added; only the date and zone are filled in. No refusal, exact-day, language or length rule (owner rule
+-    /// 2026-11-05: the search prompt is never our own wording).
+-    public static func instruction(now: Date, zone: TimeZone) -> String {
+-        "You are a helpful assistant. Answer as concisely as possible. Knowledge cutoff: \(englishDate(now: now, zone: zone))."
++    /// 2026-11-05: the search prompt is never our own wording). The text is the pack's `prompt.qwen_search_system`
++    /// (prompts/qwen-search-system.txt, F-27 §4 item 2, T-096i).
++    public static func instruction(now: Date, zone: TimeZone, pack: LanguagePack) -> String {
++        pack.prompt.qwenSearchSystem(date: englishDate(now: now, zone: zone))
+     }
+ 
+     /// The FreshPrompt date turn: user `What's today's date?`, assistant `Today is {date} in {zone}.`
+-    public static let dateQuestion = "What's today's date?"
+-    public static func dateAnswer(now: Date, zone: TimeZone) -> String {
+-        "Today is \(englishDate(now: now, zone: zone)) in \(zone.identifier)."
++    /// (prompts/qwen-search-date-question.txt and qwen-search-date-answer.txt).
++    public static func dateQuestion(_ pack: LanguagePack) -> String { pack.prompt.qwenSearchDateQuestion }
++    public static func dateAnswer(now: Date, zone: TimeZone, pack: LanguagePack) -> String {
++        pack.prompt.qwenSearchDateAnswer(date: englishDate(now: now, zone: zone), zone: zone.identifier)
+     }
+ 
+     /// F-18 §41 item 2: the same four messages as before, sent to the Responses API with the `web_search` tool.
+@@ -75,9 +80,9 @@ public struct QwenWebSearchClient: WebSearchService {
+         let date = now()
+         let zone = zone()
+         return route.responsesRequest([
+-            ("system", Self.instruction(now: date, zone: zone)),
+-            ("user", Self.dateQuestion),
+-            ("assistant", Self.dateAnswer(now: date, zone: zone)),
++            ("system", Self.instruction(now: date, zone: zone, pack: pack)),
++            ("user", Self.dateQuestion(pack)),
++            ("assistant", Self.dateAnswer(now: date, zone: zone, pack: pack)),
+             ("user", query),
+         ], key: key)
+     }
+diff --git a/Packages/NovaRealtime/Tests/NovaRealtimeTests/DriverWordsRecordTests.swift b/Packages/NovaRealtime/Tests/NovaRealtimeTests/DriverWordsRecordTests.swift
+index 38f9167..5ac1f71 100644
+--- a/Packages/NovaRealtime/Tests/NovaRealtimeTests/DriverWordsRecordTests.swift
++++ b/Packages/NovaRealtime/Tests/NovaRealtimeTests/DriverWordsRecordTests.swift
+@@ -11,7 +11,7 @@ struct DriverWordsRecordTests {
+     func record() async throws {
+         let message = "query: 横琴后天（2026年11月6日）天气\n\nquestion: 后天横琴天气怎么样\nanswer: "
+         let seen = Mutex<[WebSearchExchange]>([])
+-        let client = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, Data(WebSearchClientTests.stream.utf8)) },
++        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(WebSearchClientTests.stream.utf8)) },
+                                          onExchange: { x in seen.withLock { $0.append(x) } })
+         _ = try await client.search(message, attempt: 1)
+         let x = try #require(seen.withLock { $0 }.first)
+diff --git a/Packages/NovaRealtime/Tests/NovaRealtimeTests/EnglishVoiceTests.swift b/Packages/NovaRealtime/Tests/NovaRealtimeTests/EnglishVoiceTests.swift
+index 13a4111..1fdcd9a 100644
+--- a/Packages/NovaRealtime/Tests/NovaRealtimeTests/EnglishVoiceTests.swift
++++ b/Packages/NovaRealtime/Tests/NovaRealtimeTests/EnglishVoiceTests.swift
+@@ -19,7 +19,7 @@ struct EnglishVoiceTests {
+     func row22() {
+         #expect(Self.session(.en)["voice"] == "Ava_v3.1")
+         #expect(Self.session(.zh)["voice"] == "longanqian_v3.1")
+-        #expect(QwenRealtimeCodec.voice(.en) == QwenRealtimeCodec.englishVoice)
++        #expect(QwenRealtimeCodec.voice(.en) == LanguagePack.en.voice.qwen)
+     }
+ 
+     @Test("T-095b F-26 row 26: English with Gemini keeps Aoede; with Qwen-Audio the English voice")
+diff --git a/Packages/NovaRealtime/Tests/NovaRealtimeTests/PlacePickerTests.swift b/Packages/NovaRealtime/Tests/NovaRealtimeTests/PlacePickerTests.swift
+index 05d954c..e88af74 100644
+--- a/Packages/NovaRealtime/Tests/NovaRealtimeTests/PlacePickerTests.swift
++++ b/Packages/NovaRealtime/Tests/NovaRealtimeTests/PlacePickerTests.swift
+@@ -23,7 +23,7 @@ struct PlacePickerTests {
+ 
+     @Test("T-040zl F-15b row 259: request: qwen3.8-max-0902 (F-18 §40), search and thinking off, EntGPT instruction, numbered candidates with None; key in the header only")
+     func request() throws {
+-        let r = QwenPlacePicker(key: { "k" }).request(choices, key: "k")
++        let r = QwenPlacePicker(pack: .zh, key: { "k" }).request(choices, key: "k")
+         #expect(r.value(forHTTPHeaderField: "Authorization") == "Bearer k")
+         let body = try JSONDecoder().decode(JSONValue.self, from: r.httpBody ?? Data())
+         #expect(body["model"] == "qwen3.8-max-0902" && body["parameters"]?["incremental_output"] == nil)
+@@ -31,8 +31,8 @@ struct PlacePickerTests {
+         #expect(body["parameters"]?["enable_search"] == false && body["parameters"]?["enable_thinking"] == false)
+         let text = String(decoding: r.httpBody ?? Data(), as: UTF8.self)
+         #expect(!text.contains("\"k\""))
+-        let q = QwenPlacePicker.question(choices)
+-        #expect(QwenPlacePicker.instruction == "Select the entity which best describes the mention.")
++        let q = QwenPlacePicker.question(choices, pack: .zh)
++        #expect(QwenPlacePicker.instruction(.zh) == "Select the entity which best describes the mention.")
+         #expect(q.contains("Mention 1: 北京故宫 (city: 北京)") && q.contains("(2) 故宫博物院 — 景山前街4号, 东城区"))
+         #expect(q.contains("Mention 2: 路环那家葡挞\n(1) 不是葡挞 — 东城区") && q.contains("(0) None of the above"))
+     }
+@@ -43,11 +43,11 @@ struct PlacePickerTests {
+         #expect(throws: QwenPlacePicker.PickError.unreadable) { try QwenPlacePicker.answers("1: 3\n2: 1", choices: choices) }
+         #expect(throws: QwenPlacePicker.PickError.unreadable) { try QwenPlacePicker.answers("1: 2", choices: choices) }
+         let reply = Data(#"{"output":{"choices":[{"message":{"content":[{"text":"1: 2\n2: 0"}]}}]}}"#.utf8)
+-        let picker = QwenPlacePicker(key: { "k" }, send: { _ in (200, reply) })
++        let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: { _ in (200, reply) })
+         #expect(try await picker.pick(choices) == [1, nil])
+-        await #expect(throws: PlacePickerNotConfigured.self) { try await QwenPlacePicker(key: { nil }).pick(choices) }
++        await #expect(throws: PlacePickerNotConfigured.self) { try await QwenPlacePicker(pack: .zh, key: { nil }).pick(choices) }
+         await #expect(throws: QwenPlacePicker.PickError.http(500)) {
+-            try await QwenPlacePicker(key: { "k" }, send: { _ in (500, Data()) }).pick(choices)
++            try await QwenPlacePicker(pack: .zh, key: { "k" }, send: { _ in (500, Data()) }).pick(choices)
+         }
+     }
+ }
+diff --git a/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenChainTests.swift b/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenChainTests.swift
+index 848e393..170dc47 100644
+--- a/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenChainTests.swift
++++ b/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenChainTests.swift
+@@ -131,7 +131,7 @@ struct QwenChainTests {
+         let lines = Lines()
+         let fallback = QwenFallback(clock: clock, log: { lines.add($0) })
+         let sender = Sender { $0 == "deepseek-v4.1-flash" ? (429, throttled) : (200, liveAnswer) }
+-        let client = QwenWebSearchClient(key: { "k" }, send: sender.send, fallback: fallback)
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: sender.send, fallback: fallback)
+         _ = try await client.search("q", attempt: 1)
+         #expect(sender.sent == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
+         #expect(lines.all == ["qwen fallback job=live from=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rate"])
+diff --git a/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenFallbackTests.swift b/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenFallbackTests.swift
+index ab68edd..ec585ad 100644
+--- a/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenFallbackTests.swift
++++ b/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenFallbackTests.swift
+@@ -88,7 +88,7 @@ struct QwenFallbackTests {
+     func wholeChainFreeQuota() async throws {
+         let exhausted = #"{"error":{"code":"PERMISSION_DENIED","message":"Free quota exhausted. To continue …"}}"#
+         let (fake, fallback, _, _) = rig([(100, .http(403, exhausted))])
+-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+         await #expect(throws: WebSearchError.budget(.quota)) { try await client.search("AIE 那个活动是什么", attempt: 1) }
+     }
+ 
+@@ -96,7 +96,7 @@ struct QwenFallbackTests {
+     func row127FreeQuota() async throws {
+         let exhausted = #"{"error":{"code":"PERMISSION_DENIED","message":"Free quota exhausted. To continue accessing the model on a paid basis, please add funds or disable the …"}}"#
+         let (fake, fallback, _, lines) = rig([(100, .http(403, exhausted)), (200, .http(200, liveAnswer))])
+-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+         let reply = try await client.search("AIE 那个活动是什么", attempt: 1)
+         #expect(reply.answer == "晴，20度。")
+         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
+@@ -107,7 +107,7 @@ struct QwenFallbackTests {
+     @Test("T-040x F-15b row 156: live 429 before any answer: one backup request, same body except model; answer used; backup first within 60 s")
+     func row156() async throws {
+         let (fake, fallback, clock, lines) = rig([(100, .http(429, throttled)), (200, .http(200, liveAnswer))])
+-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+         let reply = try await client.search("北京天气", attempt: 1)
+         #expect(reply.answer == "晴，20度。")
+         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
+@@ -130,7 +130,7 @@ struct QwenFallbackTests {
+         let moves: [(FakeQwen.Reply, String)] = [(.http(403, quota403), "quota"), (.http(429, throttled), "rate")]
+         for (reply, why) in moves {
+             let (fake, fallback, _, lines) = rig([(10, reply), (10, .http(200, pickAnswer))])
+-            let picker = QwenPlacePicker(key: { "k" }, send: fake.send, fallback: fallback)
++            let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+             #expect(try await picker.pick(choices) == [1])
+             #expect(fake.models == ["qwen3.8-max-0902", "deepseek-v4.1-flash"])
+             #expect(lines.all.contains("qwen fallback job=picker from=qwen3.8-max-0902 to=deepseek-v4.1-flash reason=\(why)"), "\(lines.all)")
+@@ -138,7 +138,7 @@ struct QwenFallbackTests {
+         }
+         for reply in [FakeQwen.Reply.http(403, #"{"code":"InvalidApiKey","message":"m"}"#), .http(401, "{}"), .http(500, "{}"), .fail(.timedOut)] {
+             let (fake, fallback, _, lines) = rig([(10, reply), (10, .http(200, pickAnswer))])
+-            let picker = QwenPlacePicker(key: { "k" }, send: fake.send, fallback: fallback)
++            let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+             await #expect(throws: (any Error).self) { try await picker.pick(choices) }
+             #expect(fake.models == ["qwen3.8-max-0902"])
+             #expect(fallback.skipped(.picker) == nil && lines.all.isEmpty)
+@@ -150,12 +150,12 @@ struct QwenFallbackTests {
+         let started = #"data:{"output":{"choices":[{"message":{"content":[{"text":"晴"}]}}]}}"# + "\n"
+             + #"data:{"code":"Throttling.RateQuota","message":"m"}"#
+         let (fake, fallback, _, lines) = rig([(10, .http(200, started))])
+-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+         await #expect(throws: WebSearchError.api("Throttling.RateQuota")) { try await client.search("q", attempt: 1) }
+         #expect(fake.models == ["deepseek-v4.1-flash"] && lines.all.isEmpty)
+ 
+         let (twice, fallback2, _, lines2) = rig([(10, .http(429, throttled))])
+-        let live = QwenWebSearchClient(key: { "k" }, send: twice.send, fallback: fallback2)
++        let live = QwenWebSearchClient(pack: .zh, key: { "k" }, send: twice.send, fallback: fallback2)
+         await #expect(throws: WebSearchError.http(429, code: "Throttling.RateQuota")) { try await live.search("q", attempt: 1) }
+         // F-18 §36 item 2 with §40: each entry at most once; the last 429 stands.
+         #expect(twice.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "qwen4-max"])
+@@ -164,7 +164,7 @@ struct QwenFallbackTests {
+ 
+         // ground (F-18 §40, §41): every entry with the web_search tool; the last 429 falls back to the model's places (failed).
+         let (g, fallback3, _, lines3) = rig([(10, .http(429, throttled))])
+-        let grounder = QwenTripGrounder(key: { "k" }, send: g.send, fallback: fallback3)
++        let grounder = QwenTripGrounder(pack: .zh, key: { "k" }, send: g.send, fallback: fallback3)
+         let request = TripGroundRequest(city: "Tokyo, Japan", days: 1, places: [TripGroundPlace(name: "浅草寺", minutes: 60, importance: 3)],
+                                         wishes: nil, start: nil, end: nil, hotelNear: nil)
+         await #expect(throws: TripGroundError.failed) { try await grounder.ground(request) }
+@@ -176,7 +176,7 @@ struct QwenFallbackTests {
+     @Test("T-046zc F-18 §40 with F-15b row 260: picker 429 at 2.0 s: the next model gets only the 0.5 s left of the 2.5 s")
+     func row260Transport() async throws {
+         let (fake, fallback, _, _) = rig([(2000, .http(429, throttled)), (100, .http(200, pickAnswer))])
+-        let picker = QwenPlacePicker(key: { "k" }, send: fake.send, fallback: fallback)
++        let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+         #expect(try await picker.pick(choices) == [1])
+         #expect(fake.models == ["qwen3.8-max-0902", "deepseek-v4.1-flash"])
+         #expect(fake.sent.withLock { $0.last?.timeout } == 0.5)
+@@ -196,12 +196,12 @@ struct QwenFallbackBudgetTests {
+     @Test("T-046u F-18 §32 row 5: a quota 403 tries the backup once; later calls skip the used-up model")
+     func row5() async throws {
+         let (fake, fallback, budget) = setup([(10, .http(403, quota403)), (10, .http(200, liveAnswer))])
+-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+         _ = try await client.search("q1", attempt: 1)
+         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
+         budget.newTurn()
+         let fresh = QwenFallback(clock: ManualClock(), budget: budget)  // a restart keeps the day's breaker
+-        let again = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fresh)
++        let again = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fresh)
+         _ = try await again.search("q2", attempt: 1)
+         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1017"])
+     }
+@@ -209,11 +209,11 @@ struct QwenFallbackBudgetTests {
+     @Test("T-046zj F-18 §47 item 4: the budget's quota breaker skips the first model and the backup answers used up: the whole chain is used up, BudgetRefused(.quota)")
+     func breakerSkipCountsAsQuota() async throws {
+         let (fake, fallback, budget) = setup([(10, .http(403, quota403)), (10, .http(200, liveAnswer)), (10, .http(403, quota403))])
+-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+         _ = try await client.search("q1", attempt: 1)
+         budget.newTurn()
+         let fresh = QwenFallback(clock: ManualClock(), budget: budget)  // knows nothing; only the budget's breaker is open
+-        let again = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fresh)
++        let again = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fresh)
+         await #expect(throws: WebSearchError.budget(.quota)) { try await again.search("q2", attempt: 1) }
+         // The second call skips the first model (breaker) and every other chain model answers used up; never the first.
+         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1017", "qwen4-max"])
+@@ -222,7 +222,7 @@ struct QwenFallbackBudgetTests {
+     @Test("T-046u F-18 §32 row 6: a 429 rate limit is retried once on the backup; the breaker stays closed")
+     func row6() async throws {
+         let (fake, fallback, budget) = setup([(10, .http(429, throttled)), (10, .http(200, liveAnswer))])
+-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+         _ = try await client.search("q", attempt: 1)
+         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
+         budget.newTurn()
+@@ -232,7 +232,7 @@ struct QwenFallbackBudgetTests {
+     @Test("T-046u F-18 §32 row 7: a refused call sends nothing and reaches the tool as WebSearchError.budget")
+     func row7() async throws {
+         let (fake, fallback, _) = setup([(10, .http(200, liveAnswer))])
+-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
+         _ = try await client.search("q", attempt: 1)
+         _ = try await client.search("q", attempt: 1)
+         await #expect(throws: WebSearchError.budget(.budget)) { try await client.search("q", attempt: 1) }
+diff --git a/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenResponsesTests.swift b/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenResponsesTests.swift
+index d0f214f..f0a9009 100644
+--- a/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenResponsesTests.swift
++++ b/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenResponsesTests.swift
+@@ -29,8 +29,8 @@ struct QwenResponsesTests {
+         let ground = TripGroundRequest(city: "Tokyo, Japan", days: 1, places: [TripGroundPlace(name: "浅草寺", minutes: 60, importance: 3)],
+                                        wishes: nil, start: nil, end: nil, hotelNear: nil)
+         let requests = [
+-            QwenWebSearchClient(key: { "k" }).request("q", key: "k"),
+-            QwenTripGrounder(key: { "k" }).request(ground, key: "k"),
++            QwenWebSearchClient(pack: .zh, key: { "k" }).request("q", key: "k"),
++            QwenTripGrounder(pack: .zh, key: { "k" }).request(ground, key: "k"),
+             QwenEventSearcher(key: { "k" }).request("q", key: "k"),
+         ]
+         #expect(QwenRoute.responsesEndpoint == "https://dashscope.aliyuncs.com/compatible-mode/v1/responses")
+diff --git a/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenRouteTests.swift b/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenRouteTests.swift
+index 6afa58c..1ffa95a 100644
+--- a/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenRouteTests.swift
++++ b/Packages/NovaRealtime/Tests/NovaRealtimeTests/QwenRouteTests.swift
+@@ -41,7 +41,7 @@ struct QwenRouteTests {
+         #expect(QwenRoute.ground.chain.map(\.model).last == "qwen4-max" && QwenRoute.live.chain.map(\.model).last == "qwen4-max")
+         #expect(QwenWebSearchClient.model == QwenRoute.live.model)
+ 
+-        let grounder = QwenTripGrounder(key: { "k" }, send: { _ in (200, Data()) }, now: { fixed }, zone: { tokyoZone })
++        let grounder = QwenTripGrounder(pack: .zh, key: { "k" }, send: { _ in (200, Data()) }, now: { fixed }, zone: { tokyoZone })
+         let r = grounder.request(request, key: "k")
+         // F-18 §41: Responses API, web_search tool, thinking off, not streamed.
+         #expect(r.url?.absoluteString == QwenRoute.responsesEndpoint && r.value(forHTTPHeaderField: "X-DashScope-SSE") == nil)
+@@ -53,8 +53,8 @@ struct QwenRouteTests {
+         #expect(messages.count == 4)
+         let system = text(messages[0])?.stringValue ?? ""
+         #expect(system.hasPrefix("You are a helpful assistant. You need to extract the places") && system.contains("JSON"))
+-        #expect(text(messages[1]) == .string(QwenWebSearchClient.dateQuestion))
+-        #expect(text(messages[2]) == .string(QwenWebSearchClient.dateAnswer(now: fixed, zone: tokyoZone)))
++        #expect(text(messages[1]) == .string(QwenWebSearchClient.dateQuestion(.zh)))
++        #expect(text(messages[2]) == .string(QwenWebSearchClient.dateAnswer(now: fixed, zone: tokyoZone, pack: .zh)))
+         let input = try JSONDecoder().decode(JSONValue.self, from: Data((text(messages[3])?.stringValue ?? "").utf8))
+         #expect(input["city"] == "Tokyo, Japan" && input["days"] == 3 && input["hotel_near"] == "新宿站 (Shinjuku Station)")
+         #expect(first(input["places"])?["name"] == "浅草寺" && input["start"] == "成田机场")
+@@ -81,14 +81,14 @@ struct QwenRouteTests {
+         #expect(a.places.first?.english == "Senso-ji" && a.hotels.first?.night == 1 && a.area == "Tokyo")
+ 
+         let sent = Mutex(0)
+-        let g = QwenTripGrounder(key: { "k" }, send: { _ in
++        let g = QwenTripGrounder(pack: .zh, key: { "k" }, send: { _ in
+             sent.withLock { $0 += 1 }
+             return (200, stream(goodJSON, sources: false))
+         })
+         await #expect(throws: TripGroundError.noSearch) { try await g.ground(request) }
+-        let noKey = QwenTripGrounder(key: { nil }, send: { _ in (200, Data()) })
++        let noKey = QwenTripGrounder(pack: .zh, key: { nil }, send: { _ in (200, Data()) })
+         await #expect(throws: TripGroundError.notConfigured) { try await noKey.ground(request) }
+-        let http = QwenTripGrounder(key: { "k" }, send: { _ in (500, Data()) })
++        let http = QwenTripGrounder(pack: .zh, key: { "k" }, send: { _ in (500, Data()) })
+         await #expect(throws: TripGroundError.failed) { try await http.ground(request) }
+         #expect(sent.withLock { $0 } == 1)
+     }
+diff --git a/Packages/NovaRealtime/Tests/NovaRealtimeTests/TavilyWebSearchTests.swift b/Packages/NovaRealtime/Tests/NovaRealtimeTests/TavilyWebSearchTests.swift
+index 4fa17ad..801244f 100644
+--- a/Packages/NovaRealtime/Tests/NovaRealtimeTests/TavilyWebSearchTests.swift
++++ b/Packages/NovaRealtime/Tests/NovaRealtimeTests/TavilyWebSearchTests.swift
+@@ -55,7 +55,7 @@ struct TavilyWebSearchTests {
+     func row122() async throws {
+         let tavily = Wire([(200, tavilyOK)]), qwen = Wire([(200, "{}")])
+         let service = LiveWebSearch(tavilyKey: { "tvly-k" }, tavily: TavilyWebSearchClient(key: { "tvly-k" }, send: tavily.send),
+-                                    qwen: QwenWebSearchClient(key: { "q" }, send: qwen.send))
++                                    qwen: QwenWebSearchClient(pack: .zh, key: { "q" }, send: qwen.send))
+         let r = await executor(service, words: "珠海长隆企鹅酒店包含早餐吗").execute(searchCall("珠海长隆企鹅酒店包含早餐吗"))
+         #expect(r.ok, "\(r)")
+         #expect(tavily.urls == ["https://api.tavily.com/search"] && qwen.sent.withLock { $0.isEmpty })
+@@ -67,7 +67,7 @@ struct TavilyWebSearchTests {
+     @Test("T-046zj F-18 §47 row 123: no Tavily key: the Qwen body is §23 item 5's message built from the query and the driver's words, as before")
+     func row123() async throws {
+         let qwen = Wire([(200, #"{"output":[{"type":"message","content":[{"type":"output_text","text":"含早餐"}]}]}"#)])
+-        let client = QwenWebSearchClient(key: { "q" }, send: qwen.send, now: { Date(timeIntervalSince1970: 1_796_000_000) },
++        let client = QwenWebSearchClient(pack: .zh, key: { "q" }, send: qwen.send, now: { Date(timeIntervalSince1970: 1_796_000_000) },
+                                          zone: { TimeZone(identifier: "Asia/Shanghai")! })
+         let service = LiveWebSearch(tavilyKey: { nil }, tavily: TavilyWebSearchClient(key: { nil }), qwen: client)
+         _ = try? await service.search("珠海长隆企鹅酒店 早餐", words: "企鹅酒店有早餐吗", attempt: 1)
+@@ -132,7 +132,7 @@ struct TavilyWebSearchTests {
+     func row128() async {
+         let wire = Wire([(200, #"{"answer":"大三巴牌坊是圣保禄教堂的前壁。","results":[{"title":"t","url":"https://x.example"}]}"#)])
+         let service = LiveWebSearch(tavilyKey: { "k" }, tavily: TavilyWebSearchClient(key: { "k" }, send: wire.send),
+-                                    qwen: QwenWebSearchClient(key: { nil }))
++                                    qwen: QwenWebSearchClient(pack: .zh, key: { nil }))
+         let intro = TripIntro(search: service, clock: ManualClock(), pack: .zh)
+         let card = TripCard(index: 1, placeID: "p", name: "大三巴牌坊", district: nil, km: nil, photoURL: nil, initial: "大",
+                             passed: false, city: "澳门")
+diff --git a/Packages/NovaRealtime/Tests/NovaRealtimeTests/WebSearchClientTests.swift b/Packages/NovaRealtime/Tests/NovaRealtimeTests/WebSearchClientTests.swift
+index 37a869f..90390c8 100644
+--- a/Packages/NovaRealtime/Tests/NovaRealtimeTests/WebSearchClientTests.swift
++++ b/Packages/NovaRealtime/Tests/NovaRealtimeTests/WebSearchClientTests.swift
+@@ -29,7 +29,7 @@ struct WebSearchClientTests {
+     func request() async throws {
+         let sent = Mutex<URLRequest?>(nil)
+         let date = Date(timeIntervalSince1970: 1_793_750_400)  // 2026-11-04 08:00 Asia/Shanghai
+-        let client = QwenWebSearchClient(key: { TestKey.value }, send: { request in
++        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { request in
+             sent.withLock { $0 = request }
+             return (200, Data(Self.stream.utf8))
+         }, now: { date }, zone: { TimeZone(identifier: "Asia/Shanghai")! })
+@@ -84,22 +84,22 @@ struct WebSearchClientTests {
+     @Test("Row 5: HTTP status with its code, an error code in a 200 stream, network, timeout, no key")
+     func errors() async {
+         let errorBody = Data(#"{"code":"AllocationQuota.FreeTierOnly","message":"secret words","request_id":"r"}"#.utf8)
+-        let http = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (403, errorBody) },
++        let http = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (403, errorBody) },
+                                        fallback: QwenFallback())
+         // F-18 §47 (T-046zj review): every model of the chain answering a quota 403 in one call is the chain used up.
+         await #expect(throws: WebSearchError.budget(.quota)) { try await http.search("q", attempt: 1) }
+-        let bare = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (503, Data()) })
++        let bare = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (503, Data()) })
+         await #expect(throws: WebSearchError.http(503, code: nil)) { try await bare.search("q", attempt: 1) }
+         let chunk = Data("data:{\"output\":{}}\ndata:{\"code\":\"InternalError\",\"message\":\"m\"}\n".utf8)
+-        let api = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, chunk) })
++        let api = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, chunk) })
+         await #expect(throws: WebSearchError.api("InternalError")) { try await api.search("q", attempt: 1) }
+-        let down = QwenWebSearchClient(key: { TestKey.value }, send: { _ in throw URLError(.notConnectedToInternet) })
++        let down = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.notConnectedToInternet) })
+         await #expect(throws: WebSearchError.network) { try await down.search("q", attempt: 1) }
+-        let slow = QwenWebSearchClient(key: { TestKey.value }, send: { _ in throw URLError(.timedOut) })
++        let slow = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.timedOut) })
+         await #expect(throws: WebSearchError.timeout) { try await slow.search("q", attempt: 1) }
+         let calls = Mutex(0)
+         for missing in [nil, ""] as [String?] {
+-            let none = QwenWebSearchClient(key: { missing }, send: { _ in calls.withLock { $0 += 1 }; return (200, Data()) })
++            let none = QwenWebSearchClient(pack: .zh, key: { missing }, send: { _ in calls.withLock { $0 += 1 }; return (200, Data()) })
+             await #expect(throws: WebSearchError.notConfigured) { try await none.search("q", attempt: 1) }
+         }
+         #expect(calls.withLock { $0 } == 0)
+@@ -108,7 +108,7 @@ struct WebSearchClientTests {
+     @Test("§18 rows 1, 5, 7: one exchange per request with its attempt, body and counts; errors; never the key")
+     func exchanges() async throws {
+         let seen = Mutex<[WebSearchExchange]>([])
+-        let client = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, Data(Self.stream.utf8)) },
++        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(Self.stream.utf8)) },
+                                          onExchange: { x in seen.withLock { $0.append(x) } })
+         _ = try await client.search("上海后天天气", attempt: 2)
+         let x = try #require(seen.withLock { $0 }.first)
+@@ -124,19 +124,19 @@ struct WebSearchClientTests {
+             ({ @Sendable (_: URLRequest) async throws -> (status: Int, body: Data) in throw URLError(.notConnectedToInternet) }, "network", -1009),
+         ] {
+             let got = Mutex<[WebSearchExchange]>([])
+-            let c = QwenWebSearchClient(key: { TestKey.value }, send: send, onExchange: { x in got.withLock { $0.append(x) } })
++            let c = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: send, onExchange: { x in got.withLock { $0.append(x) } })
+             _ = try? await c.search("q", attempt: 1)
+             let e = try #require(got.withLock { $0 }.first)
+             #expect(e.error == error && e.urlError == url && e.status == nil && e.responseBody == nil)
+         }
+         let got = Mutex<[WebSearchExchange]>([])
+-        let c = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (403, forbidden) }, onExchange: { x in got.withLock { $0.append(x) } },
++        let c = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (403, forbidden) }, onExchange: { x in got.withLock { $0.append(x) } },
+                                     fallback: QwenFallback())
+         _ = try? await c.search("q", attempt: 1)
+         #expect(got.withLock { $0 }.first?.status == 403 && got.withLock { $0 }.first?.responseBody?.contains("FreeTierOnly") == true)
+         // No key: no request, so no exchange.
+         let none = Mutex(0)
+-        let noKey = QwenWebSearchClient(key: { nil }, send: { _ in (200, Data()) }, onExchange: { _ in none.withLock { $0 += 1 } })
++        let noKey = QwenWebSearchClient(pack: .zh, key: { nil }, send: { _ in (200, Data()) }, onExchange: { _ in none.withLock { $0 += 1 } })
+         _ = try? await noKey.search("q", attempt: 1)
+         #expect(none.withLock { $0 } == 0)
+     }
+@@ -146,9 +146,9 @@ struct WebSearchClientTests {
+         let pad = String(repeating: "x", count: 100_000)
+         let big = "data:{\"pad\":\"\(pad)\"}\n" + Self.stream
+         let seen = Mutex<[WebSearchExchange]>([])
+-        let on = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) },
++        let on = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) },
+                                      onExchange: { x in seen.withLock { $0.append(x) } })
+-        let off = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) })
++        let off = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) })
+         let a = try await on.search("q", attempt: 1)
+         let b = try await off.search("q", attempt: 1)
+         #expect(a == b && a.sources.count == 2)
+@@ -158,7 +158,7 @@ struct WebSearchClientTests {
+     @Test("§19 item 3, §20 row 1: the date sentence and the web_search tool (§41) are in every request")
+     func forced() {
+         #expect(QwenWebSearchClient.forcedSearch && QwenWebSearchClient.searchStrategy == "turbo" && QwenWebSearchClient.enableSource)
+-        let client = QwenWebSearchClient(key: { TestKey.value })
++        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value })
+         let one = client.request("上海后天（2026年11月6日）天气", key: "k").httpBody
+         let two = client.request("上海后天（2026年11月6日）天气", key: "k").httpBody
+         let body = String(decoding: one ?? Data(), as: UTF8.self)
+@@ -171,7 +171,7 @@ struct WebSearchClientTests {
+     @Test("§22 rows 1-2: web_search (§41) on first attempt and retry; HTTP 400 with a code is one request, no other strategy")
+     func turbo() async {
+         let bodies = Mutex<[String]>([])
+-        let client = QwenWebSearchClient(key: { TestKey.value }, send: { request in
++        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { request in
+             bodies.withLock { $0.append(String(decoding: request.httpBody ?? Data(), as: UTF8.self)) }
+             return (400, Data(#"{"code":"InvalidParameter","message":"m"}"#.utf8))
+         })
+@@ -190,14 +190,16 @@ struct WebSearchClientTests {
+     func freshPrompt() throws {
+         let zone = TimeZone(identifier: "America/New_York")!
+         let date = Date(timeIntervalSince1970: 1_798_761_600)  // 2027-01-01T00:00Z → December 31, 2026 in New York
+-        let client = QwenWebSearchClient(key: { "k" }, now: { date }, zone: { zone })
++        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, now: { date }, zone: { zone })
+         let first = try JSONDecoder().decode(JSONValue.self, from: client.request("q", key: "k").httpBody ?? Data())
+         let retry = try JSONDecoder().decode(JSONValue.self, from: client.request("q", key: "k").httpBody ?? Data())
+         #expect(first == retry)
+         guard case .array(let messages)? = first["input"], messages.count == 4 else { Issue.record("no messages"); return }
+         #expect(messages[2]["content"] == "Today is December 31, 2026 in America/New_York.")
+-        let system = QwenWebSearchClient.instruction(now: date, zone: zone)
++        let system = QwenWebSearchClient.instruction(now: date, zone: zone, pack: .zh)
+         #expect(system == "You are a helpful assistant. Answer as concisely as possible. Knowledge cutoff: December 31, 2026.")
+         for banned in ["查不到", "必须", "中文"] { #expect(!system.contains(banned), "\(banned)") }
++        // F-27 (T-096i): the copied FreshPrompt text is the same in every pack.
++        #expect(QwenWebSearchClient.instruction(now: date, zone: zone, pack: .en) == system)
+     }
+ }
+diff --git a/Packages/NovaServices/Sources/NovaServices/AmapWeb/AmapRouteEngine.swift b/Packages/NovaServices/Sources/NovaServices/AmapWeb/AmapRouteEngine.swift
+index 148e86c..22d8518 100644
+--- a/Packages/NovaServices/Sources/NovaServices/AmapWeb/AmapRouteEngine.swift
++++ b/Packages/NovaServices/Sources/NovaServices/AmapWeb/AmapRouteEngine.swift
+@@ -428,9 +428,8 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
+     }
+ 
+     /// F-26 §5 item 8 (T-095e): English mode asks `/v5/direction/driving` with `language=en` and
+-    /// `show_fields=cost,navi,polyline` (v3 ignores `language`).
+-    static func englishRequest(from: GeoCoordinate, to: GeoCoordinate, key: String,
+-                               language: String = LanguagePack.en.amap.language) -> URLRequest {
++    /// `show_fields=cost,navi,polyline` (v3 ignores `language`). `language`: the run's pack's `amap.language`.
++    static func englishRequest(from: GeoCoordinate, to: GeoCoordinate, key: String, language: String) -> URLRequest {
+         var components = URLComponents(string: AmapWebClient.host + "/v5/direction/driving")!
+         components.queryItems = [
+             URLQueryItem(name: "key", value: key),
+diff --git a/Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift b/Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift
+index 0f508a4..fc38c94 100644
+--- a/Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift
++++ b/Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift
+@@ -18,12 +18,13 @@ public enum MusicCountry: String, Sendable, Hashable, CaseIterable {
+         saved.flatMap(MusicCountry.init(rawValue:)) ?? .default
+     }
+ 
+-    public var label: String {
++    /// The picker label in the run's pack (F-27 §4 item 2, T-096i).
++    public func label(_ pack: LanguagePack) -> String {
+         switch self {
+-        case .jp: LanguagePack.zh.settings.japan
+-        case .hk: LanguagePack.zh.settings.hongKong
+-        case .tw: LanguagePack.zh.settings.taiwan
+-        case .us: LanguagePack.zh.settings.unitedStates
++        case .jp: pack.settings.japan
++        case .hk: pack.settings.hongKong
++        case .tw: pack.settings.taiwan
++        case .us: pack.settings.unitedStates
+         }
+     }
+ }
+diff --git a/Packages/NovaServices/Sources/NovaServices/OpenMeteo/OpenMeteoClient.swift b/Packages/NovaServices/Sources/NovaServices/OpenMeteo/OpenMeteoClient.swift
+index fa8ca72..0b1384b 100644
+--- a/Packages/NovaServices/Sources/NovaServices/OpenMeteo/OpenMeteoClient.swift
++++ b/Packages/NovaServices/Sources/NovaServices/OpenMeteo/OpenMeteoClient.swift
+@@ -70,6 +70,9 @@ public struct OpenMeteoClient: DailyForecastService, PlaceLookup {
+     }
+ 
+     /// F-27 §3 (T-096f): the zh pack's `openMeteo.language` whatever the app language, as before.
++    // A source code (`zh`), not text: the lookup reads the source in Chinese in every app language and its names are
++    // put into the app language afterwards (F-26, T-096f).
++    // T-096i: understanding only: the source's own language code, the same in every app language (see above).
+     static let language = LanguagePack.zh.openMeteo.language
+ 
+     /// §26 item 2: `name`, `countryCode`, `count=10`, `language=zh`. An empty result is `[]`.
+diff --git a/Packages/NovaServices/Sources/NovaServices/OpenStreetMap/OsrmInstructions.swift b/Packages/NovaServices/Sources/NovaServices/OpenStreetMap/OsrmInstructions.swift
+index 3f0980a..fd6e868 100644
+--- a/Packages/NovaServices/Sources/NovaServices/OpenStreetMap/OsrmInstructions.swift
++++ b/Packages/NovaServices/Sources/NovaServices/OpenStreetMap/OsrmInstructions.swift
+@@ -114,6 +114,7 @@ enum OsrmInstructions {
+         if name == stepRef { name = "" }
+         if let stepRef { name = name.replacingOccurrences(of: " (" + stepRef + ")", with: "") }
+         if !name.isEmpty, !ref.isEmpty, name != ref {
++            // T-096i: OSRM's own `name and ref` phrase key and its placeholders-only fallback, no words of the app.
+             return tokenize(table(language, "phrase")?["name and ref"] as? String ?? "{name} ({ref})", ["name": name, "ref": ref])
+         }
+         if name.isEmpty, !ref.isEmpty { return ref }
+diff --git a/Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PhotonPlaceSearch.swift b/Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PhotonPlaceSearch.swift
+index b854ee3..8eb1bf4 100644
+--- a/Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PhotonPlaceSearch.swift
++++ b/Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PhotonPlaceSearch.swift
+@@ -74,6 +74,7 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
+     /// §52 item 10: the bracket part is searched only when it has no CJK character; otherwise the outer part
+     /// (「New Chitose Airport (新千岁机场)」 → shown 新千岁机场, searched New Chitose Airport).
+     static func split(_ name: String) -> (shown: String?, query: String) {
++        // T-096i: understanding only: full-width brackets of a source's name are read as plain ones.
+         let s = name.replacingOccurrences(of: "（", with: "(").replacingOccurrences(of: "）", with: ")")
+             .trimmingCharacters(in: .whitespaces)
+         guard s.hasSuffix(")"), let open = s.lastIndex(of: "(") else { return (nil, s) }
+diff --git a/Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift b/Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift
+index aed9e9c..77e174b 100644
+--- a/Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift
++++ b/Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift
+@@ -65,11 +65,15 @@ public final class QWeatherClient: ViewForecastService, @unchecked Sendable {
+ 
+     /// F-27 §3 (T-096f): the zh pack's `qweather.lang` whatever the app language, as before (the words are put
+     /// into the app language after the lookup, F-26).
++    // A source code (`zh`), not text: 和风's country names are matched against the Chinese `source.*` words, and the
++    // words are put into the app language after the lookup (F-26, T-096f).
++    // T-096i: understanding only: the source's own language code, the same in every app language (see above).
+     static let lang = LanguagePack.zh.qweather.lang
+ 
+     // MARK: Weather (§31 item 3)
+ 
+     public func forecast(latitude: Double, longitude: Double, request: ForecastRequest) async throws -> DailyForecast {
++        // T-096i: a URL path (`/<lat>/<lon>`), not text.
+         let at = "/\(String(format: "%.2f", latitude))/\(String(format: "%.2f", longitude))"
+         let common = [URLQueryItem(name: "localTime", value: "true"), URLQueryItem(name: "lang", value: Self.lang)]
+         switch request {
+diff --git a/Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift b/Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift
+index e866f97..d761e93 100644
+--- a/Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift
++++ b/Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift
+@@ -26,8 +26,11 @@ public final class SimulatedVehicle: VehicleControlPort {
+     }
+ 
+     private let state: Mutex<State>
++    /// F-27 §4 item 2 (T-096i): the run's pack; the reasons go to the model as `detail` (results.json `services.vehicle*`).
++    private let pack: LanguagePack
+ 
+-    public init(climate: ClimateState = .default, cabin: CabinState = .default) {
++    public init(pack: LanguagePack, climate: ClimateState = .default, cabin: CabinState = .default) {
++        self.pack = pack
+         state = Mutex(State(climate: climate, cabin: cabin))
+     }
+ 
+@@ -56,7 +59,8 @@ public final class SimulatedVehicle: VehicleControlPort {
+     public func setCabinTemperature(_ celsius: Double) async -> VehicleActionResult<ClimateState> {
+         mutate(.setTemperature) { c in
+             guard celsius.isFinite, (ClimateLimits.minTemperatureC...ClimateLimits.maxTemperatureC).contains(celsius) else {
+-                return .invalidArgument("temperature \(celsius) outside \(ClimateLimits.minTemperatureC)..\(ClimateLimits.maxTemperatureC)")
++                return .invalidArgument(pack.services.vehicleTemperatureOutside(celsius: celsius, min: ClimateLimits.minTemperatureC,
++                                                                                 max: ClimateLimits.maxTemperatureC))
+             }
+             var next = c
+             next.targetTemperatureCelsius = celsius
+@@ -66,7 +70,7 @@ public final class SimulatedVehicle: VehicleControlPort {
+ 
+     public func changeCabinTemperature(_ delta: Double) async -> VehicleActionResult<ClimateState> {
+         mutate(.changeTemperature) { c in
+-            guard delta.isFinite else { return .invalidArgument("temperature delta must be a finite number") }
++            guard delta.isFinite else { return .invalidArgument(pack.services.vehicleTemperatureDeltaNotFinite) }
+             let wanted = c.targetTemperatureCelsius + delta
+             let bounded = min(max(wanted, ClimateLimits.minTemperatureC), ClimateLimits.maxTemperatureC)
+             var next = c
+@@ -78,7 +82,8 @@ public final class SimulatedVehicle: VehicleControlPort {
+     public func setFanLevel(_ level: Int) async -> VehicleActionResult<ClimateState> {
+         mutate(.setFan) { c in
+             guard (ClimateLimits.minFanLevel...ClimateLimits.maxFanLevel).contains(level) else {
+-                return .invalidArgument("fan level \(level) outside \(ClimateLimits.minFanLevel)..\(ClimateLimits.maxFanLevel)")
++                return .invalidArgument(pack.services.vehicleFanOutside(level: level, min: ClimateLimits.minFanLevel,
++                                                                        max: ClimateLimits.maxFanLevel))
+             }
+             var next = c
+             next.fanLevel = level
+@@ -107,9 +112,9 @@ public final class SimulatedVehicle: VehicleControlPort {
+                 let name = operation.rawValue
+                 switch injected {
+                 case .unsupported: return .unsupported(name)
+-                case .unavailable: return .unavailable("simulated: \(name) unavailable")
+-                case .permissionDenied: return .permissionDenied("simulated: \(name) not permitted")
+-                case .executionFailure: return .failure("simulated: \(name) execution failed")
++                case .unavailable: return .unavailable(pack.services.vehicleUnavailable(name: name))
++                case .permissionDenied: return .permissionDenied(pack.services.vehicleNotPermitted(name: name))
++                case .executionFailure: return .failure(pack.services.vehicleExecutionFailed(name: name))
+                 }
+             }
+             let outcome = block(s.climate)
+@@ -124,11 +129,12 @@ public final class SimulatedVehicle: VehicleControlPort {
+     // MARK: Cabin
+ 
+     public func setWindows(_ windows: Set<WindowID>, openPercent: Int) async -> VehicleActionResult<CabinState> {
+-        if state.withLock({ $0.windowsFail }) { return .failure("simulated: window execution failed") }
++        if state.withLock({ $0.windowsFail }) { return .failure(pack.services.vehicleWindowFailed) }
+         return mutateCabin { c in
+-            if windows.isEmpty { return .invalidArgument("no window selected") }
++            if windows.isEmpty { return .invalidArgument(pack.services.vehicleNoWindow) }
+             guard (CabinLimits.windowMin...CabinLimits.windowMax).contains(openPercent) else {
+-                return .invalidArgument("window percent \(openPercent) outside \(CabinLimits.windowMin)..\(CabinLimits.windowMax)")
++                return .invalidArgument(pack.services.vehicleWindowOutside(percent: openPercent, min: CabinLimits.windowMin,
++                                                                           max: CabinLimits.windowMax))
+             }
+             var next = c
+             for w in windows { next.windows[w] = openPercent }
+@@ -137,9 +143,9 @@ public final class SimulatedVehicle: VehicleControlPort {
+     }
+ 
+     public func changeWindows(_ windows: Set<WindowID>, deltaPercent: Int) async -> VehicleActionResult<CabinState> {
+-        if state.withLock({ $0.windowsFail }) { return .failure("simulated: window execution failed") }
++        if state.withLock({ $0.windowsFail }) { return .failure(pack.services.vehicleWindowFailed) }
+         return mutateCabin { c in
+-            if windows.isEmpty { return .invalidArgument("no window selected") }
++            if windows.isEmpty { return .invalidArgument(pack.services.vehicleNoWindow) }
+             var next = c
+             var limited = false
+             for w in windows {
+@@ -156,7 +162,7 @@ public final class SimulatedVehicle: VehicleControlPort {
+     public func setSeatHeight(_ seat: SeatID, level: Int) async -> VehicleActionResult<CabinState> {
+         mutateCabin { c in
+             guard (CabinLimits.seatMin...CabinLimits.seatMax).contains(level) else {
+-                return .invalidArgument("seat level \(level) outside \(CabinLimits.seatMin)..\(CabinLimits.seatMax)")
++                return .invalidArgument(pack.services.vehicleSeatOutside(level: level, min: CabinLimits.seatMin, max: CabinLimits.seatMax))
+             }
+             var next = c
+             next.seatHeights[seat] = level
+diff --git a/Packages/NovaServices/Tests/NovaServicesTests/ServicePackSettingsTests.swift b/Packages/NovaServices/Tests/NovaServicesTests/ServicePackSettingsTests.swift
+index 15723fd..be908f2 100644
+--- a/Packages/NovaServices/Tests/NovaServicesTests/ServicePackSettingsTests.swift
++++ b/Packages/NovaServices/Tests/NovaServicesTests/ServicePackSettingsTests.swift
+@@ -22,7 +22,7 @@ struct ServicePackSettingsTests {
+     func amapRoute() {
+         let request = AmapRouteEngine.englishRequest(from: GeoCoordinate(latitude: 22.27, longitude: 113.5, datum: .gcj02),
+                                                      to: GeoCoordinate(latitude: 22.28, longitude: 113.51, datum: .gcj02),
+-                                                     key: "k")
++                                                     key: "k", language: LanguagePack.en.amap.language)
+         #expect(request.url?.absoluteString.contains("language=en") == true)
+     }
+ 
+diff --git a/Packages/NovaServices/Tests/NovaServicesTests/VehicleGoldenTests.swift b/Packages/NovaServices/Tests/NovaServicesTests/VehicleGoldenTests.swift
+index 89771c4..e20eac9 100644
+--- a/Packages/NovaServices/Tests/NovaServicesTests/VehicleGoldenTests.swift
++++ b/Packages/NovaServices/Tests/NovaServicesTests/VehicleGoldenTests.swift
+@@ -9,7 +9,7 @@ import NovaTools
+ 
+ struct Car {
+     let port: SimulatedVehicle
+-    init(port: SimulatedVehicle = SimulatedVehicle()) { self.port = port }
++    init(port: SimulatedVehicle = SimulatedVehicle(pack: .zh)) { self.port = port }
+     var window: WindowToolHandler { WindowToolHandler(port: port) }
+     var seat: SeatToolHandler { SeatToolHandler(port: port) }
+     var climate: ClimateToolHandler { ClimateToolHandler(port: port) }
+@@ -146,7 +146,7 @@ struct SeatGoldenTests {
+ struct ClimateGoldenTests {
+     @Test("F-11 power on reads back the state, chip and ranges")
+     func powerOn() async {
+-        let car = Car(port: SimulatedVehicle(climate: ClimateState(powerOn: false, targetTemperatureCelsius: 22, fanLevel: 3)))
++        let car = Car(port: SimulatedVehicle(pack: .zh, climate: ClimateState(powerOn: false, targetTemperatureCelsius: 22, fanLevel: 3)))
+         let o = await car.c(["action": "power_on"])
+         #expect(o.result.ok && o.result.data["power_on"] == true && o.result.data["temperature_c"] == .double(22))
+         #expect(o.result.data["fan_level"] == 3 && o.result.data["limit_reached"] == false)
+diff --git a/scripts/gates/pack_global_baseline.txt b/scripts/gates/pack_global_baseline.txt
+index 58ea9dc..5b43541 100644
+--- a/scripts/gates/pack_global_baseline.txt
++++ b/scripts/gates/pack_global_baseline.txt
+@@ -1,6 +1,4 @@
+ # check_pack_global.py baseline (T-096i remaining work; only shrinks; done when empty)
+-english|App/NovaDrive/AgentRuntime.swift|model.toolLine = "\(call.name) → \(result.ok ? "ok" : (result.code?.rawValue ?? "failed"))"
+-english|App/NovaDrive/NovaDriveApp.swift|let line = outcome.chip ?? "✗ \(outcome.result.code?.rawValue ?? "failed")"
+ english|Packages/NovaCore/Sources/NovaAgent/Persona/AgentSetup.swift|parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).description", text: tool.description))
+ english|Packages/NovaCore/Sources/NovaAgent/Persona/AgentSetup.swift|parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).schema",
+ english|Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift|case .panelCloseTap(let panel): return ["\(ms) panel close tap \(panel.rawValue)"]
+@@ -30,29 +28,6 @@ english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|re
+ english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|return VehicleArgs.rejected(.invalidValue, "set_height needs a whole-number level")
+ english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|return VehicleArgs.rejected(.invalidValue, "set_temperature needs a numeric value")
+ english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|return VehicleArgs.rejected(.missingValue, "adjust_height needs a signed whole-number step")
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenFallback.swift|public static let freeQuotaMessage = "Free quota exhausted"
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift|lines.append("(0) None of the above")
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift|parts.append("Answer with one line per mention: `<mention number>: <option number>`.")
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift|public static let instruction = "Select the entity which best describes the mention."
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift|+ "english (string)), and area (string). Output the result as a JSON string."
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift|+ "minutes (integer), importance (integer)), hotels (array of objects: night (integer), name (string), "
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift|public static let jsonSystem = "You need to extract the places (array of objects: name (string), english (string), "
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift|public static let searchSystem = "You are a helpful assistant."
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift|"Today is \(englishDate(now: now, zone: zone)) in \(zone.identifier)."
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift|"You are a helpful assistant. Answer as concisely as possible. Knowledge cutoff: \(englishDate(now: now, zone: zone))."
+-english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift|public static let dateQuestion = "What's today's date?"
+-english|Packages/NovaServices/Sources/NovaServices/OpenStreetMap/OsrmInstructions.swift|return tokenize(table(language, "phrase")?["name and ref"] as? String ?? "{name} ({ref})", ["name": name, "ref": ref])
+-english|Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift|let at = "/\(String(format: "%.2f", latitude))/\(String(format: "%.2f", longitude))"
+-english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|case .executionFailure: return .failure("simulated: \(name) execution failed")
+-english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|case .permissionDenied: return .permissionDenied("simulated: \(name) not permitted")
+-english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|guard delta.isFinite else { return .invalidArgument("temperature delta must be a finite number") }
+-english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|if state.withLock({ $0.windowsFail }) { return .failure("simulated: window execution failed") }
+-english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|if windows.isEmpty { return .invalidArgument("no window selected") }
+-english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|return .invalidArgument("fan level \(level) outside \(ClimateLimits.minFanLevel)..\(ClimateLimits.maxFanLevel)")
+-english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|return .invalidArgument("seat level \(level) outside \(CabinLimits.seatMin)..\(CabinLimits.seatMax)")
+-english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|return .invalidArgument("window percent \(openPercent) outside \(CabinLimits.windowMin)..\(CabinLimits.windowMax)")
+-pack|App/NovaDrive/SettingsView.swift|Text(verbatim: LanguagePack.zh.name).tag(AppLanguage.zh.rawValue)
+-pack|Packages/NovaAsrSherpa/Sources/NovaAsrSherpa/SherpaTranscriber.swift|continuation.yield(.failed(id, reason: LanguagePack.zh.speechModels.recognitionError))
+ pack|Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift|let en = LanguagePack.en.format
+ pack|Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift|let w = LanguagePack.zh.format.weekdays.firstIndex(of: parts[1]) else { return zh }
+ pack|Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift|let zh = LanguagePack.zh.format
+@@ -138,48 +113,6 @@ pack|Packages/NovaCore/Sources/NovaTools/Media/PreviewAdvice.swift|public static
+ pack|Packages/NovaCore/Sources/NovaTools/Media/PreviewAdvice.swift|public static let network = LanguagePack.zh.result.previewNetwork
+ pack|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|static let failureInstruction = LanguagePack.zh.result.vehicleFailureInstruction
+ pack|Packages/NovaCore/Sources/NovaTools/Vision/CameraQuestionHandler.swift|private static let dropped = ToolResult.failure(.superseded, advice: LanguagePack.zh.result.cameraSupersededAdvice)
+-pack|Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift|let negations = LanguagePack.zh.claim.negations
+-pack|Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift|public static let fallbackLineText = LanguagePack.zh.spoken.didNotCatch
+-pack|Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift|public static let reaskText = LanguagePack.zh.reask.plain
+-pack|Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift|public static let tapText = LanguagePack.zh.connection.disconnectedTapToReconnect
+-pack|Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift|public static let wakeText = LanguagePack.zh.connection.disconnectedSayHeyNova
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift|case .downloading: LanguagePack.zh.speaker.modelDownloading
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift|case .failed: LanguagePack.zh.speaker.modelDownloadFailed
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift|case .unsupportedSystem: LanguagePack.zh.speaker.needsIOS26
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift|public static let speech = LanguagePack.zh.speaker.notEnrolledNotSent
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift|public static let wake = LanguagePack.zh.speaker.notEnrolledNoWake
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .clipped: LanguagePack.zh.speaker.tooLoudTheSound
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .cohortMissing: LanguagePack.zh.speaker.voiceComparisonDataMissing
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .disagree: LanguagePack.zh.speaker.notSamePerson
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .invalidModel: LanguagePack.zh.speaker.theVoiceIdModel
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .invalidModel: [LanguagePack.zh.speaker.setUpVoiceId, LanguagePack.zh.speaker.deleteVoiceId]
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .modelUnavailable: LanguagePack.zh.speaker.voiceIdModelUnavailable
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .noEmbedding: LanguagePack.zh.speaker.couldNotExtractA
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .noisy: LanguagePack.zh.speaker.tooNoisyTryAgain
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .notEnrolled: LanguagePack.zh.speaker.notSetUp
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .notEnrolled: [LanguagePack.zh.speaker.setUpVoiceId]
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .ready(let n): LanguagePack.zh.speaker.enrolledComparedWithPublic(count: n)
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .ready, .cohortMissing: [LanguagePack.zh.speaker.setUpAgain, LanguagePack.zh.speaker.deleteVoiceId]
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .tooShort: LanguagePack.zh.speaker.lessThan8Seconds
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .wrongCount: LanguagePack.zh.speaker.all3SentencesAre
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|public static let switchText = LanguagePack.zh.speaker.onOnlyTheEnrolled
+-pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|public static let unavailableChip = LanguagePack.zh.speaker.voiceIdUnavailableYou
+-pack|Packages/NovaCore/Sources/NovaVoice/Uplink/SpeechUplinkGate.swift|lastRejection = classifications.last?.result.topNonSpeech ?? LanguagePack.zh.audioTest.notSpeech
+-pack|Packages/NovaCore/Sources/NovaVoice/Wake/WakePhrase.swift|keywordsFile(boost: boost, threshold: threshold, pack: LanguagePack.zh)
+-pack|Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift|case .denied, .restricted: LanguagePack.zh.settings.notAllowed
+-pack|Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift|case .notDetermined: LanguagePack.zh.settings.notAsked
+-pack|Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift|default: LanguagePack.zh.settings.allowed
+-pack|Packages/NovaRealtime/Sources/NovaRealtime/Codec/QwenRealtimeCodec.swift|public static let defaultVoice = LanguagePack.zh.voice.qwen
+-pack|Packages/NovaRealtime/Sources/NovaRealtime/Codec/QwenRealtimeCodec.swift|public static let englishVoice = LanguagePack.en.voice.qwen
+-pack|Packages/NovaServices/Sources/NovaServices/AmapWeb/AmapRouteEngine.swift|language: String = LanguagePack.en.amap.language) -> URLRequest {
+-pack|Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift|case .hk: LanguagePack.zh.settings.hongKong
+-pack|Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift|case .jp: LanguagePack.zh.settings.japan
+-pack|Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift|case .tw: LanguagePack.zh.settings.taiwan
+-pack|Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift|case .us: LanguagePack.zh.settings.unitedStates
+-pack|Packages/NovaServices/Sources/NovaServices/OpenMeteo/OpenMeteoClient.swift|static let language = LanguagePack.zh.openMeteo.language
+-pack|Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift|static let lang = LanguagePack.zh.qweather.lang
+-punct|App/NovaDrive/AgentRuntime.swift|text[open.upperBound...].firstRange(of: "」").map { String(text[open.upperBound..<$0.lowerBound]) }
+-punct|App/NovaDrive/AgentRuntime.swift|} else if let name = text.firstRange(of: "「").flatMap({ open in
+ punct|Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift|if let trip { return Phrasebook.tripPlace(trip).text(language) + (area.isEmpty ? "" : (language == .zh ? "，" : ", ") + area) }
+ punct|Packages/NovaCore/Sources/NovaAgent/Memory/ExchangeMemory.swift|let text = Self.summaryText(lines.joined(separator: language == .zh ? "；" : "; "), language: language)
+ punct|Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift|return String(body.prefix(8_000)) + "…" + String(body.suffix(24_000))
+@@ -215,8 +148,3 @@ punct|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|let q = Ar
+ punct|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|public var text: String { windows.joined(separator: " … ") }
+ punct|Packages/NovaCore/Sources/NovaTools/LiveInfo/SearchDate.swift|let removed = Set("「」[]{}")
+ punct|Packages/NovaCore/Sources/NovaTools/LiveInfo/SearchDate.swift|out.insert(contentsOf: "（\(target.long)）", at: range.upperBound)
+-punct|Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift|return marked.split(whereSeparator: { "。！？!?；;\n，,、：:".contains($0) }).map(String.init)
+-punct|Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift|return text.split(whereSeparator: { "。！？!?；;\n".contains($0) }).map(String.init)
+-punct|Packages/NovaCore/Sources/NovaVoice/Speech/ClauseSegmenter.swift|static let hard: Set<Character> = ["。", "！", "？", "!", "?", "；", ";", "…", "\n"]
+-punct|Packages/NovaCore/Sources/NovaVoice/Speech/ClauseSegmenter.swift|static let soft: Set<Character> = ["，", ",", "、", "：", ":"]
+-punct|Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PhotonPlaceSearch.swift|let s = name.replacingOccurrences(of: "（", with: "(").replacingOccurrences(of: "）", with: ")")
+diff --git a/scripts/gates/tests/test_search_eval.py b/scripts/gates/tests/test_search_eval.py
+index 9789044..8a10897 100644
+--- a/scripts/gates/tests/test_search_eval.py
++++ b/scripts/gates/tests/test_search_eval.py
+@@ -37,10 +37,14 @@ class PromptTests(unittest.TestCase):
+ 
+     def test_s1_is_the_app_system_text(self):
+         # F-18 §24 (T-046m): the app now sends S1; S0 keeps the pre-§24 text for comparison.
+-        swift = (ROOT / "Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift").read_text(encoding="utf-8")
+-        literal = re.search(r'"(You are a helpful assistant\. Answer as concisely as possible\. Knowledge cutoff: )\\\(englishDate\(now: now, zone: zone\)\)\."', swift)
+-        self.assertIsNotNone(literal, "QwenWebSearchClient.instruction changed: update run.py S1")
+-        self.assertIn('"What\'s today\'s date?"', swift)
++        # F-27 (T-096i): QwenWebSearchClient reads the texts from the pack's prompts (the same in every pack).
++        for code in ("en", "zh"):
++            prompts = ROOT / "specs/contracts/languages" / code / "prompts"
++            system = (prompts / "qwen-search-system.txt").read_text(encoding="utf-8")
++            literal = re.fullmatch(r"(You are a helpful assistant\. Answer as concisely as possible\. Knowledge cutoff: )\{date\}\.\n?", system)
++            self.assertIsNotNone(literal, "QwenWebSearchClient.instruction changed: update run.py S1")
++            self.assertEqual((prompts / "qwen-search-date-question.txt").read_text(encoding="utf-8").strip(), "What's today's date?")
++            self.assertEqual((prompts / "qwen-search-date-answer.txt").read_text(encoding="utf-8").strip(), "Today is {date} in {zone}.")
+         msgs = se.messages("S1", QUESTION, TODAY, ZONE)
+         self.assertEqual(msgs[0], {"role": "system", "text": f"{literal.group(1)}November 05, 2026."})
+         self.assertEqual([m["role"] for m in msgs], ["system", "user", "assistant", "user"])
+diff --git a/specs/contracts/languages/en/prompts/qwen-ground-json.txt b/specs/contracts/languages/en/prompts/qwen-ground-json.txt
+new file mode 100644
+index 0000000..f503abd
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-ground-json.txt
+@@ -0,0 +1 @@
++You need to extract the places (array of objects: name (string), english (string), minutes (integer), importance (integer)), hotels (array of objects: night (integer), name (string), english (string)), and area (string). Output the result as a JSON string.
+diff --git a/specs/contracts/languages/en/prompts/qwen-ground-search.txt b/specs/contracts/languages/en/prompts/qwen-ground-search.txt
+new file mode 100644
+index 0000000..64e0dbc
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-ground-search.txt
+@@ -0,0 +1 @@
++You are a helpful assistant.
+diff --git a/specs/contracts/languages/en/prompts/qwen-picker-answer.txt b/specs/contracts/languages/en/prompts/qwen-picker-answer.txt
+new file mode 100644
+index 0000000..a210ff9
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-picker-answer.txt
+@@ -0,0 +1 @@
++Answer with one line per mention: `<mention number>: <option number>`.
+diff --git a/specs/contracts/languages/en/prompts/qwen-picker-city.txt b/specs/contracts/languages/en/prompts/qwen-picker-city.txt
+new file mode 100644
+index 0000000..af5576f
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-picker-city.txt
+@@ -0,0 +1 @@
++(city: {city})
+diff --git a/specs/contracts/languages/en/prompts/qwen-picker-instruction.txt b/specs/contracts/languages/en/prompts/qwen-picker-instruction.txt
+new file mode 100644
+index 0000000..d8dab97
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-picker-instruction.txt
+@@ -0,0 +1 @@
++Select the entity which best describes the mention.
+diff --git a/specs/contracts/languages/en/prompts/qwen-picker-mention.txt b/specs/contracts/languages/en/prompts/qwen-picker-mention.txt
+new file mode 100644
+index 0000000..7e43280
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-picker-mention.txt
+@@ -0,0 +1 @@
++Mention {number}: {name}
+diff --git a/specs/contracts/languages/en/prompts/qwen-picker-none.txt b/specs/contracts/languages/en/prompts/qwen-picker-none.txt
+new file mode 100644
+index 0000000..66f2922
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-picker-none.txt
+@@ -0,0 +1 @@
++(0) None of the above
+diff --git a/specs/contracts/languages/en/prompts/qwen-search-date-answer.txt b/specs/contracts/languages/en/prompts/qwen-search-date-answer.txt
+new file mode 100644
+index 0000000..86f90f7
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-search-date-answer.txt
+@@ -0,0 +1 @@
++Today is {date} in {zone}.
+diff --git a/specs/contracts/languages/en/prompts/qwen-search-date-question.txt b/specs/contracts/languages/en/prompts/qwen-search-date-question.txt
+new file mode 100644
+index 0000000..268d7d6
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-search-date-question.txt
+@@ -0,0 +1 @@
++What's today's date?
+diff --git a/specs/contracts/languages/en/prompts/qwen-search-system.txt b/specs/contracts/languages/en/prompts/qwen-search-system.txt
+new file mode 100644
+index 0000000..85cce2f
+--- /dev/null
++++ b/specs/contracts/languages/en/prompts/qwen-search-system.txt
+@@ -0,0 +1 @@
++You are a helpful assistant. Answer as concisely as possible. Knowledge cutoff: {date}.
+diff --git a/specs/contracts/languages/en/results.json b/specs/contracts/languages/en/results.json
+index 5b4feff..50b4105 100644
+--- a/specs/contracts/languages/en/results.json
++++ b/specs/contracts/languages/en/results.json
+@@ -197,6 +197,16 @@
+   "result.window.stateEach": "Now {list}",
+   "result.window.stateEachClosed": "{name} is closed",
+   "result.window.stateEachOpen": "{name} is open to {value}%",
++  "services.vehicleTemperatureOutside": "temperature {celsius} outside {min}..{max}",
++  "services.vehicleTemperatureDeltaNotFinite": "temperature delta must be a finite number",
++  "services.vehicleFanOutside": "fan level {level} outside {min}..{max}",
++  "services.vehicleUnavailable": "simulated: {name} unavailable",
++  "services.vehicleNotPermitted": "simulated: {name} not permitted",
++  "services.vehicleExecutionFailed": "simulated: {name} execution failed",
++  "services.vehicleWindowFailed": "simulated: window execution failed",
++  "services.vehicleNoWindow": "no window selected",
++  "services.vehicleWindowOutside": "window percent {percent} outside {min}..{max}",
++  "services.vehicleSeatOutside": "seat level {level} outside {min}..{max}",
+   "result.timeZoneAdvice": "time_zone takes an IANA time zone name, for example Asia/Tokyo.",
+   "format.hours": "{hours} h",
+   "format.hoursMinutes": "{hours} h {minutes} min",
+diff --git a/specs/contracts/languages/zh/prompts/qwen-ground-json.txt b/specs/contracts/languages/zh/prompts/qwen-ground-json.txt
+new file mode 100644
+index 0000000..f503abd
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-ground-json.txt
+@@ -0,0 +1 @@
++You need to extract the places (array of objects: name (string), english (string), minutes (integer), importance (integer)), hotels (array of objects: night (integer), name (string), english (string)), and area (string). Output the result as a JSON string.
+diff --git a/specs/contracts/languages/zh/prompts/qwen-ground-search.txt b/specs/contracts/languages/zh/prompts/qwen-ground-search.txt
+new file mode 100644
+index 0000000..64e0dbc
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-ground-search.txt
+@@ -0,0 +1 @@
++You are a helpful assistant.
+diff --git a/specs/contracts/languages/zh/prompts/qwen-picker-answer.txt b/specs/contracts/languages/zh/prompts/qwen-picker-answer.txt
+new file mode 100644
+index 0000000..a210ff9
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-picker-answer.txt
+@@ -0,0 +1 @@
++Answer with one line per mention: `<mention number>: <option number>`.
+diff --git a/specs/contracts/languages/zh/prompts/qwen-picker-city.txt b/specs/contracts/languages/zh/prompts/qwen-picker-city.txt
+new file mode 100644
+index 0000000..af5576f
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-picker-city.txt
+@@ -0,0 +1 @@
++(city: {city})
+diff --git a/specs/contracts/languages/zh/prompts/qwen-picker-instruction.txt b/specs/contracts/languages/zh/prompts/qwen-picker-instruction.txt
+new file mode 100644
+index 0000000..d8dab97
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-picker-instruction.txt
+@@ -0,0 +1 @@
++Select the entity which best describes the mention.
+diff --git a/specs/contracts/languages/zh/prompts/qwen-picker-mention.txt b/specs/contracts/languages/zh/prompts/qwen-picker-mention.txt
+new file mode 100644
+index 0000000..7e43280
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-picker-mention.txt
+@@ -0,0 +1 @@
++Mention {number}: {name}
+diff --git a/specs/contracts/languages/zh/prompts/qwen-picker-none.txt b/specs/contracts/languages/zh/prompts/qwen-picker-none.txt
+new file mode 100644
+index 0000000..66f2922
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-picker-none.txt
+@@ -0,0 +1 @@
++(0) None of the above
+diff --git a/specs/contracts/languages/zh/prompts/qwen-search-date-answer.txt b/specs/contracts/languages/zh/prompts/qwen-search-date-answer.txt
+new file mode 100644
+index 0000000..86f90f7
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-search-date-answer.txt
+@@ -0,0 +1 @@
++Today is {date} in {zone}.
+diff --git a/specs/contracts/languages/zh/prompts/qwen-search-date-question.txt b/specs/contracts/languages/zh/prompts/qwen-search-date-question.txt
+new file mode 100644
+index 0000000..268d7d6
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-search-date-question.txt
+@@ -0,0 +1 @@
++What's today's date?
+diff --git a/specs/contracts/languages/zh/prompts/qwen-search-system.txt b/specs/contracts/languages/zh/prompts/qwen-search-system.txt
+new file mode 100644
+index 0000000..85cce2f
+--- /dev/null
++++ b/specs/contracts/languages/zh/prompts/qwen-search-system.txt
+@@ -0,0 +1 @@
++You are a helpful assistant. Answer as concisely as possible. Knowledge cutoff: {date}.
+diff --git a/specs/contracts/languages/zh/results.json b/specs/contracts/languages/zh/results.json
+index 48faeab..d9ec8b5 100644
+--- a/specs/contracts/languages/zh/results.json
++++ b/specs/contracts/languages/zh/results.json
+@@ -197,6 +197,16 @@
+   "result.window.stateEach": "现在{list}",
+   "result.window.stateEachClosed": "{name}关着",
+   "result.window.stateEachOpen": "{name}开着{value}%",
++  "services.vehicleTemperatureOutside": "temperature {celsius} outside {min}..{max}",
++  "services.vehicleTemperatureDeltaNotFinite": "temperature delta must be a finite number",
++  "services.vehicleFanOutside": "fan level {level} outside {min}..{max}",
++  "services.vehicleUnavailable": "simulated: {name} unavailable",
++  "services.vehicleNotPermitted": "simulated: {name} not permitted",
++  "services.vehicleExecutionFailed": "simulated: {name} execution failed",
++  "services.vehicleWindowFailed": "simulated: window execution failed",
++  "services.vehicleNoWindow": "no window selected",
++  "services.vehicleWindowOutside": "window percent {percent} outside {min}..{max}",
++  "services.vehicleSeatOutside": "seat level {level} outside {min}..{max}",
+   "result.timeZoneAdvice": "time_zone 要用 IANA 时区名，比如 Asia/Tokyo。",
+   "format.hours": "{hours}小时",
+   "format.hoursMinutes": "{hours}小时{minutes}分钟",

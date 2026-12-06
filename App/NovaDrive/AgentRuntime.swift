@@ -310,7 +310,12 @@ struct RuntimeSink: AgentEffectSink {
             gate.stopped()
         case .cancelReply:
             // F-08 §18 item 3 (T-022f): Gemini's empty activity / Qwen's `response.cancel`; the candidate stays.
-            realtime.sendEmptyActivity()
+            // T-022f review: when a sent driver utterance already ended after the stop (its activityEnd went out on
+            // the capture queue first), its own start cancelled her reply and a cancel now would cancel the answer to
+            // it, so none is sent. While it is still open the cancel goes (Gemini skips it, Qwen needs it).
+            if !gate.sentUtteranceEndedSinceStop { realtime.sendEmptyActivity() }
+            // §18 item 2: the flush started the echo tail; the stop ends it, so the driver's words are not muted.
+            gate.endEchoTail()
         }
     }
 
@@ -1700,6 +1705,7 @@ final class AgentRuntime {
             // follow that one decision.
             let toModel = gate.follow(output)
             if manual, toModel, case .speechStarted = output { provider.sendActivityStart() }
+            if toModel, case .speechStopped = output { gate.markSentUtteranceEnded() }
             if manual, toModel, case .speechStopped = output {
                 provider.sendActivityEnd()
                 direct?.utteranceSent()  // F-07 §15 item 5: first_ms counts from here
@@ -1719,7 +1725,9 @@ final class AgentRuntime {
         gate.onBargeInAction { action in
             switch action {
             case .dip(let on): audio.setReplyDipped(on, byDb: BargeInLive.dipDb)
-            case .stop: gateEvents.continuation.yield(.bargeInStop)
+            case .stop:
+                gate.markStop()  // before this step's outputs are forwarded (actions first)
+                gateEvents.continuation.yield(.bargeInStop)
             }
         }
         // F-08 §16: the recognizer hears every utterance as the gate cut it, held or not.
@@ -2466,6 +2474,17 @@ final class GateBox: @unchecked Sendable {
     func setPlaying(reply: Bool? = nil, guidance: Bool? = nil) {
         lock.withLock { gate.setPlaying(reply: reply, guidance: guidance) }
     }
+    /// F-08 §18 item 2 (T-022f review): the driver's voice stopped her; the echo tail the flush started ends now.
+    func endEchoTail() {
+        order.lock()
+        defer { order.unlock() }
+        lock.withLock { gate.endEchoTail() }
+    }
+    /// F-08 §18 item 3 (T-022f review): whether a driver utterance sent to the model has ended since the last stop.
+    private var endedSinceStop = false
+    func markStop() { lock.withLock { endedSinceStop = false } }
+    func markSentUtteranceEnded() { lock.withLock { endedSinceStop = true } }
+    var sentUtteranceEndedSinceStop: Bool { lock.withLock { endedSinceStop } }
     /// F-04b §19 item 0 (T-013n): one 10 ms frame of her playback as played.
     func playbackLevel(_ rms: Double) { lock.withLock { gate.playbackLevel(rms: rms) } }
     /// §19 item 0: the echo coupling the 音频测试 echo trial measured on this phone (nil: the default 0.5).

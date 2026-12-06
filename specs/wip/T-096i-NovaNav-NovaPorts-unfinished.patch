@@ -1,0 +1,1528 @@
+diff --git a/Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift b/Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift
+index a7f05a6..65e2525 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift
+@@ -129,10 +129,8 @@ public struct NearFirstSearch: Sendable {
+         self.onLine = onLine
+     }
+ 
+-    /// Item 6: what she is told after the second no (`zh` reference; the flow uses its pack's `result.navigation.rejected`).
+-    public static let rejectedText = LanguagePack.zh.result.navigationRejected
+-    /// Item 3: no fit (`result.navigation.noFit`).
+-    public static let noFitText = LanguagePack.zh.result.navigationNoFit
++    // Item 6 (after the second no) and item 3 (no fit): the flow's pack `result.navigation.rejected` / `.noFit`
++    // (F-27 §4 item 2, T-096i: no `zh` reference constants in code).
+ }
+ 
+ /// F-15 flow: search → pick → route → navigate → cancel, for `navigate_to`, `choose_navigation_option`
+@@ -571,7 +569,7 @@ public actor NavigationController: ToolExecutor {
+         if trip.hidden {
+             onTripLine("trip blocked tool=navigate_to reason=hidden")
+             nearLine(.trip, vendor: "none", source: "trip", found: 0, dropped: 0, reason: "trip_hidden")
+-            return TripPlanner.tripHiddenResult
++            return TripPlanner.tripHiddenResult(pack)
+         }
+         let matches = trip.match(name)
+         guard matches.count == 1, let stop = matches.first else {
+@@ -1316,7 +1314,7 @@ public actor NavigationController: ToolExecutor {
+         var longTrip = false
+         if let nearFirst, !replacing {
+             longTrip = nearFirst.match.startSentence(name: snapshot.destination?.name ?? "", meters: route.lengthMeters,
+-                                                     seconds: route.durationSeconds).longTrip
++                                                     seconds: route.durationSeconds, pack: pack).longTrip
+         }
+         // F-09b §13 item 5 (T-031n): what changed as facts; she says it in her own words.
+         var facts: [String: JSONValue] = [
+@@ -1447,12 +1445,12 @@ public actor NavigationController: ToolExecutor {
+     /// F-09b §13 item 5 (T-031n): the cards were put away; the plan stays.
+     /// F-15b §72 item 2 (T-040zy review): no `show_command` (a command nothing carried out); `next` points to
+     /// `trip_plans action=show`, as the `TRIP_HIDDEN` `next` does.
+-    public static let cardsHiddenNext = LanguagePack.zh.result.cardsHiddenNext
+-    static let cardsHidden: [String: JSONValue] = {
++    /// F-27 §4 item 2 (T-096i): `next` (`result.cardsHiddenNext`) in the run's pack.
++    static func cardsHidden(_ pack: LanguagePack) -> [String: JSONValue] {
+         var data = ToolReply.success(facts: ["trip_cards": "hidden", "plan_kept": true]).result.data
+-        data["next"] = .string(cardsHiddenNext)
++        data["next"] = .string(pack.result.cardsHiddenNext)
+         return data
+-    }()
++    }
+ 
+     /// F-09b §22 items 1-2 (T-031zg): a named panel (a 「×」 tap, or her `panel=`) closes only that panel, with the
+     /// branch `exit()` uses for it: the trip cards are put away (guidance untouched); a list or a route choice is
+@@ -1464,7 +1462,7 @@ public actor NavigationController: ToolExecutor {
+         switch panel {
+         case .tripScreen:
+             if await hideTripCards?() == true {
+-                return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden) { $1 })
++                return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden(pack)) { $1 })
+             }
+         case .destinationList where snapshot.alongRouteList:
+             closeAlongRouteList()
+@@ -1500,7 +1498,7 @@ public actor NavigationController: ToolExecutor {
+         case .idle, .stopped, .error:
+             // F-15b §22 item 2: nothing open, the cards shown: they are put away; the plan stays.
+             if await hideTripCards?() == true {
+-                return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden) { $1 })
++                return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden(pack)) { $1 })
+             }
+             return .success(["status": "no_navigation_active", "next": .string(pack.result.navigationNoneActiveNext)])
+         }
+diff --git a/Packages/NovaCore/Sources/NovaNav/Flow/NearCentre.swift b/Packages/NovaCore/Sources/NovaNav/Flow/NearCentre.swift
+index c6f214f..f5ec1b4 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Flow/NearCentre.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Flow/NearCentre.swift
+@@ -59,6 +59,7 @@ public struct NearTrip: Sendable, Hashable {
+         let role = Self.role(in: text)
+         // F-15b §75 item 6 (T-040zzb): 「A（B）」 (a stop's label) matches when A or B does.
+         var texts = [text]
++        // T-096i: understanding only; reads the label the model sent back in either bracket form, never shown.
+         if let last = text.last, last == "）" || last == ")", let open = text.firstIndex(where: { $0 == "（" || $0 == "(" }) {
+             texts += [String(text[..<open]), String(text[text.index(after: open)..<text.index(before: text.endIndex)])]
+                 .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+diff --git a/Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift b/Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift
+index 688bdda..1939de5 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift
+@@ -21,7 +21,7 @@ public struct MapPin: Sendable, Hashable {
+ 
+     /// Item 3: the card's second line: 「<district>，距离 N 公里」, either part left out when unknown.
+     public func detail(_ pack: LanguagePack) -> String {  // F-27 §4 item 2 (T-096i)
+-        [district, distanceKm.map { pack.core.distanceKm(km: $0) }].compactMap { $0 }.joined(separator: "，")
++        [district, distanceKm.map { pack.core.distanceKm(km: $0) }].compactMap { $0 }.joined(separator: pack.core.navDetailSeparator)
+     }
+ 
+     /// Item 5: opening the pin closes these sheets over the map, so the map is seen.
+@@ -45,11 +45,8 @@ public struct MapPin: Sendable, Hashable {
+ /// the pin is drawn (I-1). Record: `show map ok=<yes|no> via=<screen|city|near> sure=<yes|no> found=<n> km=<n|none> ms=`.
+ public struct ShowOnMapTool: ToolExecutor {
+     public static let tool = "show_on_map"
+-    /// §19 item 2: §18 item 4's `next` with 「卡片」 read as 「地图」.
+-    /// F-27 §6 (T-096c): results.json `result.showOnMap.*` (`zh` references here; the tool uses the call's pack).
+-    public static let unsureNext = LanguagePack.zh.result.showOnMapUnsureNext
+-    /// §19 item 6: the `next` of a sure result.
+-    public static let shownNext = LanguagePack.zh.result.showOnMapShownNext
++    // §19 item 2 (§18 item 4's `next` with 「卡片」 read as 「地图」) and item 6 (the `next` of a sure result):
++    // results.json `result.showOnMap.*`, read from the call's pack (F-27 §4 item 2, T-096i).
+ 
+     private let finder: PlaceFinder
+     private let car: @Sendable () async -> GeoCoordinate?
+diff --git a/Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift b/Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift
+index 61a362c..f07a8c4 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift
+@@ -14,9 +14,8 @@ public struct ShowPlaceTool: ToolExecutor {
+     public static let tool = "show_place"
+     /// §18 item 4: at most this many 高德 results go back to her in `found`.
+     public static let maxFound = 5
+-    /// §18 item 4: the `next` of `PLACE_UNSURE` (and item 5: of a failed search).
+-    /// F-27 §6 (T-096c): results.json `result.showPlace.unsureNext` (`zh` reference here; the tool uses the call's pack).
+-    public static let unsureNext = LanguagePack.zh.result.showPlaceUnsureNext
++    // §18 item 4: the `next` of `PLACE_UNSURE` (and item 5: of a failed search) is results.json
++    // `result.showPlace.unsureNext`, read from the call's pack (F-27 §4 item 2, T-096i).
+ 
+     /// What the App reports after opening the card (steps 2 and 3).
+     public struct Shown: Sendable, Hashable {
+@@ -113,13 +112,14 @@ public struct ShowPlaceTool: ToolExecutor {
+ 
+     /// Name compared whole: lowercased, no spaces, full-width brackets as ASCII.
+     static func wholeName(_ s: String) -> String {
++        // T-096i: understanding only; folds the brackets of a source's place name for comparing, never shown.
+         String(s.lowercased().filter { !$0.isWhitespace }.map { $0 == "（" ? "(" : $0 == "）" ? ")" : $0 })
+     }
+ 
+     /// Name compared: lowercased, no spaces, a trailing 「(…)」 or 「（…）」 branch removed.
+     static func sameName(_ s: String) -> String {
+         var t = s.lowercased().filter { !$0.isWhitespace }
+-        if t.hasSuffix(")") || t.hasSuffix("）"),
++        if t.hasSuffix(")") || t.hasSuffix("）"),  // T-096i: understanding only; a source name's branch, both bracket forms
+            let open = t.lastIndex(where: { $0 == "(" || $0 == "（" }), open != t.startIndex {
+             t = String(t[..<open])
+         }
+diff --git a/Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift b/Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift
+index 2ea67b5..bd53637 100644
+--- a/Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift
++++ b/Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift
+@@ -6,13 +6,12 @@ import NovaTools
+ /// F-18 §26 (T-046o): weather for any place and any day in the next 10 days (§31 item 4). Pure: argument checks, the 高德 name
+ /// check, the source and day choice, the WMO words and the result. The network sits behind NovaPorts.
+ public enum ForecastWeather {
+-    /// Item 10, §31 item 8: the credit 设置 shows (Open-Meteo's data is CC BY 4.0).
+-    public static let credit = LanguagePack.zh.settings.weatherDataQweatherBackup
++    /// Item 10, §31 item 8: the credit 设置 shows (Open-Meteo's data is CC BY 4.0), in the run's pack (F-27 §4 item 2).
++    public static func credit(_ pack: LanguagePack) -> String { pack.settings.weatherDataQweatherBackup }
+ 
+     // MARK: Item 1: arguments
+ 
+-    /// F-27 §6 (T-096c): the advice texts are the pack's `result.weather.*`; the `zh` ones are the reference wording.
+-    public static let argumentAdvice = LanguagePack.zh.result.weatherArgumentAdvice
++    // F-27 §6 (T-096c): the advice texts are the pack's `result.weather.*`, read from the call's pack (T-096i).
+ 
+     /// §28: the reading now, a whole day, or the hours of part of a day.
+     public enum View: String, Sendable, Hashable { case now, day, hours }
+@@ -129,9 +128,6 @@ public enum ForecastWeather {
+         }
+     }
+ 
+-    public static let amapNotFoundAdvice = LanguagePack.zh.result.weatherAmapNotFoundAdvice
+-    public static let notFoundAdvice = LanguagePack.zh.result.weatherNotFoundAdvice
+-
+     /// Item 2 name check (ours): 省, 市, 区, 县, 镇 removed from `where`; every remaining character must appear in
+     /// `formatted_address`.
+     public static func nameMatches(_ name: String, formatted: String?) -> Bool {
+@@ -153,7 +149,6 @@ public enum ForecastWeather {
+ 
+     // MARK: Item 5: which day
+ 
+-    public static let pastAdvice = LanguagePack.zh.result.weatherPastAdvice
+     public static func notOutAdvice(last: SearchDate.Day, pack: LanguagePack = .zh) -> String {
+         pack.result.weatherNotOutAdvice(month: String(last.month), day: String(last.day))
+     }
+@@ -189,24 +184,23 @@ public enum ForecastWeather {
+     public static let next = ToolReply.success(facts: [:], mustNot: [.invent]).next
+     public static let nowNext = next
+     public static let hoursNext = next
+-    public static let partPassedAdvice = LanguagePack.zh.result.weatherPartPassedAdvice
+ 
+     /// §28 item 2: Open-Meteo's current block as `weather.now`.
+-    public static func now(_ c: CurrentWeather?) -> JSONValue? {
++    public static func now(_ c: CurrentWeather?, pack: LanguagePack) -> JSONValue? {
+         guard let c else { return nil }
+         func whole(_ v: Double?) -> JSONValue { v.map { .int(Int64($0.rounded())) } ?? .null }
+         func number(_ v: Double?) -> JSONValue { v.map { $0 == $0.rounded() ? .int(Int64($0)) : .double($0) } ?? .null }
+         let clock = c.time.split(separator: "T").last.map(String.init) ?? c.time
+         return .object([
+             "temperature_c": whole(c.temperature), "feels_like_c": whole(c.feelsLike), "humidity": whole(c.humidity),
+-            "weather": .string(c.text ?? words(c.weatherCode)), "wind_kmh": number(c.windKmh),
++            "weather": .string(c.text ?? words(c.weatherCode, pack: pack)), "wind_kmh": number(c.windKmh),
+         ].merging(clock.isEmpty ? [:] : ["time": .string(clock)]) { a, _ in a })
+     }
+ 
+     /// §28 item 2: Open-Meteo's `daily.time[0]` as `weather.today`.
+-    public static func today(_ d: DailyForecastDay) -> JSONValue {
++    public static func today(_ d: DailyForecastDay, pack: LanguagePack) -> JSONValue {
+         func whole(_ v: Double?) -> JSONValue { v.map { .int(Int64($0.rounded())) } ?? .null }
+-        return .object(["weather": .string(d.dayText ?? words(d.weatherCode)), "temp_high": whole(d.tempMax), "temp_low": whole(d.tempMin)])
++        return .object(["weather": .string(d.dayText ?? words(d.weatherCode, pack: pack)), "temp_high": whole(d.tempMax), "temp_low": whole(d.tempMin)])
+     }
+ 
+     /// §28 item 4: the hours of `part` on `date`; for the place's today, from its current hour on.
+@@ -234,10 +228,10 @@ public enum ForecastWeather {
+         return picked.isEmpty ? .passed : .hours(picked)
+     }
+ 
+-    public static func hoursJSON(_ hours: [HourlyForecast]) -> JSONValue {
++    public static func hoursJSON(_ hours: [HourlyForecast], pack: LanguagePack) -> JSONValue {
+         .array(hours.map { h in
+             .object([
+-                "time": .string(String(h.time.dropFirst(11).prefix(5))), "weather": .string(h.text ?? words(h.weatherCode)),
++                "time": .string(String(h.time.dropFirst(11).prefix(5))), "weather": .string(h.text ?? words(h.weatherCode, pack: pack)),
+                 "temp_c": h.temperature.map { .int(Int64($0.rounded())) } ?? .null,
+                 "rain_chance": h.rainChance.map { .int(Int64($0.rounded())) } ?? .null,
+             ])
+@@ -250,13 +244,13 @@ public enum ForecastWeather {
+         return String(format: "%04d-%02d-%02dT%02d:%02d", c.year!, c.month!, c.day!, c.hour!, c.minute!)
+     }
+ 
+-    public static func summary(_ d: DailyForecastDay, place: String, country: String?, now: JSONValue? = nil,
++    public static func summary(_ d: DailyForecastDay, place: String, country: String?, now: JSONValue? = nil, pack: LanguagePack,
+                                source: String = "open-meteo") -> JSONValue {
+         func whole(_ v: Double?) -> JSONValue { v.map { .int(Int64($0.rounded())) } ?? .null }
+         func number(_ v: Double?) -> JSONValue { v.map { $0 == $0.rounded() ? .int(Int64($0)) : .double($0) } ?? .null }
+         var o: [String: JSONValue] = [
+             "place": .string(place), "date": .string(d.time), "weekday": .string(weekday(d.time) ?? ""),
+-            "weather": .string(d.dayText ?? words(d.weatherCode)), "temp_high": whole(d.tempMax), "temp_low": whole(d.tempMin),
++            "weather": .string(d.dayText ?? words(d.weatherCode, pack: pack)), "temp_high": whole(d.tempMax), "temp_low": whole(d.tempMin),
+             "rain_chance": number(d.rainChance), "rain_mm": number(d.rainMm), "wind_max_kmh": number(d.windMaxKmh),
+             "source": .string(source),
+         ]
+@@ -275,8 +269,11 @@ public enum ForecastWeather {
+         0: 0, 1: 1, 2: 2, 3: 3, 45: 4, 48: 5, 51: 6, 53: 7, 55: 8, 56: 9, 57: 9, 61: 10, 63: 11, 65: 12, 66: 13, 67: 13,
+         71: 14, 73: 15, 75: 16, 77: 17, 80: 18, 81: 19, 82: 20, 85: 21, 86: 22, 95: 23, 96: 24, 99: 24,
+     ]
+-    public static let wmo: [Int: String] = wmoIndex.mapValues { LanguagePack.zh.format.weatherWords[$0] }
+-    public static func words(_ code: Int?) -> String { code.flatMap { wmo[$0] } ?? LanguagePack.zh.format.weatherWords[LanguagePack.zh.format.weatherWords.count - 1] }
++    /// F-27 §4 item 2 (T-096i): the words in the run's pack.
++    public static func wmo(_ pack: LanguagePack) -> [Int: String] { wmoIndex.mapValues { pack.format.weatherWords[$0] } }
++    public static func words(_ code: Int?, pack: LanguagePack) -> String {
++        code.flatMap { wmoIndex[$0] }.map { pack.format.weatherWords[$0] } ?? pack.format.weatherWords[pack.format.weatherWords.count - 1]
++    }
+ }
+ 
+ /// F-18 §26 item 11, §30 item 5: what `RuntimeLog` and the record get:
+diff --git a/Packages/NovaCore/Sources/NovaNav/LiveInfo/LiveInfoExecutor.swift b/Packages/NovaCore/Sources/NovaNav/LiveInfo/LiveInfoExecutor.swift
+index 8fa7b03..7ad3fca 100644
+--- a/Packages/NovaCore/Sources/NovaNav/LiveInfo/LiveInfoExecutor.swift
++++ b/Packages/NovaCore/Sources/NovaNav/LiveInfo/LiveInfoExecutor.swift
+@@ -257,7 +257,7 @@ public struct LiveInfoExecutor: ToolExecutor {
+         }
+         let nowView = parsed.view == .now
+         // §28 item 2: the reading now; a missing daily answer leaves `today` out.
+-        if nowView, let nowBlock = ForecastWeather.now(result.current) {
++        if nowView, let nowBlock = ForecastWeather.now(result.current, pack: pack) {
+             let entry: DailyForecastDay? = if case .day(let e) = ForecastWeather.pick(days, day: nil, date: nil) { e } else { nil }
+             let date = entry?.time ?? SearchDate.today(now(), zone: zone()).iso
+             report(source, ok: true, reason: okReason, view: view)
+@@ -265,14 +265,14 @@ public struct LiveInfoExecutor: ToolExecutor {
+                 "place": .string(place), "weekday": .string(ForecastWeather.weekday(date) ?? ""),
+                 "source": .string(source), "day": "now", "now": nowBlock,
+             ]
+-            if let entry { w["today"] = ForecastWeather.today(entry) }
++            if let entry { w["today"] = ForecastWeather.today(entry, pack: pack) }
+             if let country { w["country"] = .string(country) }
+             return .success(["weather": .object(w), "date": .string(date)].merging(ForecastWeather.reply(.object(w))) { $1 })
+         }
+         switch ForecastWeather.pick(days, day: nowView ? nil : parsed.day, date: parsed.date) {
+         case .day(let entry):
+             report(source, ok: true, reason: okReason, view: view)
+-            let summary = ForecastWeather.summary(entry, place: place, country: country, source: source)
++            let summary = ForecastWeather.summary(entry, place: place, country: country, pack: pack, source: source)
+             return .success(["weather": summary, "date": .string(entry.time)].merging(ForecastWeather.reply(summary)) { $1 })
+         case .past:
+             report(source, ok: false, reason: "past", view: view)
+@@ -302,7 +302,7 @@ public struct LiveInfoExecutor: ToolExecutor {
+             report(source, ok: true, reason: okReason, view: "hours")
+             var w: [String: JSONValue] = [
+                 "place": .string(place), "date": .string(date.iso), "weekday": .string(ForecastWeather.weekday(date.iso) ?? ""),
+-                "part": .string(part), "source": .string(source), "hours": ForecastWeather.hoursJSON(hours),
++                "part": .string(part), "source": .string(source), "hours": ForecastWeather.hoursJSON(hours, pack: pack),
+             ]
+             if let country { w["country"] = .string(country) }
+             return .success(["weather": .object(w), "date": .string(date.iso)]
+@@ -348,8 +348,7 @@ public struct LiveInfoExecutor: ToolExecutor {
+ 
+     func failure(_ error: any Error) -> ToolResult { LiveInfoFailure.result(error, what: pack.fact.whatWeather) }
+ 
+-    /// F-18 §23 item 2: no `casts` entry for the asked date.
+-    static let noForecastAdvice = LanguagePack.zh.result.weatherNoForecastAdvice
++    // F-18 §23 item 2: no `casts` entry for the asked date: `pack.result.weatherNoForecastAdvice` (T-096i).
+ 
+     /// F-18 §23 item 2: `day` → offset 0–3 and that day's `yyyy-MM-dd` on the phone clock. Anything else is today,
+     /// as before.
+diff --git a/Packages/NovaCore/Sources/NovaNav/Presentation/SelfPosition.swift b/Packages/NovaCore/Sources/NovaNav/Presentation/SelfPosition.swift
+index 073e837..b43a44b 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Presentation/SelfPosition.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Presentation/SelfPosition.swift
+@@ -46,8 +46,6 @@ public struct SelfPosition: Sendable, Hashable {
+         }
+     }
+ 
+-    public static let demoCaption = LanguagePack.zh.drive.demoLocation
+-
+     /// Set exactly when `hidden` is nil.
+     public let marker: Marker?
+     public let hidden: Hidden?
+@@ -62,9 +60,10 @@ public struct SelfPosition: Sendable, Hashable {
+         self.hidden = hidden
+     }
+ 
+-    public static func make(_ input: Input, tuning: MapPositionTuning = MapPositionTuning(),
++    /// `pack`: the run's pack, for the demo caption 「演示位置」 (`drive.demoLocation`; F-27 §4 item 2, T-096i).
++    public static func make(_ input: Input, pack: LanguagePack, tuning: MapPositionTuning = MapPositionTuning(),
+                             fixRules: AmapWebTuning = AmapWebTuning()) -> SelfPosition {
+-        let caption = input.source == .demo ? demoCaption : nil
++        let caption = input.source == .demo ? pack.drive.demoLocation : nil
+         // R1 (OQ-MAP-2, F-15a §2.3): during 模拟导航 the simulated car is 我的位置 for the whole trip; one marker
+         // only. Between engine updates (no car yet) nothing is drawn rather than the real fix (F-15a §2.4).
+         // In 真实导航 (`.gps`) there is no simulated car and the rules below draw the real fix.
+diff --git a/Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift b/Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift
+index 9e955b5..1fc0126 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift
+@@ -157,11 +157,10 @@ public struct DestinationMatch: Sendable {
+     public func isFar(_ candidate: ScoredPlace) -> Bool { (candidate.km ?? 0) > tuning.farKm }
+ 
+     /// Item 8: 「去X，约N公里，1小时35分钟」, 「约6分钟」 under an hour; over `farKm` adds the long-trip question.
+-    public func startSentence(name: String, meters: Int, seconds: Int) -> (text: String, longTrip: Bool) {
++    /// `pack`: the run's pack (`format.*` and `route.start*` in services.json; F-27 §4 item 2, T-096i).
++    public func startSentence(name: String, meters: Int, seconds: Int, pack: LanguagePack) -> (text: String, longTrip: Bool) {
+         let km = Double(meters) / 1000
+         let minutes = max(1, Int((Double(seconds) / 60).rounded()))
+-        // zh as before T-096f (the sentence has no language yet): `format.*` and `route.start*` in services.json.
+-        let pack = LanguagePack.zh
+         let duration = minutes >= 60
+             ? (minutes % 60 == 0 ? pack.format.hours(hours: "\(minutes / 60)")
+                 : pack.format.hoursMinutes(hours: "\(minutes / 60)", minutes: "\(minutes % 60)"))
+@@ -182,7 +181,8 @@ public struct DestinationMatch: Sendable {
+         var out = ""
+         var depth = 0
+         for c in name {
+-            if c == "(" || c == "（" { depth += 1; continue }
++            // T-096i: understanding only; drops a source name's bracketed branch (both bracket forms) for matching.
++            if c == "(" || c == "（" { depth += 1; continue }  // T-096i: as above, the closing bracket on the next line
+             if c == ")" || c == "）" { depth = max(0, depth - 1); continue }
+             if depth == 0, !c.isWhitespace { out.append(c) }
+         }
+diff --git a/Packages/NovaCore/Sources/NovaNav/Search/DestinationQuery.swift b/Packages/NovaCore/Sources/NovaNav/Search/DestinationQuery.swift
+index e6aef26..1e8646c 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Search/DestinationQuery.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Search/DestinationQuery.swift
+@@ -19,6 +19,7 @@ public struct DestinationQuery: Sendable, Hashable {
+     static let nearby = LanguagePack.understood(\.place.nearby)
+     /// The pack particles (`place.trailing`) and end punctuation.
+     static let trailing = Set(LanguagePack.understood(\.place.trailing).compactMap(\.first))
++        // T-096i: understanding only; end punctuation stripped from the destination text, never shown.
+         .union(["。", "！", "？", "!", "?", ".", "，", ","])
+     /// A category search ranks by distance even without 附近 (附近的加油站 and 加油站 mean the same).
+     static let categories = LanguagePack.understood(\.place.categories)
+diff --git a/Packages/NovaCore/Sources/NovaNav/Trip/TripGround.swift b/Packages/NovaCore/Sources/NovaNav/Trip/TripGround.swift
+index afa93aa..2f47ad3 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Trip/TripGround.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Trip/TripGround.swift
+@@ -61,8 +61,9 @@ public enum TripGround {
+     }
+ 
+     /// The city part of "Tokyo, Japan" for spoken lines.
+-    public static func cityName(_ city: String?) -> String {
++    /// The fallback is the run's pack `result.trip.cityFallback` (F-27 §4 item 2, T-096i).
++    public static func cityName(_ city: String?, pack: LanguagePack) -> String {
+         let c = city?.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+-        return c.isEmpty ? LanguagePack.zh.result.tripCityFallback : c
++        return c.isEmpty ? pack.result.tripCityFallback : c
+     }
+ }
+diff --git a/Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift b/Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift
+index 7673e00..5fb90c1 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift
+@@ -102,13 +102,15 @@ public struct TripStop: Sendable, Hashable {
+     /// §67 item 4: 「<name>（<place name>）」 when the map's name differs, else 「<name>」 (a stop not placed: the name).
+     /// F-15b §66 items 4, 6 (T-040zs): an event stop linked to the events list is 「<event>（<venue>，<start>–<end>）」,
+     /// 「场馆未找到」 / 「日期未找到」 in place of what no source confirmed.
+-    public var label: String {
++    /// F-27 §4 item 2 (T-096i): the brackets and words from the run's pack (`trip.stopLabel`, `trip.eventLabel`).
++    public func label(_ pack: LanguagePack) -> String {
+         if let e = event, e.linked == true {
+             // §64 item 4: not placed as an event (closed that day); still no venue.
+-            if e.closedDay == true { return "\(e.title)（\(TripEvent.venueMissing)）" }
+-            return "\(e.title)（\(e.venueFound == false ? TripEvent.venueMissing : location)，\(e.shortDates)）"
++            if e.closedDay == true { return pack.trip.stopLabel(name: e.title, place: pack.core.venueMissing) }
++            return pack.trip.eventLabel(title: e.title, venue: e.venueFound == false ? pack.core.venueMissing : location,
++                                        dates: e.shortDates(pack))
+         }
+-        return placed && title != place.name ? "\(title)（\(place.name)）" : title
++        return placed && title != place.name ? pack.trip.stopLabel(name: title, place: place.name) : title
+     }
+ 
+     /// §66 item 6: false for a linked event with no confirmed venue: never looked up on the map (not by the event's
+@@ -307,9 +309,13 @@ public struct TripList: Sendable, Hashable {
+     public static func matches(_ stop: TripStop, _ name: String) -> Bool {
+         let wanted = TranscriptText.normalize(name)
+         guard !wanted.isEmpty else { return false }
+-        if named(stop, wanted) || TranscriptText.normalize(stop.label).contains(wanted) { return true }
++        // F-27 §4 item 3 (T-096i): the label as any pack writes it (the model may send back either).
++        if named(stop, wanted) || LanguagePack.all.values.contains(where: { TranscriptText.normalize(stop.label($0)).contains(wanted) }) {
++            return true
++        }
+         let t = name.trimmingCharacters(in: .whitespaces)
+-        guard let last = t.last, last == "）" || last == ")",
++        // Splits a label the model sent back, in either bracket form (understanding only).
++        guard let last = t.last, last == "）" || last == ")",  // T-096i: understanding only (this line and the next)
+               let open = t.firstIndex(where: { $0 == "（" || $0 == "(" }) else { return false }
+         let a = TranscriptText.normalize(String(t[..<open]))
+         let b = TranscriptText.normalize(String(t[t.index(after: open)..<t.index(before: t.endIndex)]))
+diff --git a/Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift b/Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift
+index fe64b18..255e097 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift
+@@ -386,7 +386,9 @@ public enum TripPlanFile {
+ /// §16: the named plans (at most 20, newest first) and the 「上一个清单」 slot.
+ public struct SavedTripPlans: Sendable, Hashable {
+     public static let maxPlans = 20
+-    public static let previousName = LanguagePack.zh.result.tripPreviousName
++    /// 「上一个清单」 as the model sends it back, in any pack (understanding only; the facts use the run's pack's
++    /// `result.trip.previousName`, F-27 §4 items 2-3, T-096i).
++    public static let previousNames = Set(LanguagePack.understood { [$0.result.tripPreviousName] }.map(TranscriptText.normalize))
+ 
+     public struct Entry: Sendable, Hashable {
+         public let name: String
+@@ -569,8 +571,7 @@ public struct TripAsked: Sendable, Hashable, Codable {
+         return .object(o)
+     }
+ 
+-    /// §76 item 4: the value of `when` and `city` the driver did not say.
+-    public static let notSaid = LanguagePack.zh.trip.notSaid[0]
++    // §76 item 4: the value of `when` and `city` the driver did not say is any pack's `trip.notSaid` (read in `said`).
+ 
+     /// §64 item 2: the driver asked for events (in `text` or `notes`).
+     public var wantsEvents: Bool {
+@@ -627,7 +628,8 @@ public struct TripEvent: Sendable, Hashable, Codable {
+     /// F-26 §5 item 2 (T-095a): in the app language.
+     public func cardText(_ language: AppLanguage = .zh) -> String {
+         var text = datesFound == false ? "\(title) · \(Phrasebook.datesMissing.text(language))"
+-            : start.isEmpty && end.isEmpty ? title : "\(title) · \(start)～\(end)"
++            : start.isEmpty && end.isEmpty ? title
++            : "\(title) · " + LanguagePack.of(language).core.tripDateRange(start: start, end: end)  // F-27 §5 item 2 (T-096i)
+         if let time, !time.isEmpty { text += " · " + Phrasebook.startsAt(time: time).text(language) }
+         return text
+     }
+@@ -639,11 +641,10 @@ public struct TripEvent: Sendable, Hashable, Codable {
+         return city.map { "\(missing) · \($0)" } ?? missing
+     }
+     public var venueMissingText: String? { venueMissingText(.zh) }
+-    public static let venueMissing = LanguagePack.zh.core.venueMissing
+-    public static let datesMissing = LanguagePack.zh.core.datesMissing
+-    /// §66 item 4: 「11-28–11-29」 (month and day of `start` and `end`), or 「日期未找到」.
+-    public var shortDates: String {
+-        guard datesFound != false else { return Self.datesMissing }
++    /// §66 item 4: 「11-28–11-29」 (month and day of `start` and `end`), or 「日期未找到」 in the run's pack
++    /// (`core.datesMissing`; F-27 §4 item 2, T-096i).
++    public func shortDates(_ pack: LanguagePack) -> String {
++        guard datesFound != false else { return pack.core.datesMissing }
+         func md(_ d: String) -> String { d.count == 10 ? String(d.dropFirst(5)) : d }
+         return "\(md(start))–\(md(end))"
+     }
+diff --git a/Packages/NovaCore/Sources/NovaNav/Trip/TripPlanJSON.swift b/Packages/NovaCore/Sources/NovaNav/Trip/TripPlanJSON.swift
+index c8205cf..5937427 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Trip/TripPlanJSON.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Trip/TripPlanJSON.swift
+@@ -9,10 +9,11 @@ import NovaTools
+ public enum TripPlanJSON {
+     public static let maxCharacters = 2_000
+ 
+-    public static func value(_ plan: TripPlan) -> JSONValue {
+-        let full = build(plan, minutes: true)
++    /// `pack`: the run's pack, for the stop labels (F-27 §4 item 2, T-096i).
++    public static func value(_ plan: TripPlan, pack: LanguagePack) -> JSONValue {
++        let full = build(plan, minutes: true, pack: pack)
+         if text(full).count <= maxCharacters { return full }
+-        return build(plan, minutes: false)
++        return build(plan, minutes: false, pack: pack)
+     }
+ 
+     /// The compact text of a value (sorted keys), as it is counted against `maxCharacters`.
+@@ -23,7 +24,7 @@ public enum TripPlanJSON {
+ 
+     /// The state note's trip line: `行程：{…}` (the pack's `note.tripPlan`); nil when the plan has no stop.
+     public static func noteLine(_ plan: TripPlan, pack: LanguagePack) -> String? {
+-        plan.isEmpty ? nil : pack.note.tripPlan(plan: text(value(plan)))
++        plan.isEmpty ? nil : pack.note.tripPlan(plan: text(value(plan, pack: pack)))
+     }
+ 
+     /// F-15b §72 item 3 (T-040zy): 「[系统] 已保存行程：<n> 天，<start> 起。第1天：<stop names>，住<hotel>；第2天：…。
+@@ -64,7 +65,7 @@ public enum TripPlanJSON {
+         pack.note.tripState(count: count, start: start, days: days.joined(separator: pack.note.tripStateDaySeparator), screen: screen)
+     }
+ 
+-    private static func build(_ plan: TripPlan, minutes: Bool) -> JSONValue {
++    private static func build(_ plan: TripPlan, minutes: Bool, pack: LanguagePack) -> JSONValue {
+         // F-15b §61 item 3 (T-040zn): the driver's request at the top of the plan, as she wrote it.
+         var top: [String: JSONValue] = [:]
+         if let asked = plan.asked { top["asked"] = asked.json }
+@@ -72,7 +73,7 @@ public enum TripPlanJSON {
+             .array(day.stops.map { s in
+                 var o: [String: JSONValue] = [
+                     // F-15b §67 item 4 (T-040zt): 「<name>（<place name>）」 when they differ, else 「<name>」.
+-                    "id": .string(s.id), "name": .string(s.label), "role": .string(s.role.rawValue),
++                    "id": .string(s.id), "name": .string(s.label(pack)), "role": .string(s.role.rawValue),
+                     "placed": .bool(s.placed), "picked_by": .string(s.pickedBy.rawValue),
+                 ]
+                 if minutes { o["minutes"] = .int(Int64(s.visitMinutes)) }
+@@ -107,12 +108,12 @@ public enum TripPlanJSON {
+                 let missing = s.placed || !s.mapLookup ? "" : words.planTextNotFound
+                 // §63 item 4: a hotel merged with its sight is written once, with the time there.
+                 if s.role == .hotel, s.visitMinutes > 0 {
+-                    return s.label + missing + words.planTextStayHere(time: stayTime(s.visitMinutes, pack: pack))
++                    return s.label(pack) + missing + words.planTextStayHere(time: stayTime(s.visitMinutes, pack: pack))
+                 }
+                 // F-15b §64 item 6 (T-040zq): an event stop is 「<venue>（<title>）」; §67 item 4 (T-040zt): the stop is
+                 // 「<name>（<place name>）」, so an event named as the stop is not written twice.
+                 let event = s.event.flatMap { $0.title == s.title ? nil : words.planTextEvent(title: $0.title) } ?? ""
+-                let name = s.label + missing + event
++                let name = s.label(pack) + missing + event
+                 return s.role == .hotel ? words.planTextHotel(name: name) : name
+             }
+             return words.planTextDayLine(day: dayLabel(d, asked: plan.asked, pack: pack),
+diff --git a/Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift b/Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift
+index c727f9d..f877067 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift
+@@ -451,7 +451,7 @@ public actor TripPlanner: ToolExecutor {
+         // nothing runs, the plan and the hidden cards stay as they are.
+         if cardsHidden, Self.blockedWhileHidden(call) {
+             onLine("trip blocked tool=\(call.name) reason=hidden")
+-            return withPlan(Self.tripHiddenResult)
++            return withPlan(Self.tripHiddenResult(pack))
+         }
+         // F-15b §72 item 1 (T-040zy): `trip_plans show` shows the current plan; it never waits for a running write.
+         if call.name == "trip_plans", call.arguments["action"]?.stringValue == "show" { return withPlan(show()) }
+@@ -488,7 +488,7 @@ public actor TripPlanner: ToolExecutor {
+     /// §52 item 2 (T-040zb): every trip tool result carries the whole plan (`TripPlanJSON`), every day.
+     private func withPlan(_ result: ToolResult) -> ToolResult {
+         var data = result.data
+-        data["plan"] = TripPlanJSON.value(plan)
++        data["plan"] = TripPlanJSON.value(plan, pack: pack)
+         // F-15b §61 item 3 (T-040zn): the driver's request at the top of every trip result.
+         if let asked = plan.asked { data["asked"] = asked.json }
+         return ToolResult(ok: result.ok, code: result.code, data: data, advice: result.advice)
+@@ -496,16 +496,15 @@ public actor TripPlanner: ToolExecutor {
+ 
+     /// §51 item 2, F-09b §13 item 4 (T-031m): a trip command refused while the cards are hidden; nothing ran.
+     /// F-15b §72 item 2 (T-040zy): `next` points to `trip_plans action=show`; no `show_command`.
+-    public static let tripHiddenResult: ToolResult = {
++    /// §72 item 2: the `TRIP_HIDDEN` `next` is the run's pack `result.trip.hiddenNext` (F-27 §4 item 2, T-096i).
++    public static func tripHiddenResult(_ pack: LanguagePack) -> ToolResult {
+         let r = ToolReply.notDone(.tripHidden, facts: ["trip_cards": "hidden", "plan_kept": true]).result
+         var data = r.data
+-        data["next"] = .string(tripHiddenNextText)
++        data["next"] = .string(pack.result.tripHiddenNext)
+         return ToolResult(ok: r.ok, code: r.code, data: data, advice: r.advice)
+-    }()
+-    /// §72 item 2: the `TRIP_HIDDEN` `next`.
+-    public static let tripHiddenNextText = LanguagePack.zh.result.tripHiddenNext
++    }
+     /// The `next` of that refusal.
+-    public static var tripHiddenNext: String { tripHiddenResult.data["next"]?.stringValue ?? "" }
++    public static func tripHiddenNext(_ pack: LanguagePack) -> String { tripHiddenResult(pack).data["next"]?.stringValue ?? "" }
+ 
+     /// §51 item 2: `trip_next` and a `set_trip_plan` that changes the plan (§52, replaces `revise_trip_list`). A new
+     /// plan (§55 item 1: stops written, none kept by id) is what `make_trip_list` was: it runs and shows the cards.
+@@ -581,11 +580,14 @@ public actor TripPlanner: ToolExecutor {
+         waitingWrites[call.id] = nil
+         guard supersededWaiting.remove(call.id) != nil else { return nil }
+         if call.name == "plan_trip" { onLine("work step=plan_trip state=superseded") }
+-        return Self.supersededResult
++        return Self.supersededResult(pack)
+     }
+ 
+     /// §69 item 1: what a cancelled write returns; the agent core drops it (as F-18 §37 for `web_search`).
+-    public static let supersededResult = ToolResult.failure(.superseded, advice: LanguagePack.zh.result.tripSupersededAdvice)
++    /// F-27 §4 item 2 (T-096i): the advice in the run's pack.
++    public static func supersededResult(_ pack: LanguagePack) -> ToolResult {
++        ToolResult.failure(.superseded, advice: pack.result.tripSupersededAdvice)
++    }
+ 
+     private func tracked(_ call: ToolCall) async -> ToolResult {
+         let id = nextChange
+@@ -602,7 +604,7 @@ public actor TripPlanner: ToolExecutor {
+         changes[id] = nil
+         writes[id] = nil
+         // §69 item 1: a replaced write leaves the panel to the newer one and is not sent.
+-        if superseded.remove(id) != nil { return Self.supersededResult }
++        if superseded.remove(id) != nil { return Self.supersededResult(pack) }
+         if !result.ok, result.code == .invalidFields || result.code == .planCheck {
+             // §58 item 5, §61 item 5 (T-040zn): a refused write: the cards stay, 「没保存：<first problems line>」 for 5 s.
+             work?.finish(WorkProgress.tripNotSaved(Self.firstProblem(result, pack: pack)), failed: true)
+@@ -665,7 +667,7 @@ public actor TripPlanner: ToolExecutor {
+         // F-15b §69 item 1 (T-040zv): a replaced call leaves the panel to the newer one and is not sent.
+         if superseded.remove(id) != nil {
+             onLine("work step=plan_trip state=superseded")
+-            return Self.supersededResult
++            return Self.supersededResult(pack)
+         }
+         if result.ok {
+             // F-09b §22 item 4 (T-031zg): a 「×」 tapped while the planner ran hid the cards; the result opens them again.
+@@ -992,7 +994,8 @@ public actor TripPlanner: ToolExecutor {
+         let last = first.adding(days: max((asked.days ?? max(plan.dayCount, 1)) - 1, 0))
+         for c in chosen {
+             guard let d = c.entry.confirmedDates, d.end < first.description || d.start > last.description else { continue }
+-            let open = "\(d.start)～\(d.end)", trip = "\(first)～\(last)"
++            let open = pack.core.tripDateRange(start: d.start, end: d.end)
++            let trip = pack.core.tripDateRange(start: first.description, end: last.description)
+             onLine("trip event closed event=\(c.entry.name) open=\(d.start)~\(d.end) trip=\(first)~\(last)")
+             return ToolResult(ok: false, code: .eventClosed,
+                               data: ["event": .string(c.entry.name), "open": .string(open), "trip": .string(trip), "saved": false,
+@@ -1173,7 +1176,7 @@ public actor TripPlanner: ToolExecutor {
+                 misses.append(PlannerMiss(name: name, range: range(city), location: location,
+                                           reason: Self.notPlacedReason(lookups[key(query, city)])))
+             }
+-            let made = TripStop(index: 0, asked: name,
++            let made = TripStop(index: 0, asked: name,  // T-096i: the next line's key is an identifier, not text
+                                 place: place ?? Self.unplacedPlace(name, key: "\(revisionKey)|plan|\(lookedUp ? location : "event:" + name)"),
+                                 distanceMeters: nil, role: role, minutes: minutes, placed: place != nil, pickedBy: .model,
+                                 location: location, query: query)
+@@ -1446,13 +1449,9 @@ public actor TripPlanner: ToolExecutor {
+               coordinate: GeoCoordinate(latitude: 0, longitude: 0, datum: .gcj02), distanceMeters: nil)
+     }
+ 
+-    /// F-15b §61 item 3a (T-040zn): every saved `set_trip_plan` result's `next`, exactly as §61 gives it.
+-    /// F-27 §6 (T-096c): results.json `result.trip.reviewNext` (`zh` reference here; the planner uses its pack's).
+-    public static let reviewNext = LanguagePack.zh.result.tripReviewNext
+-    /// §61 item 3a: the `next` from the third saved write in one driver request on (`result.trip.stopRevisingNext`).
+-    public static let stopRevisingNext = LanguagePack.zh.result.tripStopRevisingNext
+-    /// §61 item 3: the `PLAN_CHECK` line of a new plan without `asked`.
+-    public static let askedMissing = LanguagePack.zh.result.tripProblemAskedMissing
++    // F-15b §61 item 3a (T-040zn): every saved `set_trip_plan` result's `next` is the pack's `result.trip.reviewNext`
++    // (`result.trip.stopRevisingNext` from the third saved write in one driver request on); §61 item 3: the `PLAN_CHECK`
++    // line of a new plan without `asked` is `result.tripProblem.askedMissing`. All read from the planner's pack (T-096i).
+     /// §55 item 2: the line of a new plan without `city` (§56 item 2: now an `INVALID_FIELDS` problem).
+     public static let cityMissing = ToolCatalog.tripCityMissing
+ 
+@@ -2699,6 +2698,7 @@ public actor TripPlanner: ToolExecutor {
+ 
+     /// §73 item 7: `trip pick candidates query=<query> n=<n> names=<first 5 result names, ｜-separated>`.
+     static func pickCandidatesLine(query: String, places: [Place]) -> String {
++        // T-096i: a record line (its ｜ separator is the record format), not text.
+         "trip pick candidates query=\(query) n=\(places.count) names=" + places.prefix(5).map(\.name).joined(separator: "｜")
+     }
+ 
+@@ -2845,6 +2845,7 @@ public actor TripPlanner: ToolExecutor {
+     /// I-8: the trip lines that name a place, for the local record only, never the log: the planner's JSON and counts
+     /// (§62 item 9), `trip lookup name=` (§68 item 3), `trip event link ` (§66 item 5) and §77 item 6's
+     /// `trip lookup query=` (T-040zzd).
++    // T-096i: record line prefixes (the record format), not text.
+     public static let recordOnlyPrefixes = ["trip planner text ", "trip lookup name=", "trip event link ", "trip lookup query="]
+     public static func isRecordOnly(_ line: String) -> Bool { recordOnlyPrefixes.contains { line.hasPrefix($0) } }
+     /// §68 items 3-4: a lookup refused by any other `…LIMIT` of 高德: 「limit|<info>」.
+@@ -3147,8 +3148,8 @@ public actor TripPlanner: ToolExecutor {
+                              ].merging(Self.said(["saved_as": .string(name), "replaced": .bool(replaced)])) { $1 })
+         case "open":
+             let index: Int
+-            if TranscriptText.normalize(name) == SavedTripPlans.previousName, let previous = saved.previous {
+-                return open(previous, named: SavedTripPlans.previousName)
++            if SavedTripPlans.previousNames.contains(TranscriptText.normalize(name)), let previous = saved.previous {
++                return open(previous, named: pack.result.tripPreviousName)
+             }
+             switch find(name) {
+             case .success(let i): index = i
+@@ -3204,16 +3205,16 @@ public actor TripPlanner: ToolExecutor {
+             persistSaved()
+         }
+         var opened = other
+-        opened.name = name == SavedTripPlans.previousName ? nil : name
++        opened.name = SavedTripPlans.previousNames.contains(TranscriptText.normalize(name)) ? nil : name
+         plan.load(opened)
+         statusWarned = []
+         planChosen = []  // F-15b §74 review fix: an opened plan has no chosen events of the one it replaced.
+         changed()
+         var facts: [String: JSONValue] = ["opened": .string(name), "days": .int(Int64(plan.dayCount)),
+                                           "stops": .int(Int64(plan.stopCount)), "next_stop_command": .string(pack.fact.tripNextStopCommand)]
+-        if kept { facts["previous_kept_as"] = .string(SavedTripPlans.previousName) }
++        if kept { facts["previous_kept_as"] = .string(pack.result.tripPreviousName) }
+         return .success(["status": "plan_opened", "name": .string(name), "kept_previous": .bool(kept),
+-                         "days": .int(Int64(plan.dayCount)), "stops": .int(Int64(plan.stopCount)), "plan": TripPlanJSON.value(plan),
++                         "days": .int(Int64(plan.dayCount)), "stops": .int(Int64(plan.stopCount)), "plan": TripPlanJSON.value(plan, pack: pack),
+                          ].merging(Self.said(facts, may: [.nameCommand])) { $1 })
+     }
+ 
+@@ -3231,9 +3232,9 @@ public actor TripPlanner: ToolExecutor {
+         } else {
+             switch tap {
+             case .remove(let index):
+-                result = cardsHidden ? Self.tripHiddenResult : screenRemove(index)
++                result = cardsHidden ? Self.tripHiddenResult(pack) : screenRemove(index)
+             case .move(let from, let to):
+-                result = cardsHidden ? Self.tripHiddenResult : screenMove(from, to)
++                result = cardsHidden ? Self.tripHiddenResult(pack) : screenMove(from, to)
+             case .next:
+                 result = await execute(ToolCall(id: CallID("ui-trip")!, name: "trip_next", arguments: [:]))
+             case .day(let day):
+@@ -3248,7 +3249,7 @@ public actor TripPlanner: ToolExecutor {
+                 // §51 item 2: an add while the cards are hidden is refused (the screen's 加入清单).
+                 if cardsHidden {
+                     onLine("trip blocked tool=tap_add reason=hidden")
+-                    result = Self.tripHiddenResult
++                    result = Self.tripHiddenResult(pack)
+                 } else {
+                     result = add(place)
+                 }
+@@ -3291,8 +3292,7 @@ public actor TripPlanner: ToolExecutor {
+     public static func editMoved(_ from: String, _ to: String) -> Phrase { Phrasebook.editMoved(from, to) }
+     /// F-15b §57 item 5 (T-040zj): the line she gets for a tap on 「去下一站」 (queued like the screen line).
+     public static let nextTapLine = Phrasebook.navTapNext.zh
+-    /// §57 item 3: the `next` of `ALREADY_NAVIGATING`, exactly as §57 gives it.
+-    public static func alreadyNavigatingNext(_ name: String) -> String { LanguagePack.zh.result.alreadyNavigatingNext(name: name) }
++    /// §57 item 3: the `next` of `ALREADY_NAVIGATING`, exactly as §57 gives it (the pack's `result.alreadyNavigatingNext`).
+     static func alreadyNavigating(_ name: String, language: AppLanguage = .zh) -> ToolResult {
+         var data = ToolFailureAdvice.reply(.alreadyNavigating, facts: ["name": .string(name), "navigating": true]).data
+         data["next"] = .string(LanguagePack.of(language).result.alreadyNavigatingNext(name: name))
+diff --git a/Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift b/Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift
+index 5693d54..74055b2 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift
+@@ -443,8 +443,8 @@ public enum TripPlannerShape {
+                 }
+                 let at = head + "=" + pack.prompt.tripPlannerCountsFound(place: p.name + "·" + (p.city ?? "") + (p.district ?? ""))
+                 return s.isStay && s.minutes == 0 ? at : pack.prompt.tripPlannerCountsStop(at: at, minutes: "\(s.minutes)")
+-            }.joined(separator: "；")
+-            if !day.facts.isEmpty { line += "；" + day.facts.joined(separator: "；") }
++            }.joined(separator: pack.trip.countsSeparator)
++            if !day.facts.isEmpty { line += pack.trip.countsSeparator + day.facts.joined(separator: pack.trip.countsSeparator) }
+             lines.append(line)
+         }
+         if let n { lines.append(daysFixed(n, pack: pack)) }
+@@ -475,8 +475,9 @@ public enum TripPlannerShape {
+         var out: [String] = []
+         for (d, day) in plan.days.enumerated() {
+             for (i, sight) in day.sights.enumerated() where HanOut.containsHan(sight.name) {
+-                out.append("days[\(d)].sights[\(i)].name")
++                out.append("days[\(d)].sights[\(i)].name")  // T-096i: a field path (identifier), not text
+             }
++            // T-096i: a field path (identifier), not text.
+             if let stay = day.stay, HanOut.containsHan(stay.name) { out.append("days[\(d)].stay.name") }
+         }
+         if HanOut.containsHan(plan.note) { out.append("note") }
+@@ -488,16 +489,13 @@ public enum TripPlannerShape {
+         pack.prompt.tripPlannerLanguage(fields: fields.joined(separator: ", "))
+     }
+ 
+-    /// §62 item 4 with §61 item 2: words the counts never carry (advice or a verdict).
+-    public static let adviceWords = LanguagePack.zh.trip.countsAdviceWords
++    // §62 item 4 with §61 item 2: the words the counts never carry (advice or a verdict) are the pack's
++    // `trip.countsAdviceWords`.
+ 
+     // MARK: Results (§62 items 6-7)
+ 
+-    /// §62 item 6: the `next` of a saved `plan_trip` result, exactly as §62 gives it.
+-    /// F-27 §6 (T-096c): results.json `result.trip.savedNext` (`zh` reference here; the planner uses its pack's).
+-    public static let savedNext = LanguagePack.zh.result.tripSavedNext
+-    /// §62 item 7: the `next` of `PLANNER_FAILED`, exactly as §62 gives it (`result.trip.failedNext`, `zh` reference).
+-    public static let failedNext = LanguagePack.zh.result.tripFailedNext
++    // §62 item 6: the `next` of a saved `plan_trip` result (`result.trip.savedNext`) and item 7: of `PLANNER_FAILED`
++    // (`result.trip.failedNext`), exactly as §62 gives them, read from the planner's pack (F-27 §4 item 2, T-096i).
+ 
+     /// §62 item 12: the handoff line the app says itself at every `plan_trip` dispatch (`ToolCatalog`, so the agent
+     /// core says it without the trip module).
+diff --git a/Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift b/Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift
+index 466429f..cbc9305 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift
+@@ -163,7 +163,6 @@ public enum TripSar {
+         a.placed && b.placed && isSarPlace(a.place) != isSarPlace(b.place)
+     }
+ 
+-    /// §71 item 6: the card's line and the plan result's sentence (once per plan).
+-    public static let borderCardText = LanguagePack.zh.core.borderCard
+-    public static let permitNext = LanguagePack.zh.result.tripPermitNext
++    // §71 item 6: the card's line (`core.borderCard`) and the plan result's sentence once per plan
++    // (`result.trip.permitNext`), read from the run's pack (F-27 §4 item 2, T-096i).
+ }
+diff --git a/Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift b/Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift
+index 225b34d..9f5df1e 100644
+--- a/Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift
++++ b/Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift
+@@ -141,7 +141,8 @@ public enum TripScreen: Sendable, Hashable {
+         guard !list.isEmpty else { return .none }
+         if moving {
+             let full = list.stops.map { "\($0.index) \($0.title)" }.joined(separator: " · ")
+-            return .strip(full.count <= stripLimit ? full : String(full.prefix(stripLimit - 1)) + "…")
++            let more = LanguagePack.of(language).core.tripStripMore  // F-27 §5 item 2 (T-096i)
++            return .strip(full.count <= stripLimit ? full : String(full.prefix(stripLimit - 1)) + more)
+         }
+         return .cards(list.stops.map { stop in
+             // F-15b §71 item 6 (T-040zx): the leg from the placed stop before crosses the border.
+diff --git a/Packages/NovaCore/Sources/NovaPorts/Navigation.swift b/Packages/NovaCore/Sources/NovaPorts/Navigation.swift
+index 54ae4c1..d837dee 100644
+--- a/Packages/NovaCore/Sources/NovaPorts/Navigation.swift
++++ b/Packages/NovaCore/Sources/NovaPorts/Navigation.swift
+@@ -319,7 +319,8 @@ extension Place {
+     /// and that text; other brackets (「(东门)」) stay in the name.
+     public static func splitStatus(_ name: String) -> (name: String, status: String?) {
+         let t = name.trimmingCharacters(in: .whitespaces)
+-        guard let last = t.last, last == ")" || last == "）" else { return (name, nil) }
++        // T-096i: understanding only; reads the status bracket of a map source's name, both forms (this line and next).
++        guard let last = t.last, last == ")" || last == "）" else { return (name, nil) }  // T-096i: as above
+         guard let open = t.lastIndex(where: { $0 == "(" || $0 == "（" }) else { return (name, nil) }
+         let inner = String(t[t.index(after: open)..<t.index(before: t.endIndex)]).trimmingCharacters(in: .whitespaces)
+         let rest = String(t[..<open]).trimmingCharacters(in: .whitespaces)
+diff --git a/Packages/NovaCore/Sources/NovaPorts/WebSearch.swift b/Packages/NovaCore/Sources/NovaPorts/WebSearch.swift
+index 09773d3..847c4ee 100644
+--- a/Packages/NovaCore/Sources/NovaPorts/WebSearch.swift
++++ b/Packages/NovaCore/Sources/NovaPorts/WebSearch.swift
+@@ -25,6 +25,8 @@ public enum WebSearchMessage {
+ 
+     public static func user(query: String, words: String?) -> String {
+         let said = String((words ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxDriverWords))
++        // FreshPrompt's own fixed labels (the published format F-18 §23 item 5 copies), the same in every language.
++        // T-096i: format keys like a record's, not app wording.
+         return said.isEmpty ? "question: \(query)\nanswer: " : "query: \(query)\n\nquestion: \(said)\nanswer: "
+     }
+ 
+diff --git a/Packages/NovaCore/Tests/NovaAgentTests/EnglishReviewFixesTests.swift b/Packages/NovaCore/Tests/NovaAgentTests/EnglishReviewFixesTests.swift
+index 1ec2bb6..e14cbaa 100644
+--- a/Packages/NovaCore/Tests/NovaAgentTests/EnglishReviewFixesTests.swift
++++ b/Packages/NovaCore/Tests/NovaAgentTests/EnglishReviewFixesTests.swift
+@@ -18,7 +18,7 @@ struct EnglishReviewFixesTests {
+             LanguagePack.zh.result.guidanceKeptNext, LanguagePack.zh.result.navigationStoppedNext, LanguagePack.zh.result.tripPlanCheckNext,
+             CurrentTimeQuery.advice, WeatherForecastQuery.advice, LanguagePack.zh.result.timeNoArgsAdvice,
+             LanguagePack.zh.result.liveInfoNoSourceAdvice, LanguagePack.zh.result.noDestinationAdvice, LanguagePack.zh.result.cameraSupersededAdvice,
+-            LanguagePack.zh.result.tripSupersededAdvice, TripPlanner.tripHiddenNextText, NavigationController.cardsHiddenNext,
++            LanguagePack.zh.result.tripSupersededAdvice, LanguagePack.zh.result.tripHiddenNext, LanguagePack.zh.result.cardsHiddenNext,
+         ]
+         for zh in fixed {
+             let result = ToolResult(ok: true, code: nil, data: ["next": .string(zh)], advice: zh)
+@@ -40,7 +40,7 @@ struct EnglishReviewFixesTests {
+         #expect(LanguagePack.zh.result.findEventsFieldAdvice(field: "cities") == "find_events 的 cities 不对，改好再查。")
+         #expect(TripPlanner.alreadyNavigating("A", language: .en).data["next"]?.stringValue
+                 == "Already on the way to A. If the driver wants to stop, call exit_navigation_mode.")
+-        #expect(TripPlanner.alreadyNavigatingNext("A") == "已经在去A的路上了。司机要是想停，调用 exit_navigation_mode。")
++        #expect(LanguagePack.zh.result.alreadyNavigatingNext(name: "A") == "已经在去A的路上了。司机要是想停，调用 exit_navigation_mode。")
+     }
+ 
+     @Test("T-095b F-26 §5 item 4 (review): the volume announce in English; Chinese unchanged")
+diff --git a/Packages/NovaCore/Tests/NovaAgentTests/TripContextGateTests.swift b/Packages/NovaCore/Tests/NovaAgentTests/TripContextGateTests.swift
+index a36f4a5..fcf1507 100644
+--- a/Packages/NovaCore/Tests/NovaAgentTests/TripContextGateTests.swift
++++ b/Packages/NovaCore/Tests/NovaAgentTests/TripContextGateTests.swift
+@@ -100,7 +100,7 @@ struct TripContextGateTests {
+         #expect(TripContextGate.reason(call("trip_plans", ["action": "list"]), ok, onTripScreen: false) == nil)
+         #expect(TripContextGate.reason(call("exit_navigation_mode"), ok, onTripScreen: true) == .tool("exit_navigation_mode"))
+         #expect(TripContextGate.reason(call("exit_navigation_mode"), ok, onTripScreen: false) == nil)
+-        #expect(TripContextGate.reason(call("navigate_to"), TripPlanner.tripHiddenResult, onTripScreen: false) == .tool("navigate_to"))
++        #expect(TripContextGate.reason(call("navigate_to"), TripPlanner.tripHiddenResult(.zh), onTripScreen: false) == .tool("navigate_to"))
+         #expect(TripContextGate.reason(call("set_climate"), ok, onTripScreen: false) == nil)
+     }
+ }
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/EnglishReviewFixesNavTests.swift b/Packages/NovaCore/Tests/NovaNavTests/EnglishReviewFixesNavTests.swift
+index 3bf2c5e..516cfcf 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/EnglishReviewFixesNavTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/EnglishReviewFixesNavTests.swift
+@@ -49,11 +49,15 @@ struct EnglishReviewFixesNavTests {
+ 
+     @Test("T-040zy F-15b §72 (review): the trip cards put away carry no show_command; next points to trip_plans action=show")
+     func cardsHidden() {
+-        let data = NavigationController.cardsHidden
+-        #expect(data["facts"]?["show_command"] == nil && data["facts"]?["trip_cards"] == "hidden")
+-        #expect(data["next"]?.stringValue?.contains("trip_plans action=show") == true)
+-        let next = data["next"]?.stringValue ?? ""
+-        #expect(next.contains("打开我的行程") == false)
++        // T-096i (F-27 §4 item 2): `next` in the run's pack; both packs checked.
++        for pack in [LanguagePack.zh, LanguagePack.en] {
++            let data = NavigationController.cardsHidden(pack)
++            #expect(data["facts"]?["show_command"] == nil && data["facts"]?["trip_cards"] == "hidden")
++            #expect(data["next"]?.stringValue?.contains("trip_plans action=show") == true)
++            let next = data["next"]?.stringValue ?? ""
++            #expect(next.contains("打开我的行程") == false)
++            #expect(next == pack.result.cardsHiddenNext)
++        }
+     }
+ 
+     @Test("T-095e F-26 §5 item 9 (review): a card name still in Chinese gets its pinyin in English mode only")
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/ForecastWeatherTests.swift b/Packages/NovaCore/Tests/NovaNavTests/ForecastWeatherTests.swift
+index 61e1c5e..5ff280d 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/ForecastWeatherTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/ForecastWeatherTests.swift
+@@ -214,9 +214,12 @@ struct ForecastWeatherTests {
+             75: "大雪", 77: "雪粒", 80: "小阵雨", 81: "阵雨", 82: "强阵雨", 85: "小阵雪", 86: "大阵雪", 95: "雷阵雨",
+             96: "雷阵雨伴有冰雹", 99: "雷阵雨伴有冰雹",
+         ]
+-        for (code, words) in table { #expect(ForecastWeather.words(code) == words, "\(code)") }
+-        #expect(ForecastWeather.wmo.count == table.count)
+-        #expect(ForecastWeather.words(4) == "未知" && ForecastWeather.words(nil) == "未知")
++        for (code, words) in table { #expect(ForecastWeather.words(code, pack: .zh) == words, "\(code)") }
++        #expect(ForecastWeather.wmo(.zh).count == table.count)
++        #expect(ForecastWeather.words(4, pack: .zh) == "未知" && ForecastWeather.words(nil, pack: .zh) == "未知")
++        // T-096i (F-27 §4 item 2): the words in the run's pack.
++        #expect(ForecastWeather.words(0, pack: .en) == LanguagePack.en.format.weatherWords[0]
++                && ForecastWeather.words(nil, pack: .en) == LanguagePack.en.format.weatherWords.last)
+     }
+ 
+     @Test("F-18 §26 row 04: a forecast timeout is LIVE_INFO_UNAVAILABLE with the weather failure advice")
+@@ -261,7 +264,7 @@ struct ForecastWeatherTests {
+         #expect(props?["country"] == ["type": "string", "description": "国外地点的国家代码，例如 NO、JP、US。中国、香港、澳门不填。"])
+         #expect(d.description.contains("weather：任何地方现在的天气，和今后10天内任何一天、上午下午晚上的天气预报。「现在天气怎么样」「外面几度」→where=here, day=now；「今天天气怎么样」→day=today；「下午会下雨吗」→part=afternoon；「目的地会下雨吗」→destination；「珠海天气」→珠海；明天、后天、大后天用 day；说几号或星期几用 date（yyyy-MM-dd），不知道今天几号先调用 current_time；国外地点用英文名并填 country：「奥斯陆11月12日天气」→where=Oslo, country=NO, date=2026-11-12。"))
+         #expect(!d.description.contains("问明天加 day=tomorrow"))
+-        #expect(ForecastWeather.credit == "天气数据：和风天气；备用：Open-Meteo.com（CC BY 4.0）")
++        #expect(ForecastWeather.credit(.zh) == "天气数据：和风天气；备用：Open-Meteo.com（CC BY 4.0）")
+     }
+ 
+     @Test("F-18 §26 row 10: RuntimeLog lines after rows 1-6 have no place names, dates or coordinates")
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/MapPositionTests.swift b/Packages/NovaCore/Tests/NovaNavTests/MapPositionTests.swift
+index bd2f986..1bdf041 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/MapPositionTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/MapPositionTests.swift
+@@ -15,9 +15,10 @@ private func fix(_ c: GeoCoordinate = zhuhai, accuracy: Double = 10, ageSeconds:
+ 
+ private func position(_ f: LocationFix?, source: LocationSource = .device,
+                       permission: LocationAuthorization = .authorized, now: NovaInstant = t0,
+-                      phase: NavigationPhase = .idle, car: GeoCoordinate? = nil, carHeading: Double? = nil) -> SelfPosition {
++                      phase: NavigationPhase = .idle, car: GeoCoordinate? = nil, carHeading: Double? = nil,
++                      pack: LanguagePack = .zh) -> SelfPosition {
+     SelfPosition.make(.init(fix: f, source: source, permission: permission, now: now, phase: phase,
+-                            simulatedCar: car, simulatedHeadingDegrees: carHeading))
++                            simulatedCar: car, simulatedHeadingDegrees: carHeading), pack: pack)
+ }
+ 
+ /// A point `meters` north of `c`.
+@@ -99,6 +100,9 @@ struct SelfPositionTests {
+         // Even with no real fix or no permission, the simulated drive has its one marker.
+         #expect(position(nil, permission: .denied, phase: .navigating, car: car).marker?.style == .simulated)
+         #expect(position(fix(), source: .demo, phase: .navigating, car: car).marker?.caption == "演示位置")
++        // T-096i (F-27 §4 item 2): the caption in the run's pack.
++        #expect(position(fix(), source: .demo, phase: .navigating, car: car, pack: .en).marker?.caption
++                == LanguagePack.en.drive.demoLocation)
+         let after = position(fix(), phase: .arrived, car: car)
+         #expect(after.marker?.style == .fresh && after.marker?.coordinate == CoordinateConverter.gcj02(zhuhai))
+     }
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/NavigationModeTests.swift b/Packages/NovaCore/Tests/NovaNavTests/NavigationModeTests.swift
+index 8dcacd7..f9c917f 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/NavigationModeTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/NavigationModeTests.swift
+@@ -111,7 +111,7 @@ struct SelfPositionModeTests {
+ 
+     func make(_ phase: NavigationPhase, car: GeoCoordinate?, mode: NaviMode) -> SelfPosition {
+         SelfPosition.make(.init(fix: real, source: .device, permission: .authorized, now: .zero, phase: phase,
+-                                simulatedCar: car, mode: mode))
++                                simulatedCar: car, mode: mode), pack: .zh)
+     }
+ 
+     @Test("F-15a row 3: .gps never draws the simulated car; .emulator draws it for the whole trip; one marker")
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/NearCentreTests.swift b/Packages/NovaCore/Tests/NovaNavTests/NearCentreTests.swift
+index 1e2e604..59da3cb 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/NearCentreTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/NearCentreTests.swift
+@@ -234,8 +234,8 @@ struct NearCentreTests {
+         let planner = await rig.tokyoTrip()
+         #expect(await planner.hideCards())
+         let r = await rig.nav.execute(nav(["destination": "餐厅", "near": "trip", "near_name": "浅草寺"]))
+-        #expect(r.code == .tripHidden && r.advice == nil && r.data["next"]?.stringValue == TripPlanner.tripHiddenNext
+-              && r.data["facts"] == TripPlanner.tripHiddenResult.data["facts"])
++        #expect(r.code == .tripHidden && r.advice == nil && r.data["next"]?.stringValue == TripPlanner.tripHiddenNext(.zh)
++              && r.data["facts"] == TripPlanner.tripHiddenResult(.zh).data["facts"])
+         #expect(photon.asked.withLock { $0 }.isEmpty)
+         #expect(rig.near() == ["nav near kind=trip vendor=none source=trip found=0 dropped=0 reason=trip_hidden"])
+         #expect(await planner.cardsHidden)
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/NearFirstSearchTests.swift b/Packages/NovaCore/Tests/NovaNavTests/NearFirstSearchTests.swift
+index 584674b..1479a6b 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/NearFirstSearchTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/NearFirstSearchTests.swift
+@@ -124,7 +124,7 @@ struct NearFirstSearchTests {
+         // Through the flow: the no-fit 创新坊 is NO_CANDIDATES with the advice, and nothing is routed.
+         let (nav, engine) = await controller(StepSearch(around: ["创新坊": [poi("鸿运坊", km: 3)]]))
+         let none = await nav.execute(tool("navigate_to", ["destination": "创新坊"]))
+-        #expect(none.code == .noCandidates && none.advice == NearFirstSearch.noFitText)
++        #expect(none.code == .noCandidates && none.advice == LanguagePack.zh.result.navigationNoFit)
+         #expect(engine.calls.withLock { $0 }.isEmpty)
+ 
+         // Item 1: around, city (citylimit), the type word; nationwide only after all three found nothing.
+@@ -207,9 +207,13 @@ struct NearFirstSearchTests {
+ 
+     @Test("F-16 §14 row 6: routes of 6 min, 95 min and 2,935 km → 约6分钟; 1小时35分钟; the km plus the long-trip question")
+     func startSentence() async {
+-        #expect(match.startSentence(name: "横琴口岸", meters: 3_000, seconds: 360).text == "去横琴口岸，约3.0公里，约6分钟。")
+-        #expect(match.startSentence(name: "珠海站", meters: 60_000, seconds: 95 * 60).text == "去珠海站，约60公里，1小时35分钟。")
+-        let long = match.startSentence(name: "横道河子口岸", meters: 2_935_000, seconds: 1_750 * 60)
++        #expect(match.startSentence(name: "横琴口岸", meters: 3_000, seconds: 360, pack: .zh).text == "去横琴口岸，约3.0公里，约6分钟。")
++        #expect(match.startSentence(name: "珠海站", meters: 60_000, seconds: 95 * 60, pack: .zh).text == "去珠海站，约60公里，1小时35分钟。")
++        // T-096i (F-27 §4 item 2): the sentence in the run's pack.
++        let en = match.startSentence(name: "Zhuhai Station", meters: 60_000, seconds: 95 * 60, pack: .en)
++        #expect(en.text == LanguagePack.en.route.start(name: "Zhuhai Station", km: "60",
++                                                       duration: LanguagePack.en.format.hoursMinutes(hours: "1", minutes: "35")))
++        let long = match.startSentence(name: "横道河子口岸", meters: 2_935_000, seconds: 1_750 * 60, pack: .zh)
+         #expect(long.longTrip && long.text == "去横道河子口岸，约2935公里，29小时10分钟。这是长途，确定吗？")
+ 
+         let turns = TurnCounter()
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/QWeatherWeatherTests.swift b/Packages/NovaCore/Tests/NovaNavTests/QWeatherWeatherTests.swift
+index b9bbb3c..72ae396 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/QWeatherWeatherTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/QWeatherWeatherTests.swift
+@@ -101,7 +101,7 @@ struct QWeatherWeatherTests {
+         let qw = RecordingQWeather(places: [])
+         let (ex, _, _, foreign, forecast) = forecastSetup(qweather: qw)
+         let r = await ex.execute(weatherCall(["where": "Nowhere", "country": "JP"]))
+-        #expect(r.code == .liveInfoUnavailable && r.advice == ForecastWeather.notFoundAdvice)
++        #expect(r.code == .liveInfoUnavailable && r.advice == LanguagePack.zh.result.weatherNotFoundAdvice)
+         #expect(foreign.asked.withLock { $0.isEmpty } && forecast.asked.withLock { $0.isEmpty } && qw.asked.withLock { $0.isEmpty })
+         // A lookup that fails another way uses Open-Meteo geocoding (§31 item 5).
+         let down = RecordingQWeather(lookupError: .http(503))
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/ShowOnMapToolTests.swift b/Packages/NovaCore/Tests/NovaNavTests/ShowOnMapToolTests.swift
+index 2a8b14c..13a03ae 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/ShowOnMapToolTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/ShowOnMapToolTests.swift
+@@ -45,7 +45,7 @@ struct ShowOnMapToolTests {
+         #expect(facts?["name"] == "中旅·阿那亚·九龙湖度假区" && facts?["city"] == "广州市" && facts?["district"] == "花都区")
+         let km = MapPin.km(from: Self.car, to: resort.coordinate)!
+         #expect(km == 150 && facts?["distance_km"] == .int(Int64(km)))
+-        #expect(r.data["next"] == .string(ShowOnMapTool.shownNext))
++        #expect(r.data["next"] == .string(LanguagePack.zh.result.showOnMapShownNext))
+         #expect(pins.current == MapPin(name: resort.name, coordinate: resort.coordinate, district: "花都区", distanceKm: km))
+         #expect(pins.current?.detail(.zh) == "花都区，距离 150 公里")
+         // T-096i F-27 §4 item 2: the distance part in the run's language.
+@@ -64,7 +64,7 @@ struct ShowOnMapToolTests {
+         let r = await tool(CitySearch(local: [Self.place("X", "九龙湖公园", city: "广州市", lat: 23.1)]), pins: pins)
+             .execute(Self.call("九龙湖度假区", "广州"))
+         #expect(!r.ok && r.code == .placeUnsure)
+-        #expect(r.data["next"] == .string(ShowOnMapTool.unsureNext) && ShowOnMapTool.unsureNext.hasPrefix("地图上没有标出来。看 found："))
++        #expect(r.data["next"] == .string(LanguagePack.zh.result.showOnMapUnsureNext) && LanguagePack.zh.result.showOnMapUnsureNext.hasPrefix("地图上没有标出来。看 found："))
+         #expect(ShowPlaceToolTests.found(r) == ["九龙湖公园"])
+         #expect(pins.all.withLock { $0.isEmpty })
+     }
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/ShowPlaceToolTests.swift b/Packages/NovaCore/Tests/NovaNavTests/ShowPlaceToolTests.swift
+index b785d35..982c9af 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/ShowPlaceToolTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/ShowPlaceToolTests.swift
+@@ -141,8 +141,8 @@ struct ShowPlaceToolTests {
+             #expect(items.first?["district"] == .string("佛冈县"))
+             #expect(items.first?["address"] == .string("佛冈县"))
+         }
+-        #expect(result.data["next"] == .string(ShowPlaceTool.unsureNext))
+-        #expect(ShowPlaceTool.unsureNext.contains("web_search") && ShowPlaceTool.unsureNext.contains("不要说功能异常"))
++        #expect(result.data["next"] == .string(LanguagePack.zh.result.showPlaceUnsureNext))
++        #expect(LanguagePack.zh.result.showPlaceUnsureNext.contains("web_search") && LanguagePack.zh.result.showPlaceUnsureNext.contains("不要说功能异常"))
+         #expect(result.data["must_not"] == .array([.string("claim_done")]))
+         #expect(lines.first?.hasPrefix("show place ok=no via=city sure=no found=1 ms=") == true)
+         // Nothing found: also unsure, found empty; the name in another city is not sure either.
+@@ -205,7 +205,7 @@ struct ShowPlaceToolTests {
+         let failed = await run("珠海渔女", search: CitySearch(error: .keyMissing), lines: lines, presented: presented)
+         #expect(!failed.ok && failed.code == .amapWebKeyMissing)
+         #expect(failed.data["facts"]?["cause"] == .string("key_missing"))
+-        #expect(failed.data["next"] == .string(ShowPlaceTool.unsureNext))
++        #expect(failed.data["next"] == .string(LanguagePack.zh.result.showPlaceUnsureNext))
+         #expect(presented.cards.withLock { $0.isEmpty })
+         #expect(lines.first?.hasPrefix("show place ok=no via=city sure=no found=0 ms=") == true)
+     }
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/ToolReplyStage2Tests.swift b/Packages/NovaCore/Tests/NovaNavTests/ToolReplyStage2Tests.swift
+index 893a29e..eced9e0 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/ToolReplyStage2Tests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/ToolReplyStage2Tests.swift
+@@ -103,10 +103,10 @@ struct ToolReplyStage2Tests {
+         let along = await idle.alongRoute(category: "fuel")
+         #expect(along.code == .notNavigating && replyValues(along.data["may"]) == ["offer_nearby"])
+         expectNotDone(along, "along route")
+-        let hidden = TripPlanner.tripHiddenResult
++        let hidden = TripPlanner.tripHiddenResult(.zh)
+         // F-15b §72 item 2 (T-040zy): no show_command; next points to trip_plans action=show.
+         #expect(hidden.code == .tripHidden && hidden.data["facts"]?["show_command"] == nil)
+-        #expect(hidden.data["next"]?.stringValue == TripPlanner.tripHiddenNextText)
++        #expect(hidden.data["next"]?.stringValue == LanguagePack.zh.result.tripHiddenNext)
+         #expect(replyValues(hidden.data["must_not"]).contains("claim_started") && replyValues(hidden.data["must_not"]).contains("claim_done"))
+         let denied = LiveInfoExecutor.permissionDenied
+         #expect(denied.data["facts"]?["cause"] == "permission_denied")
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/ToolReplyStage3Tests.swift b/Packages/NovaCore/Tests/NovaNavTests/ToolReplyStage3Tests.swift
+index 8087c13..2ebc2cb 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/ToolReplyStage3Tests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/ToolReplyStage3Tests.swift
+@@ -27,7 +27,7 @@ struct ToolReplyStage3Tests {
+             #expect(r.data["facts"]?["changed"] == "set")
+             #expect(replyValues(r.data["must_not"]) == ["read_list", "read_distances"])
+             // F-15b §61 item 3a (T-040zn): a saved write's next is the review text; the words are hers.
+-            #expect(r.data["next"]?.stringValue == TripPlanner.reviewNext)
++            #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext)
+         }
+     }
+ 
+@@ -59,6 +59,6 @@ struct ToolReplyStage3Tests {
+         for next in [ForecastWeather.next, ForecastWeather.nowNext, ForecastWeather.hoursNext] {
+             #expect(next.hasPrefix("用自己的话简短地说。") && scriptPhrases.contains { next.contains($0) } == false)
+         }
+-        #expect(NavigationController.cardsHiddenNext.hasPrefix("用自己的话简短地说。"))
++        #expect(LanguagePack.zh.result.cardsHiddenNext.hasPrefix("用自己的话简短地说。"))
+     }
+ }
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripEnglishLookupTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripEnglishLookupTests.swift
+index 86ece61..2321c6b 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripEnglishLookupTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripEnglishLookupTests.swift
+@@ -58,7 +58,9 @@ struct TripEnglishLookupTests {
+         let search = AmapLookupSearch(["珠海渔女": [mapPlace("珠海渔女", 22.26, city: "珠海市")],
+                                        "圆明新园": [mapPlace("圆明新园", 22.24, city: "珠海市")],
+                                        "情侣路": [mapPlace("情侣路", 22.25, city: "珠海市")]])
+-        let rig = await LookupRig([answer, answer], search: search, language: .en)
++        // Three answers: the sight names are Chinese in English mode, so the output-language check asks once more
++        // (`trip planner language again`) before the two rounds; with two, the third call waits forever.
++        let rig = await LookupRig([answer, answer, answer], search: search, language: .en)
+         _ = await rig.run(planCall("Zhuhai three days", days: 3))
+         #expect(!search.asked.contains("Harbour Hotel") && !search.asked.contains("Garden Inn"), "\(search.asked)")
+         let hotels = await rig.planner.currentPlan.allStops.map(\.stop).filter { $0.role == .hotel }
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripEventLinkTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripEventLinkTests.swift
+index 3b957de..a8c5f98 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripEventLinkTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripEventLinkTests.swift
+@@ -135,7 +135,7 @@ struct TripEventLinkTests {
+         // Not sent to the planner as an event on a change; the marker survives the file.
+         #expect(!TripPlanJSON.text(TripPlannerShape.shape(plan, pack: .zh)).contains("\"event\""))
+         let again = TripPlanFile.decode(TripPlanFile.encode(plan))
+-        #expect(again.days[1].stops.last?.mapLookup == false && again.days[1].stops.last?.label == "第十六届中国航展（场馆未找到）")
++        #expect(again.days[1].stops.last?.mapLookup == false && again.days[1].stops.last?.label(.zh) == "第十六届中国航展（场馆未找到）")
+         await r.planner.retriesSettled()
+         #expect(Set(r.search.asked) == ["珠海渔女"])
+     }
+@@ -187,7 +187,7 @@ struct TripEventLinkTests {
+         #expect(card.name == "横琴AI嘉年华" && card.place == "珠海国际会展中心7号馆" && card.event == "横琴AI嘉年华 · 2026-11-28～2026-11-29")
+         // Saved and reopened, the stop is still linked.
+         let again = TripPlanFile.decode(TripPlanFile.encode(plan))
+-        #expect(again.allStops.first?.stop.label == want)
++        #expect(again.allStops.first?.stop.label(.zh) == want)
+     }
+ 
+     @Test("T-040zs F-15b §66 row 313a: 第十六届中国航展 with no venue; sight {name 航展, location 珠海国际航展中心}: linked; no map call; card 「场馆未找到」 + 珠海; trip line 「第十六届中国航展（场馆未找到，12-07–12-13）」")
+@@ -223,7 +223,7 @@ struct TripEventLinkTests {
+         // No confirmed dates: 「日期未找到」, not checked against the day.
+         let noDates = TripPlannerShape.linkedEvent(entry("某展", venue: "", start: "2026-12-01", end: "2026-12-02",
+                                                         venueVia: "none", datesVia: "none"), hall: nil, pack: .zh)
+-        #expect(noDates.shortDates == "日期未找到" && TripPlannerShape.eventFact(noDates, date: EventDay("2026-12-20"), pack: .zh) == nil)
++        #expect(noDates.shortDates(.zh) == "日期未找到" && TripPlannerShape.eventFact(noDates, date: EventDay("2026-12-20"), pack: .zh) == nil)
+     }
+ 
+     @Test("T-040zs F-15b §66 row 313b (§77 item 4): AIE with both halls and no id: each stop keeps the planner's location (珠海国际会展中心, 横琴)")
+@@ -267,7 +267,7 @@ struct TripEventLinkTests {
+         _ = await r.run(eventCall(start: "2026-11-28"))
+         let counts = r.model.calls.withLock { $0 }[1].last?.content ?? ""
+         #expect(counts.contains("横琴AI嘉年华16:00开始，到珠海的车程查不到"), "\(counts)")
+-        #expect(!TripPlannerShape.adviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
++        #expect(!LanguagePack.zh.trip.countsAdviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
+         let card = cards(await r.planner.currentPlan).first { $0.name == "横琴AI嘉年华" }
+         #expect(card?.event == "横琴AI嘉年华 · 2026-11-28～2026-11-29 · 16:00开始", "\(String(describing: card))")
+     }
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripMacauLookupTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripMacauLookupTests.swift
+index bf9abc0..8eeb920 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripMacauLookupTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripMacauLookupTests.swift
+@@ -96,12 +96,12 @@ struct TripMacauLookupTests {
+         let r = await rig.run(planCall())
+         #expect(r.data["must_not"] == .array(["invent"]), "\(r)")
+         let next = r.data["next"]?.stringValue ?? ""
+-        #expect(next.hasPrefix(TripPlannerShape.savedNext))
++        #expect(next.hasPrefix(LanguagePack.zh.result.tripSavedNext))
+         #expect(next.contains("地图今天查不了这些地方") && !next.contains("地图没找到这些地方"), "\(next)")
+         #expect(!next.contains("工具") && !next.contains("支持"))
+         // No not_placed: the result is as before.
+         let ok = await LookupRig([plannerAnswer([[day[0]]]), plannerAnswer([[day[0]]])], search: search)
+         let r2 = await ok.run(planCall())
+-        #expect(r2.data["must_not"] == nil && r2.data["next"]?.stringValue == TripPlannerShape.savedNext)
++        #expect(r2.data["must_not"] == nil && r2.data["next"]?.stringValue == LanguagePack.zh.result.tripSavedNext)
+     }
+ }
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripMapStatusTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripMapStatusTests.swift
+index 147a102..6ab6085 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripMapStatusTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripMapStatusTests.swift
+@@ -46,7 +46,7 @@ struct TripMapStatusTests {
+         let made = await r.run(planCall())
+         #expect(made.ok, "\(made)")
+         let stop = try #require(await r.planner.currentPlan.days[0].stops.first)
+-        #expect(stop.placed && stop.place.name == "珠海渔女" && stop.title == "珠海渔女" && stop.label == "珠海渔女")
++        #expect(stop.placed && stop.place.name == "珠海渔女" && stop.title == "珠海渔女" && stop.label(.zh) == "珠海渔女")
+         #expect(stop.place.mapStatus == "暂停开放")
+         let counts = r.model.calls.withLock { $0.last?.last?.content ?? "" }
+         #expect(!counts.contains("暂停开放"), "\(counts)")
+@@ -114,7 +114,10 @@ struct TripMapStatusTests {
+         let r = await LookupRig([plannerAnswer(sights(["珠海渔女"])), plannerAnswer(sights(["珠海渔女"]))], search: AmapLookupSearch(table))
+         #expect(await r.run(planCall()).ok)
+         let stop = try #require(await r.planner.currentPlan.days[0].stops.first)
+-        #expect(stop.label == "珠海渔女（珠海渔女雕像）")
++        #expect(stop.label(.zh) == "珠海渔女（珠海渔女雕像）")
++        // T-096i (F-27 §5 item 2): the brackets come from the run's pack.
++        #expect(stop.label(.en) == "珠海渔女 (珠海渔女雕像)")
++        #expect(TripList.matches(stop, "珠海渔女 (珠海渔女雕像)") && TripList.matches(stop, "珠海渔女（珠海渔女雕像）"))
+         // Review fix: 「A（B）」 that is not the label (A alone or B alone matches; neither the whole text) and the
+         // half-width form; these fail without item 6.
+         for asked in ["珠海渔女（香炉湾）", "香炉湾（珠海渔女雕像）", "珠海渔女(香炉湾)"] {
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripNavSeparateTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripNavSeparateTests.swift
+index 41b2587..3f0621b 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripNavSeparateTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripNavSeparateTests.swift
+@@ -112,14 +112,14 @@ struct TripNavSeparateTests {
+         for call in calls {
+             let r = await rig.run(call)
+             // §52 item 2: the refusal carries the plan too; otherwise it is the fixed refusal.
+-            #expect(r.code == .tripHidden && r.advice == nil && r.data.filter { !["plan", "saved", "asked"].contains($0.key) } == TripPlanner.tripHiddenResult.data,
++            #expect(r.code == .tripHidden && r.advice == nil && r.data.filter { !["plan", "saved", "asked"].contains($0.key) } == TripPlanner.tripHiddenResult(.zh).data,
+                     "\(call.name)")
+             #expect(rig.lines.withLock { $0 }.contains("trip blocked tool=\(call.name) reason=hidden"))
+         }
+         #expect(await rig.order() == before)
+         #expect(await rig.planner.cardsHidden)
+         #expect(await !rig.nav.current.navigating)
+-        #expect(ToolFailureAdvice.forCode(.tripHidden) == nil && TripPlanner.tripHiddenNext == "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。")
++        #expect(ToolFailureAdvice.forCode(.tripHidden) == nil && TripPlanner.tripHiddenNext(.zh) == "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。")
+     }
+ 
+     @Test("F-15b §51 row 166: cards hidden: trip_plans open and a new plan (set_trip_plan, §55 item 1) each run and show the cards")
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripPlanTripTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripPlanTripTests.swift
+index 2d3f251..712c3cb 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripPlanTripTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripPlanTripTests.swift
+@@ -124,7 +124,7 @@ struct TripPlanTripTests {
+         let r = await rig.run(newPlan())
+         #expect(r.ok && r.data["saved"] == true, "\(r)")
+         #expect(r.data["rounds"] == .int(2) && r.data["note"] == "都安排上了")
+-        #expect(r.data["next"]?.stringValue == TripPlannerShape.savedNext)
++        #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripSavedNext)
+         #expect(r.data["asked"]?["text"] == "帮我安排广州两天，要去陈家祠")
+         #expect(r.data["plan_text"]?.stringValue == "第1天：广州塔、陈家祠、越秀公园、住花园酒店\n第2天：住花园酒店、沙面岛、北京路")
+         #expect(r.data["plan"] != nil && r.data["not_placed"] == nil)
+@@ -194,7 +194,7 @@ struct TripPlanTripTests {
+         let counts: [String] = (lastNever + lastEarly).filter { $0.role == .user && $0.content.hasPrefix("第1天") }.map(\.content)
+         #expect(counts.count == 3)
+         for c in counts {
+-            for w in TripPlannerShape.adviceWords + ["合理", "不合理", "太赶", "建议"] { #expect(!TripPlanTripStrip.withoutDaysLine(c).contains(w), "\(w) in \(c)") }
++            for w in LanguagePack.zh.trip.countsAdviceWords + ["合理", "不合理", "太赶", "建议"] { #expect(!TripPlanTripStrip.withoutDaysLine(c).contains(w), "\(w) in \(c)") }
+         }
+         #expect(never.line("trip planner round=").count == 3 && early.line("trip planner round=").count == 2)
+     }
+@@ -231,7 +231,7 @@ struct TripPlanTripTests {
+         let before = await http.planner.currentPlan
+         let r = await http.run(rawTrip("plan_trip", ["change": "第一天加上陈家祠"]))
+         #expect(!r.ok && r.code == .plannerFailed && r.data["saved"] == false, "\(r)")
+-        #expect(r.data["next"]?.stringValue == TripPlannerShape.failedNext)
++        #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripFailedNext)
+         #expect(await http.planner.currentPlan == before)
+         #expect(http.line("trip planner failed reason=http").count == 1 && http.model.count == 3)
+         // Not JSON twice in a round.
+@@ -611,7 +611,7 @@ struct TripEventPlanTests {
+         // Round 1's counts: the event's open dates and that day's date.
+         let counts = rig.model.calls.withLock { $0 }[1].last?.content ?? ""
+         #expect(counts.contains("AI嘉年华开放2026-11-28～2026-11-29，这天是2026-11-27"), "\(counts)")
+-        #expect(!TripPlannerShape.adviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
++        #expect(!LanguagePack.zh.trip.countsAdviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
+         // Round 2 saved on day 4 with the event; plan_text and the card show it.
+         let day4 = await rig.planner.currentPlan.days[3].stops
+         #expect(day4.contains { $0.event?.title == "AI嘉年华" && $0.event?.start == "2026-11-28" && $0.event?.end == "2026-11-29" })
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripPlansShowTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripPlansShowTests.swift
+index 08affdd..6a69083 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripPlansShowTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripPlansShowTests.swift
+@@ -100,7 +100,7 @@ struct TripPlansShowTests {
+         let actions = spec.declaration.parametersJSONSchema["properties"]?["action"]?["enum"]
+         #expect(actions == .array(["show", "save", "open", "list", "delete", "rename"]))
+         #expect(spec.declaration.description.hasPrefix("司机要看现在这份行程（「行程呢」「给我看一下行程」「把行程打开」）→show，不填 name；"))
+-        let hidden = TripPlanner.tripHiddenResult
++        let hidden = TripPlanner.tripHiddenResult(.zh)
+         #expect(hidden.data["next"] == "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。")
+         #expect(hidden.data["facts"]?["show_command"] == nil)
+         // §51 item 2: show is not blocked while the cards are hidden.
+@@ -122,7 +122,8 @@ struct TripCardsLanguageTests {
+         list.arrange([open, show, hotel])
+         guard case .cards(let cards) = TripScreen.of(list, moving: false, language: .en) else { Issue.record("no cards"); return }
+         #expect(cards[0].name == "情侣路" && cards[0].district == "Location to confirm")
+-        #expect(cards[1].event == "灯光秀 · 2026-12-05～2026-12-06 · starts 19:30" && cards[1].imageNote == "No picture found")
++        // T-096i (F-27 §5 item 2): the date range in the en pack (no full-width 「～」 in English mode).
++        #expect(cards[1].event == "灯光秀 · 2026-12-05–2026-12-06 · starts 19:30" && cards[1].imageNote == "No picture found")
+         #expect(cards[2].tag == "Stay")
+         guard case .cards(let zh) = TripScreen.of(list, moving: false) else { Issue.record("no cards"); return }
+         #expect(zh[0].district == "位置待确认" && zh[2].tag == "住" && zh[1].imageNote == "未找到图片")
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripReviewTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripReviewTests.swift
+index 9af70ba..27f628e 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripReviewTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripReviewTests.swift
+@@ -71,8 +71,8 @@ struct TripReviewTests {
+         #expect(r.ok && r.data["saved"] == true && r.data["status"] == "trip_list", "\(r)")
+         #expect(r.data["issues"] == nil && r.data["round"] == nil && r.data["facts"]?["ready"] == nil)
+         // F-15b §68 item 4 (T-040zu): with stops not placed, the reason sentence follows.
+-        #expect(r.data["next"]?.stringValue == TripPlanner.reviewNext
+-                || r.data["next"]?.stringValue == TripPlanner.reviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
++        #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext
++                || r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
+         let notPlaced = strings(r.data["facts"]?["not_placed"])
+         #expect(notPlaced.contains("九龙湖公主酒店"))
+         #expect(r.data["facts"]?["not_placed_range"] == "天津")
+@@ -80,7 +80,7 @@ struct TripReviewTests {
+         // Fixture over every text code writes for a trip result and the trip panel (the review `next` and the catalog
+         // sentence are §61's own texts and ask her to fix her plan, so they are not claims and are not in it).
+         let texts = [WorkProgress.tripUpdated.zh, WorkProgress.tripNotSaved("x").zh, WorkProgress.tripChecking.zh, WorkProgress.tripEdit.zh,
+-                     WorkProgress.tripAdded(["x"]).zh, TripPlanner.stopRevisingNext, TripPlanner.askedMissing,
++                     WorkProgress.tripAdded(["x"]).zh, LanguagePack.zh.result.tripStopRevisingNext, LanguagePack.zh.result.tripProblemAskedMissing,
+                      r.data["plan_text"]?.stringValue ?? "", r.data["status"]?.stringValue ?? ""]
+         for t in texts { #expect(!doneWords.contains { t.contains($0) }, "\(t)") }
+     }
+@@ -185,18 +185,18 @@ struct TripReviewTests {
+         ]))
+         #expect(r.data["plan_text"] == "第1天：古文化街、五大道、住某酒店（没找到）\n第2天：住某酒店（没找到）、天津之眼\n第3天：（空）", "\(r)")
+         // F-15b §68 item 4 (T-040zu): with stops not placed, the reason sentence follows.
+-        #expect(r.data["next"]?.stringValue == TripPlanner.reviewNext
+-                || r.data["next"]?.stringValue == TripPlanner.reviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
++        #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext
++                || r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
+         #expect(r.data["plan"] != nil)
+         let id = await ids(rig.planner)
+         let same: ToolCall = rawTrip("set_trip_plan", ["days": days([[byID(id["古文化街"]), byID(id["五大道"])]])])
+         let second = await rig.run(same)
+-        #expect(second.data["next"]?.stringValue == TripPlanner.reviewNext)
++        #expect(second.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext)
+         let third = await rig.run(same)
+-        #expect(third.data["next"]?.stringValue == TripPlanner.stopRevisingNext, "\(third)")
++        #expect(third.data["next"]?.stringValue == LanguagePack.zh.result.tripStopRevisingNext, "\(third)")
+         rig.driverSpeaks()
+         let fresh = await rig.run(same)
+-        #expect(fresh.data["next"]?.stringValue == TripPlanner.reviewNext)
++        #expect(fresh.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext)
+     }
+ 
+     @Test("T-040zn F-15b row 277: new plan without asked refused (PLAN_CHECK naming asked); a change keeps it; a change with asked replaces it; in every result, the 现在 note and saved plans")
+@@ -205,7 +205,7 @@ struct TripReviewTests {
+         let first = await rig.run(rawTrip("set_trip_plan", ["days": days([[named("古文化街")]]), "city": "天津"]))
+         #expect(!first.ok && first.code == .planCheck, "\(first)")
+         let problems = strings(first.data["facts"]?["problems"])
+-        #expect(problems.contains(TripPlanner.askedMissing))
++        #expect(problems.contains(LanguagePack.zh.result.tripProblemAskedMissing))
+         #expect(await rig.planner.currentPlan.isEmpty)
+         let made = await rig.run(rawTrip("set_trip_plan", ["days": days([[named("古文化街"), named("五大道")]]), "city": "天津", "asked": asked]))
+         #expect(made.ok && made.data["asked"] == TripAsked(asked)?.json, "\(made)")
+@@ -219,7 +219,7 @@ struct TripReviewTests {
+         let check = await rig.run(rawTrip("check_trip_plan"))
+         #expect(check.data["asked"]?["text"] == "天津两天，要去古文化街和咖啡馆")
+         let plan = await rig.planner.currentPlan
+-        #expect(TripPlanJSON.value(plan)["asked"]?["text"] == "天津两天，要去古文化街和咖啡馆")
++        #expect(TripPlanJSON.value(plan, pack: .zh)["asked"]?["text"] == "天津两天，要去古文化街和咖啡馆")
+         #expect(TripPlanJSON.noteLine(plan, pack: .zh)?.contains("\"asked\":{") == true)
+         // Saved and reopened (我的行程, and the current-plan file).
+         #expect(TripPlanFile.current(from: TripPlanFile.current(plan))?.asked == plan.asked)
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripSarRouteTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripSarRouteTests.swift
+index d0ac8ac..92685c8 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripSarRouteTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripSarRouteTests.swift
+@@ -203,7 +203,7 @@ struct TripSarRouteTests {
+         guard case .array(let legs)? = r.data["border_legs"] else { Issue.record("no border_legs: \(r)"); return }
+         #expect(legs.count == 2 && legs.allSatisfy { $0["border"] == .bool(true) })
+         let next = r.data["next"]?.stringValue ?? ""
+-        #expect(next.components(separatedBy: TripSar.permitNext).count == 2, "\(next)")
++        #expect(next.components(separatedBy: LanguagePack.zh.result.tripPermitNext).count == 2, "\(next)")
+         // The cards say the border time is not counted on both legs into and out of Macau.
+         let list = await rig.planner.currentPlan.days[0]
+         guard case .cards(let cards) = TripScreen.of(list, moving: false) else { Issue.record("no cards"); return }
+@@ -222,7 +222,7 @@ struct TripSarRouteTests {
+         #expect(rig.osrm.sent.withLock { $0 }.isEmpty && rig.amap.calls.withLock { $0 } > 0)
+         #expect(!rig.line("trip times vendor=amap").isEmpty && rig.line("trip times vendor=osrm").isEmpty)
+         let next = r.data["next"]?.stringValue ?? ""
+-        #expect(!next.isEmpty && !next.contains(TripSar.permitNext), "\(next)")
++        #expect(!next.isEmpty && !next.contains(LanguagePack.zh.result.tripPermitNext), "\(next)")
+     }
+ 
+     @Test("T-040zx F-15b §71 item 4: the planner's system text names SAR places by their common simplified names")
+diff --git a/Packages/NovaCore/Tests/NovaNavTests/TripSetPlanTests.swift b/Packages/NovaCore/Tests/NovaNavTests/TripSetPlanTests.swift
+index ef8eac9..515ca29 100644
+--- a/Packages/NovaCore/Tests/NovaNavTests/TripSetPlanTests.swift
++++ b/Packages/NovaCore/Tests/NovaNavTests/TripSetPlanTests.swift
+@@ -175,9 +175,9 @@ struct TripSetPlanTests {
+         long.arrange((0..<16).map { TripStop(index: 0, asked: "x", place: spot("很长很长的名字" + String(repeating: "长", count: 20) + "\($0)", lat: 43, lng: 141),
+                                              distanceMeters: nil) })
+         let plan = TripPlan(name: nil, days: [long, long, long])
+-        let v = TripPlanJSON.value(plan)
++        let v = TripPlanJSON.value(plan, pack: .zh)
+         #expect(stopsOf(v).joined().allSatisfy { $0["minutes"] == nil && $0["id"] != nil && $0["name"] != nil && $0["role"] != nil })
+-        #expect(stopsOf(TripPlanJSON.value(await rig.planner.currentPlan)).joined().allSatisfy { $0["minutes"] != nil })
++        #expect(stopsOf(TripPlanJSON.value(await rig.planner.currentPlan, pack: .zh)).joined().allSatisfy { $0["minutes"] != nil })
+         #expect(TripPlanJSON.noteLine(TripPlan(), pack: .zh) == nil)
+         #expect(TripPlanJSON.noteLine(await rig.planner.currentPlan, pack: .zh)?.hasPrefix("行程：{\"asked\":{\"must\":[],\"notes\":[],\"text\":\"测试行程\"},\"days\":[[{") == true)
+         // The file keeps ids, placed and picked_by.
+diff --git a/scripts/gates/pack_global_baseline.txt b/scripts/gates/pack_global_baseline.txt
+index 58ea9dc..be12d14 100644
+--- a/scripts/gates/pack_global_baseline.txt
++++ b/scripts/gates/pack_global_baseline.txt
+@@ -7,11 +7,6 @@ english|Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift|case
+ english|Packages/NovaCore/Sources/NovaKit/EnglishGuidance.swift|public static let arrival = "arrival at destination"
+ english|Packages/NovaCore/Sources/NovaKit/EnglishGuidance.swift|text = "In \(distance), you arrive at your destination."
+ english|Packages/NovaCore/Sources/NovaKit/ScreenState.swift|parts.append("top \(top?.rawValue ?? "none")")
+-english|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|place: place ?? Self.unplacedPlace(name, key: "\(revisionKey)|plan|\(lookedUp ? location : "event:" + name)"),
+-english|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let recordOnlyPrefixes = ["trip planner text ", "trip lookup name=", "trip event link ", "trip lookup query="]
+-english|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|if let stay = day.stay, HanOut.containsHan(stay.name) { out.append("days[\(d)].stay.name") }
+-english|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|out.append("days[\(d)].sights[\(i)].name")
+-english|Packages/NovaCore/Sources/NovaPorts/WebSearch.swift|return said.isEmpty ? "question: \(query)\nanswer: " : "query: \(query)\n\nquestion: \(said)\nanswer: "
+ english|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|"[\(i + 1)] \(h.date) \(h.title) — \(String(h.snippet.prefix(snippetChars))) (\(h.url))"
+ english|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|"\(instruction(pack))\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
+ english|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|+ "time=\(e.time.isEmpty ? "none" : "page") ticket=\(e.ticket.isEmpty ? "none" : e.ticket.joined(separator: ","))"
+@@ -70,39 +65,6 @@ pack|Packages/NovaCore/Sources/NovaKit/ConnectionNotice.swift|public static let
+ pack|Packages/NovaCore/Sources/NovaKit/ConnectionNotice.swift|public static let reconnectingText = LanguagePack.zh.connection.reconnecting
+ pack|Packages/NovaCore/Sources/NovaKit/Diagnostics.swift|public static let tripPendingNext = LanguagePack.zh.result.tripPendingNext
+ pack|Packages/NovaCore/Sources/NovaKit/Phrasebook.swift|public static let weatherWords: [Phrase] = LanguagePack.zh.format.weatherWords.indices.map { i in
+-pack|Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift|public static let cardsHiddenNext = LanguagePack.zh.result.cardsHiddenNext
+-pack|Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift|public static let noFitText = LanguagePack.zh.result.navigationNoFit
+-pack|Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift|public static let rejectedText = LanguagePack.zh.result.navigationRejected
+-pack|Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift|public static let shownNext = LanguagePack.zh.result.showOnMapShownNext
+-pack|Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift|public static let unsureNext = LanguagePack.zh.result.showOnMapUnsureNext
+-pack|Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift|public static let unsureNext = LanguagePack.zh.result.showPlaceUnsureNext
+-pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static func words(_ code: Int?) -> String { code.flatMap { wmo[$0] } ?? LanguagePack.zh.format.weatherWords[LanguagePack.zh.format.weatherWords.count - 1] }
+-pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let amapNotFoundAdvice = LanguagePack.zh.result.weatherAmapNotFoundAdvice
+-pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let argumentAdvice = LanguagePack.zh.result.weatherArgumentAdvice
+-pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let credit = LanguagePack.zh.settings.weatherDataQweatherBackup
+-pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let notFoundAdvice = LanguagePack.zh.result.weatherNotFoundAdvice
+-pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let partPassedAdvice = LanguagePack.zh.result.weatherPartPassedAdvice
+-pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let pastAdvice = LanguagePack.zh.result.weatherPastAdvice
+-pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let wmo: [Int: String] = wmoIndex.mapValues { LanguagePack.zh.format.weatherWords[$0] }
+-pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/LiveInfoExecutor.swift|static let noForecastAdvice = LanguagePack.zh.result.weatherNoForecastAdvice
+-pack|Packages/NovaCore/Sources/NovaNav/Presentation/SelfPosition.swift|public static let demoCaption = LanguagePack.zh.drive.demoLocation
+-pack|Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift|let pack = LanguagePack.zh
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripGround.swift|return c.isEmpty ? LanguagePack.zh.result.tripCityFallback : c
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|public static let datesMissing = LanguagePack.zh.core.datesMissing
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|public static let notSaid = LanguagePack.zh.trip.notSaid[0]
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|public static let previousName = LanguagePack.zh.result.tripPreviousName
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|public static let venueMissing = LanguagePack.zh.core.venueMissing
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static func alreadyNavigatingNext(_ name: String) -> String { LanguagePack.zh.result.alreadyNavigatingNext(name: name) }
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let askedMissing = LanguagePack.zh.result.tripProblemAskedMissing
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let reviewNext = LanguagePack.zh.result.tripReviewNext
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let stopRevisingNext = LanguagePack.zh.result.tripStopRevisingNext
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let supersededResult = ToolResult.failure(.superseded, advice: LanguagePack.zh.result.tripSupersededAdvice)
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let tripHiddenNextText = LanguagePack.zh.result.tripHiddenNext
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|public static let adviceWords = LanguagePack.zh.trip.countsAdviceWords
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|public static let failedNext = LanguagePack.zh.result.tripFailedNext
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|public static let savedNext = LanguagePack.zh.result.tripSavedNext
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift|public static let borderCardText = LanguagePack.zh.core.borderCard
+-pack|Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift|public static let permitNext = LanguagePack.zh.result.tripPermitNext
+ pack|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift|declaration: localized(spec.declaration, webSearch: false, texts: LanguagePack.zh.tool))
+ pack|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift|public static let planTripHandoffChange = LanguagePack.zh.spoken.handoffTripChange
+ pack|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift|public static let planTripHandoffNew = LanguagePack.zh.spoken.handoffTripNew
+@@ -183,27 +145,6 @@ punct|App/NovaDrive/AgentRuntime.swift|} else if let name = text.firstRange(of:
+ punct|Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift|if let trip { return Phrasebook.tripPlace(trip).text(language) + (area.isEmpty ? "" : (language == .zh ? "，" : ", ") + area) }
+ punct|Packages/NovaCore/Sources/NovaAgent/Memory/ExchangeMemory.swift|let text = Self.summaryText(lines.joined(separator: language == .zh ? "；" : "; "), language: language)
+ punct|Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift|return String(body.prefix(8_000)) + "…" + String(body.suffix(24_000))
+-punct|Packages/NovaCore/Sources/NovaNav/Flow/NearCentre.swift|if let last = text.last, last == "）" || last == ")", let open = text.firstIndex(where: { $0 == "（" || $0 == "(" }) {
+-punct|Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift|[district, distanceKm.map { pack.core.distanceKm(km: $0) }].compactMap { $0 }.joined(separator: "，")
+-punct|Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift|String(s.lowercased().filter { !$0.isWhitespace }.map { $0 == "（" ? "(" : $0 == "）" ? ")" : $0 })
+-punct|Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift|if t.hasSuffix(")") || t.hasSuffix("）"),
+-punct|Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift|let open = t.lastIndex(where: { $0 == "(" || $0 == "（" }), open != t.startIndex {
+-punct|Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift|if c == "(" || c == "（" { depth += 1; continue }
+-punct|Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift|if c == ")" || c == "）" { depth = max(0, depth - 1); continue }
+-punct|Packages/NovaCore/Sources/NovaNav/Search/DestinationQuery.swift|.union(["。", "！", "？", "!", "?", ".", "，", ","])
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|guard let last = t.last, last == "）" || last == ")",
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|if e.closedDay == true { return "\(e.title)（\(TripEvent.venueMissing)）" }
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|let open = t.firstIndex(where: { $0 == "（" || $0 == "(" }) else { return false }
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|return "\(e.title)（\(e.venueFound == false ? TripEvent.venueMissing : location)，\(e.shortDates)）"
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|return placed && title != place.name ? "\(title)（\(place.name)）" : title
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|: start.isEmpty && end.isEmpty ? title : "\(title) · \(start)～\(end)"
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|"trip pick candidates query=\(query) n=\(places.count) names=" + places.prefix(5).map(\.name).joined(separator: "｜")
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|let open = "\(d.start)～\(d.end)", trip = "\(first)～\(last)"
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|if !day.facts.isEmpty { line += "；" + day.facts.joined(separator: "；") }
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|}.joined(separator: "；")
+-punct|Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift|return .strip(full.count <= stripLimit ? full : String(full.prefix(stripLimit - 1)) + "…")
+-punct|Packages/NovaCore/Sources/NovaPorts/Navigation.swift|guard let last = t.last, last == ")" || last == "）" else { return (name, nil) }
+-punct|Packages/NovaCore/Sources/NovaPorts/Navigation.swift|guard let open = t.lastIndex(where: { $0 == "(" || $0 == "（" }) else { return (name, nil) }
+ punct|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCallGuards.swift|static let stripped = LanguagePack.understood { $0.place.slotFillers } + ["。", "，", "！", "!", "?", "？", " "]
+ punct|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|e.venue = parts.joined(separator: "；")
+ punct|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|e.venue = venue.joined(separator: "；")
+diff --git a/specs/contracts/languages/en/results.json b/specs/contracts/languages/en/results.json
+index 5b4feff..9c9f45b 100644
+--- a/specs/contracts/languages/en/results.json
++++ b/specs/contracts/languages/en/results.json
+@@ -300,6 +300,9 @@
+   "result.trip.unknownLeg": "Day {day}: {from}→{to}",
+   "result.trip.permitNext": "Driving across the border needs a cross-boundary permit, and the border queue is not counted in the times.",
+   "result.trip.previousName": "previous list",
++  "trip.stopLabel": "{name} ({place})",
++  "trip.eventLabel": "{title} ({venue}, {dates})",
++  "trip.countsSeparator": "; ",
+   "fact.trip.arrivedCommand": "we're here",
+   "fact.trip.nextStopCommand": "next stop",
+   "result.panel.destinationList": "the places list",
+diff --git a/specs/contracts/languages/en/screen.json b/specs/contracts/languages/en/screen.json
+index 431dcd7..961fe24 100644
+--- a/specs/contracts/languages/en/screen.json
++++ b/specs/contracts/languages/en/screen.json
+@@ -72,6 +72,9 @@
+   "core.unclearDriverLine": "(didn't catch that)",
+   "core.unplaced": "Location to confirm",
+   "core.venueMissing": "Venue not found",
++  "core.navDetailSeparator": ", ",
++  "core.tripDateRange": "{start}–{end}",
++  "core.tripStripMore": "…",
+   "core.wakeHint": "Say “Hey Nova” to wake me",
+   "core.webImage": "Web picture",
+   "core.windowsChipAll": "✓ Windows {percent}%",
+diff --git a/specs/contracts/languages/zh/results.json b/specs/contracts/languages/zh/results.json
+index 48faeab..ffa173f 100644
+--- a/specs/contracts/languages/zh/results.json
++++ b/specs/contracts/languages/zh/results.json
+@@ -300,6 +300,9 @@
+   "result.trip.unknownLeg": "第{day}天：{from}→{to}",
+   "result.trip.permitNext": "跨境自驾需粤车南下等通行证，过关排队时间没算进去。",
+   "result.trip.previousName": "上一个清单",
++  "trip.stopLabel": "{name}（{place}）",
++  "trip.eventLabel": "{title}（{venue}，{dates}）",
++  "trip.countsSeparator": "；",
+   "fact.trip.arrivedCommand": "已经到了",
+   "fact.trip.nextStopCommand": "去下一站",
+   "result.panel.destinationList": "地点列表",
+diff --git a/specs/contracts/languages/zh/screen.json b/specs/contracts/languages/zh/screen.json
+index a896ac8..febc2fa 100644
+--- a/specs/contracts/languages/zh/screen.json
++++ b/specs/contracts/languages/zh/screen.json
+@@ -69,6 +69,9 @@
+   "core.unclearDriverLine": "（没听清）",
+   "core.unplaced": "位置待确认",
+   "core.venueMissing": "场馆未找到",
++  "core.navDetailSeparator": "，",
++  "core.tripDateRange": "{start}～{end}",
++  "core.tripStripMore": "…",
+   "core.wakeHint": "说“你好小诺”唤醒",
+   "core.webImage": "网络图片",
+   "core.windowsChipAll": "✓ 车窗 {percent}%",

@@ -1177,12 +1177,12 @@
     {
       "id": "T-022f",
       "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "status": "NOT_RUN",
       "priority": 1,
       "action": "F-08 §18: stop her voice on driver voice onset (speech 300 ms) and push the cancel to the model at once (Gemini activityStart, Qwen response.cancel); audio follows; setting on by default.",
       "depends_on": [],
       "notes": "Owner 2026-12-06. Device 3252336 (2026-12-03): barge-in rejected only at utterance close, after her reply had played.",
-      "evidence": []
+      "evidence": ["2026-12-06 run_all.sh PASS on c369929 (NovaCore 1366, NovaServices 94, NovaRealtime 128). spec-reviewer high FAIL on 8fee9c8: echo tail not ended at the stop (blocking), cancel race, early return, Qwen/disconnect tests. Fixes in the next commit; Qwen tests pass, NovaCore not re-run (stopped by the owner); re-check medium pending."]
     },
     {
       "id": "T-096i",

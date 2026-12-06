@@ -773,6 +773,15 @@ struct BargeInStopCoreTests {
         #expect(!started.contains { if case .flushPlayback = $0 { true } else { false } })
     }
 
+    @Test("T-022f review: with the session dropped (reconnecting), the stop still flushes her but sends no cancel")
+    func noCancelWhileDisconnected() {
+        var d = SendDecisionTests().playing()
+        d.send(.speechStarted(recentSpeech: true, sentToModel: false))
+        d.realtime(.failed(RealtimeError(.disconnect)))
+        let out = d.send(.bargeInStop)
+        #expect(!out.contains(.provider(.cancelReply)), "\(out)")
+    }
+
     @Test("T-022f F-08 §18 item 3: after the stop, a turn opened before the driver's utterance is sent is not spoken; the answer to it is")
     func cancelThenQuestion() {
         var d = SendDecisionTests().playing()

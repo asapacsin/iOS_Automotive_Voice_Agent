@@ -896,7 +896,8 @@ public struct AgentState: Sendable {
             // F-08 §18 item 3 (T-022f): the model is told now, not when the utterance is released (Voice ID may
             // hold it to its close). Until an utterance is sent, no other turn of hers is spoken (§16 item 3).
             var cancel: [AgentEffect] = []
-            if session.state != .disconnected, session.state != .error {
+            // T-022f review: the same "connected" set as the rest of the core (no cancel on a socket being (re)opened).
+            if ![.disconnected, .connecting, .reconnecting, .error].contains(session.state) {
                 noUtteranceSinceStop = true
                 cancel = [.provider(.cancelReply)]
             }
