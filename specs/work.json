@@ -309,7 +309,7 @@
         "Linux gates green; App code not compiled (needs Mac/SDK)",
         "8985c36: background pause, resume only when visible, no real location under UITestDrive, C8 counted from touch end; independent re-review at high effort 2026-10-29: PASS (1 optional note: cancelled gesture may leave touch flag set)",
         "Gesture flag now @GestureState (resets on cancel); C8 restarts at touch end or cancel; independent high-effort review PASS",
-        "Codemagic 'NovaDrive iOS Build' (unsigned Release, iphoneos) green at aba6829 2026-10-29 (after fixing RouteGeometry import and NavigationPhase ambiguity found by the failed run at a96676e)"
+        "(same note as T-042a)"
       ],
       "blocked_by": "Phone run only: F-16b rows 1, 2, 6-9 (S/D) NOT_VERIFIED"
     },
@@ -890,7 +890,7 @@
       "evidence": [
         "Spec at the commit that adds F-15b §71.",
         "27b3f51 (§71 items 1-6; rows 335-343 unit) + review fix 034df80 (names compared via Hant-Hans transform)",
-        "spec-reviewer high 2026-11-26 FAIL (T-040zw: not_placed list never cleared, later replies voided; T-040zx: small traditional table missed 遊漁碼媽閣) -> fixed; re-check medium PASS. Gates green on 8da5ac6: NovaCore 1219, NovaRealtime 82, NovaServices 114, spec-trace 204/0 (static secrets test fails only on untracked stale .claude/worktrees). Dependency on the device-run task dropped (order only). Non-blocking: near-word rule and QPS exclusion need spec text; SarRouteSource summary polyline stays WGS-84; mixed-day mainland legs keep OSRM times if 高德 fails; permit sentence repeats per result; no-Photon part of row 337 untested; whole-reply not-found exemption"
+        "(same note as T-040zw)"
       ],
       "blocked_by": "Row 344 names part PC run (>=15/18 per SAR label, no recorded run); row 345 device run"
     },
@@ -988,7 +988,7 @@
       "evidence": [
         "Code on claude/nice-mccarthy-4af8pp at e3d6517; run_all.sh PASS there. Review high 2026-12-02 FAIL (driver line, voice-ID ready line, voice-lock notices) -> fixed e3d6517; re-check stopped by the owner before it reported. Rows 14, 15 device/build NOT_VERIFIED.",
         "Spec review 2026-12-02 FAIL (HUD and background-work caption Chinese in English mode; gate too narrow; 车辆 chip) -> fixed: HUDPanelModel/BackgroundWork/chips from the Phrasebook with the app language, check_app_language.py checks HUDPanelModel/BackgroundWork/ConnectionNotice; language resolved once at launch (RuntimeHolder) and passed to DriveModel, LocalSpeechModels and the trip/navigation set-up. Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending.",
-        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+        "2026-12-02 Code PASS (review and gates as in T-095a)"
       ],
       "blocked_by": "App build (Codemagic) and device rows NOT_VERIFIED; App target not compiled on Linux"
     },
@@ -1004,7 +1004,7 @@
       "notes": "As T-095a.",
       "evidence": [
         "Code at f5be32f (15.0.0, record format 21). Spec review 2026-12-02 FAIL: read.py lacked 'voice' (format-21 crash), result texts and [系统] notes Chinese in English mode -> fixed: read.py FIELDS + format-21 test; next/advice/announce of web_search, music, end/mute, navigation, panel close, trip, live info, time, events, camera, volume from the Phrasebook (call language or ResultLanguage); nav-tap, trip arrived, screen-edit notes and running parts in English; templates in the hash (15.1.0). Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending; device rows NOT_VERIFIED.",
-        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+        "2026-12-02 Code PASS (review and gates as in T-095a)"
       ],
       "blocked_by": "Build/device rows 16, 19, 22, 26 NOT_VERIFIED"
     },
@@ -1020,7 +1020,7 @@
       "notes": "As T-095a.",
       "evidence": [
         "Code merged (e3d6517 and before). Spec code review 2026-12-02 PASS (high). Amendment noted in app-language item 5 (plain forms need a car topic; owner to confirm). Unit rows 5-8 pass in run_all.sh.",
-        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+        "2026-12-02 Code PASS (review and gates as in T-095a)"
       ],
       "blocked_by": "Device rows NOT_VERIFIED; item 5 car-topic amendment: owner to confirm"
     },
@@ -1036,7 +1036,7 @@
       "notes": "As T-095a.",
       "evidence": [
         "Code merged. Spec code review 2026-12-02 PASS (high). Rows 9, 14, 17 need a build/device run: NOT_VERIFIED.",
-        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+        "2026-12-02 Code PASS (review and gates as in T-095a)"
       ],
       "blocked_by": "Build/device rows 9, 14, 17 NOT_VERIFIED"
     },
@@ -1052,7 +1052,7 @@
       "notes": "As T-095a.",
       "evidence": [
         "Code merged earlier (高德 v5 English, OSRM en.json, language=en, shown names). Spec review 2026-12-02 FAIL: Pinyin.subtitle never shown -> fixed: TripCard.pinyin and the place list/map pin show pinyin under a name still in Han in English mode. Review fixes 2026-12-02 on claude/youthful-curie-vuit5r (agent setup 15.1.0; tests EnglishReviewFixesTests, EnglishReviewFixesNavTests; run_all.sh PASS). Re-check review pending; device rows NOT_VERIFIED.",
-        "2026-12-02 Code PASS: spec-reviewer high (c, d PASS; a, b, e, 040zy FAIL) then fixes 63ef8a3/9a47673, re-check medium PASS on 14e8738; run_all.sh PASS on 9a47673"
+        "2026-12-02 Code PASS (review and gates as in T-095a)"
       ],
       "blocked_by": "Build/device rows 18, 20 NOT_VERIFIED"
     },
@@ -1172,7 +1172,7 @@
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "2026-12-03 Code PASS: spec-reviewer high FAIL on af10184, fixes 7695321, re-check medium PASS (c7fb0e7). ported from claude/youthful-curie-vuit5r, review pending"
+      "evidence": "(same note as T-096d)"
     },
     {
       "id": "T-022f",
