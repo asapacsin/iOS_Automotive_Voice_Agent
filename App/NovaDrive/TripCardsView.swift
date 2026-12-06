@@ -138,7 +138,7 @@ extension TripCardsView {
             HStack(spacing: 6) {
                 ForEach(1...model.tripPlan.dayCount, id: \.self) { day in
                     // F-15b §64 item 1 (T-040zq): 「第1天 · 11月25日 周三」 with a start date.
-                    Button(TripDayLabel.text(day: day - 1, asked: model.tripPlan.asked)) { Task { await runtime.tripTap(.day(day)) } }
+                    Button(TripDayLabel.text(day: day - 1, asked: model.tripPlan.asked, pack: L10n.pack)) { Task { await runtime.tripTap(.day(day)) } }
                         .buttonStyle(.bordered)
                         .tint(day == model.tripPlan.currentDay ? .blue : .gray)
                         .accessibilityIdentifier("trip-day-\(day)")

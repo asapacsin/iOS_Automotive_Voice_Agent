@@ -160,17 +160,16 @@ public struct EventEntry: Sendable, Hashable, Codable {
         return parts.joined(separator: say.eventFactsSeparator)
     }
 
-    /// §44 item 3, on screen: the venue, or 「场馆未找到」 with the city.
-    public var venueCardText: String { confirmedVenue ?? LanguagePack.zh.core.venueMissingInCity(city: city) }
-    public var datesCardText: String { confirmedDates.map { "\($0.start)～\($0.end)" } ?? LanguagePack.zh.core.datesMissing }
+    /// §44 item 3, on screen: the venue, or 「场馆未找到」 with the city, in the run's pack (F-27 §4 item 2, T-096i).
+    public func venueCardText(pack: LanguagePack) -> String { confirmedVenue ?? pack.core.venueMissingInCity(city: city) }
+    public func datesCardText(pack: LanguagePack) -> String { confirmedDates.map { "\($0.start)～\($0.end)" } ?? pack.core.datesMissing }
     /// §43 item 4c / §44 item 3: in the picture's place when there is none.
-    public var imageCardText: String? { imageURL == nil ? LanguagePack.zh.core.imageNotFound : nil }
+    public func imageCardText(pack: LanguagePack) -> String? { imageURL == nil ? pack.core.imageNotFound : nil }
     /// §44 item 4: only a confirmed venue is looked up on the map or offers navigation; never the event's name.
     public var mapQuery: String? { confirmedVenues.first }
 
-    /// §43 item 4: 「网络图片」 under a picture from the image search.
-    public static let searchImageLabel = LanguagePack.zh.core.webImage
-    public var imageLabel: String? { imageURL != nil && imageVia == "search" ? Self.searchImageLabel : nil }
+    /// §43 item 4: 「网络图片」 under a picture from the image search, in the run's pack.
+    public func imageLabel(pack: LanguagePack) -> String? { imageURL != nil && imageVia == "search" ? pack.core.webImage : nil }
 
     /// What `find_events` returns for it: §44 item 3's facts (never the model's unconfirmed venue or dates), the
     /// picture or 「未找到这个活动的图片」, in the session `pack` (F-27 §4 item 2, T-096c fix).
@@ -213,6 +212,7 @@ public enum EventTicket {
 
     /// A stored value: a code, or the Chinese words an older file holds (the `zh` pack's texts) mapped to its code.
     public static func code(stored: String) -> String {
+        // T-096i: reads values an older file stored in the zh pack's words (understanding, not shown).
         let zh = LanguagePack.zh.result
         let fixed = [(zh.eventTicketSoldOut, soldOut), (zh.eventTicketFree, free), (zh.eventTicketBooking, booking),
                      (zh.eventTicketTickets, tickets), (zh.eventTicketRegistrationClosed, registrationClosed),

@@ -20,8 +20,8 @@ public struct MapPin: Sendable, Hashable {
     }
 
     /// Item 3: the card's second line: 「<district>，距离 N 公里」, either part left out when unknown.
-    public var detail: String {
-        [district, distanceKm.map { LanguagePack.zh.core.distanceKm(km: $0) }].compactMap { $0 }.joined(separator: "，")
+    public func detail(_ pack: LanguagePack) -> String {  // F-27 §4 item 2 (T-096i)
+        [district, distanceKm.map { pack.core.distanceKm(km: $0) }].compactMap { $0 }.joined(separator: "，")
     }
 
     /// Item 5: opening the pin closes these sheets over the map, so the map is seen.

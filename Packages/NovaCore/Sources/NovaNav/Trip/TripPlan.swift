@@ -651,13 +651,16 @@ public struct TripEvent: Sendable, Hashable, Codable {
 
 /// §64 item 1: 「第1天 · 11月25日 周三」, or 「第1天」 without a start date.
 public enum TripDayLabel {
-    public static func text(day d: Int, asked: TripAsked?) -> String {
-        let pack = LanguagePack.zh
+    /// T-096i (F-27 §4 item 2): in the run's pack, so the day buttons read 「Day 1 · …」 in English mode.
+    public static func text(day d: Int, asked: TripAsked?, pack: LanguagePack) -> String {
         guard let date = asked?.date(ofDay: d) else { return pack.result.planTextDay(n: d + 1) }
-        return pack.result.planTextDayDate(n: d + 1, weekday: weekday(date), month: date.month, day: date.day)
+        return pack.result.planTextDayDate(n: d + 1, weekday: pack.format.weekdaysShort[weekdayIndex(date)],
+                                           month: date.month, day: date.day)
     }
 
+    /// The Chinese weekday, for understanding 「周三」 in what the driver said (TripWhen), never shown.
     public static func weekday(_ day: EventDay) -> String {
+        // T-096i: Chinese day words are matched against the driver's Chinese phrase.
         LanguagePack.zh.format.weekdaysShort[weekdayIndex(day)]
     }
 

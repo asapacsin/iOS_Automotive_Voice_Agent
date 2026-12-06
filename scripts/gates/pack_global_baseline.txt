@@ -1,0 +1,222 @@
+# check_pack_global.py baseline (T-096i remaining work; only shrinks; done when empty)
+english|App/NovaDrive/AgentRuntime.swift|model.toolLine = "\(call.name) → \(result.ok ? "ok" : (result.code?.rawValue ?? "failed"))"
+english|App/NovaDrive/NovaDriveApp.swift|let line = outcome.chip ?? "✗ \(outcome.result.code?.rawValue ?? "failed")"
+english|Packages/NovaCore/Sources/NovaAgent/Persona/AgentSetup.swift|parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).description", text: tool.description))
+english|Packages/NovaCore/Sources/NovaAgent/Persona/AgentSetup.swift|parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).schema",
+english|Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift|case .panelCloseTap(let panel): return ["\(ms) panel close tap \(panel.rawValue)"]
+english|Packages/NovaCore/Sources/NovaKit/EnglishGuidance.swift|public static let arrival = "arrival at destination"
+english|Packages/NovaCore/Sources/NovaKit/EnglishGuidance.swift|text = "In \(distance), you arrive at your destination."
+english|Packages/NovaCore/Sources/NovaKit/ScreenState.swift|parts.append("top \(top?.rawValue ?? "none")")
+english|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|place: place ?? Self.unplacedPlace(name, key: "\(revisionKey)|plan|\(lookedUp ? location : "event:" + name)"),
+english|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let recordOnlyPrefixes = ["trip planner text ", "trip lookup name=", "trip event link ", "trip lookup query="]
+english|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|if let stay = day.stay, HanOut.containsHan(stay.name) { out.append("days[\(d)].stay.name") }
+english|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|out.append("days[\(d)].sights[\(i)].name")
+english|Packages/NovaCore/Sources/NovaPorts/WebSearch.swift|return said.isEmpty ? "question: \(query)\nanswer: " : "query: \(query)\n\nquestion: \(said)\nanswer: "
+english|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|"[\(i + 1)] \(h.date) \(h.title) — \(String(h.snippet.prefix(snippetChars))) (\(h.url))"
+english|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|"\(instruction(pack))\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
+english|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|+ "time=\(e.time.isEmpty ? "none" : "page") ticket=\(e.ticket.isEmpty ? "none" : e.ticket.joined(separator: ","))"
+english|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|+ (qiniu ? "\ncities: \(r.cities.joined(separator: ", "))" : "")
+english|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|all.append(EventQuery(text: "\(en) events exhibition concert \(months[r.from.month - 1]) \(r.from.year)", city: city, kind: nil))
+english|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|"[\(i + 1)] \(h.date) \(h.title) — \(String(h.snippet.prefix(EventSearchRun.snippetChars))) (\(h.url))"
+english|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|"\(pack.prompt.eventsExtract)\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, "action is required") }
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|guard let delta else { return VehicleArgs.rejected(.invalidValue, "adjust_fan value must be a whole number") }
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|guard let delta else { return VehicleArgs.rejected(.invalidValue, "adjust_temperature value must be numeric") }
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|guard let step else { return VehicleArgs.rejected(.invalidValue, "adjust value must be a whole number") }
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|if step == 0 { return VehicleArgs.rejected(.invalidValue, "adjust value must not be 0") }
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|if step == 0 { return VehicleArgs.rejected(.invalidValue, "adjust_height step must not be 0") }
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|return VehicleArgs.rejected(.invalidValue, "set needs a whole-number percent")
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|return VehicleArgs.rejected(.invalidValue, "set_fan needs a whole-number value")
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|return VehicleArgs.rejected(.invalidValue, "set_height needs a whole-number level")
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|return VehicleArgs.rejected(.invalidValue, "set_temperature needs a numeric value")
+english|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|return VehicleArgs.rejected(.missingValue, "adjust_height needs a signed whole-number step")
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenFallback.swift|public static let freeQuotaMessage = "Free quota exhausted"
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift|lines.append("(0) None of the above")
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift|parts.append("Answer with one line per mention: `<mention number>: <option number>`.")
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenPlacePicker.swift|public static let instruction = "Select the entity which best describes the mention."
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift|+ "english (string)), and area (string). Output the result as a JSON string."
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift|+ "minutes (integer), importance (integer)), hotels (array of objects: night (integer), name (string), "
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift|public static let jsonSystem = "You need to extract the places (array of objects: name (string), english (string), "
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenTripGrounder.swift|public static let searchSystem = "You are a helpful assistant."
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift|"Today is \(englishDate(now: now, zone: zone)) in \(zone.identifier)."
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift|"You are a helpful assistant. Answer as concisely as possible. Knowledge cutoff: \(englishDate(now: now, zone: zone))."
+english|Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift|public static let dateQuestion = "What's today's date?"
+english|Packages/NovaServices/Sources/NovaServices/OpenStreetMap/OsrmInstructions.swift|return tokenize(table(language, "phrase")?["name and ref"] as? String ?? "{name} ({ref})", ["name": name, "ref": ref])
+english|Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift|let at = "/\(String(format: "%.2f", latitude))/\(String(format: "%.2f", longitude))"
+english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|case .executionFailure: return .failure("simulated: \(name) execution failed")
+english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|case .permissionDenied: return .permissionDenied("simulated: \(name) not permitted")
+english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|guard delta.isFinite else { return .invalidArgument("temperature delta must be a finite number") }
+english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|if state.withLock({ $0.windowsFail }) { return .failure("simulated: window execution failed") }
+english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|if windows.isEmpty { return .invalidArgument("no window selected") }
+english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|return .invalidArgument("fan level \(level) outside \(ClimateLimits.minFanLevel)..\(ClimateLimits.maxFanLevel)")
+english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|return .invalidArgument("seat level \(level) outside \(CabinLimits.seatMin)..\(CabinLimits.seatMax)")
+english|Packages/NovaServices/Sources/NovaServices/Vehicle/SimulatedVehicle.swift|return .invalidArgument("window percent \(openPercent) outside \(CabinLimits.windowMin)..\(CabinLimits.windowMax)")
+pack|App/NovaDrive/SettingsView.swift|Text(verbatim: LanguagePack.zh.name).tag(AppLanguage.zh.rawValue)
+pack|Packages/NovaAsrSherpa/Sources/NovaAsrSherpa/SherpaTranscriber.swift|continuation.yield(.failed(id, reason: LanguagePack.zh.speechModels.recognitionError))
+pack|Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift|let en = LanguagePack.en.format
+pack|Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift|let w = LanguagePack.zh.format.weekdays.firstIndex(of: parts[1]) else { return zh }
+pack|Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift|let zh = LanguagePack.zh.format
+pack|Packages/NovaCore/Sources/NovaAgent/Core/ConversationTools.swift|let next = LanguagePack.zh.result.conversationEndedNext
+pack|Packages/NovaCore/Sources/NovaAgent/Core/ConversationTools.swift|let next = actual == .silent ? LanguagePack.zh.result.mutedNext : LanguagePack.zh.result.unmutedNext
+pack|Packages/NovaCore/Sources/NovaAgent/Core/ResultLanguage.swift|for (id, zh) in LanguagePack.zh.texts where id.hasPrefix("fact.what.") && !LanguagePack.hasPlaceholders(zh) {
+pack|Packages/NovaCore/Sources/NovaAgent/Core/ResultLanguage.swift|for (id, zh) in LanguagePack.zh.texts where id.hasPrefix("result.") && !LanguagePack.hasPlaceholders(zh) {
+pack|Packages/NovaCore/Sources/NovaAgent/Core/ResultLanguage.swift|guard pack.replyLanguage != LanguagePack.zh.replyLanguage else { return result }
+pack|Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift|LanguagePack.zh.settings.version(version: short ?? "?") + " · \(commit(raw))"
+pack|Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift|return settle(ms, reason: nil) + [line("heard-local", (words ?? LanguagePack.zh.core.unclearDriverLine) + " asr=stream")]
+pack|Packages/NovaCore/Sources/NovaAgent/Settings/VoiceModel.swift|public static let nextConnectNote = LanguagePack.zh.settings.appliesNextConnection
+pack|Packages/NovaCore/Sources/NovaAgent/Settings/VoiceModel.swift|public static let qwenKeyMissingMessage = LanguagePack.zh.settings.firstEnterABailian
+pack|Packages/NovaCore/Sources/NovaKit/ConnectionNotice.swift|public static let backText = LanguagePack.zh.connection.reconnected
+pack|Packages/NovaCore/Sources/NovaKit/ConnectionNotice.swift|public static let failedText = LanguagePack.zh.connection.connectionFailedTapTo
+pack|Packages/NovaCore/Sources/NovaKit/ConnectionNotice.swift|public static let reconnectingText = LanguagePack.zh.connection.reconnecting
+pack|Packages/NovaCore/Sources/NovaKit/Diagnostics.swift|public static let tripPendingNext = LanguagePack.zh.result.tripPendingNext
+pack|Packages/NovaCore/Sources/NovaKit/Phrasebook.swift|public static let weatherWords: [Phrase] = LanguagePack.zh.format.weatherWords.indices.map { i in
+pack|Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift|public static let cardsHiddenNext = LanguagePack.zh.result.cardsHiddenNext
+pack|Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift|public static let noFitText = LanguagePack.zh.result.navigationNoFit
+pack|Packages/NovaCore/Sources/NovaNav/Flow/NavigationController.swift|public static let rejectedText = LanguagePack.zh.result.navigationRejected
+pack|Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift|public static let shownNext = LanguagePack.zh.result.showOnMapShownNext
+pack|Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift|public static let unsureNext = LanguagePack.zh.result.showOnMapUnsureNext
+pack|Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift|public static let unsureNext = LanguagePack.zh.result.showPlaceUnsureNext
+pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static func words(_ code: Int?) -> String { code.flatMap { wmo[$0] } ?? LanguagePack.zh.format.weatherWords[LanguagePack.zh.format.weatherWords.count - 1] }
+pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let amapNotFoundAdvice = LanguagePack.zh.result.weatherAmapNotFoundAdvice
+pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let argumentAdvice = LanguagePack.zh.result.weatherArgumentAdvice
+pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let credit = LanguagePack.zh.settings.weatherDataQweatherBackup
+pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let notFoundAdvice = LanguagePack.zh.result.weatherNotFoundAdvice
+pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let partPassedAdvice = LanguagePack.zh.result.weatherPartPassedAdvice
+pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let pastAdvice = LanguagePack.zh.result.weatherPastAdvice
+pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/ForecastWeather.swift|public static let wmo: [Int: String] = wmoIndex.mapValues { LanguagePack.zh.format.weatherWords[$0] }
+pack|Packages/NovaCore/Sources/NovaNav/LiveInfo/LiveInfoExecutor.swift|static let noForecastAdvice = LanguagePack.zh.result.weatherNoForecastAdvice
+pack|Packages/NovaCore/Sources/NovaNav/Presentation/SelfPosition.swift|public static let demoCaption = LanguagePack.zh.drive.demoLocation
+pack|Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift|let pack = LanguagePack.zh
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripGround.swift|return c.isEmpty ? LanguagePack.zh.result.tripCityFallback : c
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|public static let datesMissing = LanguagePack.zh.core.datesMissing
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|public static let notSaid = LanguagePack.zh.trip.notSaid[0]
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|public static let previousName = LanguagePack.zh.result.tripPreviousName
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|public static let venueMissing = LanguagePack.zh.core.venueMissing
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static func alreadyNavigatingNext(_ name: String) -> String { LanguagePack.zh.result.alreadyNavigatingNext(name: name) }
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let askedMissing = LanguagePack.zh.result.tripProblemAskedMissing
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let reviewNext = LanguagePack.zh.result.tripReviewNext
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let stopRevisingNext = LanguagePack.zh.result.tripStopRevisingNext
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let supersededResult = ToolResult.failure(.superseded, advice: LanguagePack.zh.result.tripSupersededAdvice)
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|public static let tripHiddenNextText = LanguagePack.zh.result.tripHiddenNext
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|public static let adviceWords = LanguagePack.zh.trip.countsAdviceWords
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|public static let failedNext = LanguagePack.zh.result.tripFailedNext
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|public static let savedNext = LanguagePack.zh.result.tripSavedNext
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift|public static let borderCardText = LanguagePack.zh.core.borderCard
+pack|Packages/NovaCore/Sources/NovaNav/Trip/TripSar.swift|public static let permitNext = LanguagePack.zh.result.tripPermitNext
+pack|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift|declaration: localized(spec.declaration, webSearch: false, texts: LanguagePack.zh.tool))
+pack|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift|public static let planTripHandoffChange = LanguagePack.zh.spoken.handoffTripChange
+pack|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift|public static let planTripHandoffNew = LanguagePack.zh.spoken.handoffTripNew
+pack|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift|public static let tripCityMissing = LanguagePack.zh.result.tripProblemCityMissing
+pack|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift|public static let tripProblemsNext = LanguagePack.zh.result.tripPlanCheckNext
+pack|Packages/NovaCore/Sources/NovaTools/Events/FindEventsExecutor.swift|public static func stepProgress(done: Int, of total: Int) -> String { LanguagePack.zh.core.eventsProgress(done: done, total: total) }
+pack|Packages/NovaCore/Sources/NovaTools/Events/FindEventsExecutor.swift|public static let failedNext = LanguagePack.zh.result.eventsFailedNext
+pack|Packages/NovaCore/Sources/NovaTools/Events/FindEventsExecutor.swift|public static let handoffLine = LanguagePack.zh.spoken.handoffEvents
+pack|Packages/NovaCore/Sources/NovaTools/Events/FindEventsExecutor.swift|public static let idsNext = LanguagePack.zh.result.eventsIdsNext
+pack|Packages/NovaCore/Sources/NovaTools/Events/FindEventsExecutor.swift|public static let searchNext = LanguagePack.zh.result.eventsSearchNext
+pack|Packages/NovaCore/Sources/NovaTools/Events/FindEventsExecutor.swift|public static let stepStart = LanguagePack.zh.core.workEvents
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/CurrentTime.swift|public static let advice = LanguagePack.zh.result.currentTimeQueryAdvice
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/CurrentTime.swift|public static let advice = LanguagePack.zh.result.weatherQueryAdvice
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/CurrentTime.swift|public static let zoneAdvice = LanguagePack.zh.result.timeZoneAdvice
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/CurrentTime.swift|return .failure(.invalidArgument, advice: LanguagePack.zh.result.timeNoArgsAdvice)
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/CurrentTime.swift|static let pack = LanguagePack.zh
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/SearchDate.swift|public var long: String { LanguagePack.zh.format.dateLong(month: "\(month)", day: "\(day)", year: "\(year)") }
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/SearchDate.swift|public var short: String { LanguagePack.zh.format.dateShort(month: "\(month)", day: "\(day)") }
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/WebSearchExecutor.swift|LanguagePack.zh.result.webSearchPlaceAdvice(destination: destination)
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/WebSearchExecutor.swift|LanguagePack.zh.result.webSearchPlaceNext(destination: destination)
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/WebSearchExecutor.swift|public static let dateNext = LanguagePack.zh.result.webSearchDateNext
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/WebSearchExecutor.swift|public static let keyNext = LanguagePack.zh.result.webSearchKeyNext
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/WebSearchExecutor.swift|public static let next = LanguagePack.zh.result.webSearchNext
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/WebSearchExecutor.swift|public static let placesNext = LanguagePack.zh.result.webSearchPlacesNext
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/WebSearchExecutor.swift|public static let quotaNext = LanguagePack.zh.result.webSearchQuotaNext
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/WebSearchExecutor.swift|static let advice = LanguagePack.zh.result.webSearchAdvice
+pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/WebSearchExecutor.swift|static let budgetAdvice = LanguagePack.zh.result.webSearchBudgetAdvice
+pack|Packages/NovaCore/Sources/NovaTools/Media/MusicToolHandler.swift|"next": .string(LanguagePack.zh.result.musicPlayingNext)])
+pack|Packages/NovaCore/Sources/NovaTools/Media/MusicToolHandler.swift|public static let previewNext = LanguagePack.zh.result.musicPreviewNext
+pack|Packages/NovaCore/Sources/NovaTools/Media/MusicToolHandler.swift|return .success(["status": "stopped", "next": .string(LanguagePack.zh.result.musicStoppedNext)])
+pack|Packages/NovaCore/Sources/NovaTools/Media/PreviewAdvice.swift|public static let engine = LanguagePack.zh.result.previewEngine
+pack|Packages/NovaCore/Sources/NovaTools/Media/PreviewAdvice.swift|public static let file = LanguagePack.zh.result.previewFile
+pack|Packages/NovaCore/Sources/NovaTools/Media/PreviewAdvice.swift|public static let network = LanguagePack.zh.result.previewNetwork
+pack|Packages/NovaCore/Sources/NovaTools/Vehicle/VehicleToolHandlers.swift|static let failureInstruction = LanguagePack.zh.result.vehicleFailureInstruction
+pack|Packages/NovaCore/Sources/NovaTools/Vision/CameraQuestionHandler.swift|private static let dropped = ToolResult.failure(.superseded, advice: LanguagePack.zh.result.cameraSupersededAdvice)
+pack|Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift|let negations = LanguagePack.zh.claim.negations
+pack|Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift|public static let fallbackLineText = LanguagePack.zh.spoken.didNotCatch
+pack|Packages/NovaCore/Sources/NovaVoice/Reply/DriverTurnPipeline.swift|public static let reaskText = LanguagePack.zh.reask.plain
+pack|Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift|public static let tapText = LanguagePack.zh.connection.disconnectedTapToReconnect
+pack|Packages/NovaCore/Sources/NovaVoice/Session/KeptResumption.swift|public static let wakeText = LanguagePack.zh.connection.disconnectedSayHeyNova
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift|case .downloading: LanguagePack.zh.speaker.modelDownloading
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift|case .failed: LanguagePack.zh.speaker.modelDownloadFailed
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerModelSource.swift|case .unsupportedSystem: LanguagePack.zh.speaker.needsIOS26
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift|public static let speech = LanguagePack.zh.speaker.notEnrolledNotSent
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerNotice.swift|public static let wake = LanguagePack.zh.speaker.notEnrolledNoWake
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .clipped: LanguagePack.zh.speaker.tooLoudTheSound
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .cohortMissing: LanguagePack.zh.speaker.voiceComparisonDataMissing
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .disagree: LanguagePack.zh.speaker.notSamePerson
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .invalidModel: LanguagePack.zh.speaker.theVoiceIdModel
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .invalidModel: [LanguagePack.zh.speaker.setUpVoiceId, LanguagePack.zh.speaker.deleteVoiceId]
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .modelUnavailable: LanguagePack.zh.speaker.voiceIdModelUnavailable
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .noEmbedding: LanguagePack.zh.speaker.couldNotExtractA
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .noisy: LanguagePack.zh.speaker.tooNoisyTryAgain
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .notEnrolled: LanguagePack.zh.speaker.notSetUp
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .notEnrolled: [LanguagePack.zh.speaker.setUpVoiceId]
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .ready(let n): LanguagePack.zh.speaker.enrolledComparedWithPublic(count: n)
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .ready, .cohortMissing: [LanguagePack.zh.speaker.setUpAgain, LanguagePack.zh.speaker.deleteVoiceId]
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .tooShort: LanguagePack.zh.speaker.lessThan8Seconds
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|case .wrongCount: LanguagePack.zh.speaker.all3SentencesAre
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|public static let switchText = LanguagePack.zh.speaker.onOnlyTheEnrolled
+pack|Packages/NovaCore/Sources/NovaVoice/Speaker/SpeakerProfile.swift|public static let unavailableChip = LanguagePack.zh.speaker.voiceIdUnavailableYou
+pack|Packages/NovaCore/Sources/NovaVoice/Uplink/SpeechUplinkGate.swift|lastRejection = classifications.last?.result.topNonSpeech ?? LanguagePack.zh.audioTest.notSpeech
+pack|Packages/NovaCore/Sources/NovaVoice/Wake/WakePhrase.swift|keywordsFile(boost: boost, threshold: threshold, pack: LanguagePack.zh)
+pack|Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift|case .denied, .restricted: LanguagePack.zh.settings.notAllowed
+pack|Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift|case .notDetermined: LanguagePack.zh.settings.notAsked
+pack|Packages/NovaPlatform/Sources/NovaPlatform/Location/LocationPermission.swift|default: LanguagePack.zh.settings.allowed
+pack|Packages/NovaRealtime/Sources/NovaRealtime/Codec/QwenRealtimeCodec.swift|public static let defaultVoice = LanguagePack.zh.voice.qwen
+pack|Packages/NovaRealtime/Sources/NovaRealtime/Codec/QwenRealtimeCodec.swift|public static let englishVoice = LanguagePack.en.voice.qwen
+pack|Packages/NovaServices/Sources/NovaServices/AmapWeb/AmapRouteEngine.swift|language: String = LanguagePack.en.amap.language) -> URLRequest {
+pack|Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift|case .hk: LanguagePack.zh.settings.hongKong
+pack|Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift|case .jp: LanguagePack.zh.settings.japan
+pack|Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift|case .tw: LanguagePack.zh.settings.taiwan
+pack|Packages/NovaServices/Sources/NovaServices/ITunes/ITunesPreviewMusic.swift|case .us: LanguagePack.zh.settings.unitedStates
+pack|Packages/NovaServices/Sources/NovaServices/OpenMeteo/OpenMeteoClient.swift|static let language = LanguagePack.zh.openMeteo.language
+pack|Packages/NovaServices/Sources/NovaServices/QWeather/QWeatherClient.swift|static let lang = LanguagePack.zh.qweather.lang
+punct|App/NovaDrive/AgentRuntime.swift|text[open.upperBound...].firstRange(of: "」").map { String(text[open.upperBound..<$0.lowerBound]) }
+punct|App/NovaDrive/AgentRuntime.swift|} else if let name = text.firstRange(of: "「").flatMap({ open in
+punct|Packages/NovaCore/Sources/NovaAgent/Core/ContextNote.swift|if let trip { return Phrasebook.tripPlace(trip).text(language) + (area.isEmpty ? "" : (language == .zh ? "，" : ", ") + area) }
+punct|Packages/NovaCore/Sources/NovaAgent/Memory/ExchangeMemory.swift|let text = Self.summaryText(lines.joined(separator: language == .zh ? "；" : "; "), language: language)
+punct|Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift|return String(body.prefix(8_000)) + "…" + String(body.suffix(24_000))
+punct|Packages/NovaCore/Sources/NovaNav/Flow/NearCentre.swift|if let last = text.last, last == "）" || last == ")", let open = text.firstIndex(where: { $0 == "（" || $0 == "(" }) {
+punct|Packages/NovaCore/Sources/NovaNav/Flow/ShowOnMapTool.swift|[district, distanceKm.map { pack.core.distanceKm(km: $0) }].compactMap { $0 }.joined(separator: "，")
+punct|Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift|String(s.lowercased().filter { !$0.isWhitespace }.map { $0 == "（" ? "(" : $0 == "）" ? ")" : $0 })
+punct|Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift|if t.hasSuffix(")") || t.hasSuffix("）"),
+punct|Packages/NovaCore/Sources/NovaNav/Flow/ShowPlaceTool.swift|let open = t.lastIndex(where: { $0 == "(" || $0 == "（" }), open != t.startIndex {
+punct|Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift|if c == "(" || c == "（" { depth += 1; continue }
+punct|Packages/NovaCore/Sources/NovaNav/Search/DestinationMatch.swift|if c == ")" || c == "）" { depth = max(0, depth - 1); continue }
+punct|Packages/NovaCore/Sources/NovaNav/Search/DestinationQuery.swift|.union(["。", "！", "？", "!", "?", ".", "，", ","])
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|guard let last = t.last, last == "）" || last == ")",
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|if e.closedDay == true { return "\(e.title)（\(TripEvent.venueMissing)）" }
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|let open = t.firstIndex(where: { $0 == "（" || $0 == "(" }) else { return false }
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|return "\(e.title)（\(e.venueFound == false ? TripEvent.venueMissing : location)，\(e.shortDates)）"
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripList.swift|return placed && title != place.name ? "\(title)（\(place.name)）" : title
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlan.swift|: start.isEmpty && end.isEmpty ? title : "\(title) · \(start)～\(end)"
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|"trip pick candidates query=\(query) n=\(places.count) names=" + places.prefix(5).map(\.name).joined(separator: "｜")
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlanner.swift|let open = "\(d.start)～\(d.end)", trip = "\(first)～\(last)"
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|if !day.facts.isEmpty { line += "；" + day.facts.joined(separator: "；") }
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift|}.joined(separator: "；")
+punct|Packages/NovaCore/Sources/NovaNav/Trip/TripScreen.swift|return .strip(full.count <= stripLimit ? full : String(full.prefix(stripLimit - 1)) + "…")
+punct|Packages/NovaCore/Sources/NovaPorts/Navigation.swift|guard let last = t.last, last == ")" || last == "）" else { return (name, nil) }
+punct|Packages/NovaCore/Sources/NovaPorts/Navigation.swift|guard let open = t.lastIndex(where: { $0 == "(" || $0 == "（" }) else { return (name, nil) }
+punct|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCallGuards.swift|static let stripped = LanguagePack.understood { $0.place.slotFillers } + ["。", "，", "！", "!", "?", "？", " "]
+punct|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|e.venue = parts.joined(separator: "；")
+punct|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|e.venue = venue.joined(separator: "；")
+punct|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|for (open, close) in [("（", "）"), ("(", ")")] {
+punct|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|let parts = text.split(whereSeparator: { "、，, ".contains($0) || $0.isWhitespace }).map(String.init).filter { !$0.isEmpty }
+punct|Packages/NovaCore/Sources/NovaTools/Events/EventStore.swift|get { venues.map(\.name).joined(separator: "；") }
+punct|Packages/NovaCore/Sources/NovaTools/Events/EventStore.swift|public func datesCardText(pack: LanguagePack) -> String { confirmedDates.map { "\($0.start)～\($0.end)" } ?? pack.core.datesMissing }
+punct|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|let q = Array(EventText.norm(a.timeQuote).replacingOccurrences(of: "：", with: ":"))
+punct|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|public var text: String { windows.joined(separator: " … ") }
+punct|Packages/NovaCore/Sources/NovaTools/LiveInfo/SearchDate.swift|let removed = Set("「」[]{}")
+punct|Packages/NovaCore/Sources/NovaTools/LiveInfo/SearchDate.swift|out.insert(contentsOf: "（\(target.long)）", at: range.upperBound)
+punct|Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift|return marked.split(whereSeparator: { "。！？!?；;\n，,、：:".contains($0) }).map(String.init)
+punct|Packages/NovaCore/Sources/NovaVoice/Reply/ClaimLexicon.swift|return text.split(whereSeparator: { "。！？!?；;\n".contains($0) }).map(String.init)
+punct|Packages/NovaCore/Sources/NovaVoice/Speech/ClauseSegmenter.swift|static let hard: Set<Character> = ["。", "！", "？", "!", "?", "；", ";", "…", "\n"]
+punct|Packages/NovaCore/Sources/NovaVoice/Speech/ClauseSegmenter.swift|static let soft: Set<Character> = ["，", ",", "、", "：", ":"]
+punct|Packages/NovaServices/Sources/NovaServices/OpenStreetMap/PhotonPlaceSearch.swift|let s = name.replacingOccurrences(of: "（", with: "(").replacingOccurrences(of: "）", with: ")")

@@ -141,17 +141,17 @@ struct EventSourceCheckTests {
         bare.datesVia = "none"
         #expect(bare.factsText(pack: .zh) == "场馆：未找到；日期：未找到")
         #expect(e.json(pack: .zh)["facts"] == .string(e.factsText(pack: .zh)) && e.json(pack: .zh)["venue"] == nil && e.json(pack: .zh)["start"] == nil)
-        #expect(e.venueCardText == "场馆未找到 · 珠海" && bare.datesCardText == "日期未找到" && e.mapQuery == nil)
+        #expect(e.venueCardText(pack: .zh) == "场馆未找到 · 珠海" && bare.datesCardText(pack: .zh) == "日期未找到" && e.mapQuery == nil)
     }
 
     @Test("T-046zg F-18 §44 row 91b: an event with no picture: card 「未找到图片」; the tool result says 「未找到这个活动的图片」")
     func row91b() {
         let e = EventEntry(name: "AIE", start: "2026-12-03", end: "2026-12-05", datesText: "", venue: "", city: "澳门", sourceURL: "u",
                            sourceSite: "", fetchedAt: noon)
-        #expect(e.imageCardText == "未找到图片" && e.json(pack: .zh)["image"] == "未找到这个活动的图片" && e.json(pack: .zh)["image_url"] == nil)
+        #expect(e.imageCardText(pack: .zh) == "未找到图片" && e.json(pack: .zh)["image"] == "未找到这个活动的图片" && e.json(pack: .zh)["image_url"] == nil)
         var withPicture = e
         withPicture.imageURL = "https://p.example.com/a.jpg"
-        #expect(withPicture.imageCardText == nil && withPicture.json(pack: .zh)["image"] == nil)
+        #expect(withPicture.imageCardText(pack: .zh) == nil && withPicture.json(pack: .zh)["image"] == nil)
     }
 
     @Test("T-046zg F-18 §44 row 95: 「…2025年11月28日（六）在伦敦人综艺馆举行… © 2026」, model start 2026-11-28: dates none")

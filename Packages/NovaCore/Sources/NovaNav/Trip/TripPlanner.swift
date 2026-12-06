@@ -178,8 +178,8 @@ public actor TripPlanner: ToolExecutor {
     /// F-15b §64 item 2 (T-040zq): the F-18 §35 event store and loop (search on only).
     private var events: EventFinder?
     public func setEvents(_ finder: EventFinder?) { events = finder }
-    /// §64 step text, shown before 「正在规划行程」.
-    public static let eventsStep = LanguagePack.zh.core.workEvents
+    /// §64 step text, shown before 「正在规划行程」, in the run's pack (F-27 §4 item 2, T-096i).
+    var eventsStep: String { pack.core.workEvents }
 
     /// §64 item 2: with `start` and an event wish, the events open in the trip's cities on its dates.
     /// F-15b §74 items 5-7, 11 (T-040zza): also with a `must` item or an id; without `start` the store only (entries
@@ -191,7 +191,7 @@ public actor TripPlanner: ToolExecutor {
         var out: [EventEntry] = []
         if !cities.isEmpty {
             if let first {
-                work?.step(Self.eventsStep)
+                work?.step(eventsStep)
                 let last = first.adding(days: max((asked.days ?? max(plan.dayCount, 1)) - 1, 0))
                 let today = await events.store.today
                 // F-18 §39 item 5: the default kinds, the ones the app-open refresh searches, so a refreshed store answers.
@@ -605,7 +605,7 @@ public actor TripPlanner: ToolExecutor {
         if superseded.remove(id) != nil { return Self.supersededResult }
         if !result.ok, result.code == .invalidFields || result.code == .planCheck {
             // §58 item 5, §61 item 5 (T-040zn): a refused write: the cards stay, 「没保存：<first problems line>」 for 5 s.
-            work?.finish(WorkProgress.tripNotSaved(Self.firstProblem(result)), failed: true)
+            work?.finish(WorkProgress.tripNotSaved(Self.firstProblem(result, pack: pack)), failed: true)
             onLine("work step=trip_edit state=refused")
         } else if edit, result.ok {
             // §58 item 5, §61 item 5: the cards update; 「已加入<名字>」 (the new names) or 「行程已更新」 for 3 s.
@@ -623,10 +623,10 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// §58 item 5: the first `problems` line of a refused write (top level, or `facts.problems` of `PLAN_CHECK`).
-    static func firstProblem(_ result: ToolResult) -> String {
+    static func firstProblem(_ result: ToolResult, pack: LanguagePack) -> String {
         let lines = result.data["problems"] ?? result.data["facts"]?["problems"]
         if case .array(let a)? = lines, let first = a.first?.stringValue { return first }
-        return result.code?.rawValue ?? LanguagePack.zh.core.tripFailedShort
+        return result.code?.rawValue ?? pack.core.tripFailedShort
     }
 
     private func run(_ call: ToolCall) async -> ToolResult {
@@ -673,7 +673,7 @@ public actor TripPlanner: ToolExecutor {
             work?.finish(WorkProgress.tripUpdated, failed: false)
             onLine("work step=plan_trip state=saved")
         } else {
-            work?.finish(WorkProgress.tripNotSaved(result.code == .plannerFailed ? LanguagePack.zh.core.tripPlannerFailed : Self.firstProblem(result)), failed: true)
+            work?.finish(WorkProgress.tripNotSaved(result.code == .plannerFailed ? pack.core.tripPlannerFailed : Self.firstProblem(result, pack: pack)), failed: true)
             onLine("work step=plan_trip state=failed")
         }
         return result
@@ -1033,7 +1033,7 @@ public actor TripPlanner: ToolExecutor {
                 // §77 item 2: the venue's city (the model's) only steers the lookup of the driver's venue.
                 let city = pick.flatMap { p in link.entry.venues.first { $0.name == p.venue }?.city } ?? s.city
                 days[d].sights[i] = TripPlannerShape.Sight(name: link.entry.name, location: location, city: city, minutes: s.minutes,
-                                                           event: TripPlannerShape.linkedEvent(link.entry, hall: location),
+                                                           event: TripPlannerShape.linkedEvent(link.entry, hall: location, pack: pack),
                                                            query: location == nil || pick != nil ? nil : s.query)
             }
         }
@@ -1502,7 +1502,7 @@ public actor TripPlanner: ToolExecutor {
             // §49 item 6's round limit: within it she fixes the plan and sends it again without a word.
             if planCheckRounds <= Self.maxFixRounds {
                 var data = result.data
-                data["next"] = .string(LanguagePack.zh.result.tripPlanCheckNext)
+                data["next"] = .string(pack.result.tripPlanCheckNext)
                 result = ToolResult(ok: false, code: .planCheck, data: data, advice: result.advice)
             }
             return result

@@ -109,8 +109,8 @@ final class LocalSpeechModels: @unchecked Sendable {
         lock.withLock {
             switch asrState {
             case .ready: .ready
-            case .loading: .unavailable(reason: LanguagePack.zh.speechModels.loading)
-            case .failed: .unavailable(reason: LanguagePack.zh.speechModels.failed)
+            case .loading: .unavailable(reason: LanguagePack.of(chosen).speechModels.loading)
+            case .failed: .unavailable(reason: LanguagePack.of(chosen).speechModels.failed)
             }
         }
     }
@@ -119,11 +119,11 @@ final class LocalSpeechModels: @unchecked Sendable {
     var diagnostics: String {
         lock.withLock {
             let asr: String = switch asrState {
-            case .ready: LanguagePack.zh.speechModels.asrLocal(model: recognizer?.modelName ?? "")
-            case .loading: LanguagePack.zh.speechModels.asrCloudLoading
-            case .failed: LanguagePack.zh.speechModels.asrCloudFailed
+            case .ready: LanguagePack.of(chosen).speechModels.asrLocal(model: recognizer?.modelName ?? "")
+            case .loading: LanguagePack.of(chosen).speechModels.asrCloudLoading
+            case .failed: LanguagePack.of(chosen).speechModels.asrCloudFailed
             }
-            let kws = spotterLoaded != nil ? LanguagePack.zh.speechModels.kwsLocal : LanguagePack.zh.speechModels.kwsTextOnly
+            let kws = spotterLoaded != nil ? LanguagePack.of(chosen).speechModels.kwsLocal : LanguagePack.of(chosen).speechModels.kwsTextOnly
             return asr + "\n" + kws
         }
     }

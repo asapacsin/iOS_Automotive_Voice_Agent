@@ -222,7 +222,7 @@ struct TripEventLinkTests {
         #expect(TripPlanJSON.text(check.data["days"] ?? .null).contains("\"venue\":\"场馆未找到\""), "\(check)")
         // No confirmed dates: 「日期未找到」, not checked against the day.
         let noDates = TripPlannerShape.linkedEvent(entry("某展", venue: "", start: "2026-12-01", end: "2026-12-02",
-                                                        venueVia: "none", datesVia: "none"), hall: nil)
+                                                        venueVia: "none", datesVia: "none"), hall: nil, pack: .zh)
         #expect(noDates.shortDates == "日期未找到" && TripPlannerShape.eventFact(noDates, date: EventDay("2026-12-20"), pack: .zh) == nil)
     }
 

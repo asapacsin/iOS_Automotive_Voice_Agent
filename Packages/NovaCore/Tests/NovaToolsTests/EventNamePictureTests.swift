@@ -170,11 +170,11 @@ struct EventNamePictureTests {
         }
         let withOg = Pages(html: [aiHit.url: og], hits: [good])
         let (a, la) = try await run(withOg)
-        #expect(a.imageURL == "https://img.example.com/poster.jpg" && a.imageVia == "og" && a.imageLabel == nil && withOg.images.isEmpty)
+        #expect(a.imageURL == "https://img.example.com/poster.jpg" && a.imageVia == "og" && a.imageLabel(pack: .zh) == nil && withOg.images.isEmpty)
         #expect(la == ["events image name=2026横琴AI嘉年华 via=og"] && a.json(pack: .zh)["image_url"] == "https://img.example.com/poster.jpg")
         let searched = Pages(html: [aiHit.url: "<html></html>"], hits: [shop, good])
         let (b, lb) = try await run(searched)
-        #expect(b.imageURL == good.imageURL && b.imageVia == "search" && b.imageLabel == "网络图片")
+        #expect(b.imageURL == good.imageURL && b.imageVia == "search" && b.imageLabel(pack: .zh) == "网络图片")
         #expect(searched.images == ["2026横琴AI嘉年华 2026 海报"] && lb == ["events image name=2026横琴AI嘉年华 via=search"])
         let none = Pages(hits: [shop])
         let (c, lc) = try await run(none)

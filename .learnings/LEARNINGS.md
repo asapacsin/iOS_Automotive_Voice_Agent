@@ -174,3 +174,37 @@ diff around the insertion point.
 - Disposition: retain; Application: proposed
 
 ---
+
+## [LRN-20261206-001] correction
+
+**Logged**: 2026-12-06
+**Priority**: high
+**Status**: pending
+**Area**: language-packs
+
+### Summary
+Moving the words into per-language packs did not make the app bilingual: ~140 call sites still named `LanguagePack.zh`.
+
+### Details
+The owner saw 「已查3/11」 on screen in English mode. The packs (T-096a..f) hold every word, and the gates checked that
+code holds no Chinese literals, but nothing checked WHICH pack code reads. `LanguagePack.zh.core.eventsProgress(...)`
+passes every words-in-code gate. Display-side `ScreenText.localized` (zh text → catalog key) hides most of these on
+screen, but only for placeholder-free texts, so any text with a number or name in it (「已查{done}/{total}」, route
+rows, enroll sentences shown raw) leaked Chinese.
+
+### Suggested Action
+When a feature has two languages, gate the pack choice too: `scripts/gates/check_pack_global.py` (ratchet baseline,
+only shrinks). In new code take the run's pack (`pack:` parameter or `L10n.pack` in the app), never `LanguagePack.zh`.
+Before saying a language task is done, search the sources for `LanguagePack.zh` and look at every hit that is not
+understanding-only.
+
+### Metadata
+- Source: user_feedback
+- Related Files: scripts/gates/check_pack_global.py, Packages/NovaCore/Sources/NovaTools/Events/FindEventsExecutor.swift
+- Tags: i18n, language-packs, gates
+- Pattern-Key: i18n.hardcoded_pack
+- Recurrence-Count: 1
+- First-Seen: 2026-12-06
+- Last-Seen: 2026-12-06
+
+---

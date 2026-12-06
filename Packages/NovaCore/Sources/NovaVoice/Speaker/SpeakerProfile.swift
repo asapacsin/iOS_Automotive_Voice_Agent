@@ -257,11 +257,12 @@ public enum EnrollmentProblem: String, Sendable, Hashable, Error {
 
 /// §4 items 3, 5: checks before saving. Constants are iOS choices, re-tuned from device runs.
 public enum SpeakerEnrollment {
-    /// About 15 s read aloud in total (§4 item 1).
-    public static let sentences = [
-        LanguagePack.zh.speaker.enrollSentence1, LanguagePack.zh.speaker.enrollSentence2,
-        LanguagePack.zh.speaker.enrollSentence3,
-    ]
+    /// About 15 s read aloud in total (§4 item 1), in the run's pack (F-27 §4 item 2, T-096i).
+    /// Every pack has 3 (§4 item 1).
+    public static let sentenceCount = 3
+    public static func sentences(_ pack: LanguagePack) -> [String] {
+        [pack.speaker.enrollSentence1, pack.speaker.enrollSentence2, pack.speaker.enrollSentence3]
+    }
     public static let minSpeech = NovaDuration.seconds(8)
     public static let maxClippedSamples = 16
     public static let maxNoiseDb = 55
@@ -270,7 +271,7 @@ public enum SpeakerEnrollment {
 
     public static func check(_ takes: [EnrollmentTake], modelName: String, dimension: Int, at date: Date)
         -> Result<SpeakerProfile, EnrollmentProblem> {
-        guard takes.count == sentences.count else { return .failure(.wrongCount) }
+        guard takes.count == sentenceCount else { return .failure(.wrongCount) }
         guard takes.reduce(NovaDuration.zero, { $0 + $1.speech }) >= minSpeech else { return .failure(.tooShort) }
         guard takes.allSatisfy({ $0.clippedSamples <= maxClippedSamples }) else { return .failure(.clipped) }
         guard takes.allSatisfy({ $0.noiseDb <= maxNoiseDb }) else { return .failure(.noisy) }

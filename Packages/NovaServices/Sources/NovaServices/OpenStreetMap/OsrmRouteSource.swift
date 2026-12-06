@@ -30,7 +30,6 @@ public actor OsrmThrottle {
 public final class OsrmRouteSource: RouteSource, @unchecked Sendable {
     public static let host = "https://router.project-osrm.org/route/v1/driving/"
     public static let timeoutSeconds: Double = 8
-    public static let attributionText = LanguagePack.zh.core.osrmAttribution
     private let transport: any HTTPTransport
     private let throttle: OsrmThrottle?
     /// F-26 §5 item 8 (T-095e): `en` takes the sentences from the copied `en.json`.
@@ -44,7 +43,7 @@ public final class OsrmRouteSource: RouteSource, @unchecked Sendable {
     }
 
     public var vendor: String { "osrm" }
-    public var attribution: String? { language == .en ? Phrasebook.osrmAttribution.en : Self.attributionText }
+    public var attribution: String? { LanguagePack.of(language).core.osrmAttribution }  // F-27 §4 item 2 (T-096i)
 
     public func routes(from: GeoCoordinate, to: GeoCoordinate, destinationName: String) async throws -> [PlannedRoute] {
         let path = [from, to].map { String(format: "%.6f,%.6f", $0.longitude, $0.latitude) }.joined(separator: ";")

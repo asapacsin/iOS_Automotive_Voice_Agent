@@ -177,7 +177,7 @@ private struct PreviewCardView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title).font(.subheadline.weight(.semibold)).lineLimit(1)
                 if let artist = card.artist { Text(artist).font(.caption).lineLimit(1) }
-                Text(PreviewCard.attribution).font(.caption2).foregroundStyle(.secondary)
+                Text(PreviewCard.attribution(L10n.pack)).font(.caption2).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             if let store = card.storeURL {
@@ -303,7 +303,8 @@ private struct DriveContent: View {
                         .foregroundStyle(tint.opacity(0.15))
                         .stroke(tint.opacity(0.4), lineWidth: 1)
                 }
-                Annotation(marker.caption ?? "", coordinate: point) {
+                // F-27 §4 item 2 (T-096i): 演示位置 in the app language.
+                Annotation(marker.caption.map(ScreenText.localized) ?? "", coordinate: point) {
                     SelfMarker(marker: marker).accessibilityIdentifier("self-position")
                 }
             }
@@ -361,7 +362,7 @@ private struct DriveContent: View {
                 Text(pin.name).font(.subheadline.weight(.semibold)).lineLimit(2)
                 // F-26 §5 item 9 (T-095e review): pinyin under a name still in Chinese (English mode).
                 if let pinyin = Pinyin.subtitle(pin.name, language: model.appLanguage) { Text(pinyin).font(.caption2).foregroundStyle(.secondary) }
-                if !pin.detail.isEmpty { Text(pin.detail).font(.caption).foregroundStyle(.secondary) }
+                if !pin.detail(L10n.pack).isEmpty { Text(pin.detail(L10n.pack)).font(.caption).foregroundStyle(.secondary) }
             }
             Spacer()
             Button { runtime.closePanel(.mapPin) } label: {
@@ -548,9 +549,9 @@ private struct DriveContent: View {
                 Text(guidance).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
             }
             // F-15a §2.5 (I-6): a tap on another route changes to it, like 「换第N条」.
-            if !model.nav.routeTapTargets.isEmpty {
+            if !model.nav.routeTapTargets(L10n.pack).isEmpty {
                 HStack(spacing: 6) {
-                    ForEach(model.nav.routeTapTargets, id: \.row) { alternative in
+                    ForEach(model.nav.routeTapTargets(L10n.pack), id: \.row) { alternative in
                         Button(String(localized: "drive.switchTo \(alternative.text)", bundle: L10n.bundle)) { Task { await runtime.tapChoice(row: alternative.row) } }
                             .font(.caption).buttonStyle(.bordered)
                             .accessibilityIdentifier("hud-alternative-\(alternative.row)")
@@ -810,6 +811,7 @@ private struct DriveContent: View {
         VStack {
             if UITestDrive.enabled {
                 // T-048: stands in for the driver's 「导航去珠海站」 in the simulator drive.
+                // T-096i: UI-test hook only (the UI test types Chinese), never shown in a normal run.
                 Button(LanguagePack.zh.uitest.navigateButton) { Task { await runtime.navigate(to: LanguagePack.zh.uitest.navigateTo) } }
                     .accessibilityIdentifier("uitest-navigate")
             }

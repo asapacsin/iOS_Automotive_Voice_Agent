@@ -47,7 +47,9 @@ struct ShowOnMapToolTests {
         #expect(km == 150 && facts?["distance_km"] == .int(Int64(km)))
         #expect(r.data["next"] == .string(ShowOnMapTool.shownNext))
         #expect(pins.current == MapPin(name: resort.name, coordinate: resort.coordinate, district: "花都区", distanceKm: km))
-        #expect(pins.current?.detail == "花都区，距离 150 公里")
+        #expect(pins.current?.detail(.zh) == "花都区，距离 150 公里")
+        // T-096i F-27 §4 item 2: the distance part in the run's language.
+        #expect(pins.current?.detail(.en).contains(LanguagePack.en.core.distanceKm(km: 150)) == true)
         // Only the city-limited lookup ran; nothing else was asked of any service.
         #expect(search.queries.withLock { $0 } == [CitySearch.Query(keywords: "中旅·阿那亚·九龙湖度假区", city: "广州", cityLimit: true)])
         #expect(lines.first?.hasPrefix("show map ok=yes via=city sure=yes found=1 km=150 ms=") == true)

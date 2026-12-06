@@ -279,9 +279,9 @@ public enum TripPlannerShape {
     }
 
     /// §66 item 1: the stop's event, filled from the list entry (never the planner's title or dates).
-    public static func linkedEvent(_ entry: EventEntry, hall: String?) -> TripEvent {
+    public static func linkedEvent(_ entry: EventEntry, hall: String?, pack: LanguagePack) -> TripEvent {
         TripEvent(title: entry.name, start: entry.start, end: entry.end, datesFound: entry.confirmedDates != nil,
-                  imageURL: entry.imageURL, imageNote: entry.imageLabel ?? entry.imageCardText, linked: true,
+                  imageURL: entry.imageURL, imageNote: entry.imageLabel(pack: pack) ?? entry.imageCardText(pack: pack), linked: true,
                   venueFound: hall != nil, city: entry.city, time: entry.time.isEmpty ? nil : entry.time)
     }
 

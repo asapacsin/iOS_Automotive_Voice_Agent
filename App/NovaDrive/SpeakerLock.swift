@@ -284,6 +284,7 @@ struct SpeakerLockSection: View {
         if let note { Text(ScreenText.localized(note)).font(.footnote).foregroundStyle(.red) }
         // §16 item 6: the buttons from `SpeakerLockSettings` (no 校准).
         ForEach(SpeakerLockSettings.buttons(status), id: \.self) { title in
+            // T-096i: SpeakerLockSettings.buttons gives zh keys; the label shown is ScreenText.localized below.
             if title == LanguagePack.zh.speaker.deleteVoiceId {
                 Button(ScreenText.localized(title), role: .destructive) { confirmDelete = true }
                     .confirmationDialog(String(localized: "speaker.deleteVoiceIdConfirm", bundle: L10n.bundle), isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -344,9 +345,9 @@ struct SpeakerEnrollmentView: View {
                     Text("speaker.parkCloseTheWindows", bundle: L10n.bundle)
                         .font(.footnote)
                 }
-                if index < SpeakerEnrollment.sentences.count {
-                    Section(String(localized: "speaker.sentenceOf \(String(index + 1)) \(String(SpeakerEnrollment.sentences.count))", bundle: L10n.bundle)) {
-                        Text(SpeakerEnrollment.sentences[index]).font(.title3)
+                if index < SpeakerEnrollment.sentences(L10n.pack).count {
+                    Section(String(localized: "speaker.sentenceOf \(String(index + 1)) \(String(SpeakerEnrollment.sentences(L10n.pack).count))", bundle: L10n.bundle)) {
+                        Text(SpeakerEnrollment.sentences(L10n.pack)[index]).font(.title3)
                         Button(preparing ? String(localized: "speaker.oneMoment", bundle: L10n.bundle) : recording ? String(localized: "speaker.doneReading", bundle: L10n.bundle) : String(localized: "speaker.startReading", bundle: L10n.bundle)) { Task { await toggle() } }
                             .disabled(preparing)
                     }
@@ -385,7 +386,7 @@ struct SpeakerEnrollmentView: View {
         takes.append(EnrollmentTake(speech: take.speech, clippedSamples: take.clipped, noiseDb: take.noiseDb,
                                     embedding: embedding ?? []))
         index += 1
-        guard index == SpeakerEnrollment.sentences.count else { return }
+        guard index == SpeakerEnrollment.sentences(L10n.pack).count else { return }
         let service = SpeakerLockService.shared
         let dim = takes.first?.embedding.count ?? 0
         let name = service.modelInfo(profile: nil)?.name ?? ""

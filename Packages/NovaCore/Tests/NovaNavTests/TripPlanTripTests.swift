@@ -685,7 +685,7 @@ struct TripEventPlanTests {
         let seen = rig.board.panel?.steps.map(\.title) ?? []
         #expect(r.ok, "\(r)")
         #expect(ran.withLock { $0 } >= 1)
-        let a = seen.firstIndex(of: TripPlanner.eventsStep), b = seen.firstIndex(of: WorkProgress.tripPlanning.zh)
+        let a = seen.firstIndex(of: LanguagePack.zh.core.workEvents), b = seen.firstIndex(of: WorkProgress.tripPlanning.zh)
         #expect(a != nil && b != nil && a! < b!, "\(seen)")
         // Without an event wish nothing is read.
         let plain = await PlanTripRig([plan, plan], table: zhuhai)

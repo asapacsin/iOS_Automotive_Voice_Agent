@@ -44,10 +44,11 @@ public struct NavigationFlowState: Sendable, Hashable {
     public var tripStopID: String?
     /// The route buttons on screen: none while a list is open (a tap there picks a list row), and in 真实导航 only
     /// 「第N条」, since a change recalculates from here and the earlier minutes no longer hold.
-    public var routeTapTargets: [AlternativeRoute] {
+    /// F-27 §4 item 2 (T-096i): 「第N条」 in the run's `pack`.
+    public func routeTapTargets(_ pack: LanguagePack) -> [AlternativeRoute] {
         guard phase == .navigating, !alongRouteList else { return [] }
         guard mode == .gps else { return alternatives }
-        return alternatives.map { AlternativeRoute(row: $0.row, route: $0.route, text: LanguagePack.zh.core.routeRow(n: $0.row + 1)) }
+        return alternatives.map { AlternativeRoute(row: $0.row, route: $0.route, text: pack.core.routeRow(n: $0.row + 1)) }
     }
 
     /// F-16 §15 item 2 (T-042d): the list `show_places` opened, with an about line per place and the names 高德 could
@@ -1244,16 +1245,16 @@ public actor NavigationController: ToolExecutor {
         return (data, preference)
     }
 
-    static func alternativeRoutes(_ calculated: [RouteSummary], running: RouteSummary) -> [AlternativeRoute] {
+    static func alternativeRoutes(_ calculated: [RouteSummary], running: RouteSummary, pack: LanguagePack) -> [AlternativeRoute] {
         calculated.enumerated().compactMap { index, other in
             guard other.id != running.id else { return nil }
             var notes: [String] = []
-            let screen = LanguagePack.zh.core
+            let screen = pack.core  // F-27 §4 item 2 (T-096i): route rows in the run's language
             if other.durationSeconds < running.durationSeconds { notes.append(screen.routeFaster) }
             if other.lengthMeters < running.lengthMeters { notes.append(screen.routeShorter) }
             if other.tollYuan == 0, running.tollYuan > 0 { notes.append(screen.routeNoToll) }
             let minutes = max(1, other.durationSeconds / 60)
-            let text = ([screen.routeRow(n: index + 1), LanguagePack.zh.format.aboutMinutes(minutes: minutes)] + notes).joined(separator: " · ")
+            let text = ([screen.routeRow(n: index + 1), pack.format.aboutMinutes(minutes: minutes)] + notes).joined(separator: " · ")
             return AlternativeRoute(row: index, route: other, text: text)
         }
     }
@@ -1306,7 +1307,7 @@ public actor NavigationController: ToolExecutor {
         snapshot.routes = [route]
         // A restart cancels any off-route recalculation in flight, so its 重新规划中 never ends on its own.
         snapshot.rerouting = false
-        snapshot.alternatives = Self.alternativeRoutes(calculated, running: route)
+        snapshot.alternatives = Self.alternativeRoutes(calculated, running: route, pack: pack)
         listedAt = nil
         publish()
         let minutes = max(1, route.durationSeconds / 60)

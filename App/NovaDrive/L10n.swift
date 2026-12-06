@@ -7,4 +7,6 @@ import NovaKit
 enum L10n {
     static let language = AppLanguage.resolve(stored: UserDefaults.standard.string(forKey: AppLanguage.defaultsKey))
     static let bundle = language.bundle()
+    /// F-27 §4 item 2 (T-096i): the run's pack, picked once at launch with the language.
+    static let pack = LanguagePack.of(language)
 }

@@ -86,9 +86,19 @@ reply in Chinese, a weather failure handed to her as `{"what":"天气"}`.
 
 1. **Pack check** (in the generator, run by `run_static.sh`): same ids in every pack, same placeholders per id, no
    empty entry, Chinese in `en` only in entries marked `"han"`.
-2. **No words in code:** `check_language_packs.py` fails on a Swift string literal with a Chinese character outside
-   generated files, `Eval/` and developer screens. Until the move (§6) is done it reads an allow-list of files that
-   may only shrink.
+2. **No text in code (owner 2026-12-06, §8 item 4).** Every word the app shows, says or sends to a model is a pack
+   entry read through the run's pack (§4 item 2). Code writes no text of its own, in either language. Two gates
+   enforce it in Swift outside generated files, tests, `Eval/` and developer screens:
+   - `check_language_packs.py` (strict): no string literal with a Chinese character.
+   - `check_pack_global.py`: no `LanguagePack.zh` / `.en` named in code (`pack`), no full-width punctuation or CJK
+     quotes in a literal (`punct`: 「，」「（）」 are pack entries too, or English mode shows 「Huadu，150 km」), and no
+     literal that reads as an English sentence (`english`).
+   Not text: catalog keys, log and record lines (`name key=value`), identifiers, codes, URLs, HTTP headers, date
+   patterns, product names (Gemini, Qwen, Tavily), and a vendor's own error text matched by `contains`. An
+   understanding-only use (matching what the driver said or a source returned against every pack, §4 item 3) is
+   marked `// T-096i: <why>` on its line or the line above. The findings present when the rule came in are listed in
+   `scripts/gates/pack_global_baseline.txt`, which only shrinks (`--write-baseline` never adds); T-096i is done when
+   it is empty.
 3. **English sweep test:** builds every tool result, note, prompt and spoken line with fixtures using
    `LanguagePack.en`; fails on any Chinese character outside `"han"` entries and `PlaceName.search`.
 4. **Record line** `han-out kind=<screen|model|prompt> id=<id>` when English mode still sends Chinese (from a dynamic
@@ -137,3 +147,5 @@ allow-list is empty and the gate is strict.
    feature adds its sentences to both packs.
 2. Agent setup 16.0.0 (major: the English session reads English tool texts).
 3. The Qwen PC test for T-096d's planner and event prompts: about 25,000 tokens of the 1M quota.
+4. 2026-12-06 (owner, after 「已查」 showed in English mode): "forbid any text that is directly written; text can only
+   be referred from the language part". §5 item 2 says how it is checked.

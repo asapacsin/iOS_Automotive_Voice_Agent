@@ -255,7 +255,7 @@ struct TavilyEventsTests {
         #expect(Set(web!.searches.filter { $0.hasPrefix("image:") }) == ["image:2026横琴马拉松 海报", "image:AIE电子展 海报"])
         #expect(!reader!.pictures.contains { $0.hasPrefix("s/张敬轩") })
         #expect(reader!.pictures.contains("s/2026横琴马拉松 海报.png"))
-        #expect(race.imageURL == nil && race.imageCardText == "未找到图片" && race.city == "珠海")
+        #expect(race.imageURL == nil && race.imageCardText(pack: .zh) == "未找到图片" && race.city == "珠海")
         // Row 114: AIE has no hour: not in the result; record line.
         #expect(lines.all.contains("events drop name=AIE电子展 reason=time_not_sure"))
         #expect(out.unsure == 1)

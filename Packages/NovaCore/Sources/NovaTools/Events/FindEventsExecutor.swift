@@ -210,8 +210,10 @@ public actor EventFinder {
         // A search that ran while this one waited may already cover it.
         if let hit = await covered(r) { return .store(hit.events, minutes: Int(hit.age / 60)) }
         let work = spinner ? work : nil
-        work?.start(.handoff, step: FindEventsExecutor.stepStart, immediate: true)
-        let onProgress: @Sendable (Int, Int) -> Void = { n, m in work?.step(FindEventsExecutor.stepProgress(done: n, of: m)) }
+        // F-27 §4 item 2 (T-096i): the panel's words in the run's language (owner saw 「已查」 in English mode).
+        let words = LanguagePack.of(work?.language ?? .zh)
+        work?.start(.handoff, step: words.core.workEvents, immediate: true)
+        let onProgress: @Sendable (Int, Int) -> Void = { n, m in work?.step(words.core.eventsProgress(done: n, total: m)) }
         do {
             let outcome = try await run(onProgress).run(r, known: await store.all)
             let v = verified()
@@ -220,7 +222,7 @@ public actor EventFinder {
             work?.clear(.handoff)
             return .searched(await store.events(cities: r.cities, from: from, to: to, verified: v), outcome)
         } catch {
-            work?.finish(LanguagePack.zh.core.eventsNotFinished, failed: true)
+            work?.finish(words.core.eventsNotFinished, failed: true)
             return .failed(error)
         }
     }

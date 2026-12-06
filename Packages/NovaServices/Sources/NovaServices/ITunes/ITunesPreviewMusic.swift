@@ -50,7 +50,8 @@ public struct ITunesSong: Sendable, Hashable {
 
 /// F-13 §14 item 7: what the overlay card shows while a preview plays.
 public struct PreviewCard: Sendable, Hashable {
-    public static let attribution = LanguagePack.zh.core.musicPreviewAttribution
+    /// F-27 §4 item 2 (T-096i): in the run's pack.
+    public static func attribution(_ pack: LanguagePack) -> String { pack.core.musicPreviewAttribution }
     public let title: String
     public let artist: String?
     public let artworkURL: URL?
