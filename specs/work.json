@@ -1066,9 +1066,9 @@
       "depends_on": [
         "T-095e"
       ],
-      "notes": "Owner 2026-12-01: the text shown in trip planning should also be English. §3b planner PC test (planner_english_poc.py, deepseek-v4.1-flash, ~25K tokens) not run yet: waits for the owner's OK.",
+      "notes": "Owner 2026-12-01: the text shown in trip planning should also be English. §3b planner PC test PASS 2026-12-06 (deepseek-v4.1-flash-1017 and kimi-k3.1-pro, en arm 6/6 each).",
       "evidence": "Spec at the commit that adds F-26 §5 item 10.",
-      "blocked_by": "F-26 §3b planner PC test: owner approved 2026-12-06, run stopped at HTTP 403 insufficient_quota (Bailian free quota for deepseek-v4.1-flash used up); owner to add funds or turn off free-tier-only"
+      "blocked_by": "§3b PASS 2026-12-06. Review high FAIL on 321e9ec0: owner decision needed on English-mode 高德 lookups (language=en names fail the §77 Chinese name check, so planner stops never place); Swift tests not run (no toolchain on the PC, CI did not start)"
     },
     {
       "id": "T-095g",

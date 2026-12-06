@@ -1152,7 +1152,8 @@ public actor TripPlanner: ToolExecutor {
         func stop(_ name: String, location: String, query: String? = nil, _ city: String?, role: TripRole, minutes: Int?,
                   lookedUp: Bool = true) -> TripStop {
             let query = query ?? location
-            let k = key(query, city) + "|" + role.rawValue
+            // T-095f: an unlocated stop (English mode, no query/location) is keyed by its name, so two such stays differ.
+            let k = (lookedUp ? key(query, city) : key("name:" + name, city)) + "|" + role.rawValue
             if role == .hotel, let made = stopOf[k] { return made }
             var place: Place?
             switch lookedUp ? byName[key(query, city) + "|" + name] ?? lookups[key(query, city)] : nil {
@@ -1255,7 +1256,7 @@ public actor TripPlanner: ToolExecutor {
             }
             return TripPlannerShape.DayCount(
                 stops: ownStops.map { s in
-                    TripPlannerShape.StopCount(name: s.asked, location: s.location, found: s.placed ? s.place : nil, minutes: s.visitMinutes,
+                    TripPlannerShape.StopCount(name: s.asked, location: s.location.isEmpty ? nil : s.location, found: s.placed ? s.place : nil, minutes: s.visitMinutes,
                                                isStay: s.role == .hotel,
                                                range: misses.first { $0.name == s.asked }?.range ?? range(fallbackCity),
                                                venueMissing: !s.mapLookup)
@@ -1921,7 +1922,7 @@ public actor TripPlanner: ToolExecutor {
     /// id, role and mark kept). `trip place-retry name=<stop id> try=N ok=yes|no` (the id, not the place text, I-8).
     private func retryUnplaced() {
         // F-15b §66 item 6 (T-040zs): a linked event with no venue is never looked up, so never retried.
-        guard plan.allStops.contains(where: { !$0.stop.placed && $0.stop.mapLookup }) else { return }
+        guard plan.allStops.contains(where: { Self.retryable($0.stop) }) else { return }
         retryTask?.cancel()
         retryTask = Task { [weak self] in
             guard let self else { return }
@@ -1952,7 +1953,7 @@ public actor TripPlanner: ToolExecutor {
     /// One try over every unplaced stop; true when none is left.
     private func retryOnce(_ attempt: Int) async -> Bool {
         var seen = Set<String>()
-        let targets = plan.allStops.map(\.stop).filter { !$0.placed && $0.mapLookup && seen.insert($0.id).inserted }
+        let targets = plan.allStops.map(\.stop).filter { Self.retryable($0) && seen.insert($0.id).inserted }
         guard !targets.isEmpty else { return true }
         guard planWrites == 0 else { return false }
         // F-15b §67 item 2 (T-040zt), §73 item 2 (T-040zz): the retry looks up `query` too, never the name.
@@ -1969,8 +1970,12 @@ public actor TripPlanner: ToolExecutor {
             onLine("trip place-retry name=\(stop.id) try=\(attempt) ok=\(ok ? "yes" : "no")")
         }
         if any { changed() }
-        return !plan.allStops.contains { !$0.stop.placed && $0.stop.mapLookup }
+        return !plan.allStops.contains { Self.retryable($0.stop) }
     }
+
+    /// §52 item 4 with F-26 §5 item 10 (T-095f): an unplaced stop with a map word is retried; one with no `query`
+    /// (English mode, no query/location: never searched by its English name) is not.
+    static func retryable(_ s: TripStop) -> Bool { !s.placed && s.mapLookup && !s.query.isEmpty }
 
     // MARK: Ordering (§26–§28, T-040n)
 

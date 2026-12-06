@@ -31,6 +31,38 @@ struct TripEnglishLookupTests {
         #expect(rig.line("trip lookup fallback=").isEmpty)
         let stop = await rig.planner.currentPlan.allStops.first?.stop
         #expect(stop.map { !$0.placed } ?? true, "\(String(describing: stop))")
+        // Not retried in the background with an empty word either (§52 item 4).
+        #expect(stop.map { !TripPlanner.retryable($0) } ?? false)
+    }
+
+    @Test("T-095f F-26 row 23: a query that 高德 does not find is not looked up again by the English name")
+    func row23NoNameFallback() async {
+        let sight: JSONValue = ["name": "Lovers' Road", "location": "珠海情侣路", "query": "情侣路", "city": "珠海市", "minutes": 60]
+        let search = AmapLookupSearch([:])
+        let rig = await LookupRig([plannerAnswer([[sight]]), plannerAnswer([[sight]])], search: search, language: .en)
+        _ = await rig.run(planCall())
+        #expect(!search.asked.contains("Lovers' Road"), "\(search.asked)")
+        #expect(rig.line("trip lookup fallback=").isEmpty)
+        let stop = await rig.planner.currentPlan.allStops.first?.stop
+        #expect(stop.map { TripPlanner.retryable($0) } ?? false, "a stop with a Chinese query is still retried")
+    }
+
+    @Test("T-095f F-26 item 10: two stays with English names and no query are not searched and stay apart")
+    func staysWithoutQuery() async {
+        let day1: JSONValue = ["sights": [["name": "珠海渔女", "query": "珠海渔女", "city": "珠海市", "minutes": 60]],
+                               "stay": ["name": "Harbour Hotel", "city": "珠海市"]]
+        let day2: JSONValue = ["sights": [["name": "圆明新园", "query": "圆明新园", "city": "珠海市", "minutes": 60]],
+                               "stay": ["name": "Garden Inn", "city": "珠海市"]]
+        let day3: JSONValue = ["sights": [["name": "情侣路", "query": "情侣路", "city": "珠海市", "minutes": 60]], "stay": .null]
+        let answer = ScriptPlanner.Answer.text(TripPlanJSON.text(.object(["days": .array([day1, day2, day3]), "done": .bool(true), "note": .string("")])))
+        let search = AmapLookupSearch(["珠海渔女": [mapPlace("珠海渔女", 22.26, city: "珠海市")],
+                                       "圆明新园": [mapPlace("圆明新园", 22.24, city: "珠海市")],
+                                       "情侣路": [mapPlace("情侣路", 22.25, city: "珠海市")]])
+        let rig = await LookupRig([answer, answer], search: search, language: .en)
+        _ = await rig.run(planCall("Zhuhai three days", days: 3))
+        #expect(!search.asked.contains("Harbour Hotel") && !search.asked.contains("Garden Inn"), "\(search.asked)")
+        let hotels = await rig.planner.currentPlan.allStops.map(\.stop).filter { $0.role == .hotel }
+        #expect(Set(hotels.map(\.asked)).isSuperset(of: ["Harbour Hotel", "Garden Inn"]), "\(hotels.map(\.asked))")
     }
 
     @Test("T-095f F-26 item 10: in Chinese mode the name is still looked up when there is no query or location")
