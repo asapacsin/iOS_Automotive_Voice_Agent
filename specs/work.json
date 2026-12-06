@@ -1068,7 +1068,7 @@
       ],
       "notes": "Owner 2026-12-01: the text shown in trip planning should also be English. §3b planner PC test (planner_english_poc.py, deepseek-v4.1-flash, ~25K tokens) not run yet: waits for the owner's OK.",
       "evidence": "Spec at the commit that adds F-26 §5 item 10.",
-      "blocked_by": "F-26 §3b planner PC test and owner approval"
+      "blocked_by": "F-26 §3b planner PC test: owner approved 2026-12-06, run stopped at HTTP 403 insufficient_quota (Bailian free quota for deepseek-v4.1-flash used up); owner to add funds or turn off free-tier-only"
     },
     {
       "id": "T-095g",
@@ -1178,7 +1178,7 @@
       "id": "T-096h",
       "owner": "EXTERNAL_RESOURCE",
       "status": "BLOCKED_EXTERNAL",
-      "blocked_by": "Row 5 paid PC replay (scripts/eval/english_replay.py, GEMINI_API_KEY); row 10 device; owner question: Chinese place names in English replies",
+      "blocked_by": "Row 10 device; owner question: Chinese place names in English replies (row 5 PC replay PASS 2026-12-06: 0 of 30 replies with a Chinese character, agent setup 16.2.0)",
       "priority": 1,
       "action": "F-27 §4 item 5, §5 item 5: Reply-language block (Chinese reply in English mode re-asked in English) and the English PC replay set; F-27 rows 5–6, 10.",
       "depends_on": [

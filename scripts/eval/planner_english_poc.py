@@ -23,9 +23,9 @@ p.add_argument("--model", default="deepseek-v4.1-flash")
 p.add_argument("--arms", default="base,en")
 a = p.parse_args()
 
-src = (ROOT / "Packages/NovaCore/Sources/NovaNav/Trip/TripPlannerShape.swift").read_text(encoding="utf-8")
-SYSTEM = "\n".join(l[4:] if l.startswith("    ") else l for l in
-                   re.search(r'public static let system = """\n(.*?)\n    """', src, re.S).group(1).split("\n"))
+# F-27: the planner prompt moved from TripPlannerShape.swift into the zh language pack (comment lines start with #).
+src = (ROOT / "specs/contracts/languages/zh/prompts/trip-planner.txt").read_text(encoding="utf-8")
+SYSTEM = "\n".join(l for l in src.replace("\r\n", "\n").split("\n") if not l.startswith("#")).strip("\n")
 EN_LINE = ("- 应用语言是英文：name、stay 的 name 和 note 用英文写（司机看的）；location 每个都要写，location 和 query 照旧用地图上的"
            "简体中文名（只用来搜地图）；event 的 title 照活动表原样写。")
 KEY = os.environ["DASHSCOPE_API_KEY_CN"].strip()
@@ -76,7 +76,10 @@ for case, ask in CASES.items():
             req = urllib.request.Request(URL, json.dumps(body).encode(), {"Content-Type": "application/json",
                                                                           "Authorization": f"Bearer {KEY}"})
             t0 = time.time()
-            resp = json.loads(urllib.request.urlopen(req, timeout=60).read())
+            try:
+                resp = json.loads(urllib.request.urlopen(req, timeout=60).read())
+            except urllib.error.HTTPError as e:  # show the service's reason (no key in it), then stop
+                raise SystemExit(f"HTTP {e.code}: {e.read().decode('utf-8', 'replace')[:300]}")
             answer = resp["choices"][0]["message"]["content"]
             res = check(answer, ask["days"])
             RAW.write(json.dumps({"case": case, "arm": arm, "run": run + 1, "request": body, "response": resp,
