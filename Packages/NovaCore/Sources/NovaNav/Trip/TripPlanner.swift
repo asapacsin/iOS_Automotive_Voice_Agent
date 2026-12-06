@@ -1039,7 +1039,13 @@ public actor TripPlanner: ToolExecutor {
         }
         /// §66 item 6: the text a sight is looked up by; nil: a linked event with no venue (never looked up).
         func lookupOf(_ s: TripPlannerShape.Sight) -> String? {
-            s.event?.linked == true && s.event?.venueFound == false ? nil : s.lookup
+            if s.event?.linked == true && s.event?.venueFound == false { return nil }
+            // F-26 §5 item 10 (T-095f): in English mode `name` is the English shown name: never sent to the map.
+            if language != .zh && s.query == nil && s.location == nil { return nil }
+            return s.lookup
+        }
+        func stayLookupOf(_ s: TripPlannerShape.Stay) -> String? {
+            language != .zh && s.query == nil && s.location == nil ? nil : s.lookup
         }
         // The stay of a day that is also one of its sights takes that sight's city (one place).
         for d in days.indices {
@@ -1057,11 +1063,11 @@ public actor TripPlanner: ToolExecutor {
         var compared: [String: String] = [:]
         for day in days {
             for s in day.sights { if let l = lookupOf(s), compared[l] == nil { compared[l] = s.location ?? s.name } }
-            if let st = day.stay, compared[st.lookup] == nil { compared[st.lookup] = st.location ?? st.name }
+            if let st = day.stay, let l = stayLookupOf(st), compared[l] == nil { compared[l] = st.location ?? st.name }
         }
         for day in days {
             for (name, city, asked) in day.sights.compactMap({ s in lookupOf(s).map { ($0, cityOf(s.city), s.name) } })
-                + (day.stay.map { [($0.lookup, cityOf($0.city), $0.name)] } ?? []) {
+                + (day.stay.flatMap { st in stayLookupOf(st).map { [($0, cityOf(st.city), st.name)] } } ?? []) {
                 if nameOf[key(name, city)] == nil { nameOf[key(name, city)] = asked }
                 if lookupCompare[name] == nil { lookupCompare[name] = compared[name] ?? asked }
                 guard lookups[key(name, city)] == nil else { continue }
@@ -1110,7 +1116,8 @@ public actor TripPlanner: ToolExecutor {
         // Sights without an event (§66-linked sights carry one) and stays; abroad keeps its own search (out of §73).
         let plain: [(name: String, lookup: String, city: String?)] = days.flatMap { d in d.sights.filter { $0.event == nil }.map { ($0.name, $0.lookup, $0.city) }
             + (d.stay.map { [($0.name, $0.lookup, $0.city)] } ?? []) }
-        for s in plain {
+        // F-26 §5 item 10 (T-095f): in English mode `name` is English: no second lookup by it.
+        for s in plain where language == .zh {
             let city = cityOf(s.city)
             guard s.name != s.lookup, Self.notPlacedReason(lookups[key(s.lookup, city)]) == "not_found",
                   case .missing? = lookups[key(s.lookup, city)] else { continue }
@@ -1215,8 +1222,9 @@ public actor TripPlanner: ToolExecutor {
             }
             morning = nil
             if d < days.count - 1, let stay = day.stay {
-                let hotel = stop(stay.name, location: stay.location ?? stay.name, query: stay.lookup, cityOf(stay.city), role: .hotel,
-                                 minutes: nil)
+                let stayLookup = stayLookupOf(stay)
+                let hotel = stop(stay.name, location: stay.location ?? stay.name, query: stayLookup ?? "", cityOf(stay.city), role: .hotel,
+                                 minutes: nil, lookedUp: stayLookup != nil)
                 if let want = asked.stayCity, hotel.placed, let c = hotel.place.city {
                     let city = c.hasSuffix(LanguagePack.source.citySuffix) ? String(c.dropLast()) : c
                     dayFacts[d].append(c.contains(want) || want.contains(city) ? pack.result.tripStayIn(city: city)

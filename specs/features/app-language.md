@@ -135,13 +135,16 @@ What it shows:
   to 20%.」, 「I've opened the driver's window for you.」, 「I am playing a 30-second preview of …」, 「Now playing a
   30-second preview of …」, 「I've shown the Zhuhai Opera House on the map for you.」
 
-## 3b. PC test for trip planning (not run yet)
+## 3b. PC test for trip planning (PASS 2026-12-06)
 
 `scripts/eval/planner_english_poc.py`: the app's planner system text, the driver's words in English, arms base (as
 today) and en (item 10's line), 2 cases (Macau one day; Zhuhai + Macau two days with 「Ruins of St. Paul's」), 3 runs,
 first planner round only, on `deepseek-v4.1-flash` (Beijing free quota, the planner chain's next model by expiry).
 12 calls, roughly 25,000 tokens. Pass: in en, 6/6 valid JSON with the asked days, every shown text English, every
 place with a Chinese `location` or `query`. Not met: item 10 is rewritten before approval.
+**Result 2026-12-06 (owner OK):** run on `deepseek-v4.1-flash-1017` (the snapshot holding the free quota; the plain name
+answered 403 insufficient_quota) and on `kimi-k3.1-pro`: en arm 6/6 valid JSON with the asked days on each, every shown
+text English, every place with a Chinese `location`. PASS. Raw: D:/ndlogs/search-raw/20261206-1316*-planner_english_poc.jsonl.
 
 ## 4. Rule in plain words
 
@@ -277,7 +280,7 @@ everything the app shows or says by itself.
      name with its place id. A `navigate_to`, `show_place` or `show_on_map` name equal to a shown name (ignoring case,
      spaces and punctuation) goes to that place with no new search. Any other English name is searched as given.
    - A shown name that still has Chinese characters (a source without English) gets its pinyin under it.
-10. **Trip planning in English.** Waits for the §3b PC test (not run yet; it needs the owner's OK for the Qwen quota).
+10. **Trip planning in English.** §3b passed 2026-12-06.
     - **Code labels** on the trip screen, the plans list and the progress line come from the catalog and the
       `Phrasebook` (item 2): 「2 days · 7 places」, 「12 min drive」, 「Visited」, 「Skipped」, 「About」,
       「Looking it up…」, 「No description found」, 「No saved trips yet」, role tags (Start, Hotel, End).
