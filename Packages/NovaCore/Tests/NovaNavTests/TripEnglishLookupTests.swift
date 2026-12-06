@@ -58,7 +58,9 @@ struct TripEnglishLookupTests {
         let search = AmapLookupSearch(["珠海渔女": [mapPlace("珠海渔女", 22.26, city: "珠海市")],
                                        "圆明新园": [mapPlace("圆明新园", 22.24, city: "珠海市")],
                                        "情侣路": [mapPlace("情侣路", 22.25, city: "珠海市")]])
-        let rig = await LookupRig([answer, answer], search: search, language: .en)
+        // Three answers: the sight names are Chinese in English mode, so the output-language check asks once more
+        // (`trip planner language again`) before the two rounds; with two, the third call waits forever.
+        let rig = await LookupRig([answer, answer, answer], search: search, language: .en)
         _ = await rig.run(planCall("Zhuhai three days", days: 3))
         #expect(!search.asked.contains("Harbour Hotel") && !search.asked.contains("Garden Inn"), "\(search.asked)")
         let hotels = await rig.planner.currentPlan.allStops.map(\.stop).filter { $0.role == .hotel }
