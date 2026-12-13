@@ -168,7 +168,8 @@ struct TripPhase4Tests {
         guard case .cards(let cards) = TripScreen.of(await rig.planner.current, moving: false) else { Issue.record("cards"); return }
         #expect(cards.first?.tag == "机场" && cards.last?.tag == "住")
         func text(_ n: String) -> String { ToolCatalog.spec(n)!.declaration.description }
-        #expect(text("trip_next").hasSuffix("已在苹果地图打开=告诉司机，到了说「已经到了」。"))
+        // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. 
+        #expect(text("trip_next").hasSuffix("已在苹果地图打开时告诉司机，到了再说已经到了。"))
     }
 
     @Test("F-15b §37: the frame survives the plan file (role, picked, country, abroad)")

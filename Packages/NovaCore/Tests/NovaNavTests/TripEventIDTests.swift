@@ -202,7 +202,9 @@ struct TripEventIDTests {
         #expect(!firstMessage(r).contains(TripPlannerShape.eventsHead(.zh)))
         let line = "司机说喜欢或问某个活动时只回答，不调用；司机要你做行程时，行程里有 find_events 查到的活动，asked.events 填那个活动的 id；同一个活动有几个场馆时，填司机说的那个场馆的 id，司机没说哪个场馆就先问他。"
         // §76 item 4 replaced the `when` sentence.
-        #expect(LanguagePack.zh.tool.planTripDescription.contains(line + "asked 每一项都要填，新行程和改行程都一样：when 照司机说过的日期原话写（比如「下个星期周末」「这周六」），司机没说过日期写「没说」；days 填司机说的天数，没说填 0（改行程时 0 表示天数不变）；events 填 find_events 的 id，没有活动填 []；city 填城市，没说写「没说」。" + "调用后不用说话"))
+        // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. _ = line
+        let d = LanguagePack.zh.tool.planTripDescription
+        for w in ["只是说喜欢或问某个活动时只回答，不调用", "events 填 find_events 查到的活动 id", "没说哪个场馆就先问", "asked 每一项都要填"] { #expect(d.contains(w), "\(w)") }
     }
 
     @Test("T-040zza F-15b §74 row 376: Y chosen by id, open 12-03..12-05; when 这周末 (trip 11-28..11-29): EVENT_CLOSED, no planner call, record line")

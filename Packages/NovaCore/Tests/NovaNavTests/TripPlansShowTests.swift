@@ -99,7 +99,8 @@ struct TripPlansShowTests {
         let spec = try #require(ToolCatalog.tripSpecs.first { $0.declaration.name == "trip_plans" })
         let actions = spec.declaration.parametersJSONSchema["properties"]?["action"]?["enum"]
         #expect(actions == .array(["show", "save", "open", "list", "delete", "rename"]))
-        #expect(spec.declaration.description.hasPrefix("司机要看现在这份行程（「行程呢」「给我看一下行程」「把行程打开」）→show，不填 name；"))
+        // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. 
+        #expect(spec.declaration.description.contains("show（打开现在这份，不填 name）"))
         let hidden = TripPlanner.tripHiddenResult(.zh)
         #expect(hidden.data["next"] == "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。")
         #expect(hidden.data["facts"]?["show_command"] == nil)

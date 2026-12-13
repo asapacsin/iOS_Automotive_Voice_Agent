@@ -21,7 +21,7 @@ struct TripCatalogVersionTests {
         #expect(ToolCatalog.spec("set_trip_plan") == nil)
         #expect(ToolCatalog.tripPlanStop["properties"]?["near"]?["type"] == "string")
         // trip_next's text is unchanged (§55 item 12).
-        #expect(LanguagePack.zh.tool.tripNextDescription.hasPrefix("行程按站导航："))
+        #expect(LanguagePack.zh.tool.tripNextDescription.hasPrefix("按行程一站一站导航"))  // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. 
         // §56 item 5 (T-040zi) changed the 改行程 sentence (row 243); the version moved on with it.
         #expect((Int(AgentSetup.version.split(separator: ".").first ?? "") ?? 0) >= 10, "10.0.0 or later (§62)")
     }

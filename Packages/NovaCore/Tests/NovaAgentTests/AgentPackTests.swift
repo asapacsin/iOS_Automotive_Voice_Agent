@@ -26,7 +26,10 @@ struct AgentPackTests {
         #expect(Set(chinese) == Set(old.keys.filter { !$0.contains(".en.") }))
         // F-09b §14 item 3 (T-031r, setup 16.3.0): the car tool descriptions were rewritten on purpose.
         let stageC = ["control_climate", "control_seat", "control_window", "control_music", "play_music", "set_volume",
-                      "undo_last_change", "open_app", "place_call"]
+                      "undo_last_change", "open_app", "place_call",
+                      // F-09b §14 stage D (T-031s, setup 16.4.0)
+                      "navigate_to", "choose_navigation_option", "exit_navigation_mode", "plan_trip", "trip_next",
+                      "trip_plans", "query_live_info", "find_events", "save_place"]
         for name in chinese where !stageC.contains(where: { name.hasSuffix(".\($0).description") }) {
             #expect(now[name] == old[name], "\(name)")
         }

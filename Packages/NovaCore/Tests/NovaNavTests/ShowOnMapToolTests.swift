@@ -116,7 +116,7 @@ struct ShowOnMapToolTests {
         let spec = ToolCatalog.spec("show_on_map")
         #expect(spec?.declaration.description == "在地图上标出一个地方给司机看，不导航、不算路线。司机问在哪里、在地图上看看、离这里多远时用；司机要去那里才用 navigate_to。city 填这个地方所在的城市；不确定在哪个城市时先用 web_search 查。")
         #expect(spec?.declaration.parametersJSONSchema["required"] == ["name", "city"])
-        #expect(ToolCatalog.spec("navigate_to")?.declaration.description.contains("司机只是想看在哪里，用 show_on_map。") == true)
+        #expect(ToolCatalog.spec("navigate_to")?.declaration.description.contains("司机只想看某地在哪里时用 show_on_map") == true)  // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. 
         #expect(ToolCatalog.validate(ToolCall(id: CallID("v")!, name: "show_on_map", arguments: ["name": "白云山", "city": "广州"])) == nil)
         let entry = PanelRegistry.entry(.mapPin)
         #expect(entry == PanelEntry(layer: 1, opens: ["show_on_map"], close: "exit_navigation_mode", acts: ["navigate_to"]))

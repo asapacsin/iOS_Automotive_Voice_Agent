@@ -96,7 +96,8 @@ struct CurrentTimeZoneTests {
         let spec = try #require(ToolCatalog.specs.first { $0.declaration.name == "query_live_info" })
         #expect(spec.declaration.parametersJSONSchema["properties"]?["time_zone"]
             == ["type": "string", "description": "IANA 时区名（例如 Asia/Tokyo、Europe/Oslo）。不填就是手机所在的时区。"])
-        #expect(spec.declaration.description.contains("current_time：任何地方现在的时间、日期、星期，如「现在几点」「仙台现在几点」「今天几号」；不是手机所在地时填 time_zone。只按返回结果回答，绝不自己猜时间。"))
+        // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. 
+        #expect(spec.declaration.description.contains("current_time 是任何地方现在的时间、日期、星期，不是手机所在地时填 time_zone"))
         // §26 item 8 appends the forecast sentence after this one.
         #expect(ToolCatalog.webSearchSpec.declaration.description.hasSuffix("不用于查现在的时间、日期、星期（用 query_live_info 的 current_time）。不用于查现在的气温或10天内的天气预报（用 query_live_info 的 weather）。"))
         for mode in ["model"] {

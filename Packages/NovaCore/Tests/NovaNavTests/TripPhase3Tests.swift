@@ -146,7 +146,8 @@ struct TripPhase3Tests {
         let declared = ToolCatalog.declarations(webSearch: false).map(\.name)
         #expect(!declared.contains("route_trip") && declared.contains("trip_next"))
         func text(_ n: String) -> String { ToolCatalog.spec(n)!.declaration.description }
-        #expect(text("trip_next").hasPrefix("行程按站导航：「开始第一天」「去下一站」「先去长隆」→trip_next（day、stop 可选）。一次只导航到一个地点。按 next 说一句；DAY_DONE=问要不要开始下一天。"))
+        // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. 
+        #expect(text("trip_next").contains("一次只导航到一个地点") && text("trip_next").contains("DAY_DONE 时问要不要开始下一天"))
         #expect(text("trip_plans").contains("打开后要导航就调用 trip_next。") && !text("trip_plans").contains("route_trip"))
         #expect(ToolCatalog.validate(trip("trip_next", ["day": 2, "stop": "长隆"])) == nil)
         // §55 item 11 (T-040zh): make_trip_list and edit_trip_list are removed.

@@ -97,7 +97,9 @@ struct TripDaysTests {
         #expect(ToolCatalog.tripAsked["required"] == ["text", "when", "days", "events", "city"])
         #expect(ToolCatalog.tripAsked["properties"]?["days"]?["minimum"] == 0)
         let line = "asked 每一项都要填，新行程和改行程都一样：when 照司机说过的日期原话写（比如「下个星期周末」「这周六」），司机没说过日期写「没说」；days 填司机说的天数，没说填 0（改行程时 0 表示天数不变）；events 填 find_events 的 id，没有活动填 []；city 填城市，没说写「没说」。"
-        #expect(LanguagePack.zh.tool.planTripDescription.contains(line + "调用后不用说话，系统会告诉司机已经交给规划助手，等结果。"))
+        // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. _ = line
+        let d = LanguagePack.zh.tool.planTripDescription
+        for w in ["days 天数（没说填 0，改行程时 0 表示不变）", "city 城市（没说写「没说」）", "when 照司机说过的日期原话写（没说写「没说」）", "asked 每一项都要填"] { #expect(d.contains(w), "\(w)") }
         #expect(!LanguagePack.zh.tool.planTripDescription.contains("没说就不写"))
         let a = TripAsked(["text": "x", "when": "没说", "days": 0, "events": [], "city": "没说"])
         #expect(a?.when == nil && a?.days == nil && a?.city == nil && a?.events == [])

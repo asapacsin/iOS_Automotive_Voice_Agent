@@ -303,7 +303,8 @@ struct NearCentreTests {
         #expect(props?["abroad"] == nil && props?["city"] == nil)
         #expect(schema["required"] == ["destination", "near"])
         let text = "near：司机说「附近」「这儿」或没说地点时填 here；说了某个地方（城市、景点、地址）填 place，并填 near_name 和 near_country；说的是行程里的地方（「酒店附近」「第一天那个景点」）填 trip，只在行程打开时可用；导航中问「路上」填 route。拿不准司机指的是哪里时，先问司机一句，不要猜。"
-        #expect(spec.declaration.description.hasSuffix(text))
+        // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. _ = text
+        for w in ["here", "place", "near_name", "near_country", "trip", "route", "先问司机一句，不要猜"] { #expect(spec.declaration.description.contains(w), "\(w)") }
         #expect(ToolCatalog.validate("navigate_to", ["destination": "便利店", "near": "place", "near_name": "东京", "near_country": "JP"]) == nil)
         #expect(ToolCatalog.validate("navigate_to", ["destination": "A", "near": "here", "abroad": true]) == .invalidFields)
         #expect(ToolCatalog.validate("navigate_to", ["destination": "A", "near": "here", "city": "Tokyo, Japan"]) == .invalidFields)

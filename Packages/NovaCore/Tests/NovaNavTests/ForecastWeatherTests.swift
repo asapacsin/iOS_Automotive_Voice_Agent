@@ -262,7 +262,8 @@ struct ForecastWeatherTests {
         #expect(props?["day"]?["enum"] == ["now", "today", "tomorrow", "day_after", "day_after_next"])
         #expect(props?["date"] == ["type": "string", "description": "说几号或星期几时填，yyyy-MM-dd。"])
         #expect(props?["country"] == ["type": "string", "description": "国外地点的国家代码，例如 NO、JP、US。中国、香港、澳门不填。"])
-        #expect(d.description.contains("weather：任何地方现在的天气，和今后10天内任何一天、上午下午晚上的天气预报。「现在天气怎么样」「外面几度」→where=here, day=now；「今天天气怎么样」→day=today；「下午会下雨吗」→part=afternoon；「目的地会下雨吗」→destination；「珠海天气」→珠海；明天、后天、大后天用 day；说几号或星期几用 date（yyyy-MM-dd），不知道今天几号先调用 current_time；国外地点用英文名并填 country：「奥斯陆11月12日天气」→where=Oslo, country=NO, date=2026-11-12。"))
+        // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. 
+        #expect(d.description.contains("weather 是任何地方现在的天气和今后 10 天内任何一天、上午下午晚上的预报") && d.description.contains("where=Oslo, country=NO, date=2026-11-12"))
         #expect(!d.description.contains("问明天加 day=tomorrow"))
         #expect(ForecastWeather.credit(.zh) == "天气数据：和风天气；备用：Open-Meteo.com（CC BY 4.0）")
     }
