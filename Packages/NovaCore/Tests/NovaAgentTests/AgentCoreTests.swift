@@ -824,6 +824,29 @@ struct BargeInStopCoreTests {
         #expect(d.realtime(.replyText(TurnID(3), "现在是下午三点。")).contains(where: isSpeech))
     }
 
+    @Test("T-022f F-08 §18 item 5 (re-check A): 别说了 heard before Voice ID releases the utterance; its answer is not spoken")
+    func stopPhraseBeforeRelease() {
+        var d = SendDecisionTests().playing()
+        d.send(.speechStarted(recentSpeech: true, sentToModel: false))
+        d.send(.bargeInStop)
+        d.send(.driverWords(.final("别说了")))
+        // Voice ID accepts: the held utterance is released as sent.
+        let released = d.send(.speechStarted(recentSpeech: true, sentToModel: true))
+        #expect(!released.contains(.diagnostic(.abandonCleared)))
+        let stopped = d.send(.speechStopped)
+        #expect(stopped.contains(.diagnostic(.reaskSuppressed)))
+        #expect(!stopped.contains { if case .schedule(.pipeline(let t), _) = $0 { t.kind == .reask } else { false } })
+        d.realtime(.interrupted(TurnID(1), reason: .bargeIn))
+        d.realtime(.responseStarted(TurnID(2)))
+        #expect(!d.realtime(.replyText(TurnID(2), "好的，我不说了。")).contains(where: isSpeech))
+        // The next real question is answered.
+        d.send(.speechStarted(recentSpeech: true, sentToModel: true))
+        d.send(.driverWords(.final("现在几点")))
+        d.send(.speechStopped)
+        d.realtime(.responseStarted(TurnID(3)))
+        #expect(d.realtime(.replyText(TurnID(3), "现在是下午三点。")).contains(where: isSpeech))
+    }
+
     @Test("T-022f F-08 §18 item 5: Gemini's answer to 别说了 opened before the final words is stopped")
     func stopPhraseAnswerAlreadyOpen() {
         var d = SendDecisionTests().playing()

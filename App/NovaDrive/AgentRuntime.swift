@@ -315,7 +315,9 @@ struct RuntimeSink: AgentEffectSink {
             // it, so none is sent. While it is still open the cancel goes (Gemini skips it, Qwen needs it).
             if !gate.sentUtteranceEndedSinceStop { realtime.sendEmptyActivity() }
             // §18 item 2: the flush started the echo tail; the stop ends it, so the driver's words are not muted.
-            gate.endEchoTail()
+            // Not with the speaker lock on: the candidate is adopted only at the verdict, and ending the tail would
+            // cut it at unmute into a second utterance (T-022f re-check).
+            gate.endEchoTailUnlessLocked()
         }
     }
 
@@ -2479,6 +2481,11 @@ final class GateBox: @unchecked Sendable {
         order.lock()
         defer { order.unlock() }
         lock.withLock { gate.endEchoTail() }
+    }
+    func endEchoTailUnlessLocked() {
+        order.lock()
+        defer { order.unlock() }
+        lock.withLock { if !speaker.locked { gate.endEchoTail() } }
     }
     /// F-08 §18 item 3 (T-022f review): whether a driver utterance sent to the model has ended since the last stop.
     private var endedSinceStop = false

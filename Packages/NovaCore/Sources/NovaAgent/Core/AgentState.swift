@@ -690,9 +690,15 @@ public struct AgentState: Sendable {
             transcript = ""
             // F-08 §15 item 4: the transcript stop's give-up never reaches the answer to this new question.
             var cleared: [AgentEffect] = []
-            if abandonNextTurn { cleared = [.diagnostic(.abandonCleared)] }
-            abandonNextTurn = false
-            noUtteranceSinceStop = false
+            if let v = voiceStopUtterance, v == utterances - 1, stopUtterance == v {
+                // F-08 §18 item 5 (T-022f re-check A): 别说了 was heard before Voice ID released its utterance; the
+                // release is that same stop utterance, so its answer stays given up and nothing is owed.
+                stopUtterance = utterances
+            } else {
+                if abandonNextTurn { cleared = [.diagnostic(.abandonCleared)] }
+                abandonNextTurn = false
+                noUtteranceSinceStop = false
+            }
             // F-05a §16 item 1: a new utterance's line starts empty and stays empty without Gemini text.
             geminiHeard = ""
             localFinal = ""
