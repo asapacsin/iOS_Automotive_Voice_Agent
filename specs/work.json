@@ -520,7 +520,9 @@
       "action": "specs/token-budget.md item 5: environment setup script installs Swift 6.1.2 and pre-builds NovaCore, NovaServices, NovaRealtime; row 6 needs a fresh container.",
       "depends_on": [],
       "notes": "Owner 2026-11-19: write the token-optimization spec and implement from now.",
-      "evidence": ["STATUS 2026-12-13: fresh container built by the stored script"]
+      "evidence": [
+        "STATUS 2026-12-13: fresh container built by the stored script"
+      ]
     },
     {"id": "T-900f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {"id": "T-031p", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -1092,8 +1094,9 @@
         "T-095g"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "Spec at the commit that adds F-27.",
-      "evidence": ["2026-12-03 spec-reviewer high PASS on af10184 (rows 1-3, 12; row 12 build-level only)."]
+      "evidence": [
+        "2026-12-03 spec-reviewer high PASS on af10184 (rows 1-3, 12; row 12 build-level only)."
+      ]
     },
     {
       "id": "T-096b",
@@ -1145,8 +1148,9 @@
         "T-096a"
       ],
       "notes": "Owner 2026-12-02: English mode must be English everywhere; words live in per-language packs, code holds none.",
-      "evidence": "ported from claude/youthful-curie-vuit5r, review pending",
-      "evidence": ["2026-12-03 spec-reviewer high PASS on af10184 (App read, not compiled)."]
+      "evidence": [
+        "2026-12-03 spec-reviewer high PASS on af10184 (App read, not compiled)."
+      ]
     },
     {
       "id": "T-096f",
@@ -1188,16 +1192,7 @@
       ],
       "blocked_by": "Device rows 6-9 (F-08 §18): talk over her, self-stops, music/cough, stop-phrase and guidance rows; IPA 0bd4a9e built, not installed yet"
     },
-    {
-      "id": "T-096i",
-      "owner": "AUTONOMOUS",
-      "status": "PASS",
-      "priority": 1,
-      "action": "F-27 §4 item 2, §5 item 2 (owner 2026-12-06: no text in code): every shown, spoken or model text read through the run's pack; check_pack_global.py baseline (pack, punct, english) empty.",
-      "depends_on": ["T-096e", "T-096f"],
-      "notes": "Owner 2026-12-06: 已查 (events progress) shown in English mode; about 150 LanguagePack.zh call sites in Sources/App.",
-      "evidence": ["99348eb, 523702d: gates PASS, baseline empty; high review FAIL fixed, re-check PASS; App build verified on Codemagic (build 6b1e476b, 41a9fa8)"]
-    },
+    {"id": "T-096i", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {
       "id": "T-096h",
       "owner": "EXTERNAL_RESOURCE",

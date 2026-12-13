@@ -4081,6 +4081,23 @@
       ],
       "archived_on": "2026-12-02",
       "archive_reason": "PASS 2026-11-24; superseding web_search behaviour covered by tests; device row 41 NOT_VERIFIED kept in the archive"
+    },
+    {
+      "id": "T-096i",
+      "owner": "AUTONOMOUS",
+      "status": "PASS",
+      "priority": 1,
+      "action": "F-27 §4 item 2, §5 item 2 (owner 2026-12-06: no text in code): every shown, spoken or model text read through the run's pack; check_pack_global.py baseline (pack, punct, english) empty.",
+      "depends_on": [
+        "T-096e",
+        "T-096f"
+      ],
+      "notes": "Owner 2026-12-06: 已查 (events progress) shown in English mode; about 150 LanguagePack.zh call sites in Sources/App.",
+      "evidence": [
+        "99348eb, 523702d: gates PASS, baseline empty; high review FAIL fixed, re-check PASS; App build verified on Codemagic (build 6b1e476b, 41a9fa8)"
+      ],
+      "archived_on": "2026-12-13",
+      "archive_reason": "PASS with App build verified on Codemagic 6b1e476b; no open dependents"
     }
   ]
 }
