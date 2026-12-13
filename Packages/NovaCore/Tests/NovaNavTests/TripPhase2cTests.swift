@@ -68,8 +68,13 @@ struct TripPhase2cTests {
         #expect(TripIntro.query(name: "Canton Tower", city: "Guangzhou", pack: .en) == "Tell me about Canton Tower, Guangzhou")
         #expect(TripIntro.query(name: "Canton Tower", city: nil, pack: .en) == "Tell me about Canton Tower")
         #expect(!HanOut.containsHan(TripIntro.query(name: "Canton Tower", city: "Guangzhou", pack: .en)))
-        // T-096d fix: the plan's Chinese city is left out in English.
-        #expect(TripIntro.query(name: "Canton Tower", city: "广州", pack: .en) == "Tell me about Canton Tower")
+        // F-26 row 25 (T-095f): the Chinese city from 高德 is named in English from the pack table; an unknown one is left out.
+        #expect(TripIntro.query(name: "Canton Tower", city: "广州", pack: .en) == "Tell me about Canton Tower, Guangzhou")
+        #expect(TripIntro.query(name: "Ruins of St. Paul's", city: "澳门", pack: .en) == "Tell me about Ruins of St. Paul's, Macau")
+        #expect(TripIntro.query(name: "Ruins of St. Paul's", city: "澳门特别行政区", pack: .en) == "Tell me about Ruins of St. Paul's, Macau")
+        #expect(TripIntro.query(name: "Canton Tower", city: "广州市", pack: .en) == "Tell me about Canton Tower, Guangzhou")
+        #expect(TripIntro.query(name: "Old Street", city: "某某县", pack: .en) == "Tell me about Old Street")
+        #expect(TripIntro.query(name: "广州塔", city: "广州", pack: .zh) == "介绍一下广州塔")
     }
 
     func exit() -> ToolCall { trip("exit_navigation_mode") }

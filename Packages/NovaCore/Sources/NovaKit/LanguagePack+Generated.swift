@@ -2599,6 +2599,8 @@ public struct LanguagePack: Sendable {
         public let eventWords: [String]
         /// `trip.notSaid` (phrases.json)
         public let notSaid: [String]
+        /// `trip.cityNames` (services.json)
+        public let cityNames: [String]
         /// `trip.countsAdviceWords` (services.json)
         public let countsAdviceWords: [String]
     }
@@ -3812,6 +3814,7 @@ extension LanguagePack {
             visited: "Visited",
             eventWords: ["event", "exhibition", "expo", "concert", "festival", "carnival", "cosplay", "match"],
             notSaid: ["not said"],
+            cityNames: ["澳门=Macau", "澳门特别行政区=Macau", "香港=Hong Kong", "香港特别行政区=Hong Kong", "北京=Beijing", "上海=Shanghai", "天津=Tianjin", "重庆=Chongqing", "广州=Guangzhou", "深圳=Shenzhen", "珠海=Zhuhai", "中山=Zhongshan", "佛山=Foshan", "东莞=Dongguan", "江门=Jiangmen", "惠州=Huizhou", "杭州=Hangzhou", "苏州=Suzhou", "南京=Nanjing", "无锡=Wuxi", "宁波=Ningbo", "成都=Chengdu", "西安=Xi'an", "厦门=Xiamen", "青岛=Qingdao", "武汉=Wuhan", "长沙=Changsha", "桂林=Guilin", "三亚=Sanya", "昆明=Kunming", "丽江=Lijiang", "大理=Dali", "拉萨=Lhasa", "哈尔滨=Harbin", "沈阳=Shenyang", "大连=Dalian", "济南=Jinan", "郑州=Zhengzhou", "洛阳=Luoyang", "福州=Fuzhou", "贵阳=Guiyang", "南宁=Nanning", "海口=Haikou", "合肥=Hefei", "黄山=Huangshan", "台北=Taipei"],
             countsAdviceWords: ["swap", "remove", "add", "move", "too full", "consider"]
         ),
         uitest: UitestTexts(
@@ -4995,6 +4998,7 @@ extension LanguagePack {
             visited: "已到",
             eventWords: ["展", "活动", "漫展", "演出", "cosplay", "节", "嘉年华", "音乐会", "比赛"],
             notSaid: ["没说"],
+            cityNames: ["澳门=Macau", "澳门特别行政区=Macau", "香港=Hong Kong", "香港特别行政区=Hong Kong", "北京=Beijing", "上海=Shanghai", "天津=Tianjin", "重庆=Chongqing", "广州=Guangzhou", "深圳=Shenzhen", "珠海=Zhuhai", "中山=Zhongshan", "佛山=Foshan", "东莞=Dongguan", "江门=Jiangmen", "惠州=Huizhou", "杭州=Hangzhou", "苏州=Suzhou", "南京=Nanjing", "无锡=Wuxi", "宁波=Ningbo", "成都=Chengdu", "西安=Xi'an", "厦门=Xiamen", "青岛=Qingdao", "武汉=Wuhan", "长沙=Changsha", "桂林=Guilin", "三亚=Sanya", "昆明=Kunming", "丽江=Lijiang", "大理=Dali", "拉萨=Lhasa", "哈尔滨=Harbin", "沈阳=Shenyang", "大连=Dalian", "济南=Jinan", "郑州=Zhengzhou", "洛阳=Luoyang", "福州=Fuzhou", "贵阳=Guiyang", "南宁=Nanning", "海口=Haikou", "合肥=Hefei", "黄山=Huangshan", "台北=Taipei"],
             countsAdviceWords: ["换", "去掉", "加", "挪", "太满", "考虑"]
         ),
         uitest: UitestTexts(

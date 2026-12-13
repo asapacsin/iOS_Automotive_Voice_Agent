@@ -34,10 +34,19 @@ public actor TripIntro {
     public static func query(name: String, city: String?, pack: LanguagePack) -> String {
         var c = (city ?? "").trimmingCharacters(in: .whitespaces)
         if c.hasSuffix(LanguagePack.source.citySuffix) { c.removeLast() }
-        // F-27 T-096d fix: the card's city is the plan's Chinese city; a non-Chinese pack leaves it out (no English
-        // city is kept on the card).
-        if pack.leaksHan(c) { c = "" }
+        // F-26 §5 item 10 row 25 (T-095f): 高德 gives the city in Chinese; a non-Chinese pack names it from its
+        // `trip.cityNames` table (with or without 「市」), and leaves out a city the table does not have.
+        if pack.leaksHan(c) { c = Self.englishCity(c, pack: pack) ?? "" }
         return c.isEmpty || name.hasPrefix(c) ? pack.prompt.cardIntroNoCity(name: name) : pack.prompt.cardIntro(name: name, city: c)
+    }
+
+    /// `trip.cityNames` entries are 「<Chinese>=<name>」.
+    static func englishCity(_ city: String, pack: LanguagePack) -> String? {
+        for entry in pack.trip.cityNames {
+            let parts = entry.split(separator: "=", maxSplits: 1).map(String.init)
+            if parts.count == 2, parts[0] == city { return parts[1] }
+        }
+        return nil
     }
 
     public func answer(for card: TripCard) async -> Answer {
