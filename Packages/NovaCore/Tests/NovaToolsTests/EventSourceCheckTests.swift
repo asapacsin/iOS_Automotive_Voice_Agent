@@ -144,6 +144,16 @@ struct EventSourceCheckTests {
         #expect(e.venueCardText(pack: .zh) == "场馆未找到 · 珠海" && bare.datesCardText(pack: .zh) == "日期未找到" && e.mapQuery == nil)
     }
 
+    @Test("T-096i F-27 §5 item 2: venue list and date range in the run's pack (zh unchanged, en separators)")
+    func packSeparators() {
+        var e = EventEntry(name: "AIE", start: "2026-12-05", end: "2026-12-06", datesText: "", venue: "", city: "澳门", sourceURL: "u",
+                           sourceSite: "", fetchedAt: noon, venueVia: "page", datesVia: "page")
+        e.venues = [EventVenue(name: "A馆", city: "澳门"), EventVenue(name: "B馆", city: "澳门")]
+        #expect(e.venueCardText(pack: .zh) == "A馆；B馆" && e.venueCardText(pack: .en) == "A馆; B馆")
+        #expect(e.datesCardText(pack: .zh) == "2026-12-05～2026-12-06" && e.datesCardText(pack: .en) == "2026-12-05 – 2026-12-06")
+        #expect(e.factsText(pack: .en).contains("A馆; B馆") && !e.factsText(pack: .en).contains("；"))
+    }
+
     @Test("T-046zg F-18 §44 row 91b: an event with no picture: card 「未找到图片」; the tool result says 「未找到这个活动的图片」")
     func row91b() {
         let e = EventEntry(name: "AIE", start: "2026-12-03", end: "2026-12-05", datesText: "", venue: "", city: "澳门", sourceURL: "u",

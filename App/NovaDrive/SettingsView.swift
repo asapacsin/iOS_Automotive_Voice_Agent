@@ -216,7 +216,7 @@ struct SettingsView: View {
                 if let message { Section { Text(message) } }
                 // F-18 §26 item 10, §31 item 8: no about or data-source area, so the weather credit is at the bottom.
                 Section {
-                    Text(ScreenText.localized(ForecastWeather.credit)).font(.footnote).foregroundStyle(.secondary)
+                    Text(ForecastWeather.credit(L10n.pack)).font(.footnote).foregroundStyle(.secondary)
                         .accessibilityIdentifier("weather-credit")
                 }
             }

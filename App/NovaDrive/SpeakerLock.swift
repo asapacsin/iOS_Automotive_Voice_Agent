@@ -308,7 +308,7 @@ struct SpeakerLockSection: View {
         case .on: lockOn = true; note = nil
         case .openEnrollment: showEnroll = true
         case .modelUnavailable: note = Self.unavailableNote
-        case .cohortMissing: note = SpeakerLockStatus.cohortMissing.text
+        case .cohortMissing: note = SpeakerLockStatus.cohortMissing.text(L10n.pack)
         }
     }
 
