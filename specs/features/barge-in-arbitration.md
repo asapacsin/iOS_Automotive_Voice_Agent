@@ -369,7 +369,9 @@ Nothing waits for words, for the end of the utterance or for Voice ID. This repl
    stop. Lock on (F-04b §6 item 9): the stop and the cancel never wait for Voice ID, neither the early check nor the
    whole verdict (`SpeakerActionHold.stopNow`); what is sent of the utterance still waits for the whole verdict. If
    Voice ID rejects it, she stays stopped and nothing of it is sent; nothing is re-asked.
-5. **Unchanged.** Navigation guidance is never interrupted (§14 row 7). The stop phrase path and its speed (§14–§16),
+5. **Unchanged.** Navigation guidance is never interrupted (§14 row 7). 别说了 that the voice stop beats (heard in the
+   same utterance, before or after its release) is still a stop: no answer is owed, nothing is re-asked, and the
+   model's answer to it (its audio already went up with the utterance) is not spoken (T-022f review A). The stop phrase path and its speed (§14–§16),
    tool calls already running, and `abandonNextTurn` scoping (§15 item 4).
 6. **Setting.** 「可以打断她（实验）」 is on by default (`DriveSettings.isInterruptible`, the 设置 toggle). Off is the
    §5 rule: only a stop phrase stops her. The label keeps its text (a pack change is separate work).
@@ -385,6 +387,7 @@ Nothing waits for words, for the end of the utterance or for Voice ID. This repl
 | 2 | Core: stop, `interrupted`, Gemini opens a turn before the driver's utterance is sent; then it is sent | That turn is not spoken (`postStopTurnDropped`); the answer to the sent utterance is | unit |
 | 3 | Speech under 300 ms, classifier below 0.7 or none, guidance playing, or her echo tail | Not stopped; guidance and echo tail: no candidate | unit |
 | 4 | Voice ID pending when she is stopped / rejects at close / already rejected | The stop acts now, the sent part waits; rejected: still stopped, nothing sent | unit (`SpeakerActionHold`) |
+| 5a | Voice stop, then the same utterance's words are 别说了 (final before or after Gemini's answer turn opens) | That answer is not spoken; no re-ask; the next question is answered | unit |
 | 5 | Setting off | §17 check (a quiet voice with no words never stops her); with the lock on the stop waits for Voice ID | unit |
 | 6 | Device: 「Tell me about Zhuhai」, talk over her 10 times with new questions (English and Chinese) | She stops within 1 s of the voice starting in ≥9/10; each answer is to the new question; the first words are not lost | D (log) |
 | 7 | Device: long replies at normal volume, nobody speaks, 20 replies | Self-stops counted (bar: 0) | D (log) |

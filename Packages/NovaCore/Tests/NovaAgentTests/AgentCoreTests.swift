@@ -801,6 +801,42 @@ struct BargeInStopCoreTests {
         #expect(d.realtime(.replyText(TurnID(3), "现在是下午三点。")).contains(where: isSpeech))
     }
 
+    @Test("T-022f F-08 §18 item 5 (review A): 别说了 stopped by the voice first is no question; its answer is not spoken, no re-ask")
+    func stopPhraseAfterVoiceStop() {
+        var d = SendDecisionTests().playing()
+        d.send(.speechStarted(recentSpeech: true, sentToModel: false))
+        d.send(.bargeInStop)
+        // The candidate is released as a sent utterance; its words are 别说了.
+        d.send(.speechStarted(recentSpeech: true, sentToModel: true))
+        d.send(.driverWords(.final("别说了")))
+        d.send(.speechStopped)
+        d.realtime(.interrupted(TurnID(1), reason: .bargeIn))
+        d.realtime(.responseStarted(TurnID(2)))
+        #expect(!d.realtime(.replyText(TurnID(2), "好的，我不说了。")).contains(where: isSpeech))
+        d.realtime(.responseDone(TurnID(2), outcome: .completed))
+        d.now = d.now + .seconds(20)
+        #expect(!d.fire(.reask).contains { if case .provider(.text) = $0 { true } else { false } })
+        // The next real question is answered.
+        d.send(.speechStarted(recentSpeech: true, sentToModel: true))
+        d.send(.driverWords(.final("现在几点")))
+        d.send(.speechStopped)
+        d.realtime(.responseStarted(TurnID(3)))
+        #expect(d.realtime(.replyText(TurnID(3), "现在是下午三点。")).contains(where: isSpeech))
+    }
+
+    @Test("T-022f F-08 §18 item 5: Gemini's answer to 别说了 opened before the final words is stopped")
+    func stopPhraseAnswerAlreadyOpen() {
+        var d = SendDecisionTests().playing()
+        d.send(.speechStarted(recentSpeech: true, sentToModel: false))
+        d.send(.bargeInStop)
+        d.send(.speechStarted(recentSpeech: true, sentToModel: true))
+        d.send(.speechStopped)
+        d.realtime(.interrupted(TurnID(1), reason: .bargeIn))
+        d.realtime(.responseStarted(TurnID(2)))
+        d.send(.driverWords(.final("别说了")))
+        #expect(!d.realtime(.replyText(TurnID(2), "好的。")).contains(where: isSpeech))
+    }
+
     @Test("Review B1: between clauses (arbiter thinks she stopped, the shell still plays) bargeInStop still flushes")
     func gapBetweenClauses() {
         var d = SendDecisionTests().playing()

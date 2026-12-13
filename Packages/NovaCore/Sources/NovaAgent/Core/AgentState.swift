@@ -265,6 +265,10 @@ public struct AgentState: Sendable {
     private var lastStopAt: NovaInstant?
     private var stopUtterance: Int?
     private var stopSource: StopPhraseSource?
+    /// F-08 §18 item 5 (T-022f review A): the utterance count and her open turn when the driver's voice stopped her.
+    /// That utterance (counted once as the candidate, once more when it is released or let go) may be 别说了.
+    private var voiceStopUtterance: Int?
+    private var voiceStopTurn: TurnID?
     /// An utterance heard during her reply with no stop yet, and that reply's epoch; logged as a miss when that
     /// reply ends.
     private var missCandidate: (utterance: Int, epoch: Epoch)?
@@ -893,6 +897,8 @@ public struct AgentState: Sendable {
             }
             missCandidate = nil
             arbiter.replyDrained()
+            voiceStopUtterance = utterances
+            voiceStopTurn = openTurn
             // F-08 §18 item 3 (T-022f): the model is told now, not when the utterance is released (Voice ID may
             // hold it to its close). Until an utterance is sent, no other turn of hers is spoken (§16 item 3).
             var cancel: [AgentEffect] = []
@@ -1384,6 +1390,18 @@ public struct AgentState: Sendable {
             if stopUtterance == utterances {
                 if isFinal { abandonNextTurn = true }
                 return []
+            }
+            // F-08 §18 item 5 (T-022f review A): the driver's voice stopped her before the stop phrase was heard, so
+            // it finds her silent. Its words are still no question: no answer owed, no re-ask, and the model's answer
+            // to them (already sent with the released utterance) is not spoken.
+            if let v = voiceStopUtterance, utterances == v || utterances == v + 1 {
+                stopUtterance = utterances
+                stopSource = .transcript
+                answerOwed = false
+                if isFinal { abandonNextTurn = true }
+                var dropped: [AgentEffect] = []
+                if let turn = openTurn, turn != voiceStopTurn, !silenced.contains(turn) { dropped = stopReply(turn) }
+                return dropped + [.diagnostic(.reaskSuppressed)] + pipeline(.stopped, at: now)
             }
         }
         // The flushed transcript of an utterance already given up on does not revive it; words of a not-sent
