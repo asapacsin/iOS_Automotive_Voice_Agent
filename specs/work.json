@@ -515,12 +515,12 @@
     {
       "id": "T-900e",
       "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "status": "PASS",
       "priority": 40,
       "action": "specs/token-budget.md item 5: environment setup script installs Swift 6.1.2 and pre-builds NovaCore, NovaServices, NovaRealtime; row 6 needs a fresh container.",
       "depends_on": [],
       "notes": "Owner 2026-11-19: write the token-optimization spec and implement from now.",
-      "evidence": []
+      "evidence": ["STATUS 2026-12-13: fresh container built by the stored script"]
     },
     {"id": "T-900f", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
     {"id": "T-031p", "owner": "AUTONOMOUS", "status": "PASS", "action": "archived", "depends_on": [], "archived": true, "evidence": ["work-archive.json"]},
@@ -1191,12 +1191,12 @@
     {
       "id": "T-096i",
       "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "status": "RUNNING",
       "priority": 1,
       "action": "F-27 §4 item 2, §5 item 2 (owner 2026-12-06: no text in code): every shown, spoken or model text read through the run's pack; check_pack_global.py baseline (pack, punct, english) empty.",
       "depends_on": ["T-096e", "T-096f"],
       "notes": "Owner 2026-12-06: 已查 (events progress) shown in English mode; about 150 LanguagePack.zh call sites in Sources/App.",
-      "evidence": []
+      "evidence": ["99348eb, 523702d: gates PASS, baseline empty; re-check pending"]
     },
     {
       "id": "T-096h",
