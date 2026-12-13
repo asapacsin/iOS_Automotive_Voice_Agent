@@ -309,3 +309,21 @@ public struct ScreenTuning: Sendable, Hashable {
     public var mediaAudibleRms: Double = 0.003
     public init() {}
 }
+
+/// F-09b §14E (T-031t): stage E's timings and limits.
+public struct OfferTuning: Sendable, Hashable {
+    /// Item 1: how long an `offer_choices` offer stays open (seconds).
+    public var offerOpenSeconds: Int64 = 120
+    /// Item 3: the route ahead searched for service areas, and the speed its minutes are counted at.
+    public var restStopAheadMeters = 150_000.0
+    public var restStopHighwayKmh = 90.0
+    /// Item 3: the nearby search radius off the highway, and how many places come back.
+    public var restStopRadiusMeters = 3000
+    public var restStopNearbyCount = 3
+    /// Item 2: places asked for drive times at most (closest by straight line within reach), and the straight-line
+    /// speed that bounds what can be in reach.
+    public var suggestQueries = 12
+    public var suggestStraightKmh = 90.0
+    public var suggestMax = 5
+    public init() {}
+}

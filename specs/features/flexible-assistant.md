@@ -474,7 +474,7 @@ T-016p. Trace ids are added with the tests (`T-031c: F-12 F-09b` and so on), not
 - **Anthropic, Building effective agents.** Predefined code paths for well-defined tasks; model-directed where flexibility is needed. ([Anthropic](https://www.anthropic.com/research/building-effective-agents))
 
 1. **`offer_choices` (new tool).** She calls it when she decides the driver has not decided.
-   - Arguments: `question` (her words); `options`, 1–3 items of `label`, `reason`, and `action` = one of `navigate_to {place_id}`, `make_trip_list {place, days}`, `none`.
+   - Arguments: `question` (her words); `options`, 1–3 items of `label`, `reason`, and `action` = one of `navigate_to {place_id}`, `plan_trip {place, days}`, `none` (written `{type, place_id | place, days}`).
    - Code shows the options as cards and keeps the offer open for 120 s (`Tuning.offerOpenSeconds`). The driver's next turn is matched before it reaches her:
      - 「好」「可以」「行」 with one option, or 「第N个」, or a label word → that option;
      - 「随便」「你定」「都行」 → option 1;
@@ -482,7 +482,7 @@ T-016p. Trace ids are added with the tests (`T-031c: F-12 F-09b` and so on), not
      - anything else → no match; the turn goes to her as usual and the offer stays open.
    - On a pick, code runs the option's `action` itself; a tap on a card is the same pick.
    - Result to her (§13 facts): `picked` {label, action result} / `declined` {round} / `timeout`. Three declined rounds in a row: `may` [ask_what_kind], `must_not` [offer_again].
-   - **Check:** while an offer is open, a direct `navigate_to` or `make_trip_list` call is refused with `OFFER_OPEN` (`may` [wait_for_pick]); the action runs only through the pick.
+   - **Check:** while an offer is open, a direct `navigate_to` or `plan_trip` call is refused with `OFFER_OPEN` (`may` [wait_for_pick]); the action runs only through the pick.
    - The matching words are a fixed list in NovaCore for the answer to an open offer only (§7's withdrawn word lists judged what she should do; this one reads a pick, as `choose_navigation_option` reads 「第N个」).
 2. **`suggest_destinations` (new tool).**
    - Arguments: `days` (1–7), `max_drive_hours` (optional, default 3 for ≤ 3 days, else 6), `interests` (optional strings).
@@ -493,9 +493,10 @@ T-016p. Trace ids are added with the tests (`T-031c: F-12 F-09b` and so on), not
    - Highway with a route running: the next two service areas ahead on the route through `AlongRouteCorridor`, with distance and minutes.
    - Otherwise: the nearest 2–3 coffee shops or rest places around the `现在` location through the existing nearby search (F-15b §51 item 9 for the trip location), with distance.
    - Each result has the `place_id` that `offer_choices` and `navigate_to` take. Nothing is shown and nothing starts.
-4. **`make_trip_list` without a place.** A call with no place the driver named or picked (no `places`/`days`, or the driver's turns name no place) returns `DESTINATION_MISSING` with `may` [suggest_destinations, offer_choices]; nothing is planned. With a place named (「广东三天」) nothing changes.
+4. **`plan_trip` without a place.** A call with no place the driver named or picked (its `asked` has no `must`, `city`, `stay_city` or `events`) returns `DESTINATION_MISSING` with `may` [suggest_destinations, offer_choices]; nothing is planned. With a place named (「广东三天」) nothing changes.
 5. **Descriptions** follow stage C/D's form (what, when, when not, parameters, result). `offer_choices`: "use when the driver has not decided and a wrong guess would go the wrong way; not for car comfort changes or when the driver named what they want".
 6. **Log.** `offer opened n=<count>`, `offer picked index=<i> by=<voice|tap>`, `offer declined round=<r>`, `offer timeout`, `offer refused tool=<name>`, `restStop source=<route|nearby> n=<count>`, `suggestDestinations n=<count>`. No place names (I-8).
+7. **As built (T-031t, 2026-12-13).** `make_trip_list` no longer exists: `plan_trip` (F-15b §62) replaced it, so items 1, 4 and rows 12, 18 read `plan_trip`. A picked `plan_trip {place, days}` runs a new `plan_trip` with `asked.must` = [place]. Item 4 checks the call's `asked` only (no place in `must`, `city`, `stay_city`, `events`); the driver's turns are not read. Item 3: the app has no highway signal yet (§14 item 1 leaves it out), so a running route counts as the highway case (`kind=coffee` always searches nearby); `navigate_to` keeps its arguments: a `place_id` is taken by `offer_choices`. Item 1: the driver's final words are read against the open offer when the on-phone transcript arrives; the audio has already gone to her, so a pick reaches her as the `note.offerResult` note (with `picked`/`declined`/`timeout`), not by holding the turn back. Item 2: drive times are one request from the candidates to the origin (the way back taken as the way there), at most 12 candidates in straight-line reach; the table and tag words are pack data (`source.offerDestinations`, `source.destinationTagAliases`); abroad is outside China's box or over 1500 km from every table place. The cards are not a `ScreenState` key (adding one changes the `屏幕` line and the record format); they have no close tool.
 
 **Acceptance (iOS).**
 
@@ -508,7 +509,7 @@ T-016p. Trace ids are added with the tests (`T-031c: F-12 F-09b` and so on), not
 | 15 | Three declined rounds | Result has `may` ask_what_kind, `must_not` offer_again | unit |
 | 16 | `suggest_destinations days=3 interests=[亲子]` from Zhuhai with fixed drive times | ≤ 5 places within 3 h, 亲子 first, drive minutes from the fixture | unit |
 | 17 | `find_rest_stop` on a highway route fixture; and in a city | Two service areas ahead with distance; nearest coffee shops with distance | unit |
-| 18 | `make_trip_list` with no place in the driver's turns | `DESTINATION_MISSING`; nothing planned | unit |
+| 18 | `plan_trip` with no place in the driver's turns | `DESTINATION_MISSING`; nothing planned | unit |
 | 19 | §14 item 5 eval with stage E tools | Not decided: `offer_choices` before any action ≥ 9 of 10; decided: no `offer_choices` | eval (PC) |
 | 20 | Device: 「有點困了」 on a highway route → 「好」 | She offers the next service area with its distance; navigation starts after 「好」 | D |
 | 21 | Device: 「想带家人玩三天，不知道去哪」 → 「太近了」 → 「第一个」 | Cards with real drive times; a farther set; the plan for the picked place | D |

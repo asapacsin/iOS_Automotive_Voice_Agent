@@ -159,6 +159,10 @@ enum ToolPromptCoverage: Sendable {
         // F-09b §16 item 8 (T-031za).
         "show_place": .phrase("地方卡片"),
         "show_on_map": .phrase("地图"),
+        // F-09b §14E (T-031t): stage E reaches the trip and navigation scope.
+        "offer_choices": .phrase("导航"),
+        "suggest_destinations": .phrase("要去的地方"),
+        "find_rest_stop": .phrase("导航"),
     ]
 
     /// Failure messages for `tools` against `base`; empty when every tool is covered.

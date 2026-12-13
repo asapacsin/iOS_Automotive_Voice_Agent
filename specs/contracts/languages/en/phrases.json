@@ -252,5 +252,45 @@
     "ahead",
     "in front",
     "on the road"
+  ],
+  "offer.pickYes": [
+    "ok",
+    "okay",
+    "yes",
+    "sure",
+    "fine",
+    "yeah",
+    "that one"
+  ],
+  "offer.pickAny": [
+    "whatever",
+    "you choose",
+    "you pick",
+    "either",
+    "any",
+    "either one",
+    "anything",
+    "up to you"
+  ],
+  "offer.pickDecline": [
+    "no",
+    "neither",
+    "none",
+    "no thanks",
+    "nope",
+    "not interested"
+  ],
+  "offer.pickOrdinals": [
+    "first=1",
+    "1st=1",
+    "second=2",
+    "2nd=2",
+    "third=3",
+    "3rd=3"
+  ],
+  "offer.pickParticles": [
+    "please",
+    "thanks",
+    "then"
   ]
 }

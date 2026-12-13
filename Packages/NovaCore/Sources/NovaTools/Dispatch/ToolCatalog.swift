@@ -40,7 +40,7 @@ public enum ToolCatalog {
             : spec.declaration.parametersJSONSchema
         return reference(ToolSpec(domain: spec.domain, repeatSensitive: spec.repeatSensitive,
                                   declaration: ToolDeclaration(name: spec.name, description: "", parametersJSONSchema: schema)))
-    } + [volumeSpec, vehicleStateSpec, undoSpec] + tripSpecs + [showPlaceSpec, showOnMapSpec]
+    } + [volumeSpec, vehicleStateSpec, undoSpec] + tripSpecs + [showPlaceSpec, showOnMapSpec] + offerSpecs
 
     // MARK: navigate_to near (F-15b §51 item 8, T-040z; replaces §36 item 2d's abroad/city)
 
@@ -330,6 +330,73 @@ public enum ToolCatalog {
             "required": ["name", "city"],
             "additionalProperties": false,
         ])))
+    // MARK: Stage E (F-09b §14E, T-031t)
+
+    public static let offerActionTypes = ["navigate_to", "plan_trip", "none"]
+    public static let restStopKinds = ["any", "coffee", "service_area"]
+    public static let maxOfferOptions = 3
+    public static let maxOfferLabel = 20
+    public static let maxOfferReason = 60
+    public static let maxOfferQuestion = 120
+    public static let maxSuggestDays = 7
+    public static let maxSuggestInterests = 5
+    /// Item 1: `offer_choices`; items 2–3: `suggest_destinations`, `find_rest_stop`. Read-only lookups and an offer; the
+    /// offer's action runs in code on the driver's pick.
+    public static let offerSpecs: [ToolSpec] = [
+        ToolSpec(domain: "navigation", repeatSensitive: false, declaration: ToolDeclaration(
+            name: "offer_choices", description: "",
+            parametersJSONSchema: [
+                "type": "object",
+                "properties": [
+                    "question": ["type": "string", "minLength": 1, "maxLength": .int(Int64(maxOfferQuestion))],
+                    "options": [
+                        "type": "array", "minItems": 1, "maxItems": .int(Int64(maxOfferOptions)),
+                        "items": [
+                            "type": "object",
+                            "properties": [
+                                "label": ["type": "string", "minLength": 1, "maxLength": .int(Int64(maxOfferLabel))],
+                                "reason": ["type": "string", "maxLength": .int(Int64(maxOfferReason))],
+                                "action": [
+                                    "type": "object",
+                                    "properties": [
+                                        "type": ["type": "string", "enum": .array(offerActionTypes.map { .string($0) })],
+                                        "place_id": ["type": "string", "minLength": 1, "maxLength": 12],
+                                        "place": ["type": "string", "minLength": 1, "maxLength": .int(Int64(maxTripName))],
+                                        "days": ["type": "integer", "minimum": 1, "maximum": .int(Int64(maxSuggestDays))],
+                                    ],
+                                    "required": ["type"],
+                                ],
+                            ],
+                            "required": ["label", "action"],
+                        ],
+                    ],
+                ],
+                "required": ["question", "options"],
+                "additionalProperties": false,
+            ])),
+        ToolSpec(domain: "navigation", repeatSensitive: false, declaration: ToolDeclaration(
+            name: "suggest_destinations", description: "",
+            parametersJSONSchema: [
+                "type": "object",
+                "properties": [
+                    "days": ["type": "integer", "minimum": 1, "maximum": .int(Int64(maxSuggestDays))],
+                    "max_drive_hours": ["type": "number", "minimum": 0.5, "maximum": 12],
+                    "interests": ["type": "array", "maxItems": .int(Int64(maxSuggestInterests)),
+                                  "items": ["type": "string", "minLength": 1, "maxLength": 20]],
+                ],
+                "required": ["days"],
+                "additionalProperties": false,
+            ])),
+        ToolSpec(domain: "navigation", repeatSensitive: false, declaration: ToolDeclaration(
+            name: "find_rest_stop", description: "",
+            parametersJSONSchema: [
+                "type": "object",
+                "properties": ["kind": ["type": "string", "enum": .array(restStopKinds.map { .string($0) })]],
+                "required": ["kind"],
+                "additionalProperties": false,
+            ])),
+    ].map(reference)
+
     /// F-09b §18 item 1 (T-031zc): the city she believes the place is in; empty only for a place near the car.
     public static let maxShowPlaceCity = 20
 
@@ -455,8 +522,10 @@ public enum ToolCatalog {
         case "end_conversation": t.endConversationDescription
         case "exit_navigation_mode": t.exitNavigationModeDescription
         case "find_events": t.findEventsDescription
+        case "find_rest_stop": t.findRestStopDescription
         case "get_vehicle_state": t.getVehicleStateDescription
         case "navigate_to": t.navigateToDescription
+        case "offer_choices": t.offerChoicesDescription
         case "open_app": t.openAppDescription
         case "place_call": t.placeCallDescription
         case "plan_trip": t.planTripDescription
@@ -469,6 +538,7 @@ public enum ToolCatalog {
         case "show_on_map": t.showOnMapDescription
         case "show_place": t.showPlaceDescription
         case "show_places": t.showPlacesDescription
+        case "suggest_destinations": t.suggestDestinationsDescription
         case "trip_next": t.tripNextDescription
         case "trip_plans": t.tripPlansDescription
         case "undo_last_change": t.undoLastChangeDescription
@@ -730,6 +800,54 @@ public enum ToolCatalog {
                     if t.utf16.count > maxExploreAbout { return .invalidFieldValue }
                 }
             }
+        case "offer_choices":
+            // F-09b §14E item 1 (T-031t): a question and 1–3 options, each with a label and an action of its type.
+            guard keys == ["question", "options"] else { return .invalidFields }
+            guard let q = str("question"), case .array(let items)? = a["options"] else { return .invalidFieldType }
+            if trimmed(q).isEmpty || q.utf16.count > maxOfferQuestion { return .invalidFieldValue }
+            if items.isEmpty || items.count > maxOfferOptions { return .invalidFieldValue }
+            for item in items {
+                guard case .object(let o) = item else { return .invalidFieldType }
+                guard o["label"] != nil, o["action"] != nil, Set(o.keys).isSubset(of: ["label", "reason", "action"]) else {
+                    return .invalidFields
+                }
+                guard let label = o["label"]?.stringValue, case .object(let act)? = o["action"] else { return .invalidFieldType }
+                if trimmed(label).isEmpty || label.utf16.count > maxOfferLabel { return .invalidFieldValue }
+                if let r = o["reason"] {
+                    guard let reason = r.stringValue else { return .invalidFieldType }
+                    if reason.utf16.count > maxOfferReason { return .invalidFieldValue }
+                }
+                guard let type = act["type"]?.stringValue, offerActionTypes.contains(type) else { return .invalidFieldValue }
+                switch type {
+                case "navigate_to":
+                    guard let id = act["place_id"]?.stringValue, !trimmed(id).isEmpty else { return .invalidFields }
+                case "plan_trip":
+                    guard let place = act["place"]?.stringValue, !trimmed(place).isEmpty,
+                          place.utf16.count <= maxTripName else { return .invalidFields }
+                    if let d = act["days"] {
+                        guard let n = d.intValue, (1...Int64(maxSuggestDays)).contains(n) else { return .invalidFieldValue }
+                    }
+                default: break
+                }
+            }
+        case "suggest_destinations":
+            // Item 2: days 1–7; max_drive_hours 0.5–12; up to 5 interests.
+            guard keys.contains("days"), keys.isSubset(of: ["days", "max_drive_hours", "interests"]) else { return .invalidFields }
+            guard let d = num("days") else { return .invalidFieldType }
+            if d.truncatingRemainder(dividingBy: 1) != 0 || !(1...Double(maxSuggestDays)).contains(d) { return .invalidFieldValue }
+            if keys.contains("max_drive_hours") {
+                guard let h = num("max_drive_hours") else { return .invalidFieldType }
+                if !(0.5...12).contains(h) { return .invalidFieldValue }
+            }
+            if let i = a["interests"] {
+                guard case .array(let list) = i, list.allSatisfy({ $0.stringValue != nil }) else { return .invalidFieldType }
+                if list.count > maxSuggestInterests { return .invalidFieldValue }
+            }
+        case "find_rest_stop":
+            // Item 3.
+            guard keys == ["kind"] else { return .invalidFields }
+            guard let k = str("kind") else { return .invalidFieldType }
+            if !restStopKinds.contains(k) { return .invalidFieldValue }
         case "set_speaking_style":
             if keys != ["style"] { return .invalidFields }
             guard let style = str("style") else { return .invalidFieldType }
@@ -864,6 +982,9 @@ public enum ToolFailureAdvice {
         .alreadyNavigating: Rules([], [.claimStarted]),
         .confirmClear: Rules([.askConfirm], [.claimDone]),
         .styleNotAllowed: Rules([.nameStyles], [.claimDone]),
+        // F-09b §14E (T-031t).
+        .offerOpen: Rules([.waitForPick], notDone),
+        .destinationMissing: Rules([.suggestDestinations, .offerChoices], notDone),
     ]
 
     /// `place_call` found one contact: she asks first; nothing is dialled.

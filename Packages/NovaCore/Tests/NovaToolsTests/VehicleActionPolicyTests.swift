@@ -59,7 +59,8 @@ struct VehicleActionPolicyTests {
         let generated = Set(ToolCatalog.generatedSpecs.map(\.name)).subtracting(["run_scenario"])
         #expect(Set(names) == generated.union(["set_volume", "get_vehicle_state", "undo_last_change",
                                                         "plan_trip", "trip_next", "check_trip_plan", "trip_plans",
-                                                        "show_place", "show_on_map"]))
+                                                        "show_place", "show_on_map",
+                                                        "offer_choices", "suggest_destinations", "find_rest_stop"]))
         let climate = ToolCatalog.declarations.first { $0.name == "control_climate" }!
         #expect(!climate.description.contains("run_scenario"))
         #expect(!climate.description.contains("有点热"))

@@ -39,6 +39,8 @@ final class DriveModel: ObservableObject {
     @Published var tripPlansOpen = false
     /// F-09b §19 item 3 (T-031zd): the one pin `show_on_map` drew, nil when none.
     @Published var mapPin: NovaNav.MapPin?
+    /// F-09b §14E item 1 (T-031t): the open `offer_choices` cards; empty when none.
+    @Published var offerCards: [NovaNav.OfferOption] = []
     @Published var climate = ClimateState.default
     @Published var cabin = CabinState.default
     @Published var driverLine = ""
@@ -705,6 +707,13 @@ final class AgentRuntime {
 
     /// F-09b §22 (T-031zg): the session's `exit_navigation_mode` executor (screen-confirmed), for a panel's 「×」.
     private var exitTap: (any ToolExecutor)?
+    /// F-09b §14E (T-031t): the session's open offer; a card tap picks through it (I-6).
+    private var offerBoard: OfferBoard?
+
+    /// F-09b §14E item 1: a tap on offer card `index` is the same pick as saying it.
+    func offerTap(_ index: Int) async {
+        _ = await offerBoard?.tap(index)
+    }
 
     /// §22 items 2, 4-5: a 「×」 tap closes the panel at once through her close path, even while she speaks or a tool
     /// runs; no model call, no spoken line; `panel close tap <key>` in the record. Without a session the same close:
@@ -1219,6 +1228,40 @@ final class AgentRuntime {
                 RuntimeLog.agent.notice("\(line, privacy: .public)")
                 voiceLines.record?.submit(.trip(line))
             })
+        // F-09b §14E (T-031t): stage E. offer_choices opens the cards and code runs the picked option; the lookups
+        // hand out place ids for it. Outcomes go to her as a note; lines are codes and counts only (I-8).
+        let offerPlaces = OfferPlaces()
+        let offerLine: @Sendable (String) -> Void = { line in
+            RuntimeLog.agent.notice("\(line, privacy: .public)")
+            voiceLines.record?.submit(.trip(line))
+        }
+        let planner = trip.planner
+        let offerBoard = OfferBoard(
+            clock: SystemClock(), places: offerPlaces,
+            navigate: { place in await navigation.tripNext(place, sar: place.countryCode != nil) },
+            planTrip: { call in await planner.execute(call) },
+            show: { [model] options in await MainActor.run { model.offerCards = options } },
+            onOutcome: { [weak self, pack = self.pack] result in
+                let note = OfferBoard.note(result, pack: pack)
+                Task { @MainActor in if let core = self?.core { await core.send(.screenNote(note)) } }
+            },
+            onLine: offerLine)
+        self.offerBoard = offerBoard
+        executors[OfferChoicesTool.tool] = OfferChoicesTool(board: offerBoard)
+        executors[DestinationSuggester.tool] = DestinationSuggester(
+            times: web, places: offerPlaces, here: { await navigation.contextCenter()?.coordinate },
+            district: carCityCode, onLine: offerLine)
+        executors[RestStopFinder.tool] = RestStopFinder(
+            search: web, places: offerPlaces, here: { await navigation.contextCenter()?.coordinate },
+            routeAhead: {
+                // The app has no highway signal yet: a running route counts (§14E item 3).
+                let flow = await navigation.current
+                return flow.navigating ? flow.routes.first?.polyline : nil
+            },
+            onLine: offerLine)
+        for name in OfferBoard.heldTools {
+            if let inner = executors[name] { executors[name] = OfferHeldExecutor(inner, board: offerBoard) }
+        }
         executors["describe_camera_view"] = ObservedCameraExecutor(runtime: self)
         executors["place_call"] = PhoneCallHandler(contacts: ContactsStore(), dialer: SystemPhoneDialer(), clock: SystemClock())
         executors[OpenAppExecutor.tool] = OpenAppExecutor(surfaces: TabSurfaces())
@@ -1669,6 +1712,8 @@ final class AgentRuntime {
                 let output: UplinkGateOutput
                 switch event {
                 case .words(let words):
+                    // F-09b §14E item 1 (T-031t): the driver's final words are read against an open offer first.
+                    if case .final(let text) = words { _ = await offerBoard.driverTurn(text) }
                     await core.send(.driverWords(words))
                     continue
                 case .bargeInStop:
@@ -2091,6 +2136,9 @@ final class AgentRuntime {
         model.previewCard = nil
         // F-09b §19 item 5 (T-031zd): the map pin goes with the session.
         model.mapPin = nil
+        // F-09b §14E (T-031t): the offer cards go with the session.
+        model.offerCards = []
+        offerBoard = nil
         sessionRecord = nil
         exitTap = nil
         AppVolume.shared.records.record = nil

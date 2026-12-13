@@ -53,6 +53,12 @@ public enum ReplyMay: String, Sendable, Hashable, CaseIterable {
     case offerMake = "offer_make"
     case nameStyles = "name_styles"
     case powerOnClimate = "power_on_climate"
+    // F-09b §14E (T-031t): stage E (offer_choices, suggest_destinations).
+    case waitForPick = "wait_for_pick"
+    case askWhatKind = "ask_what_kind"
+    case suggestDestinations = "suggest_destinations"
+    case offerChoices = "offer_choices"
+    case suggestFromKnowledge = "suggest_from_knowledge"
 
     /// F-27 §6 (T-096c): the gloss in `pack` (`may.<case>` of results.json); the model reads the raw value.
     public func gloss(in pack: LanguagePack) -> String { pack.text("may." + LanguagePack.lowerCamel(rawValue)) }
@@ -84,6 +90,8 @@ public enum ReplyMustNot: String, Sendable, Hashable, CaseIterable {
     case askEnd = "ask_end"
     case mentionQuiet = "mention_quiet"
     case speak = "speak"
+    /// F-09b §14E item 1 (T-031t): three declined offer rounds in a row.
+    case offerAgain = "offer_again"
 
     /// F-27 §6 (T-096c): the gloss in `pack` (`mustNot.<case>` of results.json); the model reads the raw value.
     public func gloss(in pack: LanguagePack) -> String { pack.text("mustNot." + LanguagePack.lowerCamel(rawValue)) }

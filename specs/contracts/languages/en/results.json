@@ -356,5 +356,11 @@
   "result.eventFacts.separator": "; ",
   "result.eventTicket.separator": ", ",
   "events.venueSeparator": "; ",
-  "result.camera.adviceTruthMarker": " Say so truthfully"
+  "result.camera.adviceTruthMarker": " Say so truthfully",
+  "may.waitForPick": "you may say the options are still on screen and wait for the driver to pick",
+  "may.askWhatKind": "you may ask what kind the driver wants",
+  "may.suggestDestinations": "you may call suggest_destinations to find a few places",
+  "may.offerChoices": "you may let the driver pick with offer_choices",
+  "may.suggestFromKnowledge": "you may name a few places you know and say the drive time is not checked",
+  "mustNot.offerAgain": "do not offer choices again"
 }

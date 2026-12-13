@@ -121,7 +121,9 @@ struct DispatchTests {
             // (T-040zo) replaced set_trip_plan with plan_trip.
             "plan_trip", "trip_next", "check_trip_plan", "trip_plans",
             // F-09b §16 item 8 (T-031za).
-            "show_place", "show_on_map"])
+            "show_place", "show_on_map",
+            // F-09b §14E (T-031t).
+            "offer_choices", "suggest_destinations", "find_rest_stop"])
         #expect(ToolCatalog.spec("plan_trip")?.repeatSensitive == false && ToolCatalog.spec("set_trip_plan") == nil)
         #expect(ToolCatalog.spec("describe_camera_view")?.repeatSensitive == false)
         #expect(ToolCatalog.spec("set_speaking_style")?.repeatSensitive == true)

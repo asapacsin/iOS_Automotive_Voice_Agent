@@ -356,5 +356,11 @@
   "result.eventFacts.separator": "；",
   "result.eventTicket.separator": "，",
   "events.venueSeparator": "；",
-  "result.camera.adviceTruthMarker": "请如实"
+  "result.camera.adviceTruthMarker": "请如实",
+  "may.waitForPick": "可以说选项还在屏幕上，等司机选",
+  "may.askWhatKind": "可以问司机想要哪一类的",
+  "may.suggestDestinations": "可以调用 suggest_destinations 找几个地方",
+  "may.offerChoices": "可以用 offer_choices 让司机选",
+  "may.suggestFromKnowledge": "可以凭自己知道的说几个地方，并说车程没有查过",
+  "mustNot.offerAgain": "不要再给选项"
 }

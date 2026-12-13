@@ -75,5 +75,6 @@
   "reask.newest": "请回答我最新的这句话：「{words}」",
   "reask.plain": "请回应我刚才说的话。",
   "note.tripPlan": "行程：{plan}",
-  "note.guidanceRelay": "请一字不改地朗读下面这句导航提示，不要添加或省略任何内容：{text}"
+  "note.guidanceRelay": "请一字不改地朗读下面这句导航提示，不要添加或省略任何内容：{text}",
+  "note.offerResult": "[系统] 选项卡（offer_choices）的结果：{payload}"
 }

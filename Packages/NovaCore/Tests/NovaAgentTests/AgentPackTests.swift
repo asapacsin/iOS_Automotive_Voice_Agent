@@ -23,25 +23,28 @@ struct AgentPackTests {
         let old = try Self.parts("15.1.0")
         let now = Dictionary(uniqueKeysWithValues: AgentSetup.combined().map { ($0.name, $0.text) })
         let chinese = now.keys.filter { !$0.contains(".en.") }
-        #expect(Set(chinese) == Set(old.keys.filter { !$0.contains(".en.") }))
+        // F-09b §14E (T-031t, setup 17.0.0): three tools added.
+        let stageE = ["offer_choices", "suggest_destinations", "find_rest_stop"]
+        let isStageE = { (name: String) in stageE.contains { name.contains(".\($0).") } }
+        #expect(Set(chinese.filter { !isStageE($0) }) == Set(old.keys.filter { !$0.contains(".en.") }))
         // F-09b §14 item 3 (T-031r, setup 16.3.0): the car tool descriptions were rewritten on purpose.
         let stageC = ["control_climate", "control_seat", "control_window", "control_music", "play_music", "set_volume",
                       "undo_last_change", "open_app", "place_call",
                       // F-09b §14 stage D (T-031s, setup 16.4.0)
                       "navigate_to", "choose_navigation_option", "exit_navigation_mode", "plan_trip", "trip_next",
                       "trip_plans", "query_live_info", "find_events", "save_place"]
-        for name in chinese where !stageC.contains(where: { name.hasSuffix(".\($0).description") }) {
+        for name in chinese where !isStageE(name) && !stageC.contains(where: { name.hasSuffix(".\($0).description") }) {
             #expect(now[name] == old[name], "\(name)")
         }
         for s in AgentSetup.Settings.all where s.language == .zh {
             let names = Set(AgentSetup(s).parts.map(\.name))
-            #expect(names.allSatisfy { old[$0] != nil }, "\(s.label)")
+            #expect(names.allSatisfy { old[$0] != nil || isStageE($0) }, "\(s.label)")
         }
     }
 
     @Test("T-096b F-27 row 4: the English parts are built from the en pack; Chinese only in \"han\" entries")
     func row4() {
-        #expect(AgentSetup.version.hasPrefix("16."))
+        #expect(AgentSetup.version.hasPrefix("17."))  // F-09b §14E (T-031t): 17.0.0
         let en = LanguagePack.en
         let hanTools: Set<String> = ["navigate_to", "show_place", "show_on_map"]
         #expect(en.hanIDs.isSuperset(of: ["tool.navigateTo.description", "tool.showPlace.description", "tool.showOnMap.description"]))

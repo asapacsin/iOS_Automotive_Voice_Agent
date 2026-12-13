@@ -223,6 +223,8 @@ private struct DriveContent: View {
                 if let card = model.previewCard { PreviewCardView(card: card).panelClose(.musicCard, runtime).screenPanel(.musicCard) }
                 // F-09b §19 item 3 (T-031zd): the pin's small card; no 导航 button, no route.
                 if let pin = model.mapPin { mapPinCard(pin) }
+                // F-09b §14E item 1 (T-031t): the offer cards; a tap is the same pick as saying it.
+                if !model.offerCards.isEmpty { offerCards }
                 conversation
                 locateRow
                 carCard
@@ -350,6 +352,28 @@ private struct DriveContent: View {
                     .background(.thinMaterial, in: Capsule())
                     .padding(6)
                     .accessibilityIdentifier("route-attribution")
+            }
+        }
+    }
+
+    /// F-09b §14E item 1 (T-031t): one card per option, label and reason, numbered as she reads them.
+    private var offerCards: some View {
+        VStack(spacing: 6) {
+            ForEach(Array(model.offerCards.enumerated()), id: \.offset) { index, option in
+                Button { Task { await runtime.offerTap(index) } } label: {
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(String(index + 1)).font(.headline).frame(width: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(option.label).font(.subheadline.weight(.semibold)).lineLimit(2)
+                            if !option.reason.isEmpty { Text(option.reason).font(.caption).foregroundStyle(.secondary) }
+                        }
+                        Spacer()
+                    }
+                    .padding(10)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("offer-card-\(index + 1)")
             }
         }
     }

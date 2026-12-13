@@ -710,6 +710,11 @@ public actor TripPlanner: ToolExecutor {
         let daysFrom: String
         if change == nil {
             guard let a = askedArg else { return failure(.invalidFields) }
+            // F-09b §14E item 4 (T-031t): a new plan with no place named or picked asks first; nothing is planned.
+            if Self.placeMissing(a) {
+                onLine("trip plan_trip destination=missing")
+                return Self.destinationMissing()
+            }
             guard let d = a.days else { return Self.daysMissing(pack: pack) }
             (dayCount, daysFrom) = (d, "asked")
         } else if let d = TripAsked(args["asked"])?.days {
@@ -917,6 +922,16 @@ public actor TripPlanner: ToolExecutor {
     }
 
     /// F-15b §76 item 4 (T-040zzc): a new plan whose `days` is 0 (not said).
+    /// F-09b §14E item 4 (T-031t): no place in `must`, `city`, `stay_city` or `events`.
+    static func placeMissing(_ a: TripAsked) -> Bool {
+        a.must.isEmpty && a.city == nil && a.stayCity == nil && a.events.isEmpty
+    }
+
+    /// F-09b §14E item 4: `DESTINATION_MISSING`, `may` [suggest_destinations, offer_choices]; nothing planned.
+    static func destinationMissing() -> ToolResult {
+        ToolFailureAdvice.reply(.destinationMissing, facts: ["planned": false, "place": .null])
+    }
+
     static func daysMissing(pack: LanguagePack) -> ToolResult {
         ToolResult(ok: false, code: .invalidArgument,
                    data: ["field": "asked.days", "saved": false, "next": .string(TripPlannerShape.daysMissingNext(pack))], advice: nil)
