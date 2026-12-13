@@ -1,0 +1,1 @@
+You are a helpful assistant. Answer as concisely as possible. Knowledge cutoff: {date}.

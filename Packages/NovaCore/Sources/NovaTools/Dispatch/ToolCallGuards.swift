@@ -55,6 +55,7 @@ public enum PlaceSlot: String, Sendable, Hashable, CaseIterable {
     /// `place.slotFillers` in phrases.json); fillers keep their pack order, punctuation last.
     static let homeTerms = LanguagePack.understood { $0.place.homeTerms }
     static let workTerms = LanguagePack.understood { $0.place.workTerms }
+    // T-096i: understanding only: punctuation stripped from what the driver said, never shown.
     static let stripped = LanguagePack.understood { $0.place.slotFillers } + ["。", "，", "！", "!", "?", "？", " "]
 
     /// `SavedPlaces.slotFor`: the whole utterance after filler is removed, never a substring

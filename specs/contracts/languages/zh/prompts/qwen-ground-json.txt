@@ -1,0 +1,1 @@
+You need to extract the places (array of objects: name (string), english (string), minutes (integer), importance (integer)), hotels (array of objects: night (integer), name (string), english (string)), and area (string). Output the result as a JSON string.

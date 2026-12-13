@@ -11,6 +11,7 @@ extension Phrasebook {
     public static func climateChipOn(fan: String, temperature: String) -> Phrase { Phrase(id: "core.climateChipOn", ["fan": fan, "temperature": temperature]) }
     public static let connectionFailed = Phrase(id: "core.connectionFailed")
     public static let datesMissing = Phrase(id: "core.datesMissing")
+    public static func datesRange(end: String, start: String) -> Phrase { Phrase(id: "core.datesRange", ["end": end, "start": start]) }
     public static func distanceKm(km: String) -> Phrase { Phrase(id: "core.distanceKm", ["km": km]) }
     public static let emptyDay = Phrase(id: "core.emptyDay")
     public static let eventsNotFinished = Phrase(id: "core.eventsNotFinished")
@@ -28,6 +29,7 @@ extension Phrasebook {
     public static func lookingUp(what: String) -> Phrase { Phrase(id: "core.lookingUp", ["what": what]) }
     public static func mapStatus(status: String) -> Phrase { Phrase(id: "core.mapStatus", ["status": status]) }
     public static let musicPreviewAttribution = Phrase(id: "core.musicPreviewAttribution")
+    public static let navDetailSeparator = Phrase(id: "core.navDetailSeparator")
     public static let osrmAttribution = Phrase(id: "core.osrmAttribution")
     public static func outOfAreaMany(count: String) -> Phrase { Phrase(id: "core.outOfAreaMany", ["count": count]) }
     public static func outOfAreaOne(count: String) -> Phrase { Phrase(id: "core.outOfAreaOne", ["count": count]) }
@@ -48,6 +50,7 @@ extension Phrasebook {
     public static let tripCheck = Phrase(id: "core.tripCheck")
     public static let tripChecking = Phrase(id: "core.tripChecking")
     public static func tripCounting(round: String) -> Phrase { Phrase(id: "core.tripCounting", ["round": round]) }
+    public static func tripDateRange(end: String, start: String) -> Phrase { Phrase(id: "core.tripDateRange", ["end": end, "start": start]) }
     public static let tripEdit = Phrase(id: "core.tripEdit")
     public static let tripFailedShort = Phrase(id: "core.tripFailedShort")
     public static let tripFind = Phrase(id: "core.tripFind")
@@ -56,6 +59,7 @@ extension Phrasebook {
     public static let tripPlannerFailed = Phrase(id: "core.tripPlannerFailed")
     public static let tripPlanning = Phrase(id: "core.tripPlanning")
     public static func tripRevising(round: String) -> Phrase { Phrase(id: "core.tripRevising", ["round": round]) }
+    public static let tripStripMore = Phrase(id: "core.tripStripMore")
     public static let tripTimes = Phrase(id: "core.tripTimes")
     public static let tripUpdated = Phrase(id: "core.tripUpdated")
     public static let turnDestination = Phrase(id: "core.turnDestination")

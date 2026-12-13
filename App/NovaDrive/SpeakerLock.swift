@@ -267,12 +267,12 @@ struct SpeakerLockSection: View {
     /// F-26 §5 item 2 (T-095a review): the ready line carries a count, so it has its own catalog key.
     private var statusText: String {
         if case .ready(let n) = status { return String(localized: "speaker.enrolledComparedWithPublic \(String(n))", bundle: L10n.bundle) }
-        return ScreenText.localized(status.text)
+        return ScreenText.localized(status.text(L10n.pack))
     }
 
     var body: some View {
         Toggle(String(localized: "speaker.voiceIdLock", bundle: L10n.bundle), isOn: Binding(get: { lockOn }, set: { requested($0) }))
-        Text(ScreenText.localized(SpeakerLockPolicy.switchText)).font(.footnote).foregroundStyle(.secondary)
+        Text(ScreenText.localized(SpeakerLockPolicy.switchText(L10n.pack))).font(.footnote).foregroundStyle(.secondary)
         Text("speaker.thisIsOnlyA", bundle: L10n.bundle)
             .font(.footnote).foregroundStyle(.secondary)
         // The sheet and refresh hang on this always-shown row: an EmptyView in a Form is never rendered, so
@@ -283,9 +283,8 @@ struct SpeakerLockSection: View {
             .onReceive(NotificationCenter.default.publisher(for: SpeakerModelLocator.changed)) { _ in refresh() }
         if let note { Text(ScreenText.localized(note)).font(.footnote).foregroundStyle(.red) }
         // §16 item 6: the buttons from `SpeakerLockSettings` (no 校准).
-        ForEach(SpeakerLockSettings.buttons(status), id: \.self) { title in
-            // T-096i: SpeakerLockSettings.buttons gives zh keys; the label shown is ScreenText.localized below.
-            if title == LanguagePack.zh.speaker.deleteVoiceId {
+        ForEach(SpeakerLockSettings.buttons(status, pack: L10n.pack), id: \.self) { title in
+            if title == L10n.pack.speaker.deleteVoiceId {
                 Button(ScreenText.localized(title), role: .destructive) { confirmDelete = true }
                     .confirmationDialog(String(localized: "speaker.deleteVoiceIdConfirm", bundle: L10n.bundle), isPresented: $confirmDelete, titleVisibility: .visible) {
                         Button(String(localized: "settings.delete", bundle: L10n.bundle), role: .destructive) { SpeakerLockService.shared.deleteProfile(); refresh() }
@@ -324,7 +323,7 @@ struct SpeakerLockSection: View {
 
     /// §12 item 4: why the model is not usable (download state), else the §3 text.
     private static var unavailableNote: String {
-        SpeakerModelLocator.shared.availability.note ?? String(localized: "speaker.voiceIdModelUnavailable", bundle: L10n.bundle)
+        SpeakerModelLocator.shared.availability.note(L10n.pack) ?? String(localized: "speaker.voiceIdModelUnavailable", bundle: L10n.bundle)
     }
 }
 
@@ -395,7 +394,7 @@ struct SpeakerEnrollmentView: View {
             // §16 item 6: no calibration; the lock can turn on once the cohort is there.
             message = String(localized: "speaker.setUpYouCan", bundle: L10n.bundle)
         case .failure(let problem):
-            message = problem.text
+            message = problem.text(L10n.pack)
             takes = []
             index = 0
         }

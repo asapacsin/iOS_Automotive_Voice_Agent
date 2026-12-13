@@ -233,7 +233,8 @@ public enum EventFacts {
     public struct Excerpt: Sendable, Hashable {
         public let source: Int
         public let windows: [String]
-        public var text: String { windows.joined(separator: " … ") }
+        /// F-27 T-096i: the windows joined by the pack's `prompt.eventsExcerptGap`.
+        public func text(_ pack: LanguagePack) -> String { windows.joined(separator: pack.prompt.eventsExcerptGap) }
     }
 
     /// §46 item 6: in each source (pool order, numbered from 1), every mention of a key gives 700 characters before and
@@ -280,7 +281,7 @@ public enum EventFacts {
     /// F-27 T-096d: the pack's `prompt.eventsFacts`.
     public static func prompt(name: String, start: String, end: String, excerpts: [Excerpt], pack: LanguagePack = .zh) -> String {
         pack.prompt.eventsFacts(name: name, start: start, end: end)
-            + excerpts.map { "[S\($0.source)] \($0.text)" }.joined(separator: "\n\n")
+            + excerpts.map { "[S\($0.source)] \($0.text(pack))" }.joined(separator: "\n\n")
     }
 
     public struct Answer: Sendable, Hashable {
@@ -325,7 +326,8 @@ public enum EventFacts {
         }
     }
 
-    static func excerpt(_ n: Int, in excerpts: [Excerpt]) -> String? { excerpts.first { $0.source == n }?.text }
+    /// For matching only: `squash` drops the gap's spaces and ellipsis, so the windows are joined with nothing.
+    static func excerpt(_ n: Int, in excerpts: [Excerpt]) -> String? { excerpts.first { $0.source == n }?.windows.joined() }
 
     /// The quote, spaces and punctuation removed, inside that source's excerpt.
     static func quoted(_ quote: String, source: Int, in excerpts: [Excerpt]) -> Bool {
@@ -357,6 +359,7 @@ public enum EventFacts {
     /// §46 item 6 / item 0 row 6: the hour is sure.
     public static func hourSure(_ a: Answer, excerpts: [Excerpt]) -> Bool {
         guard let (h, m) = clock(a.startTime), quoted(a.timeQuote, source: a.timeSource, in: excerpts) else { return false }
+        // T-096i: the source's full-width colon read as a clock colon (understanding a quote, never shown).
         let q = Array(EventText.norm(a.timeQuote).replacingOccurrences(of: "：", with: ":"))
         let mm = m < 10 ? "0\(m)" : "\(m)"
         for form in ["\(h):\(mm)", (h < 10 ? "0\(h)" : "\(h)") + ":\(mm)"] where !EventDates.matches(form, in: q).isEmpty {
@@ -379,7 +382,8 @@ public struct TavilyEventRun: EventSearching {
     /// F-27 T-096d: the pack's `prompt.eventsExtract` and `prompt.eventsTavilyShape`.
     public static func shape(_ pack: LanguagePack = .zh) -> String { pack.prompt.eventsTavilyShape }
     public static func system(_ r: EventRequest, pack: LanguagePack = .zh) -> String {
-        "\(pack.prompt.eventsExtract)\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
+        // F-27 T-096i: the data lines are the pack's `prompt.eventsExtractData`.
+        [pack.prompt.eventsExtract, shape(pack), pack.prompt.eventsExtractData(today: r.today, from: r.from, to: r.to)].joined(separator: "\n")
     }
     public static let extractLimit = NovaDuration.seconds(60)
     /// Item 5: up to 4 events at once.
@@ -434,11 +438,12 @@ public struct TavilyEventRun: EventSearching {
     }
 
     /// Item 3: the results in query order, deduplicated by url, one per line.
-    public static func user(_ results: [EventWebResults]) -> (text: String, numbered: [EventSearchHit]) {
+    /// F-27 T-096i: each line is the pack's `prompt.eventsHitLine`.
+    public static func user(_ results: [EventWebResults], pack: LanguagePack) -> (text: String, numbered: [EventSearchHit]) {
         var seen = Set<String>()
         let hits = results.flatMap(\.hits).filter { !$0.url.isEmpty && seen.insert($0.url).inserted }
         let text = hits.enumerated().map { i, h in
-            "[\(i + 1)] \(h.date) \(h.title) — \(String(h.snippet.prefix(EventSearchRun.snippetChars))) (\(h.url))"
+            pack.prompt.eventsHitLine(n: i + 1, date: h.date, title: h.title, snippet: String(h.snippet.prefix(EventSearchRun.snippetChars)), url: h.url)
         }.joined(separator: "\n")
         return (text, hits)
     }
@@ -611,7 +616,7 @@ public struct TavilyEventRun: EventSearching {
         guard !results.isEmpty else { throw .allQueriesFailed }
         let used = results.keys.sorted().map { results[$0]! }
         // Item 3: one extraction.
-        let (user, numbered) = Self.user(used)
+        let (user, numbered) = Self.user(used, pack: pack)
         let t0 = clock.now
         var reply: EventModelReply?
         do {

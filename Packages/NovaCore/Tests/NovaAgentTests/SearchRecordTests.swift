@@ -133,7 +133,7 @@ struct SearchRecordTests {
 
 @Suite("T-046g F-18 §19 the app works out the date of a search")
 struct SearchDateTests {
-    func resolve(_ q: String, _ now: Date = nov4) -> SearchDate.Resolved { SearchDate.resolve(q, now: now, zone: shanghai) }
+    func resolve(_ q: String, _ now: Date = nov4) -> SearchDate.Resolved { SearchDate.resolve(q, now: now, zone: shanghai, pack: .zh) }
 
     @Test("Row 1: relative words, 大后天 before 后天, across a month end and a year end")
     func relative() {
@@ -204,7 +204,7 @@ struct SearchDateTests {
         let retry = ScriptedSearch([.reply(reply("11月5日阴")), .reply(reply("11月6日小雨"))])
         let o = Outcomes()
         let ok = await searcher(retry, collect: o.add).execute(searchCall("上海后天有什么演出"))
-        #expect(ok.ok && ok.data["target_date"] == "11月6日" && ok.data["next"] == .string(WebSearchExecutor.dateNext))
+        #expect(ok.ok && ok.data["target_date"] == "11月6日" && ok.data["next"] == .string(LanguagePack.zh.result.webSearchDateNext))
         let checks: [SearchDate.Check] = o.dates.map { if case .date(_, _, _, let c) = $0 { c } else { .skipped } }
         #expect(checks == [.mismatch, .match])
         guard case .used(_, let attempts, _, _, _)? = o.end else { Issue.record("no outcome"); return }
@@ -214,7 +214,7 @@ struct SearchDateTests {
             #expect(r.ok && r.data["target_date"] == "11月6日", "\(answer)")
         }
         let today = await searcher(ScriptedSearch([.reply(reply("11月3日油价下调"))])).execute(searchCall("今天油价多少"))
-        #expect(today.ok && today.data["target_date"] == nil && today.data["next"] == .string(WebSearchExecutor.next))
+        #expect(today.ok && today.data["target_date"] == nil && today.data["next"] == .string(LanguagePack.zh.result.webSearchNext))
     }
 
     @Test("Item 3: the system text sentence is in the client (NovaRealtime row 4); the log line has no words")
@@ -276,15 +276,15 @@ struct SearchPlaceTests {
     func hints() async {
         let ok = await searcher(ScriptedSearch([.reply(reply("ODD晚上10点关门"))]), destination: dest).execute(searchCall("ODD几点关门"))
         #expect(ok.ok && ok.data["current_destination"] == .string(dest))
-        #expect(ok.data["next"] == .string(WebSearchExecutor.next + WebSearchExecutor.placeNext(dest)))
+        #expect(ok.data["next"] == .string(LanguagePack.zh.result.webSearchNext + LanguagePack.zh.result.webSearchPlaceNext(destination: dest)))
         let failed = await searcher(ScriptedSearch([.fail(.http(503)), .fail(.http(503))]), destination: dest)
             .execute(searchCall("ODD几点关门"))
         #expect(!failed.ok && failed.code == ToolErrorCode.liveInfoUnavailable)
-        #expect("\(failed)".contains(WebSearchExecutor.placeAdvice(dest)))
+        #expect("\(failed)".contains(LanguagePack.zh.result.webSearchPlaceAdvice(destination: dest)))
         for (q, d) in [("美元汇率多少", dest as String?), ("横琴文化艺术中心几点关门", dest), ("ODD几点关门", nil)] {
             let o = Outcomes()
             let r = await searcher(ScriptedSearch([.reply(reply("x"))]), destination: d, collect: o.add).execute(searchCall(q))
-            #expect(r.data["current_destination"] == nil && r.data["next"] == .string(WebSearchExecutor.next), "\(q)")
+            #expect(r.data["current_destination"] == nil && r.data["next"] == .string(LanguagePack.zh.result.webSearchNext), "\(q)")
             guard case .place(_, _, _, let hint)? = o.places.first else { Issue.record("no place"); continue }
             #expect(!hint)
         }

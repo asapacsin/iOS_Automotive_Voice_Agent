@@ -69,6 +69,9 @@
   "core.unclearDriverLine": "（没听清）",
   "core.unplaced": "位置待确认",
   "core.venueMissing": "场馆未找到",
+  "core.navDetailSeparator": "，",
+  "core.tripDateRange": "{start}～{end}",
+  "core.tripStripMore": "…",
   "core.wakeHint": "说“你好小诺”唤醒",
   "core.webImage": "网络图片",
   "core.windowsChipAll": "✓ 车窗 {percent}%",
@@ -326,5 +329,6 @@
   "camera.notConfigured": "看图功能还没有配置。",
   "camera.permissionDenied": "摄像头没有权限，请在设置里允许。",
   "camera.rearUnavailable": "后面的摄像头现在用不了。",
-  "camera.authFailed": "看图服务的密钥无效。"
+  "camera.authFailed": "看图服务的密钥无效。",
+  "core.datesRange": "{start}～{end}"
 }

@@ -124,7 +124,7 @@ struct TripPlanTripTests {
         let r = await rig.run(newPlan())
         #expect(r.ok && r.data["saved"] == true, "\(r)")
         #expect(r.data["rounds"] == .int(2) && r.data["note"] == "都安排上了")
-        #expect(r.data["next"]?.stringValue == TripPlannerShape.savedNext)
+        #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripSavedNext)
         #expect(r.data["asked"]?["text"] == "帮我安排广州两天，要去陈家祠")
         #expect(r.data["plan_text"]?.stringValue == "第1天：广州塔、陈家祠、越秀公园、住花园酒店\n第2天：住花园酒店、沙面岛、北京路")
         #expect(r.data["plan"] != nil && r.data["not_placed"] == nil)
@@ -194,7 +194,7 @@ struct TripPlanTripTests {
         let counts: [String] = (lastNever + lastEarly).filter { $0.role == .user && $0.content.hasPrefix("第1天") }.map(\.content)
         #expect(counts.count == 3)
         for c in counts {
-            for w in TripPlannerShape.adviceWords + ["合理", "不合理", "太赶", "建议"] { #expect(!TripPlanTripStrip.withoutDaysLine(c).contains(w), "\(w) in \(c)") }
+            for w in LanguagePack.zh.trip.countsAdviceWords + ["合理", "不合理", "太赶", "建议"] { #expect(!TripPlanTripStrip.withoutDaysLine(c).contains(w), "\(w) in \(c)") }
         }
         #expect(never.line("trip planner round=").count == 3 && early.line("trip planner round=").count == 2)
     }
@@ -231,7 +231,7 @@ struct TripPlanTripTests {
         let before = await http.planner.currentPlan
         let r = await http.run(rawTrip("plan_trip", ["change": "第一天加上陈家祠"]))
         #expect(!r.ok && r.code == .plannerFailed && r.data["saved"] == false, "\(r)")
-        #expect(r.data["next"]?.stringValue == TripPlannerShape.failedNext)
+        #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripFailedNext)
         #expect(await http.planner.currentPlan == before)
         #expect(http.line("trip planner failed reason=http").count == 1 && http.model.count == 3)
         // Not JSON twice in a round.
@@ -611,7 +611,7 @@ struct TripEventPlanTests {
         // Round 1's counts: the event's open dates and that day's date.
         let counts = rig.model.calls.withLock { $0 }[1].last?.content ?? ""
         #expect(counts.contains("AI嘉年华开放2026-11-28～2026-11-29，这天是2026-11-27"), "\(counts)")
-        #expect(!TripPlannerShape.adviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
+        #expect(!LanguagePack.zh.trip.countsAdviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
         // Round 2 saved on day 4 with the event; plan_text and the card show it.
         let day4 = await rig.planner.currentPlan.days[3].stops
         #expect(day4.contains { $0.event?.title == "AI嘉年华" && $0.event?.start == "2026-11-28" && $0.event?.end == "2026-11-29" })

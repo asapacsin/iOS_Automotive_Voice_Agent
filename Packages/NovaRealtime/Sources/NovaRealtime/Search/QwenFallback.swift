@@ -64,6 +64,7 @@ public final class QwenFallback: Sendable {
     }
 
     /// §47 item 5: the start of the Responses API's message when the free quota is used up.
+    // T-096i: understanding only: the vendor's own error message, matched by prefix, never shown or sent.
     public static let freeQuotaMessage = "Free quota exhausted"
 
     /// The error `message` of a reply (`{"message"}` or `{"error": {"message"}}`); read only to compare its start.

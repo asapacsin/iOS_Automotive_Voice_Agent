@@ -108,7 +108,7 @@ struct PreviewAdviceTests {
     @Test("T-032e row 9: NOT_PLAYING carries the network, then the file advice; the bundled advice is unchanged")
     func handler() async throws {
         let tuning: MusicToolHandler.Tuning = { var t = MusicToolHandler.Tuning(); t.timeout = .milliseconds(20); t.poll = .milliseconds(5); return t }()
-        for (failure, advice) in [(PreviewFailure.downloadTimeout, PreviewAdvice.network), (.parse, PreviewAdvice.file)] {
+        for (failure, advice) in [(PreviewFailure.downloadTimeout, LanguagePack.zh.result.previewNetwork), (.parse, LanguagePack.zh.result.previewFile)] {
             let port = FailingPreviewPort(failure)
             let h = MusicToolHandler(music: LanePlayer(), named: port, clock: SystemClock(), tuning: tuning)
             let r = await h.execute(call("play_music", ["title": "oblivious", "artist": "Kalafina"]))

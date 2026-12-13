@@ -131,10 +131,8 @@ public enum ToolCatalog {
     public static let maxTripName = 40
     public static let tripPaces = ["relaxed", "normal", "packed"]
     /// §62 item 12: the line the app says itself (guidance voice, with its subtitle) when `plan_trip` is dispatched.
-    /// F-27 §6 (T-096c): spoken.json `spoken.handoff.tripNew`, `spoken.handoff.tripChange` (`zh` reference here).
-    public static let planTripHandoffNew = LanguagePack.zh.spoken.handoffTripNew
-    public static let planTripHandoffChange = LanguagePack.zh.spoken.handoffTripChange
-    public static func planTripHandoffLine(_ call: ToolCall, pack: LanguagePack = .zh) -> String {
+    /// F-27 §6 (T-096c): spoken.json `spoken.handoff.tripNew`, `spoken.handoff.tripChange`, in the run's pack.
+    public static func planTripHandoffLine(_ call: ToolCall, pack: LanguagePack) -> String {
         let change = call.arguments["change"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return change.isEmpty ? pack.spoken.handoffTripNew : pack.spoken.handoffTripChange
     }
@@ -183,11 +181,7 @@ public enum ToolCatalog {
     public static let tripStopFields: Set<String> = ["id", "name", "role", "minutes", "importance", "placed", "picked_by", "near"]
     /// §56 item 1: the plan fields; any other key is ignored and listed.
     public static let tripPlanFields: Set<String> = ["days", "pace", "optimise", "city", "asked"]
-    /// §55 item 2, §56 item 2: the line of a new plan without `city`.
-    public static let tripCityMissing = LanguagePack.zh.result.tripProblemCityMissing
-    /// §56 item 3: the `next` of an `INVALID_FIELDS` refusal of `set_trip_plan`, exactly as §56 gives it
-    /// (`result.tripPlanCheckNext`).
-    public static let tripProblemsNext = LanguagePack.zh.result.tripPlanCheckNext
+    // §56 item 3: the `next` of an `INVALID_FIELDS` refusal is the run's pack's `result.tripPlanCheckNext`.
 
     /// F-15b §56 items 1–3 (T-040zi): what keeps a `set_trip_plan` call from running, one line per problem with the
     /// day, the stop's place in it and the field; empty when it may run. Only item 2's checks: an `id` stop's `name`,
@@ -428,6 +422,7 @@ public enum ToolCatalog {
     /// the older tests read one catalog; what a session sends is `declarations(webSearch:pack:)`.
     static func reference(_ spec: ToolSpec) -> ToolSpec {
         ToolSpec(domain: spec.domain, repeatSensitive: spec.repeatSensitive,
+                 // T-096i: the dispatch/validation catalog (names, schemas); never sent: a session sends declarations(webSearch:pack:).
                  declaration: localized(spec.declaration, webSearch: false, texts: LanguagePack.zh.tool))
     }
 

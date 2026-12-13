@@ -29,10 +29,13 @@ public struct QwenWebSearchClient: WebSearchService {
     private let now: @Sendable () -> Date
     private let zone: @Sendable () -> TimeZone
     private let fallback: QwenFallback
+    /// F-27 §4 item 2 (T-096i): the run's pack; the system text and date turn are its `prompt.qwen_search_*`.
+    private let pack: LanguagePack
 
-    public init(key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
+    public init(pack: LanguagePack, key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
                 now: @escaping @Sendable () -> Date = { Date() }, zone: @escaping @Sendable () -> TimeZone = { .current },
                 onExchange: (@Sendable (WebSearchExchange) -> Void)? = nil, fallback: QwenFallback = .shared) {
+        self.pack = pack
         self.key = key
         self.fallback = fallback
         self.onExchange = onExchange
@@ -59,15 +62,17 @@ public struct QwenWebSearchClient: WebSearchService {
 
     /// F-18 §24 items 2-3: copied from FreshPrompt (github.com/freshllms/freshqa, freshprompt.ipynb) with nothing
     /// added; only the date and zone are filled in. No refusal, exact-day, language or length rule (owner rule
-    /// 2026-11-05: the search prompt is never our own wording).
-    public static func instruction(now: Date, zone: TimeZone) -> String {
-        "You are a helpful assistant. Answer as concisely as possible. Knowledge cutoff: \(englishDate(now: now, zone: zone))."
+    /// 2026-11-05: the search prompt is never our own wording). The text is the pack's `prompt.qwen_search_system`
+    /// (prompts/qwen-search-system.txt, F-27 §4 item 2, T-096i).
+    public static func instruction(now: Date, zone: TimeZone, pack: LanguagePack) -> String {
+        pack.prompt.qwenSearchSystem(date: englishDate(now: now, zone: zone))
     }
 
     /// The FreshPrompt date turn: user `What's today's date?`, assistant `Today is {date} in {zone}.`
-    public static let dateQuestion = "What's today's date?"
-    public static func dateAnswer(now: Date, zone: TimeZone) -> String {
-        "Today is \(englishDate(now: now, zone: zone)) in \(zone.identifier)."
+    /// (prompts/qwen-search-date-question.txt and qwen-search-date-answer.txt).
+    public static func dateQuestion(_ pack: LanguagePack) -> String { pack.prompt.qwenSearchDateQuestion }
+    public static func dateAnswer(now: Date, zone: TimeZone, pack: LanguagePack) -> String {
+        pack.prompt.qwenSearchDateAnswer(date: englishDate(now: now, zone: zone), zone: zone.identifier)
     }
 
     /// F-18 §41 item 2: the same four messages as before, sent to the Responses API with the `web_search` tool.
@@ -75,9 +80,9 @@ public struct QwenWebSearchClient: WebSearchService {
         let date = now()
         let zone = zone()
         return route.responsesRequest([
-            ("system", Self.instruction(now: date, zone: zone)),
-            ("user", Self.dateQuestion),
-            ("assistant", Self.dateAnswer(now: date, zone: zone)),
+            ("system", Self.instruction(now: date, zone: zone, pack: pack)),
+            ("user", Self.dateQuestion(pack)),
+            ("assistant", Self.dateAnswer(now: date, zone: zone, pack: pack)),
             ("user", query),
         ], key: key)
     }

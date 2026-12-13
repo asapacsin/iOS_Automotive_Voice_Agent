@@ -27,6 +27,7 @@ public struct EventEntry: Sendable, Hashable, Codable {
     public var venues: [EventVenue]
     /// The venue names joined for display; setting it makes one venue of the whole text (never split).
     public var venue: String {
+        // T-096i: the old one-string form for source checks and storage (understanding), never shown.
         get { venues.map(\.name).joined(separator: "；") }
         set { venues = newValue.isEmpty ? [] : [EventVenue(name: newValue, city: city)] }
     }
@@ -162,7 +163,7 @@ public struct EventEntry: Sendable, Hashable, Codable {
 
     /// §44 item 3, on screen: the venue, or 「场馆未找到」 with the city, in the run's pack (F-27 §4 item 2, T-096i).
     public func venueCardText(pack: LanguagePack) -> String { confirmedVenue ?? pack.core.venueMissingInCity(city: city) }
-    public func datesCardText(pack: LanguagePack) -> String { confirmedDates.map { "\($0.start)～\($0.end)" } ?? pack.core.datesMissing }
+    public func datesCardText(pack: LanguagePack) -> String { confirmedDates.map { pack.core.datesRange(start: $0.start, end: $0.end) } ?? pack.core.datesMissing }
     /// §43 item 4c / §44 item 3: in the picture's place when there is none.
     public func imageCardText(pack: LanguagePack) -> String? { imageURL == nil ? pack.core.imageNotFound : nil }
     /// §44 item 4: only a confirmed venue is looked up on the map or offers navigation; never the event's name.

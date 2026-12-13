@@ -102,13 +102,15 @@ public struct TripStop: Sendable, Hashable {
     /// §67 item 4: 「<name>（<place name>）」 when the map's name differs, else 「<name>」 (a stop not placed: the name).
     /// F-15b §66 items 4, 6 (T-040zs): an event stop linked to the events list is 「<event>（<venue>，<start>–<end>）」,
     /// 「场馆未找到」 / 「日期未找到」 in place of what no source confirmed.
-    public var label: String {
+    /// F-27 §4 item 2 (T-096i): the brackets and words from the run's pack (`trip.stopLabel`, `trip.eventLabel`).
+    public func label(_ pack: LanguagePack) -> String {
         if let e = event, e.linked == true {
             // §64 item 4: not placed as an event (closed that day); still no venue.
-            if e.closedDay == true { return "\(e.title)（\(TripEvent.venueMissing)）" }
-            return "\(e.title)（\(e.venueFound == false ? TripEvent.venueMissing : location)，\(e.shortDates)）"
+            if e.closedDay == true { return pack.trip.stopLabel(name: e.title, place: pack.core.venueMissing) }
+            return pack.trip.eventLabel(title: e.title, venue: e.venueFound == false ? pack.core.venueMissing : location,
+                                        dates: e.shortDates(pack))
         }
-        return placed && title != place.name ? "\(title)（\(place.name)）" : title
+        return placed && title != place.name ? pack.trip.stopLabel(name: title, place: place.name) : title
     }
 
     /// §66 item 6: false for a linked event with no confirmed venue: never looked up on the map (not by the event's
@@ -307,9 +309,13 @@ public struct TripList: Sendable, Hashable {
     public static func matches(_ stop: TripStop, _ name: String) -> Bool {
         let wanted = TranscriptText.normalize(name)
         guard !wanted.isEmpty else { return false }
-        if named(stop, wanted) || TranscriptText.normalize(stop.label).contains(wanted) { return true }
+        // F-27 §4 item 3 (T-096i): the label as any pack writes it (the model may send back either).
+        if named(stop, wanted) || LanguagePack.all.values.contains(where: { TranscriptText.normalize(stop.label($0)).contains(wanted) }) {
+            return true
+        }
         let t = name.trimmingCharacters(in: .whitespaces)
-        guard let last = t.last, last == "）" || last == ")",
+        // Splits a label the model sent back, in either bracket form (understanding only).
+        guard let last = t.last, last == "）" || last == ")",  // T-096i: understanding only (this line and the next)
               let open = t.firstIndex(where: { $0 == "（" || $0 == "(" }) else { return false }
         let a = TranscriptText.normalize(String(t[..<open]))
         let b = TranscriptText.normalize(String(t[t.index(after: open)..<t.index(before: t.endIndex)]))

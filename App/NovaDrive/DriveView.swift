@@ -469,7 +469,7 @@ private struct DriveContent: View {
         // F-24 §14 items 3–4: no network is not an error.
         let network: (String, Color)? = if model.networkEnded && !model.running {
             // F-24 §15 item 6 (T-016j): after giving up or the offline cap.
-            (ScreenText.localized(SessionEndedChip.text(wakeArmed: model.wakeArmed)), .red)
+            (ScreenText.localized(SessionEndedChip.text(wakeArmed: model.wakeArmed, pack: L10n.pack)), .red)
         } else if model.view.waitingForNetwork && model.running {
             (String(localized: "drive.waitingForNetwork", bundle: L10n.bundle), .orange)
         } else if model.running, model.connectionShow == .reconnecting {
@@ -481,7 +481,7 @@ private struct DriveContent: View {
         } else { nil }
         // F-04b §6 item 11 (T-013e): 声纹锁定 failed closed.
         let speaker: (String, Color)? = model.speakerUnavailable && model.running
-            ? (ScreenText.localized(SpeakerLockPolicy.unavailableChip), .red) : nil
+            ? (ScreenText.localized(SpeakerLockPolicy.unavailableChip(L10n.pack)), .red) : nil
         // F-04b §14 item 8 (T-013h): a dropped sentence (session) or wake word (idle), 3 s; the item 11 chip wins.
         let dropped: (String, Color)? = speaker == nil ? model.speakerNotice.map { (ScreenText.localized($0), Color.orange) } : nil
         let (text, color) = network ?? speaker ?? dropped ?? (model.sheTalks && model.running ? (String(localized: "drive.novaIsSpeaking", bundle: L10n.bundle), Color.blue) : state)

@@ -146,12 +146,12 @@ struct SpeakerCohortTests {
         let m = meta(threshold: 1.0)
         let ready = SpeakerLockPolicy.status(profile: Self.profile, model: Self.model, cohort: m)
         #expect(ready == .ready(cohort: 5))
-        #expect(ready.text == "已录入 · 和 5 个公开声音比较，自动区分")
+        #expect(ready.text(.zh) == "已录入 · 和 5 个公开声音比较，自动区分")
         #expect(SpeakerLockPolicy.requestOn(profile: Self.profile, model: Self.model, cohort: m) == .on(threshold: 1.0))
         for bad in [nil, meta(sha: String(repeating: "0", count: 64), threshold: 1.0)] {
             let status = SpeakerLockPolicy.status(profile: Self.profile, model: Self.model, cohort: bad)
             #expect(status == .cohortMissing)
-            #expect(status.text == "声纹对比数据缺失")
+            #expect(status.text(.zh) == "声纹对比数据缺失")
             #expect(SpeakerLockPolicy.requestOn(profile: Self.profile, model: Self.model, cohort: bad) == .cohortMissing)
             // The switch cannot turn on; one that is on fails closed (locked, nothing passes) and is not turned off.
             let live = SpeakerLockPolicy.threshold(switchOn: true, profile: Self.profile, model: Self.model, cohort: bad)
@@ -237,10 +237,10 @@ struct SpeakerCohortTests {
         #expect(SpeakerLegacyCalibration.standardDraftURL()?.path.hasSuffix("SpeakerLock/calibration.json") == true)
         let all: [SpeakerLockStatus] = [.notEnrolled, .ready(cohort: 797), .invalidModel, .modelUnavailable, .cohortMissing]
         for status in all {
-            #expect(!SpeakerLockSettings.buttons(status).contains { $0.contains("校准") })
-            #expect(!status.text.contains("校准"))
+            #expect(!SpeakerLockSettings.buttons(status, pack: .zh).contains { $0.contains("校准") })
+            #expect(!status.text(.zh).contains("校准"))
         }
-        #expect(SpeakerLockSettings.buttons(.ready(cohort: 797)) == ["重新录入", "删除声纹"])
-        #expect(SpeakerLockSettings.buttons(.notEnrolled) == ["录入声纹"])
+        #expect(SpeakerLockSettings.buttons(.ready(cohort: 797), pack: .zh) == ["重新录入", "删除声纹"])
+        #expect(SpeakerLockSettings.buttons(.notEnrolled, pack: .zh) == ["录入声纹"])
     }
 }

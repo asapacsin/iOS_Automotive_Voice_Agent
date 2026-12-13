@@ -29,8 +29,8 @@ struct QwenResponsesTests {
         let ground = TripGroundRequest(city: "Tokyo, Japan", days: 1, places: [TripGroundPlace(name: "浅草寺", minutes: 60, importance: 3)],
                                        wishes: nil, start: nil, end: nil, hotelNear: nil)
         let requests = [
-            QwenWebSearchClient(key: { "k" }).request("q", key: "k"),
-            QwenTripGrounder(key: { "k" }).request(ground, key: "k"),
+            QwenWebSearchClient(pack: .zh, key: { "k" }).request("q", key: "k"),
+            QwenTripGrounder(pack: .zh, key: { "k" }).request(ground, key: "k"),
             QwenEventSearcher(key: { "k" }).request("q", key: "k"),
         ]
         #expect(QwenRoute.responsesEndpoint == "https://dashscope.aliyuncs.com/compatible-mode/v1/responses")

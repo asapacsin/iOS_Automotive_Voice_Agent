@@ -47,8 +47,8 @@ public struct KeptResumption: Sendable {
 
 /// F-24 §15 item 6: the chip after giving up or the offline cap, until the next start.
 public enum SessionEndedChip {
-    public static let wakeText = LanguagePack.zh.connection.disconnectedSayHeyNova
-    public static let tapText = LanguagePack.zh.connection.disconnectedTapToReconnect
-    /// `wakeArmed`: the wake listener is armed (setting on and listening).
-    public static func text(wakeArmed: Bool) -> String { wakeArmed ? wakeText : tapText }
+    /// `wakeArmed`: the wake listener is armed (setting on and listening). In the run's pack (F-27 §4 item 2, T-096i).
+    public static func text(wakeArmed: Bool, pack: LanguagePack) -> String {
+        wakeArmed ? pack.connection.disconnectedSayHeyNova : pack.connection.disconnectedTapToReconnect
+    }
 }

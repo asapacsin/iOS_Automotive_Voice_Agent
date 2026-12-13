@@ -71,8 +71,8 @@ struct TripReviewTests {
         #expect(r.ok && r.data["saved"] == true && r.data["status"] == "trip_list", "\(r)")
         #expect(r.data["issues"] == nil && r.data["round"] == nil && r.data["facts"]?["ready"] == nil)
         // F-15b §68 item 4 (T-040zu): with stops not placed, the reason sentence follows.
-        #expect(r.data["next"]?.stringValue == TripPlanner.reviewNext
-                || r.data["next"]?.stringValue == TripPlanner.reviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
+        #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext
+                || r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
         let notPlaced = strings(r.data["facts"]?["not_placed"])
         #expect(notPlaced.contains("九龙湖公主酒店"))
         #expect(r.data["facts"]?["not_placed_range"] == "天津")
@@ -80,7 +80,7 @@ struct TripReviewTests {
         // Fixture over every text code writes for a trip result and the trip panel (the review `next` and the catalog
         // sentence are §61's own texts and ask her to fix her plan, so they are not claims and are not in it).
         let texts = [WorkProgress.tripUpdated.zh, WorkProgress.tripNotSaved("x").zh, WorkProgress.tripChecking.zh, WorkProgress.tripEdit.zh,
-                     WorkProgress.tripAdded(["x"]).zh, TripPlanner.stopRevisingNext, TripPlanner.askedMissing,
+                     WorkProgress.tripAdded(["x"]).zh, LanguagePack.zh.result.tripStopRevisingNext, LanguagePack.zh.result.tripProblemAskedMissing,
                      r.data["plan_text"]?.stringValue ?? "", r.data["status"]?.stringValue ?? ""]
         for t in texts { #expect(!doneWords.contains { t.contains($0) }, "\(t)") }
     }
@@ -185,18 +185,18 @@ struct TripReviewTests {
         ]))
         #expect(r.data["plan_text"] == "第1天：古文化街、五大道、住某酒店（没找到）\n第2天：住某酒店（没找到）、天津之眼\n第3天：（空）", "\(r)")
         // F-15b §68 item 4 (T-040zu): with stops not placed, the reason sentence follows.
-        #expect(r.data["next"]?.stringValue == TripPlanner.reviewNext
-                || r.data["next"]?.stringValue == TripPlanner.reviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
+        #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext
+                || r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext + TripPlanner.notPlacedNext(["not_found"], pack: .zh))
         #expect(r.data["plan"] != nil)
         let id = await ids(rig.planner)
         let same: ToolCall = rawTrip("set_trip_plan", ["days": days([[byID(id["古文化街"]), byID(id["五大道"])]])])
         let second = await rig.run(same)
-        #expect(second.data["next"]?.stringValue == TripPlanner.reviewNext)
+        #expect(second.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext)
         let third = await rig.run(same)
-        #expect(third.data["next"]?.stringValue == TripPlanner.stopRevisingNext, "\(third)")
+        #expect(third.data["next"]?.stringValue == LanguagePack.zh.result.tripStopRevisingNext, "\(third)")
         rig.driverSpeaks()
         let fresh = await rig.run(same)
-        #expect(fresh.data["next"]?.stringValue == TripPlanner.reviewNext)
+        #expect(fresh.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext)
     }
 
     @Test("T-040zn F-15b row 277: new plan without asked refused (PLAN_CHECK naming asked); a change keeps it; a change with asked replaces it; in every result, the 现在 note and saved plans")
@@ -205,7 +205,7 @@ struct TripReviewTests {
         let first = await rig.run(rawTrip("set_trip_plan", ["days": days([[named("古文化街")]]), "city": "天津"]))
         #expect(!first.ok && first.code == .planCheck, "\(first)")
         let problems = strings(first.data["facts"]?["problems"])
-        #expect(problems.contains(TripPlanner.askedMissing))
+        #expect(problems.contains(LanguagePack.zh.result.tripProblemAskedMissing))
         #expect(await rig.planner.currentPlan.isEmpty)
         let made = await rig.run(rawTrip("set_trip_plan", ["days": days([[named("古文化街"), named("五大道")]]), "city": "天津", "asked": asked]))
         #expect(made.ok && made.data["asked"] == TripAsked(asked)?.json, "\(made)")
@@ -219,7 +219,7 @@ struct TripReviewTests {
         let check = await rig.run(rawTrip("check_trip_plan"))
         #expect(check.data["asked"]?["text"] == "天津两天，要去古文化街和咖啡馆")
         let plan = await rig.planner.currentPlan
-        #expect(TripPlanJSON.value(plan)["asked"]?["text"] == "天津两天，要去古文化街和咖啡馆")
+        #expect(TripPlanJSON.value(plan, pack: .zh)["asked"]?["text"] == "天津两天，要去古文化街和咖啡馆")
         #expect(TripPlanJSON.noteLine(plan, pack: .zh)?.contains("\"asked\":{") == true)
         // Saved and reopened (我的行程, and the current-plan file).
         #expect(TripPlanFile.current(from: TripPlanFile.current(plan))?.asked == plan.asked)

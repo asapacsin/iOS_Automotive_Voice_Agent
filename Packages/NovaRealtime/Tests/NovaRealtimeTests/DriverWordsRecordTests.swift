@@ -11,7 +11,7 @@ struct DriverWordsRecordTests {
     func record() async throws {
         let message = "query: 横琴后天（2026年11月6日）天气\n\nquestion: 后天横琴天气怎么样\nanswer: "
         let seen = Mutex<[WebSearchExchange]>([])
-        let client = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, Data(WebSearchClientTests.stream.utf8)) },
+        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(WebSearchClientTests.stream.utf8)) },
                                          onExchange: { x in seen.withLock { $0.append(x) } })
         _ = try await client.search(message, attempt: 1)
         let x = try #require(seen.withLock { $0 }.first)

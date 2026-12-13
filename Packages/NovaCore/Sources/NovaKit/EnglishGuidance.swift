@@ -17,10 +17,13 @@ public enum EnglishGuidance {
         public let hanFields: [String]
     }
 
+    // T-096i: understanding only: 高德's own assistant_action value, matched (lower-cased), never spoken.
     public static let arrival = "arrival at destination"
 
+    /// F-27 T-096i: the sentence parts are the `pack`'s `spoken.guidance.*` entries (the run's pack, English mode).
     public static func sentence(distanceMeters: Int, action: String?, assistantAction: String?,
-                                road: String?) -> Sentence {
+                                road: String?, pack: LanguagePack) -> Sentence {
+        let say = pack.spoken
         var han: [String] = []
         var roadText = clean(road)
         if let r = roadText, Pinyin.hasHan(r) {
@@ -33,31 +36,29 @@ public enum EnglishGuidance {
         if let a = actionText, Pinyin.hasHan(a) { actionHan = true; actionText = nil }
         if let a = assistant, Pinyin.hasHan(a) { actionHan = true; assistant = nil }
         if actionHan { han.append("action") }
-        let distance = distanceText(distanceMeters)
-        let text: String
+        let distance = distanceText(distanceMeters, pack: pack)
+        var rest: String
         if assistant?.lowercased() == arrival {
-            text = "In \(distance), you arrive at your destination."
-        } else if let actionText {
-            var s = "In \(distance), \(lowerFirst(actionText))"
-            if let roadText { s += " onto \(roadText)" }
-            if let assistant { s += ", then \(lowerFirst(assistant))" }
-            text = s + "."
+            rest = say.guidanceArrive
         } else {
-            var s = "In \(distance), continue"
-            if let roadText { s += " on \(roadText)" }
-            if let assistant { s += ", then \(lowerFirst(assistant))" }
-            text = s + "."
+            if let actionText {
+                rest = roadText.map { say.guidanceOnto(action: lowerFirst(actionText), road: $0) } ?? lowerFirst(actionText)
+            } else {
+                rest = roadText.map { say.guidanceContinueOn(road: $0) } ?? say.guidanceContinue
+            }
+            if let assistant { rest = say.guidanceThen(first: rest, next: lowerFirst(assistant)) }
         }
+        let text = say.guidanceStep(distance: distance, rest: rest)
         return Sentence(text: text, road: roadText, hanFields: han)
     }
 
     /// 「300 metres」 under a kilometre; 「1.4 kilometres」 from a kilometre on (one decimal, 「2 kilometres」 when whole).
-    public static func distanceText(_ meters: Int) -> String {
-        let m = max(0, meters)
-        if m < 1000 { return m == 1 ? "1 metre" : "\(m) metres" }
+    public static func distanceText(_ meters: Int, pack: LanguagePack) -> String {
+        let m = max(0, meters), say = pack.spoken
+        if m < 1000 { return m == 1 ? say.guidanceMetre : say.guidanceMetres(metres: m) }
         let tenths = Int((Double(m) / 100).rounded())
         let km = tenths % 10 == 0 ? "\(tenths / 10)" : "\(tenths / 10).\(tenths % 10)"
-        return km == "1" ? "1 kilometre" : "\(km) kilometres"
+        return km == "1" ? say.guidanceKilometre : say.guidanceKilometres(km: km)
     }
 
     static func lowerFirst(_ s: String) -> String {

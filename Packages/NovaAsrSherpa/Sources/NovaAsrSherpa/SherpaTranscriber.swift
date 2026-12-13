@@ -16,6 +16,8 @@ public final class SherpaTranscriber: LocalTranscriber, @unchecked Sendable {
 
     private let continuation: AsyncStream<LocalTranscript>.Continuation
     private let recognizer: OpaquePointer
+    /// F-27 §4 item 2 (T-096i): the run's pack, for the failure reason shown.
+    private let pack: LanguagePack
     private let queue = DispatchQueue(label: "com.asapacsin.novadrive.sherpa-asr", qos: .userInitiated)
     // Queue-confined.
     private var stream: OpaquePointer?
@@ -31,7 +33,9 @@ public final class SherpaTranscriber: LocalTranscriber, @unchecked Sendable {
     }
 
     /// Loads `<directory>/asr.json` and the model files it names. Slow (hundreds of ms): call it off the main actor.
-    public init(directory: URL) throws {
+    /// `pack`: the run's pack (F-27 §4 item 2).
+    public init(directory: URL, pack: LanguagePack) throws {
+        self.pack = pack
         let started = DispatchTime.now().uptimeNanoseconds
         let manifest = try SherpaModelManifest.load(from: directory, file: SherpaModelManifest.asrFile)
         let strings = CStrings()
@@ -68,7 +72,7 @@ public final class SherpaTranscriber: LocalTranscriber, @unchecked Sendable {
             _ = book.begin(id, now: Self.now)
             if stream == nil {
                 book = UtteranceBook()
-                continuation.yield(.failed(id, reason: LanguagePack.zh.speechModels.recognitionError))
+                continuation.yield(.failed(id, reason: pack.speechModels.recognitionError))
             }
         }
     }

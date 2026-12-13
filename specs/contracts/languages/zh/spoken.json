@@ -25,5 +25,15 @@
   "spoken.guidance.offRoute": "已偏离路线，正在重新规划。",
   "spoken.guidance.signalWeak": "定位信号弱，导航暂停更新。",
   "spoken.guidance.rerouteFailed": "重新规划失败，继续按原路线。",
-  "spoken.overspeed": "您已超速，限速{kmh}公里"
+  "spoken.overspeed": "您已超速，限速{kmh}公里",
+  "spoken.guidance.arrive": "到达目的地",
+  "spoken.guidance.continue": "继续直行",
+  "spoken.guidance.continueOn": "沿{road}继续直行",
+  "spoken.guidance.kilometre": "1公里",
+  "spoken.guidance.kilometres": "{km}公里",
+  "spoken.guidance.metre": "1米",
+  "spoken.guidance.metres": "{metres}米",
+  "spoken.guidance.onto": "{action}进入{road}",
+  "spoken.guidance.step": "{distance}后，{rest}。",
+  "spoken.guidance.then": "{first}，然后{next}"
 }

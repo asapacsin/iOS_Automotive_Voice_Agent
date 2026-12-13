@@ -5,16 +5,11 @@ import NovaPorts
 /// F-05 §15 items 3-4 (T-016q): the Qwen-Audio realtime wire format (Alibaba Model Studio WebSocket API, the client and
 /// server events the spec copies). Client messages are built as `JSONValue` and encoded canonically.
 public enum QwenRealtimeCodec {
-    /// Vendor default voice of the 3.1 models (first `session.update` only).
-    public static let defaultVoice = LanguagePack.zh.voice.qwen
-    /// F-26 §5 item 4a (T-095b): the English-mode voice. The 3.1 realtime models take the voices of the
-    /// qwen-audio-3.1-tts lists (https://help.aliyun.com/en/model-studio/qwen-audio-realtime-user-guides);
+    /// Item 4a: the session's voice for the app language: the pack's `voice.qwen` (services.json, F-27 T-096f).
+    /// zh: the vendor default voice of the 3.1 models. en (F-26 §5 item 4a, T-095b): the 3.1 realtime models take the
+    /// voices of the qwen-audio-3.1-tts lists (https://help.aliyun.com/en/model-studio/qwen-audio-realtime-user-guides);
     /// `Ava_v3.1` is a female American English voice of qwen-audio-3.1-tts-flash
     /// (https://help.aliyun.com/en/model-studio/qwen-audio-tts-voice-list).
-    public static let englishVoice = LanguagePack.en.voice.qwen
-
-    /// Item 4a: the session's voice for the app language (Chinese mode keeps the default voice): the pack's
-    /// `voice.qwen` (services.json, F-27 T-096f).
     public static func voice(_ language: AppLanguage) -> String { LanguagePack.of(language).voice.qwen }
     /// Item 3: the most turns the server keeps (1–50).
     public static let maxHistoryTurns = 50

@@ -45,7 +45,10 @@ public struct ContextPlace: Sendable, Hashable {
 
     func text(_ language: AppLanguage) -> String {
         let area = [city, district].compactMap { $0 }.joined(separator: language == .zh ? "" : ", ")
-        if let trip { return Phrasebook.tripPlace(trip).text(language) + (area.isEmpty ? "" : (language == .zh ? "，" : ", ") + area) }
+        if let trip {
+            let place = Phrasebook.tripPlace(trip).text(language)
+            return area.isEmpty ? place : LanguagePack.of(language).agent.placeTripArea(trip: place, area: area)
+        }
         return area.isEmpty ? Phrasebook.placeUnknown.text(language) : area
     }
 }
@@ -75,17 +78,14 @@ public struct ContextSnapshot: Sendable, Hashable {
         self.tripState = tripPlan == nil ? tripState : nil
     }
 
-    /// The local date and time as the note says it (「11月20日 星期五 14:05」).
+    /// The local date and time as stored: numbers only, no words (`11/20 5 14:05`: month/day, the weekday with
+    /// 0 = Sunday, `HH:mm`); `note(_:)` says it in the pack's words (`format.noteTime`; F-27 §4 item 2, T-096i).
     public static func localTime(_ date: Date, timeZone: TimeZone = .current) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let c = calendar.dateComponents([.month, .day, .weekday, .hour, .minute], from: date)
-        // zh `format.noteTime` (services.json, F-27 T-096f); `note(_:)` turns it into the app language.
-        let zh = LanguagePack.zh.format
-        let month = c.month ?? 0
-        return zh.noteTime(weekday: zh.weekdays[((c.weekday ?? 1) - 1) % 7], day: "\(c.day ?? 0)",
-                           month: (1...12).contains(month) ? zh.months[month - 1] : "\(month)",
-                           time: String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0))
+        let weekday = ((c.weekday ?? 1) - 1) % 7
+        return "\(c.month ?? 0)/\(c.day ?? 0) \(weekday) " + String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
 
     /// What a change is measured on: everything but the time (a minute passing, or a GPS fix in the same district,
@@ -104,20 +104,29 @@ public struct ContextSnapshot: Sendable, Hashable {
     public func note(_ language: AppLanguage) -> String {
         var parts = [Phrasebook.notePlace(place?.text(language) ?? Phrasebook.placeUnknown.text(language)).text(language)]
         if let onHighway { parts.append((onHighway ? Phrasebook.onHighway : Phrasebook.offHighway).text(language)) }
-        parts.append(Phrasebook.localTime(language == .zh ? localTime : Self.englishTime(localTime)).text(language))
+        parts.append(Phrasebook.localTime(Self.time(localTime, pack: .of(language))).text(language))
         if let tripPlan { parts.append(tripPlan) }
         parts += running
         return Phrasebook.nowNote(parts).text(language) + (tripState.map { "\n" + $0 } ?? "")
     }
 
-    /// 「11月20日 星期五 14:05」 → 「Friday 20 November 14:05」 (the en pack's `format.noteTime`, months and weekdays).
-    static func englishTime(_ zh: String) -> String {
-        let en = LanguagePack.en.format
-        let parts = zh.split(separator: " ").map(String.init)
+    /// The stored time in `pack`'s words (`format.noteTime`, months and weekdays): `11/20 5 14:05`, or a time already
+    /// in a pack's note form (「11月20日 星期五 14:05」), → zh 「11月20日 星期五 14:05」, en 「Friday 20 November 14:05」;
+    /// any other text unchanged.
+    static func time(_ stored: String, pack: LanguagePack) -> String {
+        let parts = stored.split(separator: " ").map(String.init)
         let numbers = parts.first?.split(whereSeparator: { !$0.isNumber }).map(String.init) ?? []
         guard parts.count == 3, numbers.count == 2, let m = Int(numbers[0]), (1...12).contains(m),
-              let w = LanguagePack.zh.format.weekdays.firstIndex(of: parts[1]) else { return zh }
-        return en.noteTime(weekday: en.weekdays[w], day: numbers[1], month: en.months[m - 1], time: parts[2])
+              let w = weekday(parts[1]) else { return stored }
+        let f = pack.format
+        return f.noteTime(weekday: f.weekdays[w], day: numbers[1], month: f.months[m - 1], time: parts[2])
+    }
+
+    /// The weekday of a stored time: its number, or a weekday word of any pack (a time written in a pack's form).
+    static func weekday(_ word: String) -> Int? {
+        if let n = Int(word) { return (0..<7).contains(n) ? n : nil }
+        // T-096i: understanding only: the word is matched against every pack's weekdays, never shown as is.
+        return LanguagePack.all.keys.sorted().lazy.compactMap { LanguagePack.all[$0]?.format.weekdays.firstIndex(of: word) }.first
     }
 }
 

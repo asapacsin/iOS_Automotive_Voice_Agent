@@ -1,4 +1,5 @@
 import Foundation
+import NovaKit
 import NovaVoice
 import Testing
 
@@ -10,7 +11,7 @@ struct SpeakerModelSourceTests {
             #expect(SpeakerModelAvailability.resolve(bundlePresent: true, pack: pack) == .bundle)
         }
         #expect(SpeakerModelAvailability.bundle.usable)
-        #expect(SpeakerModelAvailability.bundle.note == nil)
+        #expect(SpeakerModelAvailability.bundle.note(.zh) == nil)
     }
 
     @Test("F-04b row 20: no bundled model, downloaded pack with the pinned checksum is used")
@@ -19,7 +20,7 @@ struct SpeakerModelSourceTests {
                                                  pack: .downloaded(sha256: SpeakerModelPin.sha256.uppercased()))
         #expect(a == .pack)
         #expect(a.usable)
-        #expect(a.note == nil)
+        #expect(a.note(.zh) == nil)
     }
 
     @Test("F-04b row 21: wrong checksum, missing file, downloading, failed and old iOS are not usable")
@@ -35,7 +36,7 @@ struct SpeakerModelSourceTests {
             let a = SpeakerModelAvailability.resolve(bundlePresent: false, pack: pack)
             #expect(a == expected)
             #expect(!a.usable)
-            #expect(a.note == note)
+            #expect(a.note(.zh) == note)
             #expect(a.canRetry == (expected == .failed))
         }
     }

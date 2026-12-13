@@ -14,7 +14,7 @@ struct CurrentTimeZoneTests {
     func run(_ zone: String?, phone: TimeZone = TimeZone(identifier: "Asia/Macau")!) -> ToolResult {
         var args: [String: JSONValue] = ["kind": "current_time"]
         if let zone { args["time_zone"] = .string(zone) }
-        return CurrentTime.result(now: Self.instant, zone: phone, arguments: .object(args))
+        return CurrentTime.result(now: Self.instant, zone: phone, arguments: .object(args), pack: .zh)
     }
 
     @Test("T-046n F-18 §25 row 1: Asia/Tokyo is 10:15 上午 2026年11月6日 星期五 +09:00, next names the place")
@@ -47,12 +47,12 @@ struct CurrentTimeZoneTests {
         for z in ["asia/tokyo", "仙台", "UTC+9", ""] {
             let r = run(z)
             #expect(!r.ok && r.code == .invalidArgument, "\(z)")
-            #expect(r.advice == CurrentTime.zoneAdvice, "\(z)")
+            #expect(r.advice == LanguagePack.zh.result.timeZoneAdvice, "\(z)")
         }
-        #expect(CurrentTime.zoneAdvice == "time_zone 要用 IANA 时区名，比如 Asia/Tokyo。")
+        #expect(LanguagePack.zh.result.timeZoneAdvice == "time_zone 要用 IANA 时区名，比如 Asia/Tokyo。")
         for extra in ["where", "day"] {
             let r = CurrentTime.result(now: Self.instant, zone: .current,
-                                       arguments: .object(["kind": "current_time", extra: "here"]))
+                                       arguments: .object(["kind": "current_time", extra: "here"]), pack: .zh)
             #expect(!r.ok && r.code == .invalidArgument)
         }
         // A long valid IANA name passes catalog validation.
@@ -71,13 +71,13 @@ struct CurrentTimeZoneTests {
             let o = Outcomes()
             let r = await WebSearchExecutor(service: service, clock: SystemClock(), onOutcome: o.add,
                                             now: { nov4 }, zone: { shanghai }).execute(searchCall(q))
-            #expect(!r.ok && r.code == .invalidArgument && r.advice == CurrentTimeQuery.advice, "\(q)")
+            #expect(!r.ok && r.code == .invalidArgument && r.advice == LanguagePack.zh.result.currentTimeQueryAdvice, "\(q)")
             #expect(service.queries.withLock { $0 }.isEmpty, "\(q)")
             #expect(o.list == [.blocked(reason: "current_time")], "\(q)")
             let line = ConversationRecorder.searchLine(.blocked(reason: "current_time"))
             #expect(line?.kind == "search-blocked" && line?.content == "reason=current_time")
         }
-        #expect(CurrentTimeQuery.advice == "现在的时间和日期不用搜索：调用 query_live_info（kind=current_time），别的地方填 time_zone。")
+        #expect(LanguagePack.zh.result.currentTimeQueryAdvice == "现在的时间和日期不用搜索：调用 query_live_info（kind=current_time），别的地方填 time_zone。")
     }
 
     @Test("F-18 §25 row 6: opening hours, sunrise and prices are not blocked and go to Qwen")

@@ -116,8 +116,8 @@ public enum AsyncTool: String, Sendable, Hashable, CaseIterable {
     /// F-15b §55 item 11 (T-040zh): `make_trip_list` and `edit_trip_list` are removed; `set_trip_plan` makes every plan.
     /// F-15b §62 item 1 (T-040zo): `plan_trip` replaces `set_trip_plan`.
     public var isTrip: Bool { self == .planTrip }
-    /// §52 item 12: the `next` of a turn while a trip tool's result has not come back.
-    public static let tripPendingNext = LanguagePack.zh.result.tripPendingNext
+    // §52 item 12: the `next` of a turn while a trip tool's result has not come back is the run's pack's
+    // `result.tripPendingNext` (AgentState; T-096i).
     /// The `scheduling` their response carries (F-18 §27 item 3).
     public static let scheduling = "WHEN_IDLE"
 }

@@ -12,7 +12,7 @@ struct CurrentTimeTests {
 
     @Test("Row 1: Shanghai: 20:08 晚上 2026年10月31日 星期六 +08:00")
     func shanghai() throws {
-        let r = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "Asia/Shanghai")))
+        let r = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "Asia/Shanghai")), pack: .zh)
         #expect(r.ok)
         #expect(field(r, "time") == "20:08")
         #expect(field(r, "period") == "晚上")
@@ -26,12 +26,12 @@ struct CurrentTimeTests {
 
     @Test("Row 2: London 12:08 中午 +00:00; New York 08:08 早上 -04:00; the date follows the zone")
     func otherZones() throws {
-        let london = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "Europe/London")))
+        let london = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "Europe/London")), pack: .zh)
         #expect(field(london, "time") == "12:08" && field(london, "period") == "中午" && field(london, "utcOffset") == "+00:00")
-        let ny = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "America/New_York")))
+        let ny = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "America/New_York")), pack: .zh)
         #expect(field(ny, "time") == "08:08" && field(ny, "period") == "早上" && field(ny, "utcOffset") == "-04:00")
         let tokyoLate = CurrentTime.result(now: instant.addingTimeInterval(3 * 3600),
-                                           zone: try #require(TimeZone(identifier: "Asia/Tokyo")))
+                                           zone: try #require(TimeZone(identifier: "Asia/Tokyo")), pack: .zh)
         #expect(field(tokyoLate, "date") == "2026年11月1日" && field(tokyoLate, "weekday") == "星期日")
     }
 
@@ -54,7 +54,7 @@ struct CurrentTimeTests {
     func phoneSettingsIgnored() throws {
         // The result never reads Locale or Calendar.current; Gregorian is set explicitly.
         let zone = try #require(TimeZone(identifier: "Asia/Bangkok"))
-        let r = CurrentTime.result(now: instant, zone: zone)
+        let r = CurrentTime.result(now: instant, zone: zone, pack: .zh)
         #expect(field(r, "time") == "19:08")
         #expect(field(r, "date") == "2026年10月31日")  // not Buddhist year 2569
         #expect(field(r, "weekday") == "星期六")
@@ -64,7 +64,7 @@ struct CurrentTimeTests {
     @Test("Row 5: an unknown extra argument is INVALID_ARGUMENT")
     func extraArgument() {
         let r = CurrentTime.result(now: instant, zone: TimeZone(secondsFromGMT: 0)!,
-                                   arguments: ["kind": "current_time", "where": "here"])
+                                   arguments: ["kind": "current_time", "where": "here"], pack: .zh)
         #expect(!r.ok && r.code == .invalidArgument)
     }
 
@@ -82,15 +82,15 @@ struct CurrentTimeTests {
 
     @Test("Half-hour zones format their offset: +05:30, -02:30")
     func halfHourZones() throws {
-        let kolkata = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "Asia/Kolkata")))
+        let kolkata = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "Asia/Kolkata")), pack: .zh)
         #expect(field(kolkata, "utcOffset") == "+05:30" && field(kolkata, "time") == "17:38")
-        let stJohns = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "America/St_Johns")))
+        let stJohns = CurrentTime.result(now: instant, zone: try #require(TimeZone(identifier: "America/St_Johns")), pack: .zh)
         #expect(field(stJohns, "utcOffset") == "-02:30" && field(stJohns, "time") == "09:38")
     }
 
     @Test("Periods: boundaries per item 2")
     func periods() {
-        #expect([0, 4, 5, 7, 8, 9, 11, 12, 13, 17, 18, 23].map(CurrentTime.period)
+        #expect([0, 4, 5, 7, 8, 9, 11, 12, 13, 17, 18, 23].map { CurrentTime.period($0, pack: .zh) }
                 == ["凌晨", "凌晨", "早上", "早上", "早上", "上午", "中午", "中午", "下午", "下午", "晚上", "晚上"])
     }
 }
@@ -103,5 +103,5 @@ private final class Mutable: @unchecked Sendable {
 private struct CurrentTimeProbe {
     let now: @Sendable () -> Date
     let zone: TimeZone
-    func call() -> ToolResult { CurrentTime.result(now: now(), zone: zone) }
+    func call() -> ToolResult { CurrentTime.result(now: now(), zone: zone, pack: .zh) }
 }

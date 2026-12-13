@@ -451,7 +451,7 @@ public actor TripPlanner: ToolExecutor {
         // nothing runs, the plan and the hidden cards stay as they are.
         if cardsHidden, Self.blockedWhileHidden(call) {
             onLine("trip blocked tool=\(call.name) reason=hidden")
-            return withPlan(Self.tripHiddenResult)
+            return withPlan(Self.tripHiddenResult(pack))
         }
         // F-15b §72 item 1 (T-040zy): `trip_plans show` shows the current plan; it never waits for a running write.
         if call.name == "trip_plans", call.arguments["action"]?.stringValue == "show" { return withPlan(show()) }
@@ -488,7 +488,7 @@ public actor TripPlanner: ToolExecutor {
     /// §52 item 2 (T-040zb): every trip tool result carries the whole plan (`TripPlanJSON`), every day.
     private func withPlan(_ result: ToolResult) -> ToolResult {
         var data = result.data
-        data["plan"] = TripPlanJSON.value(plan)
+        data["plan"] = TripPlanJSON.value(plan, pack: pack)
         // F-15b §61 item 3 (T-040zn): the driver's request at the top of every trip result.
         if let asked = plan.asked { data["asked"] = asked.json }
         return ToolResult(ok: result.ok, code: result.code, data: data, advice: result.advice)
@@ -496,16 +496,15 @@ public actor TripPlanner: ToolExecutor {
 
     /// §51 item 2, F-09b §13 item 4 (T-031m): a trip command refused while the cards are hidden; nothing ran.
     /// F-15b §72 item 2 (T-040zy): `next` points to `trip_plans action=show`; no `show_command`.
-    public static let tripHiddenResult: ToolResult = {
+    /// §72 item 2: the `TRIP_HIDDEN` `next` is the run's pack `result.trip.hiddenNext` (F-27 §4 item 2, T-096i).
+    public static func tripHiddenResult(_ pack: LanguagePack) -> ToolResult {
         let r = ToolReply.notDone(.tripHidden, facts: ["trip_cards": "hidden", "plan_kept": true]).result
         var data = r.data
-        data["next"] = .string(tripHiddenNextText)
+        data["next"] = .string(pack.result.tripHiddenNext)
         return ToolResult(ok: r.ok, code: r.code, data: data, advice: r.advice)
-    }()
-    /// §72 item 2: the `TRIP_HIDDEN` `next`.
-    public static let tripHiddenNextText = LanguagePack.zh.result.tripHiddenNext
+    }
     /// The `next` of that refusal.
-    public static var tripHiddenNext: String { tripHiddenResult.data["next"]?.stringValue ?? "" }
+    public static func tripHiddenNext(_ pack: LanguagePack) -> String { tripHiddenResult(pack).data["next"]?.stringValue ?? "" }
 
     /// §51 item 2: `trip_next` and a `set_trip_plan` that changes the plan (§52, replaces `revise_trip_list`). A new
     /// plan (§55 item 1: stops written, none kept by id) is what `make_trip_list` was: it runs and shows the cards.
@@ -581,11 +580,14 @@ public actor TripPlanner: ToolExecutor {
         waitingWrites[call.id] = nil
         guard supersededWaiting.remove(call.id) != nil else { return nil }
         if call.name == "plan_trip" { onLine("work step=plan_trip state=superseded") }
-        return Self.supersededResult
+        return Self.supersededResult(pack)
     }
 
     /// §69 item 1: what a cancelled write returns; the agent core drops it (as F-18 §37 for `web_search`).
-    public static let supersededResult = ToolResult.failure(.superseded, advice: LanguagePack.zh.result.tripSupersededAdvice)
+    /// F-27 §4 item 2 (T-096i): the advice in the run's pack.
+    public static func supersededResult(_ pack: LanguagePack) -> ToolResult {
+        ToolResult.failure(.superseded, advice: pack.result.tripSupersededAdvice)
+    }
 
     private func tracked(_ call: ToolCall) async -> ToolResult {
         let id = nextChange
@@ -602,7 +604,7 @@ public actor TripPlanner: ToolExecutor {
         changes[id] = nil
         writes[id] = nil
         // §69 item 1: a replaced write leaves the panel to the newer one and is not sent.
-        if superseded.remove(id) != nil { return Self.supersededResult }
+        if superseded.remove(id) != nil { return Self.supersededResult(pack) }
         if !result.ok, result.code == .invalidFields || result.code == .planCheck {
             // §58 item 5, §61 item 5 (T-040zn): a refused write: the cards stay, 「没保存：<first problems line>」 for 5 s.
             work?.finish(WorkProgress.tripNotSaved(Self.firstProblem(result, pack: pack)), failed: true)
@@ -665,7 +667,7 @@ public actor TripPlanner: ToolExecutor {
         // F-15b §69 item 1 (T-040zv): a replaced call leaves the panel to the newer one and is not sent.
         if superseded.remove(id) != nil {
             onLine("work step=plan_trip state=superseded")
-            return Self.supersededResult
+            return Self.supersededResult(pack)
         }
         if result.ok {
             // F-09b §22 item 4 (T-031zg): a 「×」 tapped while the planner ran hid the cards; the result opens them again.
@@ -992,7 +994,8 @@ public actor TripPlanner: ToolExecutor {
         let last = first.adding(days: max((asked.days ?? max(plan.dayCount, 1)) - 1, 0))
         for c in chosen {
             guard let d = c.entry.confirmedDates, d.end < first.description || d.start > last.description else { continue }
-            let open = "\(d.start)～\(d.end)", trip = "\(first)～\(last)"
+            let open = pack.core.tripDateRange(start: d.start, end: d.end)
+            let trip = pack.core.tripDateRange(start: first.description, end: last.description)
             onLine("trip event closed event=\(c.entry.name) open=\(d.start)~\(d.end) trip=\(first)~\(last)")
             return ToolResult(ok: false, code: .eventClosed,
                               data: ["event": .string(c.entry.name), "open": .string(open), "trip": .string(trip), "saved": false,
@@ -1173,7 +1176,7 @@ public actor TripPlanner: ToolExecutor {
                 misses.append(PlannerMiss(name: name, range: range(city), location: location,
                                           reason: Self.notPlacedReason(lookups[key(query, city)])))
             }
-            let made = TripStop(index: 0, asked: name,
+            let made = TripStop(index: 0, asked: name,  // T-096i: the next line's key is an identifier, not text
                                 place: place ?? Self.unplacedPlace(name, key: "\(revisionKey)|plan|\(lookedUp ? location : "event:" + name)"),
                                 distanceMeters: nil, role: role, minutes: minutes, placed: place != nil, pickedBy: .model,
                                 location: location, query: query)
@@ -1446,15 +1449,9 @@ public actor TripPlanner: ToolExecutor {
               coordinate: GeoCoordinate(latitude: 0, longitude: 0, datum: .gcj02), distanceMeters: nil)
     }
 
-    /// F-15b §61 item 3a (T-040zn): every saved `set_trip_plan` result's `next`, exactly as §61 gives it.
-    /// F-27 §6 (T-096c): results.json `result.trip.reviewNext` (`zh` reference here; the planner uses its pack's).
-    public static let reviewNext = LanguagePack.zh.result.tripReviewNext
-    /// §61 item 3a: the `next` from the third saved write in one driver request on (`result.trip.stopRevisingNext`).
-    public static let stopRevisingNext = LanguagePack.zh.result.tripStopRevisingNext
-    /// §61 item 3: the `PLAN_CHECK` line of a new plan without `asked`.
-    public static let askedMissing = LanguagePack.zh.result.tripProblemAskedMissing
-    /// §55 item 2: the line of a new plan without `city` (§56 item 2: now an `INVALID_FIELDS` problem).
-    public static let cityMissing = ToolCatalog.tripCityMissing
+    // F-15b §61 item 3a (T-040zn): every saved `set_trip_plan` result's `next` is the pack's `result.trip.reviewNext`
+    // (`result.trip.stopRevisingNext` from the third saved write in one driver request on); §61 item 3: the `PLAN_CHECK`
+    // line of a new plan without `asked` is `result.tripProblem.askedMissing`. All read from the planner's pack (T-096i).
 
     /// §52 items 3–8 with §55 (T-040zh): `set_trip_plan` makes and changes every plan. A call that keeps no `id` is a
     /// new plan: `city` is required and the plan in hand is replaced (no `CONFIRM_CLEAR`). New names are looked up
@@ -2699,6 +2696,7 @@ public actor TripPlanner: ToolExecutor {
 
     /// §73 item 7: `trip pick candidates query=<query> n=<n> names=<first 5 result names, ｜-separated>`.
     static func pickCandidatesLine(query: String, places: [Place]) -> String {
+        // T-096i: a record line (its ｜ separator is the record format), not text.
         "trip pick candidates query=\(query) n=\(places.count) names=" + places.prefix(5).map(\.name).joined(separator: "｜")
     }
 
@@ -2845,6 +2843,7 @@ public actor TripPlanner: ToolExecutor {
     /// I-8: the trip lines that name a place, for the local record only, never the log: the planner's JSON and counts
     /// (§62 item 9), `trip lookup name=` (§68 item 3), `trip event link ` (§66 item 5) and §77 item 6's
     /// `trip lookup query=` (T-040zzd).
+    // T-096i: record line prefixes (the record format), not text.
     public static let recordOnlyPrefixes = ["trip planner text ", "trip lookup name=", "trip event link ", "trip lookup query="]
     public static func isRecordOnly(_ line: String) -> Bool { recordOnlyPrefixes.contains { line.hasPrefix($0) } }
     /// §68 items 3-4: a lookup refused by any other `…LIMIT` of 高德: 「limit|<info>」.
@@ -3147,8 +3146,8 @@ public actor TripPlanner: ToolExecutor {
                              ].merging(Self.said(["saved_as": .string(name), "replaced": .bool(replaced)])) { $1 })
         case "open":
             let index: Int
-            if TranscriptText.normalize(name) == SavedTripPlans.previousName, let previous = saved.previous {
-                return open(previous, named: SavedTripPlans.previousName)
+            if SavedTripPlans.previousNames.contains(TranscriptText.normalize(name)), let previous = saved.previous {
+                return open(previous, named: pack.result.tripPreviousName)
             }
             switch find(name) {
             case .success(let i): index = i
@@ -3204,16 +3203,16 @@ public actor TripPlanner: ToolExecutor {
             persistSaved()
         }
         var opened = other
-        opened.name = name == SavedTripPlans.previousName ? nil : name
+        opened.name = SavedTripPlans.previousNames.contains(TranscriptText.normalize(name)) ? nil : name
         plan.load(opened)
         statusWarned = []
         planChosen = []  // F-15b §74 review fix: an opened plan has no chosen events of the one it replaced.
         changed()
         var facts: [String: JSONValue] = ["opened": .string(name), "days": .int(Int64(plan.dayCount)),
                                           "stops": .int(Int64(plan.stopCount)), "next_stop_command": .string(pack.fact.tripNextStopCommand)]
-        if kept { facts["previous_kept_as"] = .string(SavedTripPlans.previousName) }
+        if kept { facts["previous_kept_as"] = .string(pack.result.tripPreviousName) }
         return .success(["status": "plan_opened", "name": .string(name), "kept_previous": .bool(kept),
-                         "days": .int(Int64(plan.dayCount)), "stops": .int(Int64(plan.stopCount)), "plan": TripPlanJSON.value(plan),
+                         "days": .int(Int64(plan.dayCount)), "stops": .int(Int64(plan.stopCount)), "plan": TripPlanJSON.value(plan, pack: pack),
                          ].merging(Self.said(facts, may: [.nameCommand])) { $1 })
     }
 
@@ -3231,9 +3230,9 @@ public actor TripPlanner: ToolExecutor {
         } else {
             switch tap {
             case .remove(let index):
-                result = cardsHidden ? Self.tripHiddenResult : screenRemove(index)
+                result = cardsHidden ? Self.tripHiddenResult(pack) : screenRemove(index)
             case .move(let from, let to):
-                result = cardsHidden ? Self.tripHiddenResult : screenMove(from, to)
+                result = cardsHidden ? Self.tripHiddenResult(pack) : screenMove(from, to)
             case .next:
                 result = await execute(ToolCall(id: CallID("ui-trip")!, name: "trip_next", arguments: [:]))
             case .day(let day):
@@ -3248,7 +3247,7 @@ public actor TripPlanner: ToolExecutor {
                 // §51 item 2: an add while the cards are hidden is refused (the screen's 加入清单).
                 if cardsHidden {
                     onLine("trip blocked tool=tap_add reason=hidden")
-                    result = Self.tripHiddenResult
+                    result = Self.tripHiddenResult(pack)
                 } else {
                     result = add(place)
                 }
@@ -3291,8 +3290,7 @@ public actor TripPlanner: ToolExecutor {
     public static func editMoved(_ from: String, _ to: String) -> Phrase { Phrasebook.editMoved(from, to) }
     /// F-15b §57 item 5 (T-040zj): the line she gets for a tap on 「去下一站」 (queued like the screen line).
     public static let nextTapLine = Phrasebook.navTapNext.zh
-    /// §57 item 3: the `next` of `ALREADY_NAVIGATING`, exactly as §57 gives it.
-    public static func alreadyNavigatingNext(_ name: String) -> String { LanguagePack.zh.result.alreadyNavigatingNext(name: name) }
+    /// §57 item 3: the `next` of `ALREADY_NAVIGATING`, exactly as §57 gives it (the pack's `result.alreadyNavigatingNext`).
     static func alreadyNavigating(_ name: String, language: AppLanguage = .zh) -> ToolResult {
         var data = ToolFailureAdvice.reply(.alreadyNavigating, facts: ["name": .string(name), "navigating": true]).data
         data["next"] = .string(LanguagePack.of(language).result.alreadyNavigatingNext(name: name))

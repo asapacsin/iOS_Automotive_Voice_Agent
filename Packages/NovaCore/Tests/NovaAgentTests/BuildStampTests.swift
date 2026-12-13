@@ -16,7 +16,7 @@ struct BuildStampTests {
         #expect(header(BuildStamp.appVersion(short: "0.1.0", build: "1", commit: nil)).lines.first == "app 0.1.0(1) unknown")
         #expect(BuildStamp.commit("b305c60aa7e1f3") == "b305c60")
         #expect(BuildStamp.commit("") == "unknown" && BuildStamp.commit("$(NOVA_GIT_COMMIT)") == "unknown")
-        #expect(BuildStamp.settingsLabel(short: "0.1.0", commit: "b305c60") == "版本 0.1.0 · b305c60")
+        #expect(BuildStamp.settingsLabel(short: "0.1.0", commit: "b305c60", pack: .zh) == "版本 0.1.0 · b305c60")
         #expect(header("1").lines.allSatisfy { !$0.hasPrefix("tools ") })  // nil writes no line
     }
 

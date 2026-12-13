@@ -175,9 +175,9 @@ struct TripSetPlanTests {
         long.arrange((0..<16).map { TripStop(index: 0, asked: "x", place: spot("很长很长的名字" + String(repeating: "长", count: 20) + "\($0)", lat: 43, lng: 141),
                                              distanceMeters: nil) })
         let plan = TripPlan(name: nil, days: [long, long, long])
-        let v = TripPlanJSON.value(plan)
+        let v = TripPlanJSON.value(plan, pack: .zh)
         #expect(stopsOf(v).joined().allSatisfy { $0["minutes"] == nil && $0["id"] != nil && $0["name"] != nil && $0["role"] != nil })
-        #expect(stopsOf(TripPlanJSON.value(await rig.planner.currentPlan)).joined().allSatisfy { $0["minutes"] != nil })
+        #expect(stopsOf(TripPlanJSON.value(await rig.planner.currentPlan, pack: .zh)).joined().allSatisfy { $0["minutes"] != nil })
         #expect(TripPlanJSON.noteLine(TripPlan(), pack: .zh) == nil)
         #expect(TripPlanJSON.noteLine(await rig.planner.currentPlan, pack: .zh)?.hasPrefix("行程：{\"asked\":{\"must\":[],\"notes\":[],\"text\":\"测试行程\"},\"days\":[[{") == true)
         // The file keeps ids, placed and picked_by.

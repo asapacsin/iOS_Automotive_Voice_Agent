@@ -72,6 +72,9 @@
   "core.unclearDriverLine": "(didn't catch that)",
   "core.unplaced": "Location to confirm",
   "core.venueMissing": "Venue not found",
+  "core.navDetailSeparator": ", ",
+  "core.tripDateRange": "{start}–{end}",
+  "core.tripStripMore": "…",
   "core.wakeHint": "Say “Hey Nova” to wake me",
   "core.webImage": "Web picture",
   "core.windowsChipAll": "✓ Windows {percent}%",
@@ -329,5 +332,6 @@
   "camera.notConfigured": "Looking at pictures is not set up yet.",
   "camera.permissionDenied": "No camera access; allow it in Settings.",
   "camera.rearUnavailable": "The rear camera is not available right now.",
-  "camera.authFailed": "The image service key is not valid."
+  "camera.authFailed": "The image service key is not valid.",
+  "core.datesRange": "{start} – {end}"
 }

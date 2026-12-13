@@ -135,7 +135,7 @@ struct TripEventLinkTests {
         // Not sent to the planner as an event on a change; the marker survives the file.
         #expect(!TripPlanJSON.text(TripPlannerShape.shape(plan, pack: .zh)).contains("\"event\""))
         let again = TripPlanFile.decode(TripPlanFile.encode(plan))
-        #expect(again.days[1].stops.last?.mapLookup == false && again.days[1].stops.last?.label == "第十六届中国航展（场馆未找到）")
+        #expect(again.days[1].stops.last?.mapLookup == false && again.days[1].stops.last?.label(.zh) == "第十六届中国航展（场馆未找到）")
         await r.planner.retriesSettled()
         #expect(Set(r.search.asked) == ["珠海渔女"])
     }
@@ -187,7 +187,7 @@ struct TripEventLinkTests {
         #expect(card.name == "横琴AI嘉年华" && card.place == "珠海国际会展中心7号馆" && card.event == "横琴AI嘉年华 · 2026-11-28～2026-11-29")
         // Saved and reopened, the stop is still linked.
         let again = TripPlanFile.decode(TripPlanFile.encode(plan))
-        #expect(again.allStops.first?.stop.label == want)
+        #expect(again.allStops.first?.stop.label(.zh) == want)
     }
 
     @Test("T-040zs F-15b §66 row 313a: 第十六届中国航展 with no venue; sight {name 航展, location 珠海国际航展中心}: linked; no map call; card 「场馆未找到」 + 珠海; trip line 「第十六届中国航展（场馆未找到，12-07–12-13）」")
@@ -223,7 +223,7 @@ struct TripEventLinkTests {
         // No confirmed dates: 「日期未找到」, not checked against the day.
         let noDates = TripPlannerShape.linkedEvent(entry("某展", venue: "", start: "2026-12-01", end: "2026-12-02",
                                                         venueVia: "none", datesVia: "none"), hall: nil, pack: .zh)
-        #expect(noDates.shortDates == "日期未找到" && TripPlannerShape.eventFact(noDates, date: EventDay("2026-12-20"), pack: .zh) == nil)
+        #expect(noDates.shortDates(.zh) == "日期未找到" && TripPlannerShape.eventFact(noDates, date: EventDay("2026-12-20"), pack: .zh) == nil)
     }
 
     @Test("T-040zs F-15b §66 row 313b (§77 item 4): AIE with both halls and no id: each stop keeps the planner's location (珠海国际会展中心, 横琴)")
@@ -267,7 +267,7 @@ struct TripEventLinkTests {
         _ = await r.run(eventCall(start: "2026-11-28"))
         let counts = r.model.calls.withLock { $0 }[1].last?.content ?? ""
         #expect(counts.contains("横琴AI嘉年华16:00开始，到珠海的车程查不到"), "\(counts)")
-        #expect(!TripPlannerShape.adviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
+        #expect(!LanguagePack.zh.trip.countsAdviceWords.contains(where: { TripPlanTripStrip.withoutDaysLine(counts).replacingOccurrences(of: "开车", with: "").contains($0) }))
         let card = cards(await r.planner.currentPlan).first { $0.name == "横琴AI嘉年华" }
         #expect(card?.event == "横琴AI嘉年华 · 2026-11-28～2026-11-29 · 16:00开始", "\(String(describing: card))")
     }

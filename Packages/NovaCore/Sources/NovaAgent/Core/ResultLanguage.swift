@@ -8,6 +8,7 @@ import NovaKit
 /// Names from a source (places, songs, events) are never touched. A pack replying in Chinese returns the result as is.
 public enum ResultLanguage {
     public static func localize(_ result: ToolResult, pack: LanguagePack) -> ToolResult {
+        // T-096i: the zh→pack table: a result still in the zh reference wording is left as is for a Chinese reply pack.
         guard pack.replyLanguage != LanguagePack.zh.replyLanguage else { return result }
         var data = result.data
         if case .object(let o) = words(.object(result.data), pack: pack) { data = o }
@@ -34,6 +35,7 @@ public enum ResultLanguage {
     /// The `zh` text → id of every placeholder-free `result.*` entry.
     private static let fixedIds: [String: String] = {
         var out: [String: String] = [:]
+        // T-096i: the zh→pack table: matches a zh reference text to its id, never sends the zh text.
         for (id, zh) in LanguagePack.zh.texts where id.hasPrefix("result.") && !LanguagePack.hasPlaceholders(zh) {
             out[zh] = id
         }
@@ -53,6 +55,7 @@ public enum ResultLanguage {
     /// F-27 row 8: the `zh` value of every placeholder-free `fact.what.*` entry → id (`天气` → `fact.what.weather`).
     private static let whatIds: [String: String] = {
         var out: [String: String] = [:]
+        // T-096i: the zh→pack table: matches a zh `what` word to its id, never sends the zh text.
         for (id, zh) in LanguagePack.zh.texts where id.hasPrefix("fact.what.") && !LanguagePack.hasPlaceholders(zh) {
             out[zh] = id
         }

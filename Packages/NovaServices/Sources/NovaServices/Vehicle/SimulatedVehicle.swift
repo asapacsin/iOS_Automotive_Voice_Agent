@@ -26,8 +26,11 @@ public final class SimulatedVehicle: VehicleControlPort {
     }
 
     private let state: Mutex<State>
+    /// F-27 §4 item 2 (T-096i): the run's pack; the reasons go to the model as `detail` (results.json `services.vehicle*`).
+    private let pack: LanguagePack
 
-    public init(climate: ClimateState = .default, cabin: CabinState = .default) {
+    public init(pack: LanguagePack, climate: ClimateState = .default, cabin: CabinState = .default) {
+        self.pack = pack
         state = Mutex(State(climate: climate, cabin: cabin))
     }
 
@@ -56,7 +59,8 @@ public final class SimulatedVehicle: VehicleControlPort {
     public func setCabinTemperature(_ celsius: Double) async -> VehicleActionResult<ClimateState> {
         mutate(.setTemperature) { c in
             guard celsius.isFinite, (ClimateLimits.minTemperatureC...ClimateLimits.maxTemperatureC).contains(celsius) else {
-                return .invalidArgument("temperature \(celsius) outside \(ClimateLimits.minTemperatureC)..\(ClimateLimits.maxTemperatureC)")
+                return .invalidArgument(pack.services.vehicleTemperatureOutside(celsius: celsius, min: ClimateLimits.minTemperatureC,
+                                                                                 max: ClimateLimits.maxTemperatureC))
             }
             var next = c
             next.targetTemperatureCelsius = celsius
@@ -66,7 +70,7 @@ public final class SimulatedVehicle: VehicleControlPort {
 
     public func changeCabinTemperature(_ delta: Double) async -> VehicleActionResult<ClimateState> {
         mutate(.changeTemperature) { c in
-            guard delta.isFinite else { return .invalidArgument("temperature delta must be a finite number") }
+            guard delta.isFinite else { return .invalidArgument(pack.services.vehicleTemperatureDeltaNotFinite) }
             let wanted = c.targetTemperatureCelsius + delta
             let bounded = min(max(wanted, ClimateLimits.minTemperatureC), ClimateLimits.maxTemperatureC)
             var next = c
@@ -78,7 +82,8 @@ public final class SimulatedVehicle: VehicleControlPort {
     public func setFanLevel(_ level: Int) async -> VehicleActionResult<ClimateState> {
         mutate(.setFan) { c in
             guard (ClimateLimits.minFanLevel...ClimateLimits.maxFanLevel).contains(level) else {
-                return .invalidArgument("fan level \(level) outside \(ClimateLimits.minFanLevel)..\(ClimateLimits.maxFanLevel)")
+                return .invalidArgument(pack.services.vehicleFanOutside(level: level, min: ClimateLimits.minFanLevel,
+                                                                        max: ClimateLimits.maxFanLevel))
             }
             var next = c
             next.fanLevel = level
@@ -107,9 +112,9 @@ public final class SimulatedVehicle: VehicleControlPort {
                 let name = operation.rawValue
                 switch injected {
                 case .unsupported: return .unsupported(name)
-                case .unavailable: return .unavailable("simulated: \(name) unavailable")
-                case .permissionDenied: return .permissionDenied("simulated: \(name) not permitted")
-                case .executionFailure: return .failure("simulated: \(name) execution failed")
+                case .unavailable: return .unavailable(pack.services.vehicleUnavailable(name: name))
+                case .permissionDenied: return .permissionDenied(pack.services.vehicleNotPermitted(name: name))
+                case .executionFailure: return .failure(pack.services.vehicleExecutionFailed(name: name))
                 }
             }
             let outcome = block(s.climate)
@@ -124,11 +129,12 @@ public final class SimulatedVehicle: VehicleControlPort {
     // MARK: Cabin
 
     public func setWindows(_ windows: Set<WindowID>, openPercent: Int) async -> VehicleActionResult<CabinState> {
-        if state.withLock({ $0.windowsFail }) { return .failure("simulated: window execution failed") }
+        if state.withLock({ $0.windowsFail }) { return .failure(pack.services.vehicleWindowFailed) }
         return mutateCabin { c in
-            if windows.isEmpty { return .invalidArgument("no window selected") }
+            if windows.isEmpty { return .invalidArgument(pack.services.vehicleNoWindow) }
             guard (CabinLimits.windowMin...CabinLimits.windowMax).contains(openPercent) else {
-                return .invalidArgument("window percent \(openPercent) outside \(CabinLimits.windowMin)..\(CabinLimits.windowMax)")
+                return .invalidArgument(pack.services.vehicleWindowOutside(percent: openPercent, min: CabinLimits.windowMin,
+                                                                           max: CabinLimits.windowMax))
             }
             var next = c
             for w in windows { next.windows[w] = openPercent }
@@ -137,9 +143,9 @@ public final class SimulatedVehicle: VehicleControlPort {
     }
 
     public func changeWindows(_ windows: Set<WindowID>, deltaPercent: Int) async -> VehicleActionResult<CabinState> {
-        if state.withLock({ $0.windowsFail }) { return .failure("simulated: window execution failed") }
+        if state.withLock({ $0.windowsFail }) { return .failure(pack.services.vehicleWindowFailed) }
         return mutateCabin { c in
-            if windows.isEmpty { return .invalidArgument("no window selected") }
+            if windows.isEmpty { return .invalidArgument(pack.services.vehicleNoWindow) }
             var next = c
             var limited = false
             for w in windows {
@@ -156,7 +162,7 @@ public final class SimulatedVehicle: VehicleControlPort {
     public func setSeatHeight(_ seat: SeatID, level: Int) async -> VehicleActionResult<CabinState> {
         mutateCabin { c in
             guard (CabinLimits.seatMin...CabinLimits.seatMax).contains(level) else {
-                return .invalidArgument("seat level \(level) outside \(CabinLimits.seatMin)..\(CabinLimits.seatMax)")
+                return .invalidArgument(pack.services.vehicleSeatOutside(level: level, min: CabinLimits.seatMin, max: CabinLimits.seatMax))
             }
             var next = c
             next.seatHeights[seat] = level

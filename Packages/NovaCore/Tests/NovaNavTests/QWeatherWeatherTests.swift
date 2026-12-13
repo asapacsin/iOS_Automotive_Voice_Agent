@@ -101,7 +101,7 @@ struct QWeatherWeatherTests {
         let qw = RecordingQWeather(places: [])
         let (ex, _, _, foreign, forecast) = forecastSetup(qweather: qw)
         let r = await ex.execute(weatherCall(["where": "Nowhere", "country": "JP"]))
-        #expect(r.code == .liveInfoUnavailable && r.advice == ForecastWeather.notFoundAdvice)
+        #expect(r.code == .liveInfoUnavailable && r.advice == LanguagePack.zh.result.weatherNotFoundAdvice)
         #expect(foreign.asked.withLock { $0.isEmpty } && forecast.asked.withLock { $0.isEmpty } && qw.asked.withLock { $0.isEmpty })
         // A lookup that fails another way uses Open-Meteo geocoding (§31 item 5).
         let down = RecordingQWeather(lookupError: .http(503))

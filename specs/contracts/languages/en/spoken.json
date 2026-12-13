@@ -25,5 +25,15 @@
   "spoken.guidance.offRoute": "You are off the route. Recalculating.",
   "spoken.guidance.signalWeak": "The location signal is weak. Guidance is paused.",
   "spoken.guidance.rerouteFailed": "Recalculating failed. Continuing on the current route.",
-  "spoken.overspeed": "You are over the speed limit of {kmh} km/h"
+  "spoken.overspeed": "You are over the speed limit of {kmh} km/h",
+  "spoken.guidance.arrive": "you arrive at your destination",
+  "spoken.guidance.continue": "continue",
+  "spoken.guidance.continueOn": "continue on {road}",
+  "spoken.guidance.kilometre": "1 kilometre",
+  "spoken.guidance.kilometres": "{km} kilometres",
+  "spoken.guidance.metre": "1 metre",
+  "spoken.guidance.metres": "{metres} metres",
+  "spoken.guidance.onto": "{action} onto {road}",
+  "spoken.guidance.step": "In {distance}, {rest}.",
+  "spoken.guidance.then": "{first}, then {next}"
 }

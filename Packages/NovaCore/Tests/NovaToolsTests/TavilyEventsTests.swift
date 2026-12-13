@@ -109,7 +109,7 @@ struct TavilyEventsTests {
     func extractionMessage() {
         let a = EventWebResults(hits: [hit(1, "韦礼安 演唱会", "12月12日 澳门", date: "2026-11-01"), hit(2, "AIE", "x")])
         let b = EventWebResults(hits: [hit(2, "AIE", "x"), hit(3, "马拉松", "y")])
-        let (text, numbered) = TavilyEventRun.user([a, b])
+        let (text, numbered) = TavilyEventRun.user([a, b], pack: .zh)
         #expect(numbered.map(\.url) == ["https://e.example/1", "https://e.example/2", "https://e.example/3"])
         #expect(text == "[1] 2026-11-01 韦礼安 演唱会 — 12月12日 澳门 (https://e.example/1)\n[2]  AIE — x (https://e.example/2)\n[3]  马拉松 — y (https://e.example/3)")
         #expect(TavilyEventRun.system(request()) == #"Extract the event information. Answer in JSON.\#n{"events": [{"name": "", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "start_time": "HH:MM or empty", "venue": "", "city": "", "ticket": "", "source_url": ""}]}\#ntoday: 2026-11-24\#nfrom: 2026-11-25\#nto: 2026-12-31"#)
@@ -297,13 +297,13 @@ struct TavilyEventsTests {
             TavilyEventRun(web: w, extractor: Extract(json), reader: rd, clock: ManualClock(), now: { noon })
         }
         let r = request(["澳门"], kinds: "展览展会")
-        guard case .searched(let shown, _) = await finder.find(r, onMiss: { _ in }) else {
+        guard case .searched(let shown, _) = await finder.find(r, onMiss: {}) else {
             Issue.record("the old window answered")
             return
         }
         #expect(shown.map(\.name) == ["张敬轩 x 澳门中乐团 盛乐"])
         #expect(await store.all.map(\.name) == ["张敬轩 x 澳门中乐团 盛乐"])
-        guard case .store(let again, _) = await finder.find(r, onMiss: { _ in }) else {
+        guard case .store(let again, _) = await finder.find(r, onMiss: {}) else {
             Issue.record("the verified window did not answer")
             return
         }

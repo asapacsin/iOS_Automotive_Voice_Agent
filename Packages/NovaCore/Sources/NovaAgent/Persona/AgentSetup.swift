@@ -47,10 +47,12 @@ public struct AgentSetup: Sendable, Hashable {
         let instruction = PersonaInstruction.instruction(pack, webSearch: settings.webSearch, style: settings.style)
         parts.append(Part(name: "base.\(tag)", text: instruction))
         let lang = settings.language == .en ? "en." : ""
+        // Part names are identifiers (`tool.en.search.<tool>.description`), not text.
+        let search = settings.webSearch ? "search" : "nosearch"
         for tool in ToolCatalog.declarations(webSearch: settings.webSearch, pack: pack) {
-            parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).description", text: tool.description))
-            parts.append(Part(name: "tool.\(lang)\(settings.webSearch ? "search" : "nosearch").\(tool.name).schema",
-                              text: Self.canonical(tool.parametersJSONSchema)))
+            let prefix = "tool.\(lang)\(search).\(tool.name)"
+            parts.append(Part(name: prefix + ".description", text: tool.description))
+            parts.append(Part(name: prefix + ".schema", text: Self.canonical(tool.parametersJSONSchema)))
         }
         for (name, text) in Self.noteTemplates(settings.language) { parts.append(Part(name: "note.\(lang)\(name)", text: text)) }
         for (name, value) in Self.tuning { parts.append(Part(name: "tuning.\(name)", text: value)) }

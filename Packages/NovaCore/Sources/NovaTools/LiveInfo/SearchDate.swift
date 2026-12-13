@@ -24,10 +24,10 @@ public enum SearchDate {
         public static func < (a: Day, b: Day) -> Bool { (a.year, a.month, a.day) < (b.year, b.month, b.day) }
         /// `2026-11-06`.
         public var iso: String { String(format: "%04d-%02d-%02d", year, month, day) }
-        /// `11月6日` (zh `format.dateShort`, as before T-096f: the search text is zh whatever the app language).
-        public var short: String { LanguagePack.zh.format.dateShort(month: "\(month)", day: "\(day)") }
-        /// `2026年11月6日` (zh `format.dateLong`).
-        public var long: String { LanguagePack.zh.format.dateLong(month: "\(month)", day: "\(day)", year: "\(year)") }
+        /// `11月6日` / `11/6` (the pack's `format.dateShort`; F-27 §4 item 2, T-096i).
+        public func short(_ pack: LanguagePack) -> String { pack.format.dateShort(month: "\(month)", day: "\(day)") }
+        /// `2026年11月6日` / `11/6/2026` (the pack's `format.dateLong`).
+        public func long(_ pack: LanguagePack) -> String { pack.format.dateLong(month: "\(month)", day: "\(day)", year: "\(year)") }
     }
 
     public enum Check: String, Sendable, Hashable {
@@ -106,8 +106,16 @@ public enum SearchDate {
         }
     }
 
-    /// §19 items 1-2: the target day and the query to send. A query naming more than one day has no target.
-    public static func resolve(_ query: String, now: Date, zone: TimeZone) -> Resolved {
+    /// §19 item 1: the target day (nil when the query names none or more than one) and today; no text is built.
+    public static func target(_ query: String, now: Date, zone: TimeZone) -> (today: Day, target: Day?) {
+        let today = today(now, zone: zone)
+        let days = Set(relativeWords(query).map { adding($0.1, to: today, zone: zone) } + writtenDates(query, today: today, zone: zone))
+        return (today, days.count == 1 ? days.first : nil)
+    }
+
+    /// §19 items 1-2: the target day and the query to send. A query naming more than one day has no target. The date
+    /// added after each relative word is the pack's `tools.searchDateAdded` with its `format.dateLong` (T-096i).
+    public static func resolve(_ query: String, now: Date, zone: TimeZone, pack: LanguagePack) -> Resolved {
         let today = today(now, zone: zone)
         let words = relativeWords(query)
         let written = writtenDates(query, today: today, zone: zone)
@@ -118,7 +126,7 @@ public enum SearchDate {
         }
         var out = query
         for (range, _) in words.reversed() {
-            out.insert(contentsOf: "（\(target.long)）", at: range.upperBound)
+            out.insert(contentsOf: pack.tools.searchDateAdded(date: target.long(pack)), at: range.upperBound)
         }
         return Resolved(query: out, target: target, added: true, today: today)
     }
@@ -179,6 +187,7 @@ public enum SearchPlace {
     /// Item 1: no line breaks, none of `「」[]{}`, at most 60 characters; nil when nothing is left.
     public static func clean(_ name: String?) -> String? {
         guard let name else { return nil }
+        // T-096i: understanding only: brackets stripped from a source's name, never shown.
         let removed = Set("「」[]{}")
         let kept = name.filter { !$0.isNewline && !removed.contains($0) }
             .trimmingCharacters(in: .whitespaces)

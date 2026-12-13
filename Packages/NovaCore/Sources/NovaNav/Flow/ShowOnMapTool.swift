@@ -21,7 +21,7 @@ public struct MapPin: Sendable, Hashable {
 
     /// Item 3: the card's second line: 「<district>，距离 N 公里」, either part left out when unknown.
     public func detail(_ pack: LanguagePack) -> String {  // F-27 §4 item 2 (T-096i)
-        [district, distanceKm.map { pack.core.distanceKm(km: $0) }].compactMap { $0 }.joined(separator: "，")
+        [district, distanceKm.map { pack.core.distanceKm(km: $0) }].compactMap { $0 }.joined(separator: pack.core.navDetailSeparator)
     }
 
     /// Item 5: opening the pin closes these sheets over the map, so the map is seen.
@@ -45,11 +45,8 @@ public struct MapPin: Sendable, Hashable {
 /// the pin is drawn (I-1). Record: `show map ok=<yes|no> via=<screen|city|near> sure=<yes|no> found=<n> km=<n|none> ms=`.
 public struct ShowOnMapTool: ToolExecutor {
     public static let tool = "show_on_map"
-    /// §19 item 2: §18 item 4's `next` with 「卡片」 read as 「地图」.
-    /// F-27 §6 (T-096c): results.json `result.showOnMap.*` (`zh` references here; the tool uses the call's pack).
-    public static let unsureNext = LanguagePack.zh.result.showOnMapUnsureNext
-    /// §19 item 6: the `next` of a sure result.
-    public static let shownNext = LanguagePack.zh.result.showOnMapShownNext
+    // §19 item 2 (§18 item 4's `next` with 「卡片」 read as 「地图」) and item 6 (the `next` of a sure result):
+    // results.json `result.showOnMap.*`, read from the call's pack (F-27 §4 item 2, T-096i).
 
     private let finder: PlaceFinder
     private let car: @Sendable () async -> GeoCoordinate?

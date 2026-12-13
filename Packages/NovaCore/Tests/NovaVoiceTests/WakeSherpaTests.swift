@@ -43,7 +43,7 @@ struct WakeSherpaTests {
 
     @Test("F-01 §14 item 3: keywords file carries the wake boost and threshold and labels each form")
     func keywordsFile() {
-        let file = WakePhrase.keywordsFile(boost: 1.5, threshold: 0.3)
+        let file = WakePhrase.keywordsFile(boost: 1.5, threshold: 0.3, language: .zh)
         #expect(file == "n ǐ h ǎo x iǎo n uò :1.5 #0.3 @wake0\nn í h ǎo x iǎo n uò :1.5 #0.3 @wake1\n")
         #expect(WakePhrase.form(ofKeyword: "wake0") == 0)
         #expect(WakePhrase.form(ofKeyword: "@wake1") == 1)
