@@ -263,7 +263,7 @@ struct ForecastWeatherTests {
         #expect(props?["date"] == ["type": "string", "description": "说几号或星期几时填，yyyy-MM-dd。"])
         #expect(props?["country"] == ["type": "string", "description": "国外地点的国家代码，例如 NO、JP、US。中国、香港、澳门不填。"])
         // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. 
-        #expect(d.description.contains("weather 是任何地方现在的天气和今后 10 天内任何一天、上午下午晚上的预报") && d.description.contains("where=Oslo, country=NO, date=2026-11-12"))
+        #expect(d.description.contains("weather 是任何地方现在的天气和今后10天内任何一天、上午下午晚上的预报") && d.description.contains("where=Oslo, country=NO, date=2026-11-12"))
         #expect(!d.description.contains("问明天加 day=tomorrow"))
         #expect(ForecastWeather.credit(.zh) == "天气数据：和风天气；备用：Open-Meteo.com（CC BY 4.0）")
     }

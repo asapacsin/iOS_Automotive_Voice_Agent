@@ -200,9 +200,7 @@ struct TripEventIDTests {
         #expect(result.ok, "\(result)")
         #expect(r.line("trip events").isEmpty && r.line("trip when").isEmpty, "\(r.line("trip events"))")
         #expect(!firstMessage(r).contains(TripPlannerShape.eventsHead(.zh)))
-        let line = "司机说喜欢或问某个活动时只回答，不调用；司机要你做行程时，行程里有 find_events 查到的活动，asked.events 填那个活动的 id；同一个活动有几个场馆时，填司机说的那个场馆的 id，司机没说哪个场馆就先问他。"
-        // §76 item 4 replaced the `when` sentence.
-        // F-09b §14 item 3 (T-031s): rewritten as purpose / when / parameters / result; the rule stays. _ = line
+        // §76 item 4 replaced the `when` sentence; F-09b §14 item 3 (T-031s) rewrote the text, the rule stays.
         let d = LanguagePack.zh.tool.planTripDescription
         for w in ["只是说喜欢或问某个活动时只回答，不调用", "events 填 find_events 查到的活动 id", "没说哪个场馆就先问", "asked 每一项都要填"] { #expect(d.contains(w), "\(w)") }
     }

@@ -292,5 +292,15 @@
     "please",
     "thanks",
     "then"
+  ],
+  "offer.pickFillers": [
+    "the",
+    "one",
+    "option",
+    "i'll take",
+    "take",
+    "pick",
+    "go with",
+    "let's"
   ]
 }

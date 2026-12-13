@@ -32,7 +32,9 @@ struct AgentPackTests {
                       "undo_last_change", "open_app", "place_call",
                       // F-09b §14 stage D (T-031s, setup 16.4.0)
                       "navigate_to", "choose_navigation_option", "exit_navigation_mode", "plan_trip", "trip_next",
-                      "trip_plans", "query_live_info", "find_events", "save_place"]
+                      "trip_plans", "query_live_info", "find_events", "save_place",
+                      // Review of T-031r/s (setup 17.1.0): every model-visible description.
+                      "describe_camera_view", "set_speaking_style", "set_speech_output", "end_conversation"]
         for name in chinese where !isStageE(name) && !stageC.contains(where: { name.hasSuffix(".\($0).description") }) {
             #expect(now[name] == old[name], "\(name)")
         }

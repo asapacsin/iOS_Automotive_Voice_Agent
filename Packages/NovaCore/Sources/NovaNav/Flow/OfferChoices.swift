@@ -36,9 +36,9 @@ public enum OfferAction: Sendable, Hashable {
             guard let id = value["place_id"]?.stringValue, !id.isEmpty else { return nil }
             self = .navigate(placeID: id)
         case "plan_trip":
-            guard let place = value["place"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !place.isEmpty
-            else { return nil }
-            self = .planTrip(place: place, days: value["days"]?.intValue.map { Int($0) })
+            guard let place = value["place"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines), !place.isEmpty,
+                  let days = value["days"]?.intValue else { return nil }
+            self = .planTrip(place: place, days: Int(days))
         case "none": self = .none
         default: return nil
         }
@@ -86,13 +86,13 @@ public enum OfferMatcher {
         let core = stripParticles(text, pack: pack)
         func list(_ l: (LanguagePack) -> [String]) -> Set<String> { Set(pack.understood(l).map(normalize)) }
         if list({ $0.offer.pickDecline }).contains(core) { return .declined }
-        // 「第N个」: the longest ordinal word in the turn.
-        let ordinals = LanguagePack.numbered(pack.understood { $0.offer.pickOrdinals })
-            .map { (normalize($0.word), $0.value) }.sorted { $0.0.count > $1.0.count }
-        if let hit = ordinals.first(where: { !$0.0.isEmpty && text.contains($0.0) }) {
+        // 「第N个」: the ordinal is the whole pick (fillers such as 个, 那个, 就 aside); 「第一天去哪」 is no pick.
+        let bare = stripFillers(core, pack: pack)
+        let ordinals = LanguagePack.numbered(pack.understood { $0.offer.pickOrdinals }).map { (normalize($0.word), $0.value) }
+        if let hit = ordinals.first(where: { !$0.0.isEmpty && $0.0 == bare }) {
             return (1...labels.count).contains(hit.1) ? .option(hit.1 - 1) : .noMatch
         }
-        if let i = labelMatch(text, labels: labels) { return .option(i) }
+        if let i = labelMatch(bare, labels: labels, pack: pack) { return .option(i) }
         if list({ $0.offer.pickAny }).contains(core) { return .option(0) }
         if labels.count == 1, list({ $0.offer.pickYes }).contains(core) { return .option(0) }
         return .noMatch
@@ -106,51 +106,59 @@ public enum OfferMatcher {
     }
 
     static func stripParticles(_ text: String, pack: LanguagePack) -> String {
-        let particles = pack.understood { $0.offer.pickParticles }.map(normalize).filter { !$0.isEmpty }
+        strip(text, words: pack.understood { $0.offer.pickParticles }, fromStart: false)
+    }
+
+    /// The pick's fillers (pack `offer.pickFillers`: 就, 选, 那个, 个…) removed from both ends, after the particles.
+    static func stripFillers(_ text: String, pack: LanguagePack) -> String {
+        strip(stripParticles(text, pack: pack), words: pack.understood { $0.offer.pickFillers }, fromStart: true)
+    }
+
+    private static func strip(_ text: String, words: [String], fromStart: Bool) -> String {
+        let list = words.map(normalize).filter { !$0.isEmpty }.sorted { $0.count > $1.count }
         var out = text
         var changed = true
         while changed {
             changed = false
-            for p in particles where out.count > p.count && out.hasSuffix(p) {
-                out.removeLast(p.count)
-                changed = true
+            for w in list where out.count > w.count {
+                if out.hasSuffix(w) {
+                    out.removeLast(w.count)
+                    changed = true
+                } else if fromStart, out.hasPrefix(w) {
+                    out.removeFirst(w.count)
+                    changed = true
+                }
             }
         }
         return out
     }
 
-    /// A label word in the turn (「清远那个」): the whole label, else the longest run of the label's characters in the
-    /// turn (at least 2 Chinese characters, or 4 letters); one best option only.
-    static func labelMatch(_ text: String, labels: [String]) -> Int? {
-        var scores: [(Int, Int)] = []
-        for (i, label) in labels.enumerated() {
-            let l = normalize(label)
-            guard !l.isEmpty else { continue }
-            if text.contains(l) {
-                scores.append((i, 1000 + l.count))
-                continue
+    /// A label as the whole pick (fillers aside): the whole label (「清远那个」), or a distinctive part of it, at least
+    /// 2 Chinese characters or 4 letters, that no other label has (「古龙峡」 for 清远古龙峡). Two shared characters inside a
+    /// longer turn (「有没有温泉」) are no pick. One option only.
+    static func labelMatch(_ bare: String, labels: [String], pack: LanguagePack) -> Int? {
+        let ls = labels.map(normalize)
+        guard !bare.isEmpty else { return nil }
+        var hits: [Int] = []
+        for (i, l) in ls.enumerated() where !l.isEmpty {
+            if bare == l { return i }
+            // The whole label with only fillers around it.
+            if let r = bare.range(of: l) {
+                var rest = bare
+                rest.removeSubrange(r)
+                let left = rest.isEmpty ? "" : stripFillers(rest, pack: pack)
+                if left.isEmpty || Set(pack.understood { $0.offer.pickFillers }.map(normalize)).contains(left) {
+                    hits.append(i)
+                    continue
+                }
             }
-            let run = longestCommonRun(Array(text), Array(l))
-            let han = run.contains { HanOut.containsHan(String($0)) }
-            if run.count >= (han ? 2 : 4) { scores.append((i, run.count)) }
-        }
-        guard let best = scores.max(by: { $0.1 < $1.1 }), scores.filter({ $0.1 == best.1 }).count == 1 else { return nil }
-        return best.0
-    }
-
-    static func longestCommonRun(_ a: [Character], _ b: [Character]) -> [Character] {
-        guard !a.isEmpty, !b.isEmpty else { return [] }
-        var best = (end: 0, length: 0)
-        var previous = [Int](repeating: 0, count: b.count + 1)
-        for i in 1...a.count {
-            var row = [Int](repeating: 0, count: b.count + 1)
-            for j in 1...b.count where a[i - 1] == b[j - 1] {
-                row[j] = previous[j - 1] + 1
-                if row[j] > best.length { best = (i, row[j]) }
+            let han = bare.contains { HanOut.containsHan(String($0)) }
+            if bare.count >= (han ? 2 : 4), l.contains(bare),
+               !ls.enumerated().contains(where: { $0.offset != i && $0.element.contains(bare) }) {
+                hits.append(i)
             }
-            previous = row
         }
-        return Array(a[(best.end - best.length)..<best.end])
+        return hits.count == 1 ? hits[0] : nil
     }
 }
 

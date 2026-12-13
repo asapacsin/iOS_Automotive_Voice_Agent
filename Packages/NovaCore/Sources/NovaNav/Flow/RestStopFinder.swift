@@ -35,7 +35,11 @@ public struct RestStopFinder: ToolExecutor {
         let kind = call.arguments["kind"]?.stringValue ?? "any"
         let car = await here()
         if kind != "coffee", let line = await routeAhead(), line.count >= 2 {
-            return await alongRoute(Self.ahead(line, from: car, upTo: tuning.restStopAheadMeters))
+            let items = await alongRoute(Self.ahead(line, from: car, upTo: tuning.restStopAheadMeters))
+            if let items, !items.isEmpty { return reply(.route, items) }
+            // Review fix: nothing along the route (or the corridor search failed): the nearby search, when the car is known.
+            guard car != nil else { return items == nil ? routeFailed() : reply(.route, []) }
+            onLine("restStop source=route n=0")
         }
         guard let car else {
             onLine("restStop source=nearby n=0")
@@ -44,15 +48,20 @@ public struct RestStopFinder: ToolExecutor {
         return await nearby(kind, around: car)
     }
 
-    private func alongRoute(_ line: [GeoCoordinate]) async -> ToolResult {
+    private func routeFailed() -> ToolResult {
+        onLine("restStop source=route n=0")
+        return ToolDispatcher.failure(.liveInfoUnavailable)
+    }
+
+    /// The service areas ahead (nil when the corridor search failed).
+    private func alongRoute(_ line: [GeoCoordinate]) async -> [JSONValue]? {
         let polygon = AlongRouteCorridor.polygon(line)
         let keywords = LanguagePack.table(LanguagePack.source.alongRouteKeywords)["service_area"] ?? ""
         let found: [Place]
         do {
             found = polygon.isEmpty ? [] : try await search.polygon(keywords, vertices: polygon)
         } catch {
-            onLine("restStop source=route n=0")
-            return ToolDispatcher.failure(.liveInfoUnavailable)
+            return nil
         }
         let ordered = found.map { ($0, Self.metersAlong(line, to: $0.coordinate)) }.sorted { $0.1 < $1.1 }.prefix(2)
         var items: [JSONValue] = []
@@ -62,7 +71,7 @@ public struct RestStopFinder: ToolExecutor {
             items.append(["place_id": .string(id), "name": .string(place.name), "distance_km": .double(Self.km(meters)),
                           "minutes": .int(Int64(minutes))])
         }
-        return reply(.route, items)
+        return items
     }
 
     private func nearby(_ kind: String, around car: GeoCoordinate) async -> ToolResult {

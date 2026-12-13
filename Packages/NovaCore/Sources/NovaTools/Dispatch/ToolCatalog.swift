@@ -824,9 +824,9 @@ public enum ToolCatalog {
                 case "plan_trip":
                     guard let place = act["place"]?.stringValue, !trimmed(place).isEmpty,
                           place.utf16.count <= maxTripName else { return .invalidFields }
-                    if let d = act["days"] {
-                        guard let n = d.intValue, (1...Int64(maxSuggestDays)).contains(n) else { return .invalidFieldValue }
-                    }
+                    // Review fix: a picked plan needs its day count (the planner would otherwise ask again).
+                    guard let d = act["days"] else { return .invalidFields }
+                    guard let n = d.intValue, (1...Int64(maxSuggestDays)).contains(n) else { return .invalidFieldValue }
                 default: break
                 }
             }

@@ -1713,7 +1713,11 @@ final class AgentRuntime {
                 switch event {
                 case .words(let words):
                     // F-09b §14E item 1 (T-031t): the driver's final words are read against an open offer first.
-                    if case .final(let text) = words { _ = await offerBoard.driverTurn(text) }
+                    // The board closes the offer as soon as it matches; a picked action (navigation, a plan) runs in
+                    // its own task, so this loop never waits on it (its outcome reaches her as `note.offerResult`).
+                    if case .final(let text) = words {
+                        Task.detached { _ = await offerBoard.driverTurn(text) }
+                    }
                     await core.send(.driverWords(words))
                     continue
                 case .bargeInStop:

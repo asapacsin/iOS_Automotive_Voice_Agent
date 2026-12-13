@@ -151,6 +151,27 @@ struct TripPlanTripTests {
         #expect(plan.asked?.must == ["陈家祠"] && plan.city == "广州")
     }
 
+    @Test("T-031t F-09b §14E row 18: plan_trip through execute with no place named: DESTINATION_MISSING; no planner request; plan, hidden cards and the work row untouched")
+    func row18ThroughExecute() async {
+        let rig = await PlanTripRig([answer([["广州塔", "陈家祠"], ["沙面岛"]], stays: ["花园酒店"], done: false),
+                                     answer([["广州塔", "陈家祠"], ["沙面岛"]], stays: ["花园酒店"], done: true)])
+        let first = await rig.run(newPlan())
+        #expect(first.ok, "\(first)")
+        let before = await rig.planner.currentPlan
+        #expect(await rig.planner.hideCards())
+        let line = rig.board.panel?.line
+        let calls = rig.model.count
+        let noPlace: JSONValue = ["text": "想带家人玩三天，不知道去哪", "must": [], "days": 3, "city": "没说", "when": "没说", "events": []]
+        let r = await rig.run(rawTrip("plan_trip", ["asked": noPlace]))
+        #expect(!r.ok && r.code == .destinationMissing && r.data["may"] == ["suggest_destinations", "offer_choices"], "\(r)")
+        #expect(rig.model.count == calls)
+        #expect(await rig.planner.currentPlan == before)
+        #expect(await rig.planner.cardsHidden)
+        #expect(rig.board.panel?.line == line && rig.board.panel?.spinning != true)
+        #expect(rig.line("trip plan_trip destination=missing").count == 1)
+        #expect(rig.line("work step=plan_trip").filter { $0.contains("running") }.count == 1)
+    }
+
     @Test("T-040zo F-15b row 279 (driving): the counts carry §48's driving minutes per leg and the day total; the stay-as-sight leg is 0; no 计算开车时间 step on the row")
     func row279Driving() async {
         let times = TripTimes(service: FakeDrivingTimes(byLine), clock: ManualClock(), retryDelay: .milliseconds(1))

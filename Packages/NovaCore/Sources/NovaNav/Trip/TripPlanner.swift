@@ -447,6 +447,12 @@ public actor TripPlanner: ToolExecutor {
     }
 
     public func execute(_ call: ToolCall) async -> ToolResult {
+        // F-09b §14E item 4 (T-031t): a new plan with no place named or picked is refused first, before the cards open,
+        // a running write is replaced or the handoff row starts: nothing visible or running changes.
+        if call.name == "plan_trip", Self.planTripChange(call) == nil, let a = TripAsked(call.arguments["asked"]), Self.placeMissing(a) {
+            onLine("trip plan_trip destination=missing")
+            return withPlan(Self.destinationMissing())
+        }
         // §51 item 2 (T-040y, replaces §22 item 3): trip commands only while the cards are shown. Blocked while hidden:
         // nothing runs, the plan and the hidden cards stay as they are.
         if cardsHidden, Self.blockedWhileHidden(call) {
@@ -710,7 +716,7 @@ public actor TripPlanner: ToolExecutor {
         let daysFrom: String
         if change == nil {
             guard let a = askedArg else { return failure(.invalidFields) }
-            // F-09b §14E item 4 (T-031t): a new plan with no place named or picked asks first; nothing is planned.
+            // F-09b §14E item 4 (T-031t): `execute` refuses this first; kept for a call that reaches `run` directly.
             if Self.placeMissing(a) {
                 onLine("trip plan_trip destination=missing")
                 return Self.destinationMissing()

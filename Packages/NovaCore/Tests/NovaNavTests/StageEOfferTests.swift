@@ -117,6 +117,47 @@ struct StageEOfferTests {
         #expect(OfferMatcher.match("the second one", labels: ["Zoo", "Hot spring"], pack: .en) == .option(1))
     }
 
+    @Test("T-031t F-09b row 11 (review): the ordinal or the label is the whole pick; 第一天去哪 and 有没有温泉 pick nothing")
+    func row11WholePick() {
+        let labels = ["长隆", "从化温泉"]
+        #expect(OfferMatcher.match("第一天去哪", labels: labels, pack: .zh) == .noMatch)
+        #expect(OfferMatcher.match("有没有温泉", labels: labels, pack: .zh) == .noMatch)
+        #expect(OfferMatcher.match("第二个有停车场吗", labels: labels, pack: .zh) == .noMatch)
+        #expect(OfferMatcher.match("第1个", labels: labels, pack: .zh) == .option(0))
+        #expect(OfferMatcher.match("就第一个吧", labels: labels, pack: .zh) == .option(0))
+        #expect(OfferMatcher.match("温泉那个", labels: labels, pack: .zh) == .option(1))
+        #expect(OfferMatcher.match("去从化温泉吧", labels: labels, pack: .zh) == .option(1))
+        #expect(OfferMatcher.match("古龙峡", labels: ["清远古龙峡", "长隆"], pack: .zh) == .option(0))
+        // A part two labels share is no pick.
+        #expect(OfferMatcher.match("温泉", labels: ["从化温泉", "清远温泉"], pack: .zh) == .noMatch)
+        #expect(OfferMatcher.match("is the first day free", labels: ["Zoo", "Hot spring"], pack: .en) == .noMatch)
+    }
+
+    @Test("T-031t F-09b row 13 (review): the board's own timer closes the offer at 120 s without a driver turn")
+    func row13Timer() async {
+        let rig = Rig()
+        _ = await rig.openTwo()
+        for _ in 0..<200 where rig.clock.pendingSleepers == 0 { await Task.yield() }
+        #expect(rig.clock.pendingSleepers == 1)
+        rig.clock.advance(by: .seconds(120))
+        for _ in 0..<500 where rig.outcomes.values.isEmpty || rig.shown.values.last != 0 { await Task.yield() }
+        #expect(rig.outcomes.values.count == 1 && rig.outcomes.values.first?.data["facts"]?["offer"] == "timeout")
+        #expect(rig.shown.values.last == 0 && rig.lines.values.contains("offer timeout"))
+        #expect(await !rig.board.isOpen)
+    }
+
+    @Test("T-031t F-09b §14E item 1 (review): a plan_trip option needs days")
+    func planTripNeedsDays() {
+        let noDays: JSONValue = ["question": "q", "options": [["label": "清远", "action": ["type": "plan_trip", "place": "清远"]]]]
+        #expect(ToolCatalog.validate(ToolCall(id: CallID("v")!, name: "offer_choices", arguments: noDays)) == .invalidFields)
+        #expect(OfferAction(["type": "plan_trip", "place": "清远"]) == nil)
+        #expect(OfferAction(["type": "plan_trip", "place": "清远", "days": 3]) == .planTrip(place: "清远", days: 3))
+        for pack in [LanguagePack.zh, .en] {
+            let d = ToolCatalog.declarations(webSearch: false, pack: pack).first { $0.name == "offer_choices" }?.description ?? ""
+            #expect(d.contains("days"))
+        }
+    }
+
     @Test("T-031t F-09b row 11: no match leaves the offer open and the turn goes to her; a decline closes it")
     func row11Board() async {
         let rig = Rig()
@@ -267,6 +308,18 @@ struct StageEOfferTests {
         #expect(c.data["facts"]?["source"] == "nearby" && near.map { $0["name"] } == ["咖啡A", "咖啡B", "咖啡C"])
         #expect(near[0]["distance_km"] == .double(0.3) && search.asked.withLock { $0 } == ["around:咖啡"])
         #expect(lines.values.last == "restStop source=nearby n=3")
+    }
+
+    @Test("T-031t F-09b row 17 (review): a route with no service area ahead falls back to the nearby search")
+    func row17Fallback() async {
+        let line = (0...5).map { GeoCoordinate(latitude: 22.3 + Double($0) * 0.1, longitude: 113.5, datum: .gcj02) }
+        let lines = Box<String>()
+        let search = RestSearch(corridor: [], nearby: [Self.place("c1", "休息A", lat: 22.31, lon: 113.5, meters: 400)])
+        let finder = RestStopFinder(search: search, places: OfferPlaces(), here: { GeoCoordinate(latitude: 22.3, longitude: 113.5, datum: .gcj02) },
+                                    routeAhead: { line }, onLine: { lines.add($0) })
+        let r = await finder.execute(ToolCall(id: CallID("r3")!, name: "find_rest_stop", arguments: ["kind": "any"]))
+        #expect(r.ok && r.data["facts"]?["source"] == "nearby", "\(r)")
+        #expect(lines.values == ["restStop source=route n=0", "restStop source=nearby n=1"])
     }
 
     @Test("T-031t F-09b row 18: plan_trip with no place in the request is DESTINATION_MISSING; a named place passes this check")
