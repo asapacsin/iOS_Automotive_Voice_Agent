@@ -360,7 +360,7 @@
   "may.waitForPick": "可以说选项还在屏幕上，等司机选",
   "may.askWhatKind": "可以问司机想要哪一类的",
   "may.suggestDestinations": "可以调用 suggest_destinations 找几个地方",
-  "may.offerChoices": "可以用 offer_choices 让司机选",
+  "may.offerChoices": "司机还没决定时，把这些地方交给 offer_choices 显示成卡片让司机选（action 里的 place_id 照抄），不要只用话念给司机",
   "may.suggestFromKnowledge": "可以凭自己知道的说几个地方，并说车程没有查过",
   "mustNot.offerAgain": "不要再给选项"
 }

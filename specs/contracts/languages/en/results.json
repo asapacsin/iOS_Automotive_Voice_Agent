@@ -360,7 +360,7 @@
   "may.waitForPick": "you may say the options are still on screen and wait for the driver to pick",
   "may.askWhatKind": "you may ask what kind the driver wants",
   "may.suggestDestinations": "you may call suggest_destinations to find a few places",
-  "may.offerChoices": "you may let the driver pick with offer_choices",
+  "may.offerChoices": "while the driver has not decided, pass these places to offer_choices so they show as cards to pick (copy each place_id into its action); do not only read them out",
   "may.suggestFromKnowledge": "you may name a few places you know and say the drive time is not checked",
   "mustNot.offerAgain": "do not offer choices again"
 }
