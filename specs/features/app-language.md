@@ -296,7 +296,7 @@ everything the app shows or says by itself.
       `language=en` in every app language: with English names the trip name check (Chinese `query` vs found name)
       dropped every result (review of 321e9ec0). A stop found by 高德 shows its Chinese map name under the English
       title; Photon results keep their English name.
-    - **The card intro** asks 「Tell me about <name>, <city>」 (city left out as today) (a Chinese city from 高德 named from the pack's `trip.cityNames`, left out when not listed) instead of
+    - **The card intro** asks 「Tell me about <name>, <city>」 (a Chinese city from 高德 named from the pack's `trip.cityNames`, left out when not listed) instead of
       「介绍一下<城市><名字>」, so Tavily's answer comes back in English. With the Qwen search only this query changes;
       its system text is under the owner rule of 2026-11-05 and is not touched.
     - **She reads the plan** from the same result as today; its texts are now English (item 4).

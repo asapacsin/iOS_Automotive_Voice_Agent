@@ -1060,7 +1060,7 @@
     {
       "id": "T-095f",
       "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "F-26 §5 item 10: trip screen labels from the catalog/Phrasebook; planner English line in TripPlannerShape.system (name, stay name, note in English; location always written; location/query Chinese map names; event.title as listed); lookups by query then location, never the English name; card title English with Chinese map name + pinyin; card intro query 'Tell me about <name>, <city>'; rows 23-25, 27. Only after F-26 §3b passes.",
       "depends_on": [
@@ -1068,7 +1068,7 @@
       ],
       "notes": "Owner 2026-12-01: the text shown in trip planning should also be English. §3b planner PC test PASS 2026-12-06 (deepseek-v4.1-flash-1017 and kimi-k3.1-pro, en arm 6/6 each).",
       "evidence": "Spec at the commit that adds F-26 §5 item 10.",
-      "blocked_by": "§3b PASS 2026-12-06. Review high FAIL on 321e9ec0: owner decision needed on English-mode 高德 lookups (language=en names fail the §77 Chinese name check, so planner stops never place); Swift tests not run (no toolchain on the PC, CI did not start)"
+      "blocked_by": "Row 27 device only. Owner 2026-12-13 keep Amap: planner lookups in Chinese (0c060ea); row 25 city names (8a45337); review high FAIL then medium re-check PASS; Trip tests 15/15, static gates PASS, Codemagic 0c060ea compiles"
     },
     {
       "id": "T-095g",
