@@ -24,7 +24,12 @@ struct AgentPackTests {
         let now = Dictionary(uniqueKeysWithValues: AgentSetup.combined().map { ($0.name, $0.text) })
         let chinese = now.keys.filter { !$0.contains(".en.") }
         #expect(Set(chinese) == Set(old.keys.filter { !$0.contains(".en.") }))
-        for name in chinese { #expect(now[name] == old[name], "\(name)") }
+        // F-09b §14 item 3 (T-031r, setup 16.3.0): the car tool descriptions were rewritten on purpose.
+        let stageC = ["control_climate", "control_seat", "control_window", "control_music", "play_music", "set_volume",
+                      "undo_last_change", "open_app", "place_call"]
+        for name in chinese where !stageC.contains(where: { name.hasSuffix(".\($0).description") }) {
+            #expect(now[name] == old[name], "\(name)")
+        }
         for s in AgentSetup.Settings.all where s.language == .zh {
             let names = Set(AgentSetup(s).parts.map(\.name))
             #expect(names.allSatisfy { old[$0] != nil }, "\(s.label)")

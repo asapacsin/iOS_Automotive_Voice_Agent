@@ -246,7 +246,9 @@ struct ITunesRetryTests {
     @Test("Row 4: play_music description and MUSIC_NOT_FOUND advice exactly as items 2 and 4")
     func texts() {
         let d = ToolCatalog.specs.first { $0.name == "play_music" }!.declaration.description
-        #expect(d == "按歌名、歌手、作品或模糊描述放歌（播放 iTunes 30 秒试听），如「梶浦由记的、空之境界里很燃的那首片头曲」「来点开车提神的」。先用你的知识确定是哪首，填 title/artist/album_or_work；先用你的知识确定一首具体的歌：title 填发行时的歌名原文（如 oblivious），artist 填演唱者（如 Kalafina）；不要把用户的原话填进 query。实在确定不了才只填 query 或 mood。只按返回的 now_playing 说在放什么；ok=false 如实说没放成。「不是这首」时再调用并填 exclude_title。无描述的「放首歌」用 control_music。")
+        // F-09b §14 item 3 (T-031r) rewrote it as purpose / when / parameters / result; item 2's rules stay.
+        for rule in ["title 填发行时的歌名原文", "artist 填演唱者", "不要把司机原话填进 query", "exclude_title",
+                     "control_music", "now_playing", "ok=false"] { #expect(d.contains(rule), "\(rule)") }
         // F-09b §13 item 6 (T-031o): the entry is may/must_not values; the retry rule is kept as `retry_with_title`.
         #expect(ToolFailureAdvice.forCode(.musicNotFound)?.contains("还没填 title 就先确定一首具体的歌，用歌名原文和演唱者再调用一次 play_music") == true)
         #expect(ToolFailureAdvice.forCode(.musicNotFound)?.contains("不要说正在播放") == true)

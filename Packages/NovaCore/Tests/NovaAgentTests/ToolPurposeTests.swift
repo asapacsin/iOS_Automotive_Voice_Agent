@@ -15,16 +15,12 @@ struct ToolPurposeTests {
 
     @Test("§18 row 1: window and climate begin with the purpose; the rest of the window text is Android's")
     func modelDeclarations() throws {
-        let windowHead = "控制车窗（模拟）。开窗能换入车外空气、散掉车内异味；关窗能隔绝噪音和车外空气。"
+        // F-09b §14 item 3 (T-031r): the iOS text replaces Android's; the purpose still comes first.
         let window = try #require(Self.model("control_window"))
-        let windowAndroid = try #require(Self.android("control_window"))
-        #expect(window.hasPrefix(windowHead))
-        #expect("控制车窗（模拟）。" + String(window.dropFirst(windowHead.count)) == windowAndroid)
-
-        let climateHead = "控制空调（模拟）。空调主要调节温度，风量让车内空气流动。"
+        #expect(window.hasPrefix("控制车窗（模拟）。用途：开窗换入车外空气、散掉车内异味；关窗隔绝噪音和车外空气"))
         let climate = try #require(Self.model("control_climate"))
-        #expect(climate.hasPrefix(climateHead))
-        #expect(climate.dropFirst(climateHead.count).hasPrefix("「打开/关闭空调」power_on/power_off；"))
+        #expect(climate.hasPrefix("控制空调（模拟）。用途："))
+        #expect(!climate.contains("「"))
         #expect(!window.contains("闷") && !climate.contains("闷") && !window.contains("虫") && !climate.contains("虫"))
     }
 

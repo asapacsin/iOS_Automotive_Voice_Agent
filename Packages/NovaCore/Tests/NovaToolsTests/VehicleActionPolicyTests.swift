@@ -63,9 +63,9 @@ struct VehicleActionPolicyTests {
         let climate = ToolCatalog.declarations.first { $0.name == "control_climate" }!
         #expect(!climate.description.contains("run_scenario"))
         #expect(!climate.description.contains("有点热"))
-        #expect(climate.description.contains("打开/关闭空调"))
+        #expect(climate.description.contains("power_on、power_off"))  // F-09b §14 item 3 (T-031r)
         let window = ToolCatalog.declarations.first { $0.name == "control_window" }!
-        #expect(window.description.contains("开窗能换入车外空气、散掉车内异味；关窗能隔绝噪音和车外空气。"))
+        #expect(window.description.contains("开窗换入车外空气、散掉车内异味；关窗隔绝噪音和车外空气"))
         for d in ToolCatalog.declarations { #expect(!d.description.contains("run_scenario")) }
         // F-09b §5 item 3: no rule says when to call get_vehicle_state.
         #expect(!ToolCatalog.vehicleStateSpec.declaration.description.contains("只在"))

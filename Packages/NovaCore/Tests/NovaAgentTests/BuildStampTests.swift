@@ -38,8 +38,9 @@ struct BuildStampTests {
                 #expect(text.count <= PersonaInstruction.maxBaseCharacters, "\(mode) \(search) \(text.count)")
             }
         }
-        #expect(ToolCatalog.volumeSpec.declaration.description.hasPrefix("司机说音量、声音大小、大声、小声、静音、最大声时一定调用。"))
-        #expect(ToolCatalog.volumeSpec.declaration.description.contains("。调 app 自己的音量（app 里的 0–10 档）。target："))
+        // F-09b §14 item 3 (T-031r): purpose / when / parameters / result; the trigger still comes first.
+        #expect(ToolCatalog.volumeSpec.declaration.description.hasPrefix("司机说到音量、大声、小声、静音或最大声时调用。"))
+        #expect(ToolCatalog.volumeSpec.declaration.description.contains("调 app 自己的音量（app 里的 0–10 档）"))
         #expect(!ToolCatalog.volumeSpec.declaration.description.contains("不是手机音量"))
     }
 }
