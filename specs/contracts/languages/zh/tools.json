@@ -1,7 +1,7 @@
 {
   "tool.checkTripPlan.description": "核对行程：算每天景点时间、开车时间、合计和预算，列出没找到的地点和没有酒店的晚上。不传参数就核对当前行程；传 days（和 set_trip_plan 一样的写法）就核对草稿，不保存。只给数字，不给建议，怎么改你自己决定。",
   "tool.chooseNavigationOption.description": "选屏幕上的候选地点（等同点选），或导航中换路线。何时用：屏幕上有候选列表或导航中有别的路线，司机做了选择。参数只填一个：index 是第几项；name 选名字匹配的那项；preference 选 nearest（最近的候选），导航中选 fastest、shortest、no_toll、fewest_lights 或 recommended；你问过要不要换路线、司机答应时，preference 填上次结果的 offer_preference。选好地点后直接开始导航。结果：navigation_started 说已开始导航；route_changed 按 next 说换成了哪条和大约几分钟；route_unchanged 说现在走的就是这条；ok=false 按 error：OUT_OF_RANGE 没有这一项，NO_OPTIONS_ON_SCREEN 没有可选列表或没有别的路线，OPTIONS_NOT_READY 还在计算，AMBIGUOUS 有多个匹配请说第几个，OPTIONS_STALE 列表过期请重说，CONFIRM_CANDIDATE 问是不是 candidate_position 那项。",
-  "tool.controlClimate.description": "控制空调（模拟）。用途：开关空调、设定或升降温度、设定或增减风量，以及读取空调状态。何时用：司机要改车内温度或风量，或问现在空调怎样；司机只是说感受时，由你按系统消息里的车内状态判断要不要调、调哪一项。参数：action 选 power_on、power_off、set_temperature、adjust_temperature、set_fan、adjust_fan、get_state；value 见其说明，相对调节用 adjust_* 并只填变化量，不要自己推算目标温度。结果：temperature_c、fan_level、power_on 是调完后的真实状态，只按它们说；ok=false 时如实说没成功。",
+  "tool.controlClimate.description": "控制空调（模拟）。用途：开关空调、设定或升降温度、设定或增减风量，以及读取空调状态。何时用：司机要改车内温度或风量，或问现在空调怎样；司机说觉得热或冷，就是要你调：直接调一档（温度往相反方向调 1 度），不要先问；空气不好时调风量。参数：action 选 power_on、power_off、set_temperature、adjust_temperature、set_fan、adjust_fan、get_state；value 见其说明，相对调节用 adjust_* 并只填变化量，不要自己推算目标温度。结果：temperature_c、fan_level、power_on 是调完后的真实状态，只按它们说；ok=false 时如实说没成功。",
   "tool.controlClimate.valueField": "set_temperature: 16-32 摄氏度；set_fan: 0-7 档；adjust_*: 变化量，默认 1",
   "tool.controlMusic.actionField": "play=播放；stop=停止",
   "tool.controlMusic.description": "内置音乐播放器的开关。用途：action=play 开始放音乐，action=stop 停止。何时用：司机只要有音乐或不要音乐，没说具体哪首；要某首歌、某位歌手或某种风格时用 play_music。结果：按返回的状态说放了还是停了。",
