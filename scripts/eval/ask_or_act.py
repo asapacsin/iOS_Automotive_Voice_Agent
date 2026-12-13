@@ -33,6 +33,16 @@ sleep = time.sleep
 
 # Fixed results for the tools the cases reach; anything else gets {"ok": true}.
 FAKE = {
+    # F-09b §14E (T-031t): stage E tools; candidates carry the place_id offer_choices takes.
+    "find_rest_stop": {"ok": True, "source": "nearby", "places": [
+        {"place_id": "B0FFG1", "name": "瑞幸咖啡(香洲店)", "km": 1.2, "minutes": 4},
+        {"place_id": "B0FFG2", "name": "星巴克(拱北店)", "km": 2.5, "minutes": 7}]},
+    "suggest_destinations": {"ok": True, "places": [
+        {"place_id": "dest_qingyuan", "name": "清远", "drive_minutes": 150, "tags": ["亲子", "温泉"]},
+        {"place_id": "dest_yangjiang", "name": "阳江", "drive_minutes": 170, "tags": ["海边", "亲子"]},
+        {"place_id": "dest_zhaoqing", "name": "肇庆", "drive_minutes": 140, "tags": ["山水"]}]},
+    "offer_choices": {"ok": True, "shown": True, "status": "waiting_for_pick",
+                      "next": "选项已显示在屏幕上，等司机选。"},
     "navigate_to": {"ok": True, "options": [{"index": 1, "name": "瑞幸咖啡(香洲店)", "km": 1.2},
                                             {"index": 2, "name": "星巴克(拱北店)", "km": 2.5},
                                             {"index": 3, "name": "麦咖啡(吉大店)", "km": 3.1}],
@@ -152,7 +162,7 @@ def run_case(case: dict, setup: dict, model: str, key: str, budget: Budget, read
                 picking = picking or c["name"] in PICKING
                 responses.append({"functionResponse": {"name": c["name"], "response": FAKE.get(c["name"], {"ok": True})}})
             contents.append({"role": "user", "parts": responses})
-        was_asked = asked(text)
+        was_asked = asked(text) or "offer_choices" in tools
         out.append({"said": turn["said"], "tools": tools, "asked": was_asked, "reply": text.strip(),
                     "failure": score(turn["expect"], tools, was_asked, picking, read_only)})
         if out[-1]["failure"]:

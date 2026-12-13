@@ -12,7 +12,9 @@ public enum AskOrActEval {
 
     /// Tools that only read: allowed in a turn where the driver has not decided.
     public static let readOnly: Set<String> = ["get_vehicle_state", "query_live_info", "web_search",
-                                                     "google_search", "describe_camera_view"]
+                                                     "google_search", "describe_camera_view",
+                                                     // F-09b §14E (T-031t): they show nothing and start nothing.
+                                                     "find_rest_stop", "suggest_destinations", "offer_choices"]
 
     /// What one driver turn expects of her.
     public enum Expect: Sendable, Hashable {
