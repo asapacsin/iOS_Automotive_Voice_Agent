@@ -1908,7 +1908,10 @@ final class AgentRuntime {
         let picker = QwenPlacePicker(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })
         // §52 item 11 (T-040zd): `photon try=` lines (try number, reason, ms; no place text, I-8) to the log and record.
         let photon = PhotonPlaceSearch(language: language, log: tripLine)
-        let planner = TripPlanner(search: web, navigation: navigation, origin: routeOrigin, clock: navigationClock, picker: picker,
+        // F-26 §5 item 10 (T-095f, owner 2026-12-13 "keep Amap"): the planner's lookups ask 高德 in Chinese in every
+        // app language, so its Chinese `query` passes the trip name check; language=en names would fail it.
+        let tripWeb = AmapWebClient(key: amapKey, language: .zh)
+        let planner = TripPlanner(search: tripWeb, navigation: navigation, origin: routeOrigin, clock: navigationClock, picker: picker,
                                   files: AppTripFiles(), onLine: tripLine,
                                   onChange: { list in Task { @MainActor in model.tripList = list } },
                                   onPlans: { plans in Task { @MainActor in model.tripPlans = plans } },

@@ -291,7 +291,11 @@ everything the app shows or says by itself.
       `location`; with neither it stays unlocated (marked as today), never searched by the English `name`. Event
       linking (F-15b §66) compares `event.title`, which stays as the events list wrote it.
     - **The card** shows the planner's English `name` as its title, and the map's name under it as the source gives it
-      in English (item 9).
+      (item 9).
+    - **高德 stays Chinese for trip lookups (owner 2026-12-13, "keep Amap").** The planner's place lookups ask 高德 without
+      `language=en` in every app language: with English names the trip name check (Chinese `query` vs found name)
+      dropped every result (review of 321e9ec0). A stop found by 高德 shows its Chinese map name under the English
+      title; Photon results keep their English name.
     - **The card intro** asks 「Tell me about <name>, <city>」 (city left out as today) instead of
       「介绍一下<城市><名字>」, so Tavily's answer comes back in English. With the Qwen search only this query changes;
       its system text is under the owner rule of 2026-11-05 and is not touched.
@@ -330,7 +334,7 @@ everything the app shows or says by itself.
 | 20 | Device: back to 中文 | Everything as before this spec; 你好小诺 and 别说了 work | D |
 | 21 | Source tree | `InfoPlist.xcstrings` has `zh-Hans` and `en` for the four usage descriptions; `project.yml` keeps each `INFOPLIST_KEY_` with the `zh-Hans` text (amended 2026-12-02: iOS needs the key in Info.plist itself; the catalog only localizes it) | gate |
 | 22 | PC, before the build: `qwen-audio-3.1-realtime-flash` with the chosen English voice | Connects; an English text turn is answered in English speech | PC |
-| 23 | English mode, a planner sight `{"name": "Ruins of St. Paul's", "query": "大三巴牌坊"}` | Looked up as 大三巴牌坊; card title 「Ruins of St. Paul's」, map name as the source gives it in English (「Ruins of St. Paul」 from Photon) | unit |
+| 23 | English mode, a planner sight `{"name": "Ruins of St. Paul's", "query": "大三巴牌坊"}` | Looked up as 大三巴牌坊; card title 「Ruins of St. Paul's」, map name as the source gives it (「Ruins of St. Paul」 from Photon; 高德 gives 「大三巴牌坊」) | unit |
 | 24 | English mode, a planner sight with an English `name` and no `location` or `query` | Not searched; stays unlocated | unit |
 | 25 | English mode, card intro for 「Ruins of St. Paul's」 in 澳门 | Query 「Tell me about Ruins of St. Paul's, Macau」 | unit |
 | 26 | Device, English, with Gemini and with Qwen-Audio: 「How long until we arrive?」 | Answered in natural English speech by each voice model | D |
