@@ -1196,7 +1196,7 @@
       "action": "F-27 §4 item 2, §5 item 2 (owner 2026-12-06: no text in code): every shown, spoken or model text read through the run's pack; check_pack_global.py baseline (pack, punct, english) empty.",
       "depends_on": ["T-096e", "T-096f"],
       "notes": "Owner 2026-12-06: 已查 (events progress) shown in English mode; about 150 LanguagePack.zh call sites in Sources/App.",
-      "evidence": ["99348eb, 523702d: gates PASS, baseline empty; high review FAIL fixed, re-check PASS; App build on Codemagic pending"]
+      "evidence": ["99348eb, 523702d: gates PASS, baseline empty; high review FAIL fixed, re-check PASS; App build verified on Codemagic (build 6b1e476b, 41a9fa8)"]
     },
     {
       "id": "T-096h",
