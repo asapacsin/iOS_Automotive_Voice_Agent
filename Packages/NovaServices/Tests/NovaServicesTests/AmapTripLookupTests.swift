@@ -45,6 +45,33 @@ struct AmapEnglishTripLookupTests {
         #expect(z.languages == [nil] && zhPlaces.first?.searchName == nil)
     }
 
+    @Test("English mode: the twin's status tag, Macau province and adcode are kept; (Closed) dropped; SAR check passes")
+    func twinMetadata() async throws {
+        let t = LanguageTransport(
+            zh: #"{"status":"1","info":"OK","pois":[{"id":"M1","name":"大三巴牌坊(暂停开放)","location":"113.54,22.20","adcode":[],"pname":"澳门特别行政区","cityname":"澳门特别行政区"}]}"#,
+            en: #"{"status":"1","info":"OK","pois":[{"id":"M1","name":"Ruins of St. Paul(Closed)","location":"113.54,22.20","adcode":[],"pname":"Macao Special Administrative Region","cityname":"Macao"}]}"#)
+        let p = try #require(try await AmapWebClient(key: { "k" }, transport: t, language: .en).textInfo("大三巴牌坊", city: nil, cityLimit: false).first)
+        #expect(p.name == "Ruins of St. Paul" && p.searchName == "大三巴牌坊" && p.mapStatus == "暂停开放")
+        #expect(p.province == "澳门特别行政区" && SpecialRegion.keptBy(p) != nil)
+    }
+
+    @Test("English mode: an English answer with no places or no twins keeps the Chinese places; a refusal too")
+    func emptyJoin() async throws {
+        for en in [#"{"status":"1","info":"OK","pois":[]}"#, #"{"status":"1","info":"OK","pois":[{"id":"X","name":"Other","location":"1,1"}]}"#,
+                   #"{"status":"0","info":"CUQPS_HAS_EXCEEDED_THE_LIMIT","infocode":"10021"}"#] {
+            let t = LanguageTransport(zh: Self.zh, en: en)
+            let places = try await AmapWebClient(key: { "k" }, transport: t, language: .en).textInfo("故宫博物院", city: nil, cityLimit: false)
+            #expect(places.map(\.name) == ["故宫博物院", "故宫-午门"], "\(en)")
+        }
+    }
+
+    @Test("splittingStatus splits a tagged searchName and keeps it")
+    func splitSearchName() {
+        let p = Place(id: "1", name: "Ruins", address: nil, coordinate: GeoCoordinate(latitude: 22.2, longitude: 113.5, datum: .gcj02),
+                      distanceMeters: nil, searchName: "大三巴牌坊(暂停开放)").splittingStatus()
+        #expect(p.searchName == "大三巴牌坊" && p.mapStatus == "暂停开放" && p.name == "Ruins")
+    }
+
     @Test("English mode: a refusal comes from the Chinese answer, with its info, and no English request")
     func refusal() async {
         let t = LanguageTransport(zh: #"{"status":"0","info":"USER_ABROAD_DAILY_QUERY_OVER_LIMIT","infocode":"10045"}"#, en: Self.en)

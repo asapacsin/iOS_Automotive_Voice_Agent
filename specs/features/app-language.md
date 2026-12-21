@@ -295,8 +295,10 @@ everything the app shows or says by itself.
       was the same in both answers 27/27). An English-mode trip lookup (`textInfo`) asks `/v3/place/text` without
       `language` first; that answer decides found, refused (`info`) and the name check. When it found places, the same
       request with `language=en` follows: each English place keeps the Chinese name of the same id as its `searchName`
-      and is checked by it; an English place with no twin is left out; with no English answer the Chinese places are
-      used as found. Two calls per English lookup; Chinese mode unchanged. For `textInfo` (trip lookups only) this replaces F-27 §4 item 4's
+      and is checked by it; everything else (coordinate, city, province, adcode, status tag) is the twin's, only the
+      shown name and address are English (a trailing bracket such as 「(Closed)」 is dropped when the twin has a status
+      tag); an English place with no twin is left out; with no English answer, a refusal, or no twin at all the
+      Chinese places are used as found. The second call is not paced separately (F-15b §68 counts lookups). Two calls per English lookup; Chinese mode unchanged. For `textInfo` (trip lookups only) this replaces F-27 §4 item 4's
       keyword-as-search rule: each place keeps its own map name, with one result or several. `Place.splittingStatus`
       splits 高德's status tag from that name too and keeps it.
     - **The card** shows the planner's English `name` as its title, and the map's name under it as the source gives it

@@ -75,14 +75,32 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
         guard let english = try? await fetch("/v3/place/text", query), english["status"] as? String == "1" else {
             return local
         }
-        return Self.joined(english: Self.places(english), local: local)
+        let joined = Self.joined(english: Self.places(english), local: local)
+        return joined.isEmpty ? local : joined
     }
 
-    /// F-26 §5 item 10 (amap-poc): the English places in their order, each with the map name of the same id as its
-    /// `searchName`; a place with no twin in the map's answer is left out (it was never name-checked).
+    /// F-26 §5 item 10 (amap-poc): the English places in their order, each built on the map's answer for the same id
+    /// (coordinate, city, province, adcode, kind and status tag stay the map's, which the trip checks read); only
+    /// the shown name and address are English, and the map's name is its `searchName`. A place with no twin is left
+    /// out. With a status tag on the twin, a trailing bracket on the English name (「(Closed)」) is dropped too.
     static func joined(english: [Place], local: [Place]) -> [Place] {
-        let names = Dictionary(local.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
-        return english.compactMap { place in names[place.id].map { place.with(search: $0) } }
+        let twins = Dictionary(local.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return english.compactMap { en in
+            guard let zh = twins[en.id] else { return nil }
+            let name = zh.mapStatus == nil ? en.name : Self.droppingBracket(en.name)
+            return Place(id: zh.id, name: name, address: en.address ?? zh.address, coordinate: zh.coordinate,
+                         distanceMeters: zh.distanceMeters, openingHours: zh.openingHours, phone: zh.phone,
+                         city: zh.city, district: zh.district, photoURL: zh.photoURL, countryCode: zh.countryCode,
+                         kind: zh.kind, adcode: zh.adcode, province: zh.province, mapStatus: zh.mapStatus,
+                         searchName: zh.name)
+        }
+    }
+
+    static func droppingBracket(_ name: String) -> String {
+        let t = name.trimmingCharacters(in: .whitespaces)
+        guard t.last == ")", let open = t.lastIndex(of: "(") else { return name }
+        let rest = t[..<open].trimmingCharacters(in: .whitespaces)
+        return rest.isEmpty ? name : rest
     }
 
     /// F-27 §4 item 4 (T-096g review): a named search in English mode (`language=en` names) keeps the keyword sent as
