@@ -55,6 +55,16 @@ struct AmapEnglishTripLookupTests {
         #expect(p.province == "澳门特别行政区" && SpecialRegion.keptBy(p) != nil)
     }
 
+    @Test("English mode: a status tag on the twin does not drop an English branch bracket that has no status")
+    func branchKept() {
+        let at = GeoCoordinate(latitude: 22.2, longitude: 113.5, datum: .gcj02)
+        let zh = Place(id: "H", name: "海底捞火锅(扬名广场店)", address: nil, coordinate: at, distanceMeters: nil, mapStatus: "暂停营业")
+        let en = Place(id: "H", name: "Haidilao (Yangming Branch)", address: nil, coordinate: at, distanceMeters: nil)
+        #expect(AmapWebClient.joined(english: [en], local: [zh]).first?.name == "Haidilao (Yangming Branch)")
+        let en2 = Place(id: "H", name: "Haidilao (Yangming Branch)(Closed)", address: nil, coordinate: at, distanceMeters: nil)
+        #expect(AmapWebClient.joined(english: [en2], local: [zh]).first?.name == "Haidilao (Yangming Branch)")
+    }
+
     @Test("English mode: an English answer with no places or no twins keeps the Chinese places; a refusal too")
     func emptyJoin() async throws {
         for en in [#"{"status":"1","info":"OK","pois":[]}"#, #"{"status":"1","info":"OK","pois":[{"id":"X","name":"Other","location":"1,1"}]}"#,

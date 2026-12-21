@@ -87,7 +87,10 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
         let twins = Dictionary(local.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         return english.compactMap { en in
             guard let zh = twins[en.id] else { return nil }
-            let name = zh.mapStatus == nil ? en.name : Self.droppingBracket(en.name)
+            // The English name loses its last bracket only when it has more brackets than the twin's split name (the
+            // status tag's own), so 「Haidilao (Yangming Branch)」 keeps its branch.
+            let brackets = { (t: String) in t.filter { $0 == "(" || $0 == "（" }.count }  // T-096i: reads 高德 names, never shown
+            let name = zh.mapStatus != nil && brackets(en.name) > brackets(zh.name) ? Self.droppingBracket(en.name) : en.name
             return Place(id: zh.id, name: name, address: en.address ?? zh.address, coordinate: zh.coordinate,
                          distanceMeters: zh.distanceMeters, openingHours: zh.openingHours, phone: zh.phone,
                          city: zh.city, district: zh.district, photoURL: zh.photoURL, countryCode: zh.countryCode,

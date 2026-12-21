@@ -297,7 +297,7 @@ everything the app shows or says by itself.
       request with `language=en` follows: each English place keeps the Chinese name of the same id as its `searchName`
       and is checked by it; everything else (coordinate, city, province, adcode, status tag) is the twin's, only the
       shown name and address are English (a trailing bracket such as 「(Closed)」 is dropped when the twin has a status
-      tag); an English place with no twin is left out; with no English answer, a refusal, or no twin at all the
+      tag and the English name has more brackets than the twin's split name); an English place with no twin is left out; with no English answer, a refusal, or no twin at all the
       Chinese places are used as found. The second call is not paced separately (F-15b §68 counts lookups). Two calls per English lookup; Chinese mode unchanged. For `textInfo` (trip lookups only) this replaces F-27 §4 item 4's
       keyword-as-search rule: each place keeps its own map name, with one result or several. `Place.splittingStatus`
       splits 高德's status tag from that name too and keeps it.
