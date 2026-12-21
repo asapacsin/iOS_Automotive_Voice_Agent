@@ -2886,8 +2886,10 @@ public actor TripPlanner: ToolExecutor {
         func named(_ name: String, _ places: [Place]) -> [Place] {
             let asked = compare[name] ?? name
             // §77 owner decision 2 (2026-11-30): a near-word result (「…附近」) is never kept, whatever its score.
-            let places = places.filter { TripSar.nearOK(asked: asked, found: $0.name) }
-            let best = TripSar.best(asked: asked, among: places.map(\.name))
+            // F-26 §5 item 10 (amap-poc): compared with the map's own name (`searchName`, English mode), not the
+            // English one shown.
+            let places = places.filter { TripSar.nearOK(asked: asked, found: $0.searchName ?? $0.name) }
+            let best = TripSar.best(asked: asked, among: places.map { $0.searchName ?? $0.name })
             let kept = best.flatMap { $0.score >= threshold ? places[$0.index] : nil }
             log("trip lookup query=\(name) best=\(kept?.name ?? "none") score=" + String(format: "%.2f", best?.score ?? 0))
             return kept.map { [$0] } ?? []

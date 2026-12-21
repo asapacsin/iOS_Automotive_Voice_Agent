@@ -52,15 +52,19 @@ struct PhotonPlaceNameTests {
 
 @Suite("T-096g review: 高德 English text search names a place's search only when it found one")
 struct AmapEnglishSearchNameTests {
-    @Test("T-096g review: several results keep no shared search key; one result keeps the keyword")
+    @Test("T-096g review, amap-poc: each English result keeps the map's own name of the same id as its search")
     func searchName() async throws {
-        let t = StubTransport()
-        t.body = Data(#"{"status":"1","info":"OK","pois":[{"id":"S1","name":"Starbucks (Lianhua Road)","location":"113.55,22.25"},{"id":"S2","name":"Starbucks (Jida)","location":"113.56,22.26"}]}"#.utf8)
-        let client = AmapWebClient(key: { "k" }, transport: t, language: .en)
-        let several = try await client.textInfo("星巴克", city: "珠海", cityLimit: true)
-        #expect(several.count == 2 && several.allSatisfy { $0.searchName == nil })
-        t.body = Data(#"{"status":"1","info":"OK","pois":[{"id":"H1","name":"Zhuhai Huafa Mall","location":"113.53,22.23"}]}"#.utf8)
-        let one = try await client.textInfo("华发商都", city: "珠海", cityLimit: true)
-        #expect(one.first?.placeName == PlaceName(display: "Zhuhai Huafa Mall", search: "华发商都"))
+        // amap-poc (F-26 §5 item 10): `textInfo` asks without `language` first; each English place takes the Chinese
+        // name of its id, so several results each keep their own map name (not a shared keyword).
+        let t = LanguageTransport(
+            zh: #"{"status":"1","info":"OK","pois":[{"id":"S1","name":"星巴克(莲花路店)","location":"113.55,22.25"},{"id":"S2","name":"星巴克(吉大店)","location":"113.56,22.26"}]}"#,
+            en: #"{"status":"1","info":"OK","pois":[{"id":"S1","name":"Starbucks (Lianhua Road)","location":"113.55,22.25"},{"id":"S2","name":"Starbucks (Jida)","location":"113.56,22.26"}]}"#)
+        let several = try await AmapWebClient(key: { "k" }, transport: t, language: .en).textInfo("星巴克", city: "珠海", cityLimit: true)
+        #expect(several.map(\.searchName) == ["星巴克(莲花路店)", "星巴克(吉大店)"])
+        let h = LanguageTransport(
+            zh: #"{"status":"1","info":"OK","pois":[{"id":"H1","name":"珠海华发商都","location":"113.53,22.23"}]}"#,
+            en: #"{"status":"1","info":"OK","pois":[{"id":"H1","name":"Zhuhai Huafa Mall","location":"113.53,22.23"}]}"#)
+        let one = try await AmapWebClient(key: { "k" }, transport: h, language: .en).textInfo("华发商都", city: "珠海", cityLimit: true)
+        #expect(one.first?.placeName == PlaceName(display: "Zhuhai Huafa Mall", search: "珠海华发商都"))
     }
 }
