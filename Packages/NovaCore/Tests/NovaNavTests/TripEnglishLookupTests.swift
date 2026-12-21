@@ -75,4 +75,27 @@ struct TripEnglishLookupTests {
         _ = await rig.run(planCall())
         #expect(search.asked.contains("珠海渔女"), "\(search.asked)")
     }
+
+    @Test("amap-poc F-26 item 10: an English map name is name-checked by the map's own name of the same id and placed")
+    func englishNameCheckedByMapName() async {
+        let sight: JSONValue = ["name": "The Palace Museum", "location": "故宫博物院", "query": "故宫博物院", "city": "北京市", "minutes": 120]
+        let english = mapPlace("The Palace Museum", 39.91, city: "北京市").with(search: "故宫博物院")
+        let search = AmapLookupSearch(["北京市|故宫博物院": [english]])
+        let rig = await LookupRig([plannerAnswer([[sight]]), plannerAnswer([[sight]])], search: search, language: .en)
+        _ = await rig.run(planCall())
+        let stop = await rig.planner.currentPlan.allStops.first?.stop
+        #expect(stop?.placed == true, "\(String(describing: stop))")
+        #expect(stop?.place.name == "The Palace Museum")
+        #expect(!rig.line("trip lookup query=故宫博物院 best=The Palace Museum score=1.00").isEmpty)
+    }
+
+    @Test("amap-poc F-26 item 10: without the map's own name an English name still fails the check (the old blocker)")
+    func englishNameWithoutMapNameFails() async {
+        let sight: JSONValue = ["name": "The Palace Museum", "location": "故宫博物院", "query": "故宫博物院", "city": "北京市", "minutes": 120]
+        let search = AmapLookupSearch(["北京市|故宫博物院": [mapPlace("The Palace Museum", 39.91, city: "北京市")]])
+        let rig = await LookupRig([plannerAnswer([[sight]]), plannerAnswer([[sight]])], search: search, language: .en)
+        _ = await rig.run(planCall())
+        let stop = await rig.planner.currentPlan.allStops.first?.stop
+        #expect(stop.map { !$0.placed } ?? true, "\(String(describing: stop))")
+    }
 }

@@ -57,16 +57,53 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
             query["city"] = city
             if cityLimit { query["citylimit"] = "true" }
         }
+        // F-26 §5 item 10 (amap-poc): in English mode the map's own (Chinese) answer comes first; it decides found,
+        // refused and the trip name check.
         let body: [String: Any]
         do {
-            body = try await fetch("/v3/place/text", query)
+            body = try await fetch("/v3/place/text", query, localNames: language == .en)
         } catch let error as AmapWebError {
             throw AmapWebFailure(error, info: nil)
         }
         guard body["status"] as? String == "1" else {
             throw AmapWebFailure(Self.error(infocode: body["infocode"] as? String), info: body["info"] as? String)
         }
-        return named(Self.places(body), keywords)
+        let local = Self.places(body)
+        guard language == .en, !local.isEmpty else { return named(local, keywords) }
+        // Then the English answer of the same request: each place shown by its English name, with the map's own name
+        // of the same 高德 id as its `searchName`. No English answer (error, refusal): the map's own names as found.
+        guard let english = try? await fetch("/v3/place/text", query), english["status"] as? String == "1" else {
+            return local
+        }
+        let joined = Self.joined(english: Self.places(english), local: local)
+        return joined.isEmpty ? local : joined
+    }
+
+    /// F-26 §5 item 10 (amap-poc): the English places in their order, each built on the map's answer for the same id
+    /// (coordinate, city, province, adcode, kind and status tag stay the map's, which the trip checks read); only
+    /// the shown name and address are English, and the map's name is its `searchName`. A place with no twin is left
+    /// out. With a status tag on the twin, a trailing bracket on the English name (「(Closed)」) is dropped too.
+    static func joined(english: [Place], local: [Place]) -> [Place] {
+        let twins = Dictionary(local.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return english.compactMap { en in
+            guard let zh = twins[en.id] else { return nil }
+            // The English name loses its last bracket only when it has more brackets than the twin's split name (the
+            // status tag's own), so 「Haidilao (Yangming Branch)」 keeps its branch.
+            let brackets = { (t: String) in t.filter { $0 == "(" || $0 == "（" }.count }  // T-096i: reads 高德 names, never shown
+            let name = zh.mapStatus != nil && brackets(en.name) > brackets(zh.name) ? Self.droppingBracket(en.name) : en.name
+            return Place(id: zh.id, name: name, address: en.address ?? zh.address, coordinate: zh.coordinate,
+                         distanceMeters: zh.distanceMeters, openingHours: zh.openingHours, phone: zh.phone,
+                         city: zh.city, district: zh.district, photoURL: zh.photoURL, countryCode: zh.countryCode,
+                         kind: zh.kind, adcode: zh.adcode, province: zh.province, mapStatus: zh.mapStatus,
+                         searchName: zh.name)
+        }
+    }
+
+    static func droppingBracket(_ name: String) -> String {
+        let t = name.trimmingCharacters(in: .whitespaces)
+        guard t.last == ")", let open = t.lastIndex(of: "(") else { return name }
+        let rest = t[..<open].trimmingCharacters(in: .whitespaces)
+        return rest.isEmpty ? name : rest
     }
 
     /// F-27 §4 item 4 (T-096g review): a named search in English mode (`language=en` names) keeps the keyword sent as
@@ -192,12 +229,13 @@ public struct AmapWebClient: PlaceInfoSearch, ReverseGeocoder, PlaceLookup, Driv
     }
 
     /// The JSON body, whatever its `status`; transport and parse errors as `AmapWebError`.
-    private func fetch(_ path: String, _ query: [String: String]) async throws -> [String: Any] {
+    /// `localNames`: no `language` whatever the app language (F-26 §5 item 10, the map's own names).
+    private func fetch(_ path: String, _ query: [String: String], localNames: Bool = false) async throws -> [String: Any] {
         guard let key = key(), !key.isEmpty else { throw AmapWebError.keyMissing }
         var query = query
         // F-27 §3 (T-096f): the pack's `amap.language`, sent when it is not Amap's own default.
         let amapLanguage = LanguagePack.of(language).amap.language
-        if amapLanguage != Self.defaultLanguage, Self.englishPaths.contains(path) { query["language"] = amapLanguage }
+        if !localNames, amapLanguage != Self.defaultLanguage, Self.englishPaths.contains(path) { query["language"] = amapLanguage }
         var components = URLComponents(string: Self.host + path)!
         components.queryItems = (query.merging(["key": key, "output": "JSON"]) { a, _ in a })
             .sorted { $0.key < $1.key }

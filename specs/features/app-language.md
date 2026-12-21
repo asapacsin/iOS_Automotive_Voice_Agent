@@ -290,6 +290,17 @@ everything the app shows or says by itself.
     - **Lookups never use an English name.** In English mode a sight or stay is looked up by its `query`, then its
       `location`; with neither it stays unlocated (marked as today), never searched by the English `name`. Event
       linking (F-15b §66) compares `event.title`, which stays as the events list wrote it.
+    - **The name check reads the map's own name** (amap-poc, 2026-12-13, `specs/records/amap-poc/amap_english_poc.md`:
+      with `language=en` the F-15b §77 check passed 0/27, on the Chinese name of the same 高德 id 27/27; the top place
+      was the same in both answers 27/27). An English-mode trip lookup (`textInfo`) asks `/v3/place/text` without
+      `language` first; that answer decides found, refused (`info`) and the name check. When it found places, the same
+      request with `language=en` follows: each English place keeps the Chinese name of the same id as its `searchName`
+      and is checked by it; everything else (coordinate, city, province, adcode, status tag) is the twin's, only the
+      shown name and address are English (a trailing bracket such as 「(Closed)」 is dropped when the twin has a status
+      tag and the English name has more brackets than the twin's split name); an English place with no twin is left out; with no English answer, a refusal, or no twin at all the
+      Chinese places are used as found. The second call is not paced separately (F-15b §68 counts lookups). Two calls per English lookup; Chinese mode unchanged. For `textInfo` (trip lookups only) this replaces F-27 §4 item 4's
+      keyword-as-search rule: each place keeps its own map name, with one result or several. `Place.splittingStatus`
+      splits 高德's status tag from that name too and keeps it.
     - **The card** shows the planner's English `name` as its title, and the map's name under it as the source gives it
       in English (item 9).
     - **The card intro** asks 「Tell me about <name>, <city>」 (city left out as today) instead of

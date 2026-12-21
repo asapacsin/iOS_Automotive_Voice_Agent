@@ -331,10 +331,13 @@ extension Place {
     /// §75 item 1: the same place with its status tag split from the name (unchanged without one, or once split).
     public func splittingStatus() -> Place {
         let (n, status) = Self.splitStatus(name)
-        guard let status else { return self }
+        // amap-poc: the map's own name (English mode) loses its tag too, and is kept.
+        let (search, searchStatus) = searchName.map(Self.splitStatus) ?? (nil, nil)
+        guard status != nil || searchStatus != nil else { return self }
         return Place(id: id, name: n, address: address, coordinate: coordinate, distanceMeters: distanceMeters,
                      openingHours: openingHours, phone: phone, city: city, district: district, photoURL: photoURL,
-                     countryCode: countryCode, kind: kind, adcode: adcode, province: province, mapStatus: mapStatus ?? status)
+                     countryCode: countryCode, kind: kind, adcode: adcode, province: province,
+                     mapStatus: mapStatus ?? status ?? searchStatus, searchName: search)
     }
 }
 
