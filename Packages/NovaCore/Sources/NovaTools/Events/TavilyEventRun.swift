@@ -233,6 +233,7 @@ public enum EventFacts {
     public struct Excerpt: Sendable, Hashable {
         public let source: Int
         public let windows: [String]
+        // T-096i: model input layout (F-18 §46 excerpts), no words; never shown or spoken.
         public var text: String { windows.joined(separator: " … ") }
     }
 
@@ -357,6 +358,7 @@ public enum EventFacts {
     /// §46 item 6 / item 0 row 6: the hour is sure.
     public static func hourSure(_ a: Answer, excerpts: [Excerpt]) -> Bool {
         guard let (h, m) = clock(a.startTime), quoted(a.timeQuote, source: a.timeSource, in: excerpts) else { return false }
+        // T-096i: understanding only: a full-width colon in a quoted hour, matched.
         let q = Array(EventText.norm(a.timeQuote).replacingOccurrences(of: "：", with: ":"))
         let mm = m < 10 ? "0\(m)" : "\(m)"
         for form in ["\(h):\(mm)", (h < 10 ? "0\(h)" : "\(h)") + ":\(mm)"] where !EventDates.matches(form, in: q).isEmpty {
@@ -379,6 +381,7 @@ public struct TavilyEventRun: EventSearching {
     /// F-27 T-096d: the pack's `prompt.eventsExtract` and `prompt.eventsTavilyShape`.
     public static func shape(_ pack: LanguagePack = .zh) -> String { pack.prompt.eventsTavilyShape }
     public static func system(_ r: EventRequest, pack: LanguagePack = .zh) -> String {
+        // T-096i: model input field names the pack prompt refers to (F-18 §46 item 3), not prose.
         "\(pack.prompt.eventsExtract)\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
     }
     public static let extractLimit = NovaDuration.seconds(60)
@@ -438,6 +441,7 @@ public struct TavilyEventRun: EventSearching {
         var seen = Set<String>()
         let hits = results.flatMap(\.hits).filter { !$0.url.isEmpty && seen.insert($0.url).inserted }
         let text = hits.enumerated().map { i, h in
+            // T-096i: model input result layout (F-18 §42 row 70), no words.
             "[\(i + 1)] \(h.date) \(h.title) — \(String(h.snippet.prefix(EventSearchRun.snippetChars))) (\(h.url))"
         }.joined(separator: "\n")
         return (text, hits)

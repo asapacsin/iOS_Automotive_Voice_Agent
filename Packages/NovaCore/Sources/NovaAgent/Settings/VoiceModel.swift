@@ -12,12 +12,6 @@ public enum VoiceModel: String, Sendable, Hashable, CaseIterable {
 
     public static let settingsKey = SettingsKey.voiceModel
     public static let `default` = VoiceModel.geminiLive
-    /// Item 1: the row says a change applies from the next connect.
-    public static let nextConnectNote = LanguagePack.zh.settings.appliesNextConnection
-    /// Item 1: why a Qwen choice is shown disabled.
-    public static let qwenKeyMissingMessage = LanguagePack.zh.settings.firstEnterABailian
-    // T-096i left: the two zh statics above stay for the App's VoiceModelSection until it passes its pack.
-
     /// Item 1 in the run's pack (F-27 §4 item 2, T-096i).
     public static func nextConnectNote(pack: LanguagePack) -> String { pack.settings.appliesNextConnection }
 
@@ -45,11 +39,6 @@ public enum VoiceModel: String, Sendable, Hashable, CaseIterable {
     /// Item 1 (T-016r): Gemini always; a Qwen choice only with the 百炼 key saved (no API Host is used or needed).
     public func isAvailable(qwenKeySaved: Bool) -> Bool {
         !isQwen || qwenKeySaved
-    }
-
-    /// The disabled row's text, or nil when the choice can be picked.
-    public func disabledReason(qwenKeySaved: Bool) -> String? {
-        isAvailable(qwenKeySaved: qwenKeySaved) ? nil : Self.qwenKeyMissingMessage
     }
 
     /// The disabled row's text in the run's pack, or nil when the choice can be picked (T-096i).

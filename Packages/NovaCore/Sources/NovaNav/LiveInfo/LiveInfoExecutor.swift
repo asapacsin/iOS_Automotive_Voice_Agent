@@ -55,7 +55,7 @@ public struct LiveInfoExecutor: ToolExecutor {
         case "current_location":
             return await currentLocation()
         case "current_time":
-            return CurrentTime.result(now: now(), zone: zone(), arguments: call.arguments)
+            return CurrentTime.result(now: now(), zone: zone(), arguments: call.arguments, pack: pack)
         case "along_route":
             return await navigation.alongRoute(category: call.arguments["category"]?.stringValue)
         case "place_details":

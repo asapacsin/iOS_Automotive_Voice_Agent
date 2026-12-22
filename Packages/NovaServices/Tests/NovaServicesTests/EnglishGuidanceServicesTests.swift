@@ -76,7 +76,7 @@ struct EnglishGuidanceServicesTests {
         #expect(steps[2].instruction == "In 25 metres, continue on Ren Min Dong Lu.")
         #expect(steps[2].road == "Ren Min Dong Lu")
         #expect(steps[3].instruction == "In 50 metres, you arrive at your destination.")
-        let noRoad = EnglishGuidance.sentence(distanceMeters: 300, action: "", assistantAction: nil, road: nil)
+        let noRoad = EnglishGuidance.sentence(distanceMeters: 300, action: "", assistantAction: nil, road: nil, pack: .en)
         #expect(noRoad.text == "In 300 metres, continue.")
         // The engine writes the record line through its trip-line sink (field name only, I-8).
         let lines = HanLines()

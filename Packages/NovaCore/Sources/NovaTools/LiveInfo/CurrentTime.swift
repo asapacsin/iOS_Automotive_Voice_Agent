@@ -4,18 +4,9 @@ import NovaKit
 /// F-18 §14 (T-046b): `query_live_info(kind=current_time)` from the phone clock and time zone, read at each call and
 /// never cached. Gregorian calendar and Chinese wording whatever the phone's language, clock or calendar setting.
 public enum CurrentTime {
-    /// The zh reference pack, only for the entry without a pack below (T-096i left: NovaNav's `LiveInfoExecutor`
-    /// still calls it; it should pass its call's pack, `LanguagePack.of(call.language)`).
-    static let pack = LanguagePack.zh
-
     /// §25 item 3: with `time_zone`.
     /// F-09b §13 item 5 (T-031n): the `next` of a time result, built by `ToolReply` (no sentence).
     public static let zoneNext = ToolReply.success(facts: [:], mustNot: [.invent]).next
-
-    /// The result in the zh reference pack (see `pack`).
-    public static func result(now: Date, zone phoneZone: TimeZone, arguments: JSONValue = ["kind": "current_time"]) -> ToolResult {
-        result(now: now, zone: phoneZone, arguments: arguments, pack: pack)
-    }
 
     /// §25 items 1-3 (T-046n): optional `time_zone`, an exact `TimeZone.knownTimeZoneIdentifiers` entry (copied from
     /// `mcp-server-time`'s `timezone`); without it, the phone's zone. Words and formats (period, date, weekday, the

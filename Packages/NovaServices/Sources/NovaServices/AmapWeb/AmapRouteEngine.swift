@@ -474,7 +474,8 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
                 let sentence = EnglishGuidance.sentence(distanceMeters: number(step["step_distance"]),
                                                         action: text(navi?["action"]),
                                                         assistantAction: text(navi?["assistant_action"]),
-                                                        road: text(step["road_name"]))
+                                                        road: text(step["road_name"]),
+                                                        pack: LanguagePack.en) // T-096i: English-mode-only path (F-26 §5 item 8)
                 for field in sentence.hanFields where !han.contains(field) { han.append(field) }
                 steps.append(PlannedRoute.Step(instruction: sentence.text, road: sentence.road, startIndex: points.count))
                 for pair in (step["polyline"] as? String ?? "").split(separator: ";") {

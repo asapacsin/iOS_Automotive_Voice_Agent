@@ -25,8 +25,10 @@ public struct EventEntry: Sendable, Hashable, Codable {
     public let datesText: String
     /// F-15b §77 item 2 (T-040zzd): the venues, a list from the source (replaces the venue string; never split).
     public var venues: [EventVenue]
-    /// The venue names joined for display; setting it makes one venue of the whole text (never split).
+    /// The venue names as one text, for matching and the record; setting it makes one venue of the whole text (never
+    /// split). Shown texts join `confirmedVenues` with the pack's `events.venueSeparator` (`confirmedVenueText`).
     public var venue: String {
+        // T-096i: not shown: one text for matching and the record; shown venues use `confirmedVenueText(pack:)`.
         get { venues.map(\.name).joined(separator: "；") }
         set { venues = newValue.isEmpty ? [] : [EventVenue(name: newValue, city: city)] }
     }
@@ -143,13 +145,17 @@ public struct EventEntry: Sendable, Hashable, Codable {
     /// §77 items 3, 5: the confirmed venue names in list order; empty when none is confirmed.
     public var confirmedVenues: [String] { venueVia == "none" ? [] : venues.map(\.name).filter { !$0.isEmpty } }
     public var confirmedDates: (start: String, end: String)? { datesVia == "none" ? nil : (start, end) }
+    /// The confirmed venue names joined with the pack's separator, nil when none is confirmed (F-27 §5 item 2, T-096i).
+    public func confirmedVenueText(pack: LanguagePack) -> String? {
+        confirmedVenue == nil ? nil : confirmedVenues.joined(separator: pack.events.venueSeparator)
+    }
 
     /// §44 item 3: 「场馆：<venue>」 or 「场馆：未找到」, 「日期：<start>–<end>」 or 「日期：未找到」 (always both), then
     /// 「开始：HH:MM」 and 「门票：…」 when kept (item 8, item 9). F-27 §4 item 2 (T-096c fix): in the session `pack`.
     /// F-15b §74 item 1 (T-040zza): with `venue`, the facts of one venue of a multi-venue entry.
     public func factsText(venue one: String? = nil, pack: LanguagePack) -> String {
         let say = pack.result
-        var parts = [say.eventFactsVenue(venue: one ?? confirmedVenue ?? say.eventFactsNotFound),
+        var parts = [say.eventFactsVenue(venue: one ?? confirmedVenueText(pack: pack) ?? say.eventFactsNotFound),
                      say.eventFactsDates(dates: confirmedDates.map { "\($0.start)–\($0.end)" } ?? say.eventFactsNotFound)]
         // F-18 §46 item 8: 「开放：HH:MM」 for daily opening hours.
         if !time.isEmpty { parts.append(timeKind == "opening" ? say.eventFactsOpens(time: time) : say.eventFactsStarts(time: time)) }
@@ -161,8 +167,8 @@ public struct EventEntry: Sendable, Hashable, Codable {
     }
 
     /// §44 item 3, on screen: the venue, or 「场馆未找到」 with the city, in the run's pack (F-27 §4 item 2, T-096i).
-    public func venueCardText(pack: LanguagePack) -> String { confirmedVenue ?? pack.core.venueMissingInCity(city: city) }
-    public func datesCardText(pack: LanguagePack) -> String { confirmedDates.map { "\($0.start)～\($0.end)" } ?? pack.core.datesMissing }
+    public func venueCardText(pack: LanguagePack) -> String { confirmedVenueText(pack: pack) ?? pack.core.venueMissingInCity(city: city) }
+    public func datesCardText(pack: LanguagePack) -> String { confirmedDates.map { pack.core.tripDateRange(start: $0.start, end: $0.end) } ?? pack.core.datesMissing }
     /// §43 item 4c / §44 item 3: in the picture's place when there is none.
     public func imageCardText(pack: LanguagePack) -> String? { imageURL == nil ? pack.core.imageNotFound : nil }
     /// §44 item 4: only a confirmed venue is looked up on the map or offers navigation; never the event's name.

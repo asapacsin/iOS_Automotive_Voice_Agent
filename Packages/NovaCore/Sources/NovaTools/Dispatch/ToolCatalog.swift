@@ -181,9 +181,6 @@ public enum ToolCatalog {
     public static let tripStopFields: Set<String> = ["id", "name", "role", "minutes", "importance", "placed", "picked_by", "near"]
     /// §56 item 1: the plan fields; any other key is ignored and listed.
     public static let tripPlanFields: Set<String> = ["days", "pace", "optimise", "city", "asked"]
-    /// §55 item 2, §56 item 2: the line of a new plan without `city` (zh reference; T-096i left: only NovaNav's
-    /// `TripPlanner.cityMissing` reads it, for a test; the plan check uses its pack's `result.tripProblem.cityMissing`).
-    public static let tripCityMissing = LanguagePack.zh.result.tripProblemCityMissing
     // §56 item 3: the `next` of an `INVALID_FIELDS` refusal is the run's pack's `result.tripPlanCheckNext`.
 
     /// F-15b §56 items 1–3 (T-040zi): what keeps a `set_trip_plan` call from running, one line per problem with the

@@ -184,10 +184,6 @@ public enum BuildStamp {
         pack.settings.version(version: short ?? "?") + " · \(commit(raw))"
     }
 
-    /// The zh row, for the App's 设置 until it passes its pack (`settingsLabel(short:commit:pack:)`); T-096i left.
-    public static func settingsLabel(short: String?, commit raw: String?) -> String {
-        LanguagePack.zh.settings.version(version: short ?? "?") + " · \(commit(raw))"
-    }
 }
 
 /// Turns events into lines (§17 item 4): `<ms> <kind> <content>`. Reply pieces are merged into one `reply` line per

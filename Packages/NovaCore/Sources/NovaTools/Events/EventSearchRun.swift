@@ -591,6 +591,7 @@ public struct EventSearchRun: Sendable {
         if name.count > 4, name.prefix(4).allSatisfy(\.isASCII), name.prefix(4).allSatisfy(\.isNumber) {
             out.append(String(name.dropFirst(4)).trimmingCharacters(in: .whitespaces))
         }
+        // T-096i: understanding only: brackets in an event name, matched.
         for (open, close) in [("（", "）"), ("(", ")")] {
             if let a = name.range(of: open), let b = name.range(of: close, range: a.upperBound..<name.endIndex) {
                 out.append(String(name[a.upperBound..<b.lowerBound]).trimmingCharacters(in: .whitespaces))

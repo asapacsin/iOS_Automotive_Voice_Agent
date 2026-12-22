@@ -14,7 +14,7 @@ struct CurrentTimeZoneTests {
     func run(_ zone: String?, phone: TimeZone = TimeZone(identifier: "Asia/Macau")!) -> ToolResult {
         var args: [String: JSONValue] = ["kind": "current_time"]
         if let zone { args["time_zone"] = .string(zone) }
-        return CurrentTime.result(now: Self.instant, zone: phone, arguments: .object(args))
+        return CurrentTime.result(now: Self.instant, zone: phone, arguments: .object(args), pack: .zh)
     }
 
     @Test("T-046n F-18 §25 row 1: Asia/Tokyo is 10:15 上午 2026年11月6日 星期五 +09:00, next names the place")
@@ -52,7 +52,7 @@ struct CurrentTimeZoneTests {
         #expect(LanguagePack.zh.result.timeZoneAdvice == "time_zone 要用 IANA 时区名，比如 Asia/Tokyo。")
         for extra in ["where", "day"] {
             let r = CurrentTime.result(now: Self.instant, zone: .current,
-                                       arguments: .object(["kind": "current_time", extra: "here"]))
+                                       arguments: .object(["kind": "current_time", extra: "here"]), pack: .zh)
             #expect(!r.ok && r.code == .invalidArgument)
         }
         // A long valid IANA name passes catalog validation.

@@ -53,8 +53,8 @@ struct VoiceModelTests {
     @Test("T-016r F-05 row 10: a Qwen choice needs only the 百炼 key (no API Host)")
     func t016rRow10() {
         #expect(VoiceModel.qwenFlash.isAvailable(qwenKeySaved: true))
-        #expect(VoiceModel.qwenFlash.disabledReason(qwenKeySaved: true) == nil)
-        #expect(VoiceModel.qwenPlus.disabledReason(qwenKeySaved: false) == "先在设置里填百炼 key")
+        #expect(VoiceModel.qwenFlash.disabledReason(qwenKeySaved: true, pack: .zh) == nil)
+        #expect(VoiceModel.qwenPlus.disabledReason(qwenKeySaved: false, pack: .zh) == "先在设置里填百炼 key")
         let saved = VoiceTestSettings([SettingsKey.voiceModel: VoiceModel.qwenFlash.rawValue])
         #expect(VoiceModel.effective(in: saved, qwenKeySaved: true) == .qwenFlash)
     }
@@ -66,13 +66,13 @@ struct VoiceModelTests {
             == ["gemini-3.8-live", "qwen-audio-3.1-realtime-flash", "qwen-audio-3.1-realtime-plus"])
         #expect(VoiceModel.saved(in: VoiceTestSettings()) == .geminiLive)
         #expect(VoiceModel.saved(in: VoiceTestSettings([SettingsKey.voiceModel: "nonsense"])) == .geminiLive)
-        #expect(VoiceModel.geminiLive.disabledReason(qwenKeySaved: false) == nil)
-        #expect(VoiceModel.qwenFlash.disabledReason(qwenKeySaved: false) == "先在设置里填百炼 key")
+        #expect(VoiceModel.geminiLive.disabledReason(qwenKeySaved: false, pack: .zh) == nil)
+        #expect(VoiceModel.qwenFlash.disabledReason(qwenKeySaved: false, pack: .zh) == "先在设置里填百炼 key")
         #expect(VoiceModel.qwenPlus.isAvailable(qwenKeySaved: true))
         let saved = VoiceTestSettings([SettingsKey.voiceModel: VoiceModel.qwenPlus.rawValue])
         #expect(VoiceModel.effective(in: saved, qwenKeySaved: true) == .qwenPlus)
         #expect(VoiceModel.effective(in: saved, qwenKeySaved: false) == .geminiLive)
-        #expect(VoiceModel.nextConnectNote == "下次连接时生效")
+        #expect(VoiceModel.nextConnectNote(pack: .zh) == "下次连接时生效")
         // Item 6: the record header names the voice model.
         let header = RecordHeader(appVersion: "0.1.0(1) abc1234", comfortMode: "model", interruptible: true,
                                   speakingStyle: "warm", voiceModel: VoiceModel.qwenFlash.modelID)

@@ -267,7 +267,7 @@ struct SettingsView: View {
             let info = Bundle.main.infoDictionary
             // F-26 §5 item 2: NovaAgent's 「版本 <short> · <commit>」, with the word in the app language.
             let build = BuildStamp.settingsLabel(short: info?["CFBundleShortVersionString"] as? String,
-                                                 commit: info?[BuildStamp.infoKey] as? String)
+                                                 commit: info?[BuildStamp.infoKey] as? String, pack: L10n.pack)
             Text("settings.version \(String(build.drop(while: { $0 != " " }).dropFirst()))", bundle: L10n.bundle)
                 .font(.footnote).foregroundStyle(.secondary)
         }

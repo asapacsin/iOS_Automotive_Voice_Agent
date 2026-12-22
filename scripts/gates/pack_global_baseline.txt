@@ -1,14 +1,1 @@
 # check_pack_global.py baseline (T-096i remaining work; only shrinks; done when empty)
-english|Packages/NovaCore/Sources/NovaKit/EnglishGuidance.swift|text = "In \(distance), you arrive at your destination."
-english|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|"[\(i + 1)] \(h.date) \(h.title) — \(String(h.snippet.prefix(EventSearchRun.snippetChars))) (\(h.url))"
-english|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|"\(pack.prompt.eventsExtract)\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
-pack|Packages/NovaCore/Sources/NovaAgent/Record/ConversationRecord.swift|LanguagePack.zh.settings.version(version: short ?? "?") + " · \(commit(raw))"
-pack|Packages/NovaCore/Sources/NovaAgent/Settings/VoiceModel.swift|public static let nextConnectNote = LanguagePack.zh.settings.appliesNextConnection
-pack|Packages/NovaCore/Sources/NovaAgent/Settings/VoiceModel.swift|public static let qwenKeyMissingMessage = LanguagePack.zh.settings.firstEnterABailian
-pack|Packages/NovaCore/Sources/NovaTools/Dispatch/ToolCatalog.swift|public static let tripCityMissing = LanguagePack.zh.result.tripProblemCityMissing
-pack|Packages/NovaCore/Sources/NovaTools/LiveInfo/CurrentTime.swift|static let pack = LanguagePack.zh
-punct|Packages/NovaCore/Sources/NovaTools/Events/EventSearchRun.swift|for (open, close) in [("（", "）"), ("(", ")")] {
-punct|Packages/NovaCore/Sources/NovaTools/Events/EventStore.swift|get { venues.map(\.name).joined(separator: "；") }
-punct|Packages/NovaCore/Sources/NovaTools/Events/EventStore.swift|public func datesCardText(pack: LanguagePack) -> String { confirmedDates.map { "\($0.start)～\($0.end)" } ?? pack.core.datesMissing }
-punct|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|let q = Array(EventText.norm(a.timeQuote).replacingOccurrences(of: "：", with: ":"))
-punct|Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift|public var text: String { windows.joined(separator: " … ") }

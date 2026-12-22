@@ -1452,9 +1452,6 @@ public actor TripPlanner: ToolExecutor {
     // F-15b §61 item 3a (T-040zn): every saved `set_trip_plan` result's `next` is the pack's `result.trip.reviewNext`
     // (`result.trip.stopRevisingNext` from the third saved write in one driver request on); §61 item 3: the `PLAN_CHECK`
     // line of a new plan without `asked` is `result.tripProblem.askedMissing`. All read from the planner's pack (T-096i).
-    /// §55 item 2: the line of a new plan without `city` (§56 item 2: now an `INVALID_FIELDS` problem).
-    public static let cityMissing = ToolCatalog.tripCityMissing
-
     /// §52 items 3–8 with §55 (T-040zh): `set_trip_plan` makes and changes every plan. A call that keeps no `id` is a
     /// new plan: `city` is required and the plan in hand is replaced (no `CONFIRM_CLEAR`). New names are looked up
     /// inside the plan's city (a name not found there is kept with `placed=false`, never a nationwide guess); a

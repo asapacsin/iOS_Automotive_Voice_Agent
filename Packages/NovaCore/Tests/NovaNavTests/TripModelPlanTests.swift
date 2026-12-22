@@ -147,8 +147,8 @@ struct TripModelPlanTests {
         _ = await rig.run(plan([[named("外滩")]]))
         let before = await rig.planner.currentPlan
         let r = await rig.run(plan([[named("豫园"), named("南京路")]], city: nil))
-        #expect(!r.ok && r.code == .invalidFields && strings(r.data["problems"]).contains(TripPlanner.cityMissing), "\(r)")
-        #expect(TripPlanner.cityMissing == "新行程要写 city（城市，跨城市就写省或地区）")
+        #expect(!r.ok && r.code == .invalidFields && strings(r.data["problems"]).contains(LanguagePack.zh.result.tripProblemCityMissing), "\(r)")
+        #expect(LanguagePack.zh.result.tripProblemCityMissing == "新行程要写 city（城市，跨城市就写省或地区）")
         let after = await rig.planner.currentPlan
         #expect(after.revision == before.revision && after.allStops.map(\.stop.asked) == ["外滩"])
         // The schema takes city; a kept plan needs none (its city is kept).
