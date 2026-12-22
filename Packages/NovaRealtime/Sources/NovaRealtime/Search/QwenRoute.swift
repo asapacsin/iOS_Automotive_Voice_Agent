@@ -25,6 +25,8 @@ import NovaKit
 /// | `picker` | `textChain` | off | off | 2.5 s |
 /// | `planner` | `textChain` | off | off | 30 s |
 /// | `eventsExtract` | `textChain` | off | off, not streamed, `json_object` (§39) | 30 s |
+/// | `eventsRead` | omni → 1017 → kimi (§48) | off | off, streamed | 120 s per call |
+/// | `eventsPoster` | omni (§48) | off | off, streamed | 120 s per call |
 ///
 /// `searchChain`: deepseek-v4.1-flash → deepseek-v4.1-flash-1017 → qwen4-max (kimi-k3.1-pro cannot search;
 /// qwen3.8-max-0902 gave no search answer in 240 s). `textChain`: qwen3.8-max-0902 → deepseek-v4.1-flash →
@@ -40,6 +42,9 @@ public struct QwenRoute: Sendable, Hashable {
         case live, picker, ground, planner
         case eventsExtract = "events_extract"
         case eventsSearch = "events_search"
+        /// F-18 §48 (T-046zk): the venue/hour reading and the poster pictures.
+        case eventsRead = "events_read"
+        case eventsPoster = "events_poster"
     }
 
     public struct Search: Sendable, Hashable {
@@ -143,7 +148,14 @@ public struct QwenRoute: Sendable, Hashable {
     public static let eventsExtract = QwenRoute(job: .eventsExtract, chain: chain(textModels, search: nil), stream: false,
                                                 budget: .seconds(30))
 
-    public static let all: [QwenRoute] = [live, picker, ground, planner, eventsSearch, eventsExtract]
+    /// F-18 §48 item 1 (T-046zk): the venue/hour call. `qwen3.5-omni-flash` first; its free quota ran out (12-03), and
+    /// with one model every event was dropped. 1017 before kimi: kimi gave one event another event's venue (PC 12-22).
+    public static let eventsRead = QwenRoute(job: .eventsRead,
+                                             chain: chain([omniModel, "deepseek-v4.1-flash-1017", "kimi-k3.1-pro"], search: nil), stream: true)
+    /// §48 item 1: pictures stay on one model: up to 14 calls an event would use up the quota the trip planner needs.
+    public static let eventsPoster = QwenRoute(job: .eventsPoster, chain: chain([omniModel], search: nil), stream: true)
+
+    public static let all: [QwenRoute] = [live, picker, ground, planner, eventsSearch, eventsExtract, eventsRead, eventsPoster]
 
     /// F-15b §62 item 10 (T-040zo): the trip planner's first model (kept for callers that show it).
     public static var plannerModel: String { planner.model }
@@ -189,6 +201,8 @@ public struct QwenRoute: Sendable, Hashable {
         case .planner: planner
         case .eventsSearch: eventsSearch
         case .eventsExtract: eventsExtract
+        case .eventsRead: eventsRead
+        case .eventsPoster: eventsPoster
         }
     }
 

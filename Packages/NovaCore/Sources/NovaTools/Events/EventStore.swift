@@ -181,7 +181,7 @@ public struct EventEntry: Sendable, Hashable, Codable {
     /// picture or 「未找到这个活动的图片」, in the session `pack` (F-27 §4 item 2, T-096c fix).
     public func json(pack: LanguagePack) -> JSONValue {
         var o: [String: JSONValue] = [
-            "name": .string(name), "city": .string(city), "facts": .string(factsText(pack: pack)),
+            "name": .string(name), "city": .string(EventCity.shown(city, pack: pack)), "facts": .string(factsText(pack: pack)),
             "source_url": .string(sourceURL),
         ]
         if let imageURL { o["image_url"] = .string(imageURL) } else { o["image"] = .string(pack.result.eventFactsNoPicture) }

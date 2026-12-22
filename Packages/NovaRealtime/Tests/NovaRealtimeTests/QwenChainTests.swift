@@ -45,7 +45,7 @@ private let threePlanners = QwenRoute(job: .planner, chain: [
 struct QwenChainTests {
     @Test("T-046zc F-18 §40 rows 57-58: Beijing endpoints; search jobs deepseek-v4.1-flash → -1017 → qwen4-max, text jobs qwen3.8-max-0902 → deepseek-v4.1-flash → -1017 → kimi-k3.1-pro → qwen4-max; awaitingEval empty; only the five models")
     func table() {
-        #expect(QwenRoute.Job.allCases.count == 6 && QwenRoute.all.count == 6)
+        #expect(QwenRoute.Job.allCases.count == 8 && QwenRoute.all.count == 8)
         #expect(QwenRoute.endpoint == "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation")
         #expect(QwenRoute.plannerEndpoint == "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")
         let search = ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "qwen4-max"]
@@ -63,6 +63,9 @@ struct QwenChainTests {
             // Row 58: only item 3's five models.
             #expect(Set(r.chain.map(\.model)).isSubset(of: QwenRoute.allowedModels), "\(r.job)")
         }
+        // F-18 §48 (T-046zk).
+        #expect(QwenRoute.eventsRead.chain.map(\.model) == ["qwen3.5-omni-flash", "deepseek-v4.1-flash-1017", "kimi-k3.1-pro"])
+        #expect(QwenRoute.eventsPoster.chain.map(\.model) == ["qwen3.5-omni-flash"])
         // F-18 §46 item 1 (T-046zi): plus qwen3.5-omni-flash, the poster and venue/hour reader.
         #expect(QwenRoute.allowedModels == Set(text + ["qwen3.5-omni-flash"]))
     }

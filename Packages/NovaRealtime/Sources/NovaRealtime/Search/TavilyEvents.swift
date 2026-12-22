@@ -192,27 +192,32 @@ public struct QwenOmniReader: EventReader {
     private let key: @Sendable () -> String?
     private let send: Send
     private let sleep: TavilyClient.Sleep
+    /// F-18 §48 item 1 (T-046zk): a used-up model moves the call to the next one of the job's list.
+    private let fallback: QwenFallback
 
     public init(key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
+                fallback: QwenFallback = .shared,
                 sleep: @escaping TavilyClient.Sleep = { try await Task.sleep(nanoseconds: UInt64(max(0, $0.milliseconds)) * 1_000_000) }) {
         self.key = key
         self.send = send
+        self.fallback = fallback
         self.sleep = sleep
     }
 
-    public static func request(_ content: JSONValue, key: String) -> URLRequest {
+    public static func request(_ content: JSONValue, key: String, model: String = QwenOmniReader.model) -> URLRequest {
         var request = URLRequest(url: URL(string: QwenRoute.plannerEndpoint)!)
         request.httpMethod = "POST"
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let body: JSONValue = [
+        var body: [String: JSONValue] = [
             "model": .string(model),
             "messages": [["role": "user", "content": content]],
-            "modalities": ["text"],
             "stream": true,
             "stream_options": ["include_usage": true],
         ]
-        request.httpBody = try? JSONValue.canonicalEncoder().encode(body)
+        // The omni model needs `modalities`; the text models think unless told not to (§40).
+        if model == Self.model { body["modalities"] = ["text"] } else { body["enable_thinking"] = false }
+        request.httpBody = try? JSONValue.canonicalEncoder().encode(JSONValue.object(body))
         request.limit(timeout)
         return request
     }
@@ -236,18 +241,22 @@ public struct QwenOmniReader: EventReader {
         return out
     }
 
-    func call(_ content: JSONValue) async throws -> String {
-        guard let key = key(), !key.isEmpty else { throw WebSearchError.notConfigured }
+    func call(_ content: JSONValue, route: QwenRoute) async throws -> String {
+        guard let key = key(), !key.isEmpty else { throw EventReaderUnavailable() }
         var attempt = 0
         while true {
             var retry = false
             do {
-                let (status, body) = try await send(Self.request(content, key: key))
+                let (status, body) = try await fallback.run(route) { r, _ in
+                    try await send(Self.request(content, key: key, model: r.model))
+                }
                 if status == 200 { return Self.text(body) }
                 retry = status == 429 || status >= 500
                 if !retry { throw WebSearchError.http(status, code: QwenWebSearchClient.errorCode(body)) }
             } catch let e as URLError where e.code == .timedOut {
                 retry = true
+            } catch let e as BudgetRefused where e.reason == .quota {
+                throw EventReaderUnavailable()
             }
             guard retry, attempt < Self.retryDelays.count, !Task.isCancelled else { throw WebSearchError.timeout }
             try await sleep(Self.retryDelays[attempt])
@@ -256,10 +265,10 @@ public struct QwenOmniReader: EventReader {
     }
 
     public func picture(_ dataURL: String, prompt: String) async throws -> String {
-        try await call(Self.pictureContent(dataURL, prompt: prompt))
+        try await call(Self.pictureContent(dataURL, prompt: prompt), route: .eventsPoster)
     }
 
-    public func text(_ prompt: String) async throws -> String { try await call(.string(prompt)) }
+    public func text(_ prompt: String) async throws -> String { try await call(.string(prompt), route: .eventsRead) }
 }
 
 /// F-18 §46 item 1 (review 2026-11-26): the extraction on the Tavily path with item 1's retry: a 429, 5xx or timeout

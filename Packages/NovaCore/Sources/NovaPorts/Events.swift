@@ -128,7 +128,13 @@ public protocol EventWebSource: Sendable {
     func download(_ url: String) async -> Data?
 }
 
-/// §46 items 1, 5, 6: `qwen3.5-omni-flash`, streamed, text out; the joined `delta.content`.
+/// F-18 §48 (T-046zk): no model of the reader's list can answer now (every free quota used up, or no key).
+public struct EventReaderUnavailable: Error, Sendable, Hashable {
+    public init() {}
+}
+
+/// §46 items 1, 5, 6, §48 (T-046zk): the picture reader and the venue/hour reader, streamed, text out; the joined
+/// `delta.content`. Throws `EventReaderUnavailable` when no model is left.
 public protocol EventReader: Sendable {
     /// Item 5: one picture (a base64 `data:` URL) with the prompt.
     func picture(_ dataURL: String, prompt: String) async throws -> String

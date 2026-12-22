@@ -795,6 +795,19 @@
       "blocked_by": "Row 116 Codemagic build; row 118 PC fresh-month check; row 119 device run. OWNER before the build: confirm qwen3.5-omni-flash quota and Stop-on-Exhaust in the 百炼 console"
     },
     {
+      "id": "T-046zk",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "priority": 0,
+      "action": "F-18 §48 items 1-2: backup models for the event venue/hour check; one city name across languages.",
+      "depends_on": [
+        "T-046zi"
+      ],
+      "notes": "Owner 2026-12-22, phone bc932a1 record 20261222-225204: no Christmas events found; 14 found events dropped (omni free quota 403; Macau vs 澳门).",
+      "evidence": [],
+      "blocked_by": "Review and CI pending; F-18 row 136 (D) NOT_VERIFIED"
+    },
+    {
       "id": "T-046zj",
       "owner": "EXTERNAL_RESOURCE",
       "status": "BLOCKED_EXTERNAL",

@@ -201,7 +201,7 @@ extension QwenRoute.Job {
         case .picker: .qwenPicker
         case .ground: .qwenGround
         case .planner: .qwenPlanner
-        case .eventsSearch, .eventsExtract: .qwenEvents
+        case .eventsSearch, .eventsExtract, .eventsRead, .eventsPoster: .qwenEvents
         }
     }
 }

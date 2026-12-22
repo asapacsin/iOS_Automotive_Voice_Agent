@@ -13,7 +13,8 @@ public struct EventRequest: Sendable, Hashable {
     /// F-18 §43 item 2 (T-046zf): the event the driver named (≤ 30 characters); empty: none.
     public let name: String
     public init(cities: [String], from: EventDay, to: EventDay, kinds: String, today: EventDay, name: String = "") {
-        self.cities = cities
+        // F-18 §48 item 2 (T-046zk): 「Macau」 and 澳门 are one city for the queries, the checks and the store.
+        self.cities = cities.map(EventCity.canonical).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         self.from = from
         self.to = to
         self.kinds = kinds
@@ -97,6 +98,8 @@ public enum EventSearchFailure: String, Error, Sendable, Hashable {
     case allQueriesFailed = "queries"
     /// The extraction call failed or its answer did not parse.
     case extract
+    /// F-18 §48 item 1 (T-046zk): events were found, but no model could check a single one.
+    case verify
 }
 
 /// F-18 §39 items 1-4, 8 (T-046zb, owner 2026-11-24; replaces §35's and §38's browse loop): city × kind keyword
@@ -564,8 +567,14 @@ public struct EventSearchRun: Sendable {
         let t = text.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return nil }
         let aliases = LanguagePack.table(LanguagePack.source.cityAliases)
-        let named = aliases.first { t.localizedCaseInsensitiveContains($0.key) }?.value ?? t
-        return cities.first { named.contains($0) || (named.count >= 2 && $0.contains(named)) }
+        // F-18 §48 item 2 (T-046zk): both sides in simplified Chinese, else both in Latin letters (深圳 = Shenzhen).
+        let named = EventText.norm(aliases.first { t.localizedCaseInsensitiveContains($0.key) }?.value ?? t)
+        return cities.first { c in
+            let asked = EventText.norm(EventCity.canonical(c))
+            if named.contains(asked) || (named.count >= 2 && asked.contains(named)) { return true }
+            let a = EventCity.latin(asked), n = EventCity.latin(named)
+            return a.count >= 4 && EventText.hasHan(asked) != EventText.hasHan(named) && (n.hasPrefix(a) || a.hasPrefix(n) && n.count >= 4)
+        }
     }
 
     /// Item 4: dates parse, `end` ≥ `start`, overlaps the window and `end` ≥ today; `city` one of the asked; the

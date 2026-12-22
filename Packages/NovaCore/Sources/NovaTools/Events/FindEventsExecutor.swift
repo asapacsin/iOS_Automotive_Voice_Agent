@@ -147,7 +147,7 @@ public actor EventFinder {
     /// later (no search).
     public func stored(cities: [String]) async -> [EventEntry] {
         let today = await store.today.description
-        return await store.events(cities: cities, from: today, to: "9999-12-31", verified: verified())
+        return await store.events(cities: cities.map(EventCity.canonical), from: today, to: "9999-12-31", verified: verified())
     }
 
     /// §35 item 5 with §39 item 5: the app-open refresh of the car's (or the open trip's) cities not searched with the
@@ -226,8 +226,33 @@ public actor EventFinder {
 public enum EventCity {
     static let whole = LanguagePack.source.wholeCities
 
+    /// F-18 §48 item 2 (T-046zk): one name per city: the pack's alias (「Macau」, 「澳門」 → 澳门), else the name as given.
+    /// A Chinese name only when it is the alias itself (an address may name another city's street).
+    public static func canonical(_ name: String) -> String {
+        let t = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let han = EventText.hasHan(t)
+        return LanguagePack.table(LanguagePack.source.cityAliases).first { a in
+            han ? t == a.key : t.localizedCaseInsensitiveContains(a.key)
+        }?.value ?? t
+    }
+
+    /// Item 2: the name for an English result (澳门 → Macau); as it is in the zh pack or without an alias.
+    static func shown(_ city: String, pack: LanguagePack) -> String {
+        guard pack.replyLanguage != "zh" else { return city }
+        let c = canonical(city)
+        return LanguagePack.table(LanguagePack.source.cityAliases).first { $0.value == c && !EventText.hasHan($0.key) }?.key ?? city
+    }
+
+    /// Letters only, tones and spaces removed (深圳市 → shenzhenshi).
+    static func latin(_ s: String) -> String {
+        let l = s.applyingTransform(.mandarinToLatin, reverse: false) ?? s
+        return (l.applyingTransform(.stripDiacritics, reverse: false) ?? l).lowercased().filter { $0.isASCII && $0.isLetter }
+    }
+
     public static func from(address: String) -> String? {
         let text = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        // F-18 §48 item 2: a trip's 「Macau」.
+        if !EventText.hasHan(text), canonical(text) != text { return canonical(text) }
         if let w = whole.first(where: { text.hasPrefix($0) || text.hasPrefix(LanguagePack.source.china + $0) }) { return w }
         var rest = Substring(text)
         if let p = rest.range(of: LanguagePack.source.provinceSuffix) ?? rest.range(of: LanguagePack.source.regionSuffix) { rest = rest[p.upperBound...] }

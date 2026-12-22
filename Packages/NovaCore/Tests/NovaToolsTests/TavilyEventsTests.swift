@@ -52,12 +52,18 @@ private final class Reader: EventReader, Sendable {
     let readings: [String: String]
     let facts: @Sendable (String) -> String
     private let seen = Mutex<[String]>([])
-    init(readings: [String: String], facts: @escaping @Sendable (String) -> String) {
+    init(readings: [String: String], pictureError: (any Error)? = nil, textError: (any Error)? = nil,
+         facts: @escaping @Sendable (String) -> String) {
+        self.pictureError = pictureError
+        self.textError = textError
         self.readings = readings
         self.facts = facts
     }
     var pictures: [String] { seen.withLock { $0 } }
+    /// T-046zk: what a call throws instead of answering.
+    let pictureError: (any Error)?, textError: (any Error)?
     func picture(_ dataURL: String, prompt: String) async throws -> String {
+        if let pictureError { seen.withLock { $0.append("tried") }; throw pictureError }
         let b64 = String(dataURL.split(separator: ",").last ?? "")
         let text = String(decoding: Data(base64Encoded: b64) ?? Data(), as: UTF8.self)
         guard let a = text.range(of: "URL="), let b = text.range(of: "=END") else { return "{}" }
@@ -65,7 +71,10 @@ private final class Reader: EventReader, Sendable {
         seen.withLock { $0.append(url) }
         return readings[url] ?? #"{"text": "", "dates": [], "times": [], "venue": ""}"#
     }
-    func text(_ prompt: String) async throws -> String { facts(prompt) }
+    func text(_ prompt: String) async throws -> String {
+        if let textError { throw textError }
+        return facts(prompt)
+    }
 }
 
 private final class Extract: EventExtractor, Sendable {
@@ -327,6 +336,60 @@ struct TavilyEventsTests {
         #expect(out.droppedNames == ["AIE电子展"])
         let named = TavilyEventRun.queries(request(name: "张敬轩")).flatMap(\.covers)
         #expect(!named.contains("展览展会") && !named.contains("AI 科技展"))
+    }
+
+    /// The owner's phone, 2026-12-22 (record 20261222-225204): "Macau" asked, the Tap Seac Christmas market found in Chinese.
+    private func christmas(city: String, textError: (any Error)? = nil, lines: Lines) -> (Web, Reader, TavilyEventRun) {
+        let w = Web(pages: [EventPage(url: "https://e.example/1", title: "", rawContent: "", images: ["p/1.png", "p/2.png"])]) { _, images in
+            images ? EventWebResults(hits: [], images: ["s/1.png"]) : EventWebResults(hits: [
+                hit(1, "塔石廣場聖誕市集", "塔石廣場聖誕市集 2026年12月18日至2027年1月2日 地點：塔石廣場 每日14:00至23:00")])
+        }
+        let r = Reader(readings: [:], pictureError: EventReaderUnavailable(), textError: textError) { _ in
+            #"{"venues": [{"name": "塔石廣場", "city": "澳門", "quote": "地點：塔石廣場", "source": 1}], "start_time": "14:00", "time_kind": "opening", "time_quote": "每日14:00至23:00", "time_source": 1}"#
+        }
+        let json = #"{"events": [{"name": "塔石廣場聖誕市集 (Christmas Market 2026)", "start": "2026-12-18", "end": "2027-01-02", "start_time": "", "venue": "", "city": "\#(city)", "ticket": "", "source_url": "1"}]}"#
+        return (w, r, TavilyEventRun(web: w, extractor: Extract(json), reader: r, clock: ManualClock(), now: { noon }, pack: .en, onLine: lines.add))
+    }
+
+    @Test("T-046zk F-18 §48 rows 132, 134: 「Macau」 asked, the market found as 澳門, 澳门 or Macau: kept, without a picture model; said as Macau in English",
+          arguments: ["澳門", "澳门", "Macau", "Macao SAR"])
+    func christmasInEnglish(city: String) async throws {
+        let lines = Lines()
+        let (_, reader, run) = christmas(city: city, lines: lines)
+        let out = try await run.run(request(["Macau"], from: "2026-12-23", to: "2026-12-30", kinds: "Christmas event, festival, show"))
+        #expect(out.kept.map(\.name) == ["塔石廣場聖誕市集 (Christmas Market 2026)"], "\(lines.all)")
+        #expect(out.kept.first?.city == "澳门" && out.kept.first?.time == "14:00" && out.kept.first?.imageURL == nil)
+        #expect(out.kept.first?.json(pack: .en)["city"] == "Macau" && out.kept.first?.json(pack: .zh)["city"] == "澳门")
+        // No picture model: one try in the page's pictures, no more.
+        #expect(reader.pictures == ["tried"])
+    }
+
+    @Test("T-046zk F-18 §48 row 133: no model could check any event: the search failed (not 「none found」), logged, the store not marked")
+    func nothingChecked() async throws {
+        let lines = Lines()
+        let (_, _, run) = christmas(city: "澳门", textError: EventReaderUnavailable(), lines: lines)
+        let store = EventStore(storage: MemoryEventStorage(), now: { noon }, zone: { TimeZone(identifier: "Asia/Shanghai")! })
+        let finder = EventFinder(store: store, work: nil, verified: { true }) { _ in run }
+        let r = request(["Macau"], from: "2026-12-23", to: "2026-12-30")
+        guard case .failed(let why) = await finder.find(r, onMiss: {}) else {
+            Issue.record("a search that checked nothing answered")
+            return
+        }
+        #expect(why == .verify)
+        #expect(lines.all.contains("events verify failed name=塔石廣場聖誕市集 (Christmas Market 2026) reason=used_up"), "\(lines.all)")
+        #expect(await store.covers(cities: ["澳门"], kinds: r.kindList, from: "2026-12-23", to: "2026-12-30", verified: true) == false)
+    }
+
+    @Test("T-046zk F-18 §48 rows 134, 135: one city under its names; other cities by their letters; another city still dropped")
+    func cityNames() {
+        #expect(request(["Macau", "澳门", "Zhuhai"]).cities == ["澳门", "珠海"])
+        #expect(TavilyEventRun.city("深圳市", in: ["Shenzhen"]) == "Shenzhen")
+        #expect(TavilyEventRun.city("Shenzhen", in: ["深圳"]) == "深圳")
+        #expect(TavilyEventRun.city("澳門特別行政區", in: ["澳门"]) == "澳门")
+        #expect(TavilyEventRun.city("Hengqin", in: ["珠海"]) == "珠海")
+        #expect(TavilyEventRun.city("深圳", in: ["澳门"]) == nil && TavilyEventRun.city("香港", in: ["Macau"]) == nil)
+        #expect(TavilyEventRun.city("Guangzhou", in: ["珠海", "澳门"]) == nil)
+        #expect(EventCity.from(address: "Macau") == "澳门" && EventCity.from(address: "广东省珠海市澳門路") == "珠海")
     }
 
     @Test("T-046zi F-18 §46 item 5: picture bytes: JPEG/PNG/GIF/WebP, 5 KB–4 MB only")
