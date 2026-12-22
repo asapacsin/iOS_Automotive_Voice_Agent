@@ -443,8 +443,8 @@ public enum TripPlannerShape {
                 }
                 let at = head + "=" + pack.prompt.tripPlannerCountsFound(place: p.name + "·" + (p.city ?? "") + (p.district ?? ""))
                 return s.isStay && s.minutes == 0 ? at : pack.prompt.tripPlannerCountsStop(at: at, minutes: "\(s.minutes)")
-            }.joined(separator: "；")
-            if !day.facts.isEmpty { line += "；" + day.facts.joined(separator: "；") }
+            }.joined(separator: pack.trip.countsSeparator)
+            if !day.facts.isEmpty { line += pack.trip.countsSeparator + day.facts.joined(separator: pack.trip.countsSeparator) }
             lines.append(line)
         }
         if let n { lines.append(daysFixed(n, pack: pack)) }
@@ -475,8 +475,9 @@ public enum TripPlannerShape {
         var out: [String] = []
         for (d, day) in plan.days.enumerated() {
             for (i, sight) in day.sights.enumerated() where HanOut.containsHan(sight.name) {
-                out.append("days[\(d)].sights[\(i)].name")
+                out.append("days[\(d)].sights[\(i)].name")  // T-096i: a field path (identifier), not text
             }
+            // T-096i: a field path (identifier), not text.
             if let stay = day.stay, HanOut.containsHan(stay.name) { out.append("days[\(d)].stay.name") }
         }
         if HanOut.containsHan(plan.note) { out.append("note") }
@@ -488,16 +489,13 @@ public enum TripPlannerShape {
         pack.prompt.tripPlannerLanguage(fields: fields.joined(separator: ", "))
     }
 
-    /// §62 item 4 with §61 item 2: words the counts never carry (advice or a verdict).
-    public static let adviceWords = LanguagePack.zh.trip.countsAdviceWords
+    // §62 item 4 with §61 item 2: the words the counts never carry (advice or a verdict) are the pack's
+    // `trip.countsAdviceWords`.
 
     // MARK: Results (§62 items 6-7)
 
-    /// §62 item 6: the `next` of a saved `plan_trip` result, exactly as §62 gives it.
-    /// F-27 §6 (T-096c): results.json `result.trip.savedNext` (`zh` reference here; the planner uses its pack's).
-    public static let savedNext = LanguagePack.zh.result.tripSavedNext
-    /// §62 item 7: the `next` of `PLANNER_FAILED`, exactly as §62 gives it (`result.trip.failedNext`, `zh` reference).
-    public static let failedNext = LanguagePack.zh.result.tripFailedNext
+    // §62 item 6: the `next` of a saved `plan_trip` result (`result.trip.savedNext`) and item 7: of `PLANNER_FAILED`
+    // (`result.trip.failedNext`), exactly as §62 gives them, read from the planner's pack (F-27 §4 item 2, T-096i).
 
     /// §62 item 12: the handoff line the app says itself at every `plan_trip` dispatch (`ToolCatalog`, so the agent
     /// core says it without the trip module).

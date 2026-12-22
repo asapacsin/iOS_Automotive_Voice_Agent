@@ -46,8 +46,6 @@ public struct SelfPosition: Sendable, Hashable {
         }
     }
 
-    public static let demoCaption = LanguagePack.zh.drive.demoLocation
-
     /// Set exactly when `hidden` is nil.
     public let marker: Marker?
     public let hidden: Hidden?
@@ -62,9 +60,10 @@ public struct SelfPosition: Sendable, Hashable {
         self.hidden = hidden
     }
 
-    public static func make(_ input: Input, tuning: MapPositionTuning = MapPositionTuning(),
+    /// `pack`: the run's pack, for the demo caption 「演示位置」 (`drive.demoLocation`; F-27 §4 item 2, T-096i).
+    public static func make(_ input: Input, pack: LanguagePack, tuning: MapPositionTuning = MapPositionTuning(),
                             fixRules: AmapWebTuning = AmapWebTuning()) -> SelfPosition {
-        let caption = input.source == .demo ? demoCaption : nil
+        let caption = input.source == .demo ? pack.drive.demoLocation : nil
         // R1 (OQ-MAP-2, F-15a §2.3): during 模拟导航 the simulated car is 我的位置 for the whole trip; one marker
         // only. Between engine updates (no car yet) nothing is drawn rather than the real fix (F-15a §2.4).
         // In 真实导航 (`.gps`) there is no simulated car and the rules below draw the real fix.

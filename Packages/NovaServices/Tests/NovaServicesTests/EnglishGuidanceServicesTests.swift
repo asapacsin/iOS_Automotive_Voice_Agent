@@ -54,7 +54,7 @@ struct EnglishGuidanceServicesTests {
 
     @Test("T-095e F-26 row 10: v5 steps 「Turn right」 onto Renmin East Road 300 m, and assistant 「Enter the tunnel」: code-built English sentences")
     func row10() {
-        let (routes, han) = AmapRouteEngine.englishRoutes(json(v5Body))
+        let (routes, han) = AmapRouteEngine.englishRoutes(json(v5Body), pack: .en)
         let steps = routes[0].steps
         #expect(steps[0].instruction == "In 300 metres, turn right onto Renmin East Road.")
         #expect(steps[1].instruction == "In 1.4 kilometres, keep left onto Banzhangshan Tunnel, then enter the tunnel.")
@@ -71,12 +71,12 @@ struct EnglishGuidanceServicesTests {
 
     @Test("T-095e F-26 row 11: empty action, no road, road 人民东路: continue on, continue, pinyin road and guidance-han field=road")
     func row11() async {
-        let (routes, _) = AmapRouteEngine.englishRoutes(json(v5Body))
+        let (routes, _) = AmapRouteEngine.englishRoutes(json(v5Body), pack: .en)
         let steps = routes[0].steps
         #expect(steps[2].instruction == "In 25 metres, continue on Ren Min Dong Lu.")
         #expect(steps[2].road == "Ren Min Dong Lu")
         #expect(steps[3].instruction == "In 50 metres, you arrive at your destination.")
-        let noRoad = EnglishGuidance.sentence(distanceMeters: 300, action: "", assistantAction: nil, road: nil)
+        let noRoad = EnglishGuidance.sentence(distanceMeters: 300, action: "", assistantAction: nil, road: nil, pack: .en)
         #expect(noRoad.text == "In 300 metres, continue.")
         // The engine writes the record line through its trip-line sink (field name only, I-8).
         let lines = HanLines()

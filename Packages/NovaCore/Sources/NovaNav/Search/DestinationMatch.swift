@@ -157,11 +157,10 @@ public struct DestinationMatch: Sendable {
     public func isFar(_ candidate: ScoredPlace) -> Bool { (candidate.km ?? 0) > tuning.farKm }
 
     /// Item 8: 「去X，约N公里，1小时35分钟」, 「约6分钟」 under an hour; over `farKm` adds the long-trip question.
-    public func startSentence(name: String, meters: Int, seconds: Int) -> (text: String, longTrip: Bool) {
+    /// `pack`: the run's pack (`format.*` and `route.start*` in services.json; F-27 §4 item 2, T-096i).
+    public func startSentence(name: String, meters: Int, seconds: Int, pack: LanguagePack) -> (text: String, longTrip: Bool) {
         let km = Double(meters) / 1000
         let minutes = max(1, Int((Double(seconds) / 60).rounded()))
-        // zh as before T-096f (the sentence has no language yet): `format.*` and `route.start*` in services.json.
-        let pack = LanguagePack.zh
         let duration = minutes >= 60
             ? (minutes % 60 == 0 ? pack.format.hours(hours: "\(minutes / 60)")
                 : pack.format.hoursMinutes(hours: "\(minutes / 60)", minutes: "\(minutes % 60)"))
@@ -182,7 +181,8 @@ public struct DestinationMatch: Sendable {
         var out = ""
         var depth = 0
         for c in name {
-            if c == "(" || c == "（" { depth += 1; continue }
+            // T-096i: understanding only; drops a source name's bracketed branch (both bracket forms) for matching.
+            if c == "(" || c == "（" { depth += 1; continue }  // T-096i: as above, the closing bracket on the next line
             if c == ")" || c == "）" { depth = max(0, depth - 1); continue }
             if depth == 0, !c.isWhitespace { out.append(c) }
         }

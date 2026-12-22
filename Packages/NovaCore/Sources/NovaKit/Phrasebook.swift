@@ -129,7 +129,8 @@ public enum Phrasebook {
     public static let weekdays: [Phrase] = (0..<7).map { i in Phrase(byPack: { $0.format.weekdays[i] }) }
     /// The WMO words of `ForecastWeather.wmo` (F-18 §26 item 7) and 未知.
     /// `format.weatherWords` (services.json): the WMO words in `ForecastWeather.wmoIndex` order, the last one unknown.
-    public static let weatherWords: [Phrase] = LanguagePack.zh.format.weatherWords.indices.map { i in
+    /// As many as every pack has (the lists are in the same order in every pack).
+    public static let weatherWords: [Phrase] = (0..<(LanguagePack.all.values.map { $0.format.weatherWords.count }.min() ?? 0)).map { i in
         Phrase(byPack: { $0.format.weatherWords[i] })
     }
 

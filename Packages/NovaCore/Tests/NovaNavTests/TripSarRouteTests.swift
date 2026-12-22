@@ -203,7 +203,7 @@ struct TripSarRouteTests {
         guard case .array(let legs)? = r.data["border_legs"] else { Issue.record("no border_legs: \(r)"); return }
         #expect(legs.count == 2 && legs.allSatisfy { $0["border"] == .bool(true) })
         let next = r.data["next"]?.stringValue ?? ""
-        #expect(next.components(separatedBy: TripSar.permitNext).count == 2, "\(next)")
+        #expect(next.components(separatedBy: LanguagePack.zh.result.tripPermitNext).count == 2, "\(next)")
         // The cards say the border time is not counted on both legs into and out of Macau.
         let list = await rig.planner.currentPlan.days[0]
         guard case .cards(let cards) = TripScreen.of(list, moving: false) else { Issue.record("no cards"); return }
@@ -222,7 +222,7 @@ struct TripSarRouteTests {
         #expect(rig.osrm.sent.withLock { $0 }.isEmpty && rig.amap.calls.withLock { $0 } > 0)
         #expect(!rig.line("trip times vendor=amap").isEmpty && rig.line("trip times vendor=osrm").isEmpty)
         let next = r.data["next"]?.stringValue ?? ""
-        #expect(!next.isEmpty && !next.contains(TripSar.permitNext), "\(next)")
+        #expect(!next.isEmpty && !next.contains(LanguagePack.zh.result.tripPermitNext), "\(next)")
     }
 
     @Test("T-040zx F-15b §71 item 4: the planner's system text names SAR places by their common simplified names")

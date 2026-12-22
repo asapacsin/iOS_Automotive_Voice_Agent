@@ -23,7 +23,7 @@ struct PlacePickerTests {
 
     @Test("T-040zl F-15b row 259: request: qwen3.8-max-0902 (F-18 §40), search and thinking off, EntGPT instruction, numbered candidates with None; key in the header only")
     func request() throws {
-        let r = QwenPlacePicker(key: { "k" }).request(choices, key: "k")
+        let r = QwenPlacePicker(pack: .zh, key: { "k" }).request(choices, key: "k")
         #expect(r.value(forHTTPHeaderField: "Authorization") == "Bearer k")
         let body = try JSONDecoder().decode(JSONValue.self, from: r.httpBody ?? Data())
         #expect(body["model"] == "qwen3.8-max-0902" && body["parameters"]?["incremental_output"] == nil)
@@ -31,8 +31,8 @@ struct PlacePickerTests {
         #expect(body["parameters"]?["enable_search"] == false && body["parameters"]?["enable_thinking"] == false)
         let text = String(decoding: r.httpBody ?? Data(), as: UTF8.self)
         #expect(!text.contains("\"k\""))
-        let q = QwenPlacePicker.question(choices)
-        #expect(QwenPlacePicker.instruction == "Select the entity which best describes the mention.")
+        let q = QwenPlacePicker.question(choices, pack: .zh)
+        #expect(QwenPlacePicker.instruction(.zh) == "Select the entity which best describes the mention.")
         #expect(q.contains("Mention 1: 北京故宫 (city: 北京)") && q.contains("(2) 故宫博物院 — 景山前街4号, 东城区"))
         #expect(q.contains("Mention 2: 路环那家葡挞\n(1) 不是葡挞 — 东城区") && q.contains("(0) None of the above"))
     }
@@ -43,11 +43,11 @@ struct PlacePickerTests {
         #expect(throws: QwenPlacePicker.PickError.unreadable) { try QwenPlacePicker.answers("1: 3\n2: 1", choices: choices) }
         #expect(throws: QwenPlacePicker.PickError.unreadable) { try QwenPlacePicker.answers("1: 2", choices: choices) }
         let reply = Data(#"{"output":{"choices":[{"message":{"content":[{"text":"1: 2\n2: 0"}]}}]}}"#.utf8)
-        let picker = QwenPlacePicker(key: { "k" }, send: { _ in (200, reply) })
+        let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: { _ in (200, reply) })
         #expect(try await picker.pick(choices) == [1, nil])
-        await #expect(throws: PlacePickerNotConfigured.self) { try await QwenPlacePicker(key: { nil }).pick(choices) }
+        await #expect(throws: PlacePickerNotConfigured.self) { try await QwenPlacePicker(pack: .zh, key: { nil }).pick(choices) }
         await #expect(throws: QwenPlacePicker.PickError.http(500)) {
-            try await QwenPlacePicker(key: { "k" }, send: { _ in (500, Data()) }).pick(choices)
+            try await QwenPlacePicker(pack: .zh, key: { "k" }, send: { _ in (500, Data()) }).pick(choices)
         }
     }
 }

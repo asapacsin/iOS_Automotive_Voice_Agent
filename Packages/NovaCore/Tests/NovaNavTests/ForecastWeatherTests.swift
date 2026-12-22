@@ -214,9 +214,12 @@ struct ForecastWeatherTests {
             75: "大雪", 77: "雪粒", 80: "小阵雨", 81: "阵雨", 82: "强阵雨", 85: "小阵雪", 86: "大阵雪", 95: "雷阵雨",
             96: "雷阵雨伴有冰雹", 99: "雷阵雨伴有冰雹",
         ]
-        for (code, words) in table { #expect(ForecastWeather.words(code) == words, "\(code)") }
-        #expect(ForecastWeather.wmo.count == table.count)
-        #expect(ForecastWeather.words(4) == "未知" && ForecastWeather.words(nil) == "未知")
+        for (code, words) in table { #expect(ForecastWeather.words(code, pack: .zh) == words, "\(code)") }
+        #expect(ForecastWeather.wmo(.zh).count == table.count)
+        #expect(ForecastWeather.words(4, pack: .zh) == "未知" && ForecastWeather.words(nil, pack: .zh) == "未知")
+        // T-096i (F-27 §4 item 2): the words in the run's pack.
+        #expect(ForecastWeather.words(0, pack: .en) == LanguagePack.en.format.weatherWords[0]
+                && ForecastWeather.words(nil, pack: .en) == LanguagePack.en.format.weatherWords.last)
     }
 
     @Test("F-18 §26 row 04: a forecast timeout is LIVE_INFO_UNAVAILABLE with the weather failure advice")
@@ -261,7 +264,7 @@ struct ForecastWeatherTests {
         #expect(props?["country"] == ["type": "string", "description": "国外地点的国家代码，例如 NO、JP、US。中国、香港、澳门不填。"])
         #expect(d.description.contains("weather：任何地方现在的天气，和今后10天内任何一天、上午下午晚上的天气预报。「现在天气怎么样」「外面几度」→where=here, day=now；「今天天气怎么样」→day=today；「下午会下雨吗」→part=afternoon；「目的地会下雨吗」→destination；「珠海天气」→珠海；明天、后天、大后天用 day；说几号或星期几用 date（yyyy-MM-dd），不知道今天几号先调用 current_time；国外地点用英文名并填 country：「奥斯陆11月12日天气」→where=Oslo, country=NO, date=2026-11-12。"))
         #expect(!d.description.contains("问明天加 day=tomorrow"))
-        #expect(ForecastWeather.credit == "天气数据：和风天气；备用：Open-Meteo.com（CC BY 4.0）")
+        #expect(ForecastWeather.credit(.zh) == "天气数据：和风天气；备用：Open-Meteo.com（CC BY 4.0）")
     }
 
     @Test("F-18 §26 row 10: RuntimeLog lines after rows 1-6 have no place names, dates or coordinates")

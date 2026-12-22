@@ -111,8 +111,13 @@ public struct SpeechUplinkGate: Sendable {
     private var onsetBegan: NovaDuration?
     /// Voiced time since `onsetBegan` (the onset counter restarts on every unvoiced frame).
     private var onsetVoiced = NovaDuration.zero
-    /// F-04a diagnostics (音频测试): the last onset rejected as non-speech and why.
+    /// F-04a diagnostics (音频测试): the last onset rejected as non-speech and why: the classifier's top non-speech
+    /// identifier, or `notSpeechID` when it named none. An identifier, not a text: the screen shows the run's pack's
+    /// label for it (F-27 §4 item 2, T-096i).
     public private(set) var lastRejection: String?
+    /// `lastRejection` when the classifier named no non-speech sound (shown as `audioTest.notSpeech`).
+    public static let notSpeechID = "not_speech"
+
     public private(set) var rejections = 0
     public var lastSpeechProbability: Double? { classifications.last?.result.speechProbability }
     /// 抗噪 switch (F-04a §2): off = F-04 behaviour exactly.
@@ -407,7 +412,7 @@ public struct SpeechUplinkGate: Sendable {
         case true?:
             return open()
         case false? where waited:
-            lastRejection = classifications.last?.result.topNonSpeech ?? LanguagePack.zh.audioTest.notSpeech
+            lastRejection = classifications.last?.result.topNonSpeech ?? Self.notSpeechID
             rejections += 1
             clearConfirming()
             return []

@@ -136,14 +136,17 @@ public struct EventSearchRun: Sendable {
     public static func shape(_ pack: LanguagePack = .zh) -> String { pack.prompt.eventsExtractShape }
 
     /// F-18 §43 item 6 (Qiniu, amends §42 item 4): the call's cities as one more data line, like today/from/to.
+    /// F-27 T-096i: the data lines are the pack's `prompt.eventsExtractData` and `prompt.eventsExtractCities`.
     public static func system(_ r: EventRequest, qiniu: Bool = false, pack: LanguagePack = .zh) -> String {
-        "\(instruction(pack))\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
-            + (qiniu ? "\ncities: \(r.cities.joined(separator: ", "))" : "")
+        [instruction(pack), shape(pack), pack.prompt.eventsExtractData(today: r.today, from: r.from, to: r.to)]
+            .joined(separator: "\n")
+            + (qiniu ? "\n" + pack.prompt.eventsExtractCities(cities: r.cities.joined(separator: ", ")) : "")
     }
 
     // MARK: Item 1, queries
 
     public static func kinds(_ text: String) -> [String] {
+        // T-096i: understanding only: the driver's kinds split at any pack's separators, never shown.
         let parts = text.split(whereSeparator: { "、，, ".contains($0) || $0.isWhitespace }).map(String.init).filter { !$0.isEmpty }
         var out: [String] = []
         for p in parts where !out.contains(p) { out.append(p) }
@@ -199,15 +202,17 @@ public struct EventSearchRun: Sendable {
         return answers.flatMap(\.1.sources).filter { !$0.url.isEmpty && seen.insert($0.url).inserted }
     }
 
-    /// §42 item 4: one line per result, `[n] <date> <title> — <content, first 300 characters> (<url>)`.
-    public static func qiniuUser(_ answers: [(EventQuery, EventSearchAnswer)]) -> String {
+    /// §42 item 4: one line per result, `[n] <date> <title> — <content, first 300 characters> (<url>)` (the pack's
+    /// `prompt.eventsHitLine`, T-096i).
+    public static func qiniuUser(_ answers: [(EventQuery, EventSearchAnswer)], pack: LanguagePack) -> String {
         numbered(answers).enumerated().map { i, h in
-            "[\(i + 1)] \(h.date) \(h.title) — \(String(h.snippet.prefix(snippetChars))) (\(h.url))"
+            pack.prompt.eventsHitLine(n: i + 1, date: h.date, title: h.title, snippet: String(h.snippet.prefix(snippetChars)), url: h.url)
         }.joined(separator: "\n")
     }
 
-    /// Cities × kinds in that order, then the English ones; at most 12 (the rest are `cut`).
-    public static func queries(_ r: EventRequest) -> (queries: [EventQuery], cut: Int) {
+    /// Cities × kinds in that order, then the English ones (the pack's `prompt.eventsEnglishQuery`, T-096i); at most
+    /// 12 (the rest are `cut`).
+    public static func queries(_ r: EventRequest, pack: LanguagePack) -> (queries: [EventQuery], cut: Int) {
         let when = when(r)
         var all: [EventQuery] = []
         for city in r.cities {
@@ -215,7 +220,8 @@ public struct EventSearchRun: Sendable {
         }
         for city in r.cities {
             if let en = english[city] {
-                all.append(EventQuery(text: "\(en) events exhibition concert \(months[r.from.month - 1]) \(r.from.year)", city: city, kind: nil))
+                let text = pack.prompt.eventsEnglishQuery(city: en, month: months[r.from.month - 1], year: r.from.year)
+                all.append(EventQuery(text: text, city: city, kind: nil))
             }
         }
         return (Array(all.prefix(maxQueries)), max(0, all.count - maxQueries))
@@ -288,7 +294,7 @@ public struct EventSearchRun: Sendable {
     public func run(_ r: EventRequest, known: [EventEntry] = []) async throws(EventSearchFailure) -> EventSearchOutcome {
         let started = clock.now
         let qiniu = mode == .qiniu
-        let (queries, cut) = qiniu ? (Self.qiniuQueries(r), 0) : Self.queries(r)
+        let (queries, cut) = qiniu ? (Self.qiniuQueries(r), 0) : Self.queries(r, pack: pack)
         if cut > 0 { onLine("events queries cut=\(cut)") }
         let m = queries.count
         let parallel = qiniu ? m : Self.parallel
@@ -332,7 +338,7 @@ public struct EventSearchRun: Sendable {
         let used = answers.keys.sorted().map { (queries[$0], answers[$0]!) }
         // Item 3: one extraction call.
         let t0 = clock.now
-        let system = Self.system(r, qiniu: qiniu, pack: pack), user = qiniu ? Self.qiniuUser(used) : Self.user(used)
+        let system = Self.system(r, qiniu: qiniu, pack: pack), user = qiniu ? Self.qiniuUser(used, pack: pack) : Self.user(used)
         let limit = qiniu ? Self.qiniuExtractLimit : Self.extractLimit
         var reply: EventModelReply?
         do {
@@ -422,7 +428,7 @@ public struct EventSearchRun: Sendable {
             if let html { texts.append(EventSourceCheck.page(html)) }
             // Item 1a: the confirmed parts only.
             let parts = EventSourceCheck.venue(e.venue, in: texts, cities: r.cities)
-            e.venue = parts.joined(separator: "；")
+            e.venue = parts.joined(separator: pack.events.venueSeparator)
             e.venueVia = parts.isEmpty ? "none" : "page"
             // Items 1b, 7.
             if let s = EventDay(e.start), let en = EventDay(e.end), EventSourceCheck.dates(start: s, end: en, in: texts) {
@@ -472,10 +478,10 @@ public struct EventSearchRun: Sendable {
         return out
     }
 
-    /// §44 item 6.
+    /// §44 item 6 (a record line: `name key=value`, codes only).
     public static func checkLine(_ e: EventEntry) -> String {
-        "events check name=\(e.name) venue=\(e.venueVia) dates=\(e.datesVia) image=\(e.imageVia) "
-            + "time=\(e.time.isEmpty ? "none" : "page") ticket=\(e.ticket.isEmpty ? "none" : e.ticket.joined(separator: ","))"
+        let time = e.time.isEmpty ? "none" : "page", ticket = e.ticket.isEmpty ? "none" : e.ticket.joined(separator: ",")
+        return "events check name=\(e.name) venue=\(e.venueVia) dates=\(e.datesVia) image=\(e.imageVia) time=\(time) ticket=\(ticket)"
     }
 
     /// §44 item 2: one search 「<name> <YYYY> 时间 地点」, one extraction on its results (§42 item 4's text and shape); the
@@ -492,7 +498,7 @@ public struct EventSearchRun: Sendable {
             return
         }
         let query = EventQuery(text: text, city: e.city, kind: nil, cities: r.cities, covers: [])
-        let system = Self.system(r, qiniu: true, pack: pack), user = Self.qiniuUser([(query, answer)])
+        let system = Self.system(r, qiniu: true, pack: pack), user = Self.qiniuUser([(query, answer)], pack: pack)
         let reply = try? await within(Self.qiniuExtractLimit) { [fillExtractor] in
             try await fillExtractor.extract(system: system, user: user, timeout: Self.qiniuExtractLimit)
         }
@@ -529,7 +535,7 @@ public struct EventSearchRun: Sendable {
             if done { break }
         }
         if e.venueVia == "none", !venue.isEmpty {
-            e.venue = venue.joined(separator: "；")
+            e.venue = venue.joined(separator: pack.events.venueSeparator)
             e.venueVia = "search"
         }
     }
@@ -585,6 +591,7 @@ public struct EventSearchRun: Sendable {
         if name.count > 4, name.prefix(4).allSatisfy(\.isASCII), name.prefix(4).allSatisfy(\.isNumber) {
             out.append(String(name.dropFirst(4)).trimmingCharacters(in: .whitespaces))
         }
+        // T-096i: understanding only: brackets in an event name, matched.
         for (open, close) in [("（", "）"), ("(", ")")] {
             if let a = name.range(of: open), let b = name.range(of: close, range: a.upperBound..<name.endIndex) {
                 out.append(String(name[a.upperBound..<b.lowerBound]).trimmingCharacters(in: .whitespaces))

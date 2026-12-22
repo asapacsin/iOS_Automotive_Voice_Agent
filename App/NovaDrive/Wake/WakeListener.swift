@@ -135,7 +135,7 @@ final class WakeListener {
         guard let verdict = wakeCheck.result(outcome, check: request.utterance, generation: request.generation,
                                              waitMs: waitMs) else { return false }
         RuntimeLog.agent.notice("\(verdict.line.logLine, privacy: .public)")
-        if let text = SpeakerRejectionNotice.text(for: verdict.line) { onSpeakerNotice(text) }
+        if let text = SpeakerRejectionNotice.text(for: verdict.line, pack: L10n.pack) { onSpeakerNotice(text) }
         return verdict.act
     }
 

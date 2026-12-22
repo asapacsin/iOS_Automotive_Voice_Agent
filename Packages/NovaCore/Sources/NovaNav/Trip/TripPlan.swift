@@ -386,7 +386,9 @@ public enum TripPlanFile {
 /// §16: the named plans (at most 20, newest first) and the 「上一个清单」 slot.
 public struct SavedTripPlans: Sendable, Hashable {
     public static let maxPlans = 20
-    public static let previousName = LanguagePack.zh.result.tripPreviousName
+    /// 「上一个清单」 as the model sends it back, in any pack (understanding only; the facts use the run's pack's
+    /// `result.trip.previousName`, F-27 §4 items 2-3, T-096i).
+    public static let previousNames = Set(LanguagePack.understood { [$0.result.tripPreviousName] }.map(TranscriptText.normalize))
 
     public struct Entry: Sendable, Hashable {
         public let name: String
@@ -569,8 +571,7 @@ public struct TripAsked: Sendable, Hashable, Codable {
         return .object(o)
     }
 
-    /// §76 item 4: the value of `when` and `city` the driver did not say.
-    public static let notSaid = LanguagePack.zh.trip.notSaid[0]
+    // §76 item 4: the value of `when` and `city` the driver did not say is any pack's `trip.notSaid` (read in `said`).
 
     /// §64 item 2: the driver asked for events (in `text` or `notes`).
     public var wantsEvents: Bool {
@@ -627,7 +628,8 @@ public struct TripEvent: Sendable, Hashable, Codable {
     /// F-26 §5 item 2 (T-095a): in the app language.
     public func cardText(_ language: AppLanguage = .zh) -> String {
         var text = datesFound == false ? "\(title) · \(Phrasebook.datesMissing.text(language))"
-            : start.isEmpty && end.isEmpty ? title : "\(title) · \(start)～\(end)"
+            : start.isEmpty && end.isEmpty ? title
+            : "\(title) · " + LanguagePack.of(language).core.tripDateRange(start: start, end: end)  // F-27 §5 item 2 (T-096i)
         if let time, !time.isEmpty { text += " · " + Phrasebook.startsAt(time: time).text(language) }
         return text
     }
@@ -639,11 +641,10 @@ public struct TripEvent: Sendable, Hashable, Codable {
         return city.map { "\(missing) · \($0)" } ?? missing
     }
     public var venueMissingText: String? { venueMissingText(.zh) }
-    public static let venueMissing = LanguagePack.zh.core.venueMissing
-    public static let datesMissing = LanguagePack.zh.core.datesMissing
-    /// §66 item 4: 「11-28–11-29」 (month and day of `start` and `end`), or 「日期未找到」.
-    public var shortDates: String {
-        guard datesFound != false else { return Self.datesMissing }
+    /// §66 item 4: 「11-28–11-29」 (month and day of `start` and `end`), or 「日期未找到」 in the run's pack
+    /// (`core.datesMissing`; F-27 §4 item 2, T-096i).
+    public func shortDates(_ pack: LanguagePack) -> String {
+        guard datesFound != false else { return pack.core.datesMissing }
         func md(_ d: String) -> String { d.count == 10 ? String(d.dropFirst(5)) : d }
         return "\(md(start))–\(md(end))"
     }

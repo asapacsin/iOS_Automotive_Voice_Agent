@@ -112,14 +112,14 @@ struct TripNavSeparateTests {
         for call in calls {
             let r = await rig.run(call)
             // §52 item 2: the refusal carries the plan too; otherwise it is the fixed refusal.
-            #expect(r.code == .tripHidden && r.advice == nil && r.data.filter { !["plan", "saved", "asked"].contains($0.key) } == TripPlanner.tripHiddenResult.data,
+            #expect(r.code == .tripHidden && r.advice == nil && r.data.filter { !["plan", "saved", "asked"].contains($0.key) } == TripPlanner.tripHiddenResult(.zh).data,
                     "\(call.name)")
             #expect(rig.lines.withLock { $0 }.contains("trip blocked tool=\(call.name) reason=hidden"))
         }
         #expect(await rig.order() == before)
         #expect(await rig.planner.cardsHidden)
         #expect(await !rig.nav.current.navigating)
-        #expect(ToolFailureAdvice.forCode(.tripHidden) == nil && TripPlanner.tripHiddenNext == "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。")
+        #expect(ToolFailureAdvice.forCode(.tripHidden) == nil && TripPlanner.tripHiddenNext(.zh) == "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。")
     }
 
     @Test("F-15b §51 row 166: cards hidden: trip_plans open and a new plan (set_trip_plan, §55 item 1) each run and show the cards")

@@ -1,3 +1,5 @@
+**Applied 2026-12-22** on branch t096i-no-text-in-code (commits 019bf5f and after); the patches are kept for history only.
+
 # Unfinished work (stopped by the owner 2026-12-06)
 
 T-096i (F-27 §5 item 2, no text in code) was split into three parallel parts by package. The owner stopped them

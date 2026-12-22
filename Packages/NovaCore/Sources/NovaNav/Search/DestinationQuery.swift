@@ -19,6 +19,7 @@ public struct DestinationQuery: Sendable, Hashable {
     static let nearby = LanguagePack.understood(\.place.nearby)
     /// The pack particles (`place.trailing`) and end punctuation.
     static let trailing = Set(LanguagePack.understood(\.place.trailing).compactMap(\.first))
+        // T-096i: understanding only; end punctuation stripped from the destination text, never shown.
         .union(["。", "！", "？", "!", "?", ".", "，", ","])
     /// A category search ranks by distance even without 附近 (附近的加油站 and 加油站 mean the same).
     static let categories = LanguagePack.understood(\.place.categories)

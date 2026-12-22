@@ -14,9 +14,8 @@ public struct ShowPlaceTool: ToolExecutor {
     public static let tool = "show_place"
     /// §18 item 4: at most this many 高德 results go back to her in `found`.
     public static let maxFound = 5
-    /// §18 item 4: the `next` of `PLACE_UNSURE` (and item 5: of a failed search).
-    /// F-27 §6 (T-096c): results.json `result.showPlace.unsureNext` (`zh` reference here; the tool uses the call's pack).
-    public static let unsureNext = LanguagePack.zh.result.showPlaceUnsureNext
+    // §18 item 4: the `next` of `PLACE_UNSURE` (and item 5: of a failed search) is results.json
+    // `result.showPlace.unsureNext`, read from the call's pack (F-27 §4 item 2, T-096i).
 
     /// What the App reports after opening the card (steps 2 and 3).
     public struct Shown: Sendable, Hashable {
@@ -113,13 +112,14 @@ public struct ShowPlaceTool: ToolExecutor {
 
     /// Name compared whole: lowercased, no spaces, full-width brackets as ASCII.
     static func wholeName(_ s: String) -> String {
+        // T-096i: understanding only; folds the brackets of a source's place name for comparing, never shown.
         String(s.lowercased().filter { !$0.isWhitespace }.map { $0 == "（" ? "(" : $0 == "）" ? ")" : $0 })
     }
 
     /// Name compared: lowercased, no spaces, a trailing 「(…)」 or 「（…）」 branch removed.
     static func sameName(_ s: String) -> String {
         var t = s.lowercased().filter { !$0.isWhitespace }
-        if t.hasSuffix(")") || t.hasSuffix("）"),
+        if t.hasSuffix(")") || t.hasSuffix("）"),  // T-096i: understanding only; a source name's branch, both bracket forms
            let open = t.lastIndex(where: { $0 == "(" || $0 == "（" }), open != t.startIndex {
             t = String(t[..<open])
         }

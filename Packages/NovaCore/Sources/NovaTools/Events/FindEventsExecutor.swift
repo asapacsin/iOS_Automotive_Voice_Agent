@@ -10,19 +10,12 @@ public struct FindEventsExecutor: ToolExecutor {
     /// Item 1: how far ahead a window may end.
     public static let maxDaysAhead = 60
     /// §39 item 6.
-    /// F-27 §6 (T-096c): results.json `result.events.*` (`zh` references here; `execute` uses the call's pack).
-    public static let searchNext = LanguagePack.zh.result.eventsSearchNext
+    /// F-27 §6 (T-096c): results.json `result.events.*`, in the call's pack (T-096i: no zh references here).
     public static func storeNext(minutes: Int, pack: LanguagePack) -> String { pack.result.eventsStorePrefix(minutes: minutes) + pack.result.eventsSearchNext }
     /// F-18 §46 item 7.
     public static func unsureNote(_ n: Int, pack: LanguagePack) -> String { pack.result.eventsUnsureNote(count: n) }
-    /// F-15b §74 item 1 (T-040zza): the end of every listed result's `next`.
-    public static let idsNext = LanguagePack.zh.result.eventsIdsNext
-    public static let failedNext = LanguagePack.zh.result.eventsFailedNext
-    /// §39 item 7.
-    /// F-27 §6 (T-096c): spoken.json `spoken.handoff.events` (`zh` reference here; the executor says its pack's).
-    public static let handoffLine = LanguagePack.zh.spoken.handoffEvents
-    public static let stepStart = LanguagePack.zh.core.workEvents
-    public static func stepProgress(done: Int, of total: Int) -> String { LanguagePack.zh.core.eventsProgress(done: done, total: total) }
+    // F-15b §74 item 1 (T-040zza): every listed result's `next` ends with the pack's `result.events.idsNext`; §39 item 7:
+    // the handoff line is the pack's `spoken.handoff.events`, the spinner's `core.workEvents` and `core.eventsProgress`.
 
     /// Item 1: a province is never a city.
     static let provinces = Set(LanguagePack.source.provinces)
@@ -76,7 +69,7 @@ public struct FindEventsExecutor: ToolExecutor {
                                    name: call.arguments["name"]?.stringValue ?? "")
         let line = pack.spoken.handoffEvents
         let words = LanguagePack.of(call.language)
-        switch await finder.find(request, onMiss: { _ in await onHandoff(line) }) {
+        switch await finder.find(request, onMiss: { await onHandoff(line) }) {
         case .store(let events, let minutes):
             var data = await Self.data(events, dropped: 0, source: "store", next: Self.storeNext(minutes: minutes, pack: words),
                                        ids: finder.ids, pack: words)
@@ -133,10 +126,10 @@ public actor EventFinder {
         self.run = run
     }
 
-    /// The store, else the searches (`onMiss` says the handoff line first).
-    public func find(_ r: EventRequest, onMiss: @Sendable (String) async -> Void) async -> Found {
+    /// The store, else the searches (`onMiss` says the handoff line, in the caller's pack, first).
+    public func find(_ r: EventRequest, onMiss: @Sendable () async -> Void) async -> Found {
         if let hit = await storeHit(r) { return hit }
-        await onMiss(FindEventsExecutor.handoffLine)
+        await onMiss()
         return await search(r, spinner: true)
     }
 

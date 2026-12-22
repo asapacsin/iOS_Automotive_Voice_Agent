@@ -22,30 +22,35 @@ public struct QwenPlacePicker: PlacePicker {
     private let key: @Sendable () -> String?
     private let send: Send
     private let fallback: QwenFallback
+    /// F-27 §4 item 2 (T-096i): the run's pack; the question is its `prompt.qwen_picker_*`.
+    private let pack: LanguagePack
 
-    public init(key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
+    public init(pack: LanguagePack, key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
                 fallback: QwenFallback = .shared) {
+        self.pack = pack
         self.key = key
         self.fallback = fallback
         self.send = send
     }
 
-    public static let instruction = "Select the entity which best describes the mention."
+    /// The pack's `prompt.qwen_picker_instruction` (prompts/qwen-picker-instruction.txt, F-27 §4 item 2, T-096i).
+    public static func instruction(_ pack: LanguagePack) -> String { pack.prompt.qwenPickerInstruction }
 
     /// One question per name: EntGPT's mention line and lettered options become numbered options; 0 is "None of the
-    /// above". The answer format closes the message.
-    public static func question(_ choices: [PlaceChoice]) -> String {
+    /// above". The answer format closes the message. The words are the pack's `prompt.qwen_picker_*`.
+    public static func question(_ choices: [PlaceChoice], pack: LanguagePack) -> String {
         var parts: [String] = []
         for (n, choice) in choices.enumerated() {
-            var lines = ["Mention \(n + 1): \(choice.asked)" + (choice.city.map { " (city: \($0))" } ?? "")]
+            let mention = pack.prompt.qwenPickerMention(number: n + 1, name: choice.asked)
+            var lines = [mention + (choice.city.map { " " + pack.prompt.qwenPickerCity(city: $0) } ?? "")]
             for (i, place) in choice.candidates.enumerated() {
                 let detail = [place.address, place.district].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
                 lines.append("(\(i + 1)) \(place.name)" + (detail.isEmpty ? "" : " — \(detail)"))
             }
-            lines.append("(0) None of the above")
+            lines.append(pack.prompt.qwenPickerNone)
             parts.append(lines.joined(separator: "\n"))
         }
-        parts.append("Answer with one line per mention: `<mention number>: <option number>`.")
+        parts.append(pack.prompt.qwenPickerAnswer)
         return parts.joined(separator: "\n\n")
     }
 
@@ -57,8 +62,8 @@ public struct QwenPlacePicker: PlacePicker {
         let body: JSONValue = [
             "model": .string(route.model),
             "input": ["messages": [
-                ["role": "system", "content": [["text": .string(Self.instruction)]]],
-                ["role": "user", "content": [["text": .string(Self.question(choices))]]],
+                ["role": "system", "content": [["text": .string(Self.instruction(pack))]]],
+                ["role": "user", "content": [["text": .string(Self.question(choices, pack: pack))]]],
             ]],
             "parameters": route.parameters(),
         ]
@@ -69,7 +74,7 @@ public struct QwenPlacePicker: PlacePicker {
     public func pick(_ choices: [PlaceChoice]) async throws -> [Int?] {
         guard let key = key(), !key.isEmpty else { throw PlacePickerNotConfigured() }
         // §50 item 10 (T-040x): a 429 or a quota 403 switches once to the backup, within what is left of 2.5 s.
-        let (status, body) = try await fallback.run(.picker, request: Self.question(choices)) { route, timeout in
+        let (status, body) = try await fallback.run(.picker, request: Self.question(choices, pack: pack)) { route, timeout in
             var req = request(choices, key: key, route: route)
             req.limit(timeout)
             return try await send(req)

@@ -28,23 +28,10 @@ public struct WebSearchExecutor: ToolExecutor {
     public static let tool = "web_search"
     public static let maxAnswer = 600
     public static let maxSources = 3
-    public static let next = LanguagePack.zh.result.webSearchNext
-    /// F-09b §21 item 1 (T-031zf): with `show_places` declared, every ok result asks her to show named places as cards.
-    public static let placesNext = LanguagePack.zh.result.webSearchPlacesNext
-    /// §19 item 5: a future day's answer says the date.
-    public static let dateNext = LanguagePack.zh.result.webSearchDateNext
-    static let advice = LanguagePack.zh.result.webSearchAdvice
-    /// F-18 §32 item 4, §33 item 7: the budget refused the call (in the app only `quota`); one honest sentence, no
-    /// retry, and no network wording: the network is fine.
-    static let budgetAdvice = LanguagePack.zh.result.webSearchBudgetAdvice
-
-    /// §21 item 4: what she is told when the place may have been misheard.
-    public static func placeNext(_ destination: String) -> String {
-        LanguagePack.zh.result.webSearchPlaceNext(destination: destination)
-    }
-    public static func placeAdvice(_ destination: String) -> String {
-        LanguagePack.zh.result.webSearchPlaceAdvice(destination: destination)
-    }
+    // F-27 §4 item 2 (T-096i): every `next` and advice is the call's pack's `result.webSearch*` text: `webSearchNext`;
+    // with `show_places` declared `webSearchPlacesNext` (F-09b §21 item 1); a future day's `webSearchDateNext` (§19
+    // item 5); `webSearchAdvice`; the budget's `webSearchBudgetAdvice` (F-18 §32 item 4, §33 item 7: one honest
+    // sentence, no retry, no network wording); a misheard place's `webSearchPlaceNext`/`webSearchPlaceAdvice` (§21 item 4).
 
     private let service: any WebSearchService
     private let clock: any NovaClock
@@ -80,9 +67,7 @@ public struct WebSearchExecutor: ToolExecutor {
     }
 
     /// F-18 §47 item 4 (T-046zj): a search that cannot run says why, never that the information is not online.
-    /// F-27 §6 (T-096c): results.json `result.webSearch.quotaNext`, `keyNext` (`zh` references; the executor uses its pack).
-    public static let quotaNext = LanguagePack.zh.result.webSearchQuotaNext
-    public static let keyNext = LanguagePack.zh.result.webSearchKeyNext
+    /// F-27 §6 (T-096c): results.json `result.webSearch.quotaNext`, `keyNext`, in the call's pack.
 
     /// §47 item 4: `LIVE_INFO_UNAVAILABLE` with the cause as a fact, no `advice`.
     static func refused(_ cause: String, pack: LanguagePack) -> ToolResult {
@@ -136,7 +121,7 @@ public struct WebSearchExecutor: ToolExecutor {
         }
         let place = SearchPlace.clean(destination())
         let substituted = SearchPlace.substitute(query, destination: place)
-        let resolved = SearchDate.resolve(substituted.query, now: now(), zone: zone())
+        let resolved = SearchDate.resolve(substituted.query, now: now(), zone: zone(), pack: .of(l))
         let hint = SearchPlace.hint(resolved.query, destination: place)
         // §23 item 5: the driver's words are only content in the message; every decision above used her query.
         // §47 item 2: the query and the words go apart; the service builds its own request.
@@ -172,7 +157,7 @@ public struct WebSearchExecutor: ToolExecutor {
             onOutcome(.used(ms: ms, attempts: attempts, query: query, answer: answer, sources: sources))
             var next = resolved.future ? LanguagePack.of(l).result.webSearchDateNext : LanguagePack.of(l).result.webSearchNext
             var data: [String: JSONValue] = ["answer": .string(answer), "sources": .array(sources.map { .string($0) })]
-            if resolved.future, let target = resolved.target { data["target_date"] = .string(target.short) }
+            if resolved.future, let target = resolved.target { data["target_date"] = .string(target.short(.of(l))) }
             if hint, let place {
                 next += LanguagePack.of(l).result.webSearchPlaceNext(destination: place)
                 data["current_destination"] = .string(place)

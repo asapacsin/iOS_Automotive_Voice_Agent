@@ -19,7 +19,7 @@ struct EnglishVoiceTests {
     func row22() {
         #expect(Self.session(.en)["voice"] == "Ava_v3.1")
         #expect(Self.session(.zh)["voice"] == "longanqian_v3.1")
-        #expect(QwenRealtimeCodec.voice(.en) == QwenRealtimeCodec.englishVoice)
+        #expect(QwenRealtimeCodec.voice(.en) == LanguagePack.en.voice.qwen)
     }
 
     @Test("T-095b F-26 row 26: English with Gemini keeps Aoede; with Qwen-Audio the English voice")

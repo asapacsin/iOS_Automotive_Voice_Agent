@@ -61,8 +61,9 @@ public enum TripGround {
     }
 
     /// The city part of "Tokyo, Japan" for spoken lines.
-    public static func cityName(_ city: String?) -> String {
+    /// The fallback is the run's pack `result.trip.cityFallback` (F-27 §4 item 2, T-096i).
+    public static func cityName(_ city: String?, pack: LanguagePack) -> String {
         let c = city?.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
-        return c.isEmpty ? LanguagePack.zh.result.tripCityFallback : c
+        return c.isEmpty ? pack.result.tripCityFallback : c
     }
 }

@@ -9,9 +9,9 @@ public struct VehicleToolOutcome: Sendable, Hashable {
 }
 
 /// Shared parsing and failure vocabulary of the Android vehicle handlers.
+/// F-27 §4 item 2 (T-096i): the `detail` and `instruction` texts are the call's pack's (`tools.vehicle.*`,
+/// `result.vehicleFailureInstruction`).
 enum VehicleArgs {
-    static let failureInstruction = LanguagePack.zh.result.vehicleFailureInstruction
-
     /// `arguments["value"]` as Android sees it: the JSON value's string form, parsed back.
     static func double(_ value: JSONValue?) -> Double? {
         switch value {
@@ -29,21 +29,23 @@ enum VehicleArgs {
         return Int(d)
     }
 
-    static func failure(_ action: String, _ code: ToolErrorCode, _ detail: String) -> VehicleToolOutcome {
+    static func failure(_ action: String, _ code: ToolErrorCode, _ detail: String, pack: LanguagePack) -> VehicleToolOutcome {
         VehicleToolOutcome(result: .failure(code, data: ["action": .string(action), "detail": .string(detail),
-                                                         "instruction": .string(failureInstruction)]), chip: nil)
+                                                         "instruction": .string(pack.result.vehicleFailureInstruction)]), chip: nil)
     }
 
-    static func rejected(_ code: ToolErrorCode, _ detail: String) -> VehicleToolOutcome { failure("invalid", code, detail) }
+    static func rejected(_ code: ToolErrorCode, _ detail: String, pack: LanguagePack) -> VehicleToolOutcome {
+        failure("invalid", code, detail, pack: pack)
+    }
 
     static func failure<S>(_ action: String, _ result: VehicleActionResult<S>, pack: LanguagePack) -> VehicleToolOutcome {
         switch result {
         case .success: preconditionFailure("success is not a failure")
-        case .invalidArgument(let r): failure(action, .invalidArgument, r)
-        case .unsupported(let f): failure(action, .vehicleUnsupported, f)
-        case .unavailable(let r): failure(action, .vehicleUnavailable, r)
-        case .permissionDenied(let r): failure(action, .vehiclePermissionDenied, r)
-        case .failure(let r): failure(action, .vehicleExecutionFailed, r)
+        case .invalidArgument(let r): failure(action, .invalidArgument, r, pack: pack)
+        case .unsupported(let f): failure(action, .vehicleUnsupported, f, pack: pack)
+        case .unavailable(let r): failure(action, .vehicleUnavailable, r, pack: pack)
+        case .permissionDenied(let r): failure(action, .vehiclePermissionDenied, r, pack: pack)
+        case .failure(let r): failure(action, .vehicleExecutionFailed, r, pack: pack)
         case .blocked(let rule): blocked(action, rule, pack: pack)
         }
     }
@@ -63,7 +65,8 @@ public struct ClimateToolHandler: Sendable {
     public init(port: any VehicleControlPort) { self.port = port }
 
     public func handle(_ args: [String: JSONValue], language: AppLanguage = .zh) async -> VehicleToolOutcome {
-        guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, "action is required") }
+        let pack = LanguagePack.of(language), say = pack.tools
+        guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, say.vehicleActionRequired, pack: pack) }
         let value = args["value"]
         let result: VehicleActionResult<ClimateState>
         switch action {
@@ -71,26 +74,26 @@ public struct ClimateToolHandler: Sendable {
         case "power_off": result = await port.setHvacPower(false)
         case "set_temperature":
             guard let c = VehicleArgs.double(value) else {
-                return VehicleArgs.rejected(.invalidValue, "set_temperature needs a numeric value")
+                return VehicleArgs.rejected(.invalidValue, say.vehicleSetTemperatureNumeric, pack: pack)
             }
             result = await port.setCabinTemperature(c)
         case "adjust_temperature":
             let delta = value == nil ? ClimateLimits.defaultTemperatureStepC : VehicleArgs.double(value)
-            guard let delta else { return VehicleArgs.rejected(.invalidValue, "adjust_temperature value must be numeric") }
+            guard let delta else { return VehicleArgs.rejected(.invalidValue, say.vehicleAdjustTemperatureNumeric, pack: pack) }
             result = await port.changeCabinTemperature(delta)
         case "set_fan":
             guard let level = VehicleArgs.whole(value) else {
-                return VehicleArgs.rejected(.invalidValue, "set_fan needs a whole-number value")
+                return VehicleArgs.rejected(.invalidValue, say.vehicleSetFanWhole, pack: pack)
             }
             result = await port.setFanLevel(level)
         case "adjust_fan":
             let delta = value == nil ? ClimateLimits.defaultFanStep : VehicleArgs.whole(value)
-            guard let delta else { return VehicleArgs.rejected(.invalidValue, "adjust_fan value must be a whole number") }
+            guard let delta else { return VehicleArgs.rejected(.invalidValue, say.vehicleAdjustFanWhole, pack: pack) }
             result = await port.changeFanLevel(delta)
         case "get_state": result = .success(await port.climateState(), limitReached: false)
-        default: return VehicleArgs.rejected(.actionNotAllowed, "unknown action \(action)")
+        default: return VehicleArgs.rejected(.actionNotAllowed, say.vehicleUnknownAction(action: action), pack: pack)
         }
-        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result, pack: .of(language)) }
+        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result, pack: pack) }
         let data: [String: JSONValue] = [
             "action": .string(action), "power_on": .bool(state.powerOn),
             "temperature_c": .double(state.targetTemperatureCelsius), "fan_level": .int(Int64(state.fanLevel)),
@@ -117,28 +120,31 @@ public struct SeatToolHandler: Sendable {
     public init(port: any VehicleControlPort) { self.port = port }
 
     public func handle(_ args: [String: JSONValue], language: AppLanguage = .zh) async -> VehicleToolOutcome {
-        guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, "action is required") }
+        let pack = LanguagePack.of(language), say = pack.tools
+        guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, say.vehicleActionRequired, pack: pack) }
         let seatArg = args["seat"]?.stringValue ?? "driver"
-        guard let seat = SeatID(rawValue: seatArg) else { return VehicleArgs.rejected(.invalidValue, "unknown seat \(seatArg)") }
+        guard let seat = SeatID(rawValue: seatArg) else {
+            return VehicleArgs.rejected(.invalidValue, say.vehicleUnknownSeat(seat: seatArg), pack: pack)
+        }
         var delta: Int?
         let result: VehicleActionResult<CabinState>
         switch action {
         case "set_height":
             guard let level = VehicleArgs.whole(args["value"]) else {
-                return VehicleArgs.rejected(.invalidValue, "set_height needs a whole-number level")
+                return VehicleArgs.rejected(.invalidValue, say.vehicleSetHeightWhole, pack: pack)
             }
             result = await port.setSeatHeight(seat, level: level)
         case "adjust_height":
             guard let step = VehicleArgs.whole(args["value"]) else {
-                return VehicleArgs.rejected(.missingValue, "adjust_height needs a signed whole-number step")
+                return VehicleArgs.rejected(.missingValue, say.vehicleAdjustHeightWhole, pack: pack)
             }
-            if step == 0 { return VehicleArgs.rejected(.invalidValue, "adjust_height step must not be 0") }
+            if step == 0 { return VehicleArgs.rejected(.invalidValue, say.vehicleAdjustHeightZero, pack: pack) }
             delta = step
             result = await port.changeSeatHeight(seat, delta: step)
         case "get_state": result = .success(await port.cabinState(), limitReached: false)
-        default: return VehicleArgs.rejected(.actionNotAllowed, "unknown action \(action)")
+        default: return VehicleArgs.rejected(.actionNotAllowed, say.vehicleUnknownAction(action: action), pack: pack)
         }
-        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result, pack: .of(language)) }
+        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result, pack: pack) }
         let level = state.seatHeights[seat] ?? CabinLimits.seatDefault
         let data: [String: JSONValue] = [
             "action": .string(action), "seat": .string(seatArg), "seat_height": .int(Int64(level)),
@@ -166,10 +172,11 @@ public struct WindowToolHandler: Sendable {
     public init(port: any VehicleControlPort) { self.port = port }
 
     public func handle(_ args: [String: JSONValue], language: AppLanguage = .zh) async -> VehicleToolOutcome {
-        guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, "action is required") }
+        let pack = LanguagePack.of(language), say = pack.tools
+        guard let action = args["action"]?.stringValue else { return VehicleArgs.rejected(.missingAction, say.vehicleActionRequired, pack: pack) }
         let windowArg = args["window"]?.stringValue ?? "all"
         guard let targets = Self.targets[windowArg] else {
-            return VehicleArgs.rejected(.invalidValue, "unknown window \(windowArg)")
+            return VehicleArgs.rejected(.invalidValue, say.vehicleUnknownWindow(window: windowArg), pack: pack)
         }
         let value = args["value"]
         var delta: Int?
@@ -179,19 +186,19 @@ public struct WindowToolHandler: Sendable {
         case "close": result = await port.setWindows(targets, openPercent: CabinLimits.windowMin)
         case "set":
             guard let percent = VehicleArgs.whole(value) else {
-                return VehicleArgs.rejected(.invalidValue, "set needs a whole-number percent")
+                return VehicleArgs.rejected(.invalidValue, say.vehicleSetPercentWhole, pack: pack)
             }
             result = await port.setWindows(targets, openPercent: percent)
         case "adjust":
             let step = value == nil ? CabinLimits.defaultWindowStep : VehicleArgs.whole(value)
-            guard let step else { return VehicleArgs.rejected(.invalidValue, "adjust value must be a whole number") }
-            if step == 0 { return VehicleArgs.rejected(.invalidValue, "adjust value must not be 0") }
+            guard let step else { return VehicleArgs.rejected(.invalidValue, say.vehicleAdjustWhole, pack: pack) }
+            if step == 0 { return VehicleArgs.rejected(.invalidValue, say.vehicleAdjustZero, pack: pack) }
             delta = step
             result = await port.changeWindows(targets, deltaPercent: step)
         case "get_state": result = .success(await port.cabinState(), limitReached: false)
-        default: return VehicleArgs.rejected(.actionNotAllowed, "unknown action \(action)")
+        default: return VehicleArgs.rejected(.actionNotAllowed, say.vehicleUnknownAction(action: action), pack: pack)
         }
-        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result, pack: .of(language)) }
+        guard case .success(let state, let limited) = result else { return VehicleArgs.failure(action, result, pack: pack) }
         let windows = JSONValue.object(Dictionary(uniqueKeysWithValues: WindowID.allCases.map {
             ($0.rawValue, JSONValue.int(Int64(state.windows[$0] ?? 0)))
         }))
@@ -345,12 +352,13 @@ public struct VehicleToolExecutor: ToolExecutor {
     public static let tools: Set<String> = ["control_climate", "control_seat", "control_window"]
 
     public func outcome(_ call: ToolCall) async -> VehicleToolOutcome {
-        guard case .object(let args) = call.arguments else { return VehicleArgs.rejected(.malformedJson, "arguments") }
+        let pack = LanguagePack.of(call.language)
+        guard case .object(let args) = call.arguments else { return VehicleArgs.rejected(.malformedJson, "arguments", pack: pack) }
         switch call.name {
         case "control_climate": return await climate.handle(args, language: call.language)
         case "control_seat": return await seat.handle(args, language: call.language)
         case "control_window": return await window.handle(args, language: call.language)
-        default: return VehicleArgs.rejected(.unknownTool, call.name)
+        default: return VehicleArgs.rejected(.unknownTool, call.name, pack: pack)
         }
     }
 

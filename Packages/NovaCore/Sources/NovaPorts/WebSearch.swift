@@ -25,6 +25,8 @@ public enum WebSearchMessage {
 
     public static func user(query: String, words: String?) -> String {
         let said = String((words ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxDriverWords))
+        // FreshPrompt's own fixed labels (the published format F-18 §23 item 5 copies), the same in every language.
+        // T-096i: format keys like a record's, not app wording.
         return said.isEmpty ? "question: \(query)\nanswer: " : "query: \(query)\n\nquestion: \(said)\nanswer: "
     }
 

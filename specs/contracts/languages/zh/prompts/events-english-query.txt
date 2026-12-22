@@ -1,0 +1,1 @@
+{city} events exhibition concert {month} {year}

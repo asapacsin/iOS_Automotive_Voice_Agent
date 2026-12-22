@@ -49,7 +49,8 @@ final class LocalSpeechModels: @unchecked Sendable {
         let start = Date()
         do {
             guard let root else { throw CocoaError(.fileNoSuchFile) }
-            let asr = try SherpaTranscriber(directory: root.appendingPathComponent(Self.asrFolder(language), isDirectory: true))
+            let asr = try SherpaTranscriber(directory: root.appendingPathComponent(Self.asrFolder(language), isDirectory: true),
+                                            pack: LanguagePack.of(language))
             // F-05a §12 item 10: one line per utterance, numbers only (I-8).
             asr.onTiming = { timing in RuntimeLog.agent.notice("\(timing.logLine, privacy: .public)") }
             let ms = Int(Date().timeIntervalSince(start) * 1000)

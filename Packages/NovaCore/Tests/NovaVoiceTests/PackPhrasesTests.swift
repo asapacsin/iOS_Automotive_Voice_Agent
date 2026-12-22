@@ -48,7 +48,7 @@ import Testing
             ān j ìng @6
 
             """)
-        #expect(WakePhrase.keywordsFile(boost: 1, threshold: 0.2) == "n ǐ h ǎo x iǎo n uò :1.0 #0.2 @wake0\nn í h ǎo x iǎo n uò :1.0 #0.2 @wake1\n")
+        #expect(WakePhrase.keywordsFile(boost: 1, threshold: 0.2, language: .zh) == "n ǐ h ǎo x iǎo n uò :1.0 #0.2 @wake0\nn í h ǎo x iǎo n uò :1.0 #0.2 @wake1\n")
         #expect(WakePhrase.keywordsFile(boost: 1, threshold: 0.2, language: .en) == "▁HE Y ▁NO V A :1.0 #0.2 @wake0\n")
     }
 

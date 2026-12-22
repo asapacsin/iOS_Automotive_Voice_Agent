@@ -298,8 +298,8 @@ struct RuntimeSink: AgentEffectSink {
             if let record, !complete, let text = turns.last?.text {
                 if text == AgentState.destinationNote(nil) {
                     record.submit(.contextNote(destination: nil))
-                } else if let name = text.firstRange(of: "「").flatMap({ open in
-                    text[open.upperBound...].firstRange(of: "」").map { String(text[open.upperBound..<$0.lowerBound]) }
+                } else if let name = text.firstRange(of: "「").flatMap({ open in  // T-096i: understanding only: reads the sent note back for the record
+                    text[open.upperBound...].firstRange(of: "」").map { String(text[open.upperBound..<$0.lowerBound]) }  // T-096i: as above
                 }), text == AgentState.destinationNote(name) {
                     record.submit(.contextNote(destination: name))
                 }
@@ -438,6 +438,7 @@ struct ObservedVehicleExecutor: ToolExecutor {
         await MainActor.run {
             model.climate = climate
             model.cabin = cabin
+            // T-096i: a status line of codes (`<tool> → ok|<CODE>|failed`), not text.
             model.toolLine = "\(call.name) → \(result.ok ? "ok" : (result.code?.rawValue ?? "failed"))"
         }
         await changed()
@@ -629,7 +630,7 @@ final class AgentRuntime {
     private var speakerModelObserver: NSObjectProtocol?
     private var network: NetworkPathWatcher?
     private var tasks: [Task<Void, Never>] = []
-    private let vehicle = SimulatedVehicle()
+    private let vehicle = SimulatedVehicle(pack: L10n.pack)
     let camera = CameraSession()
     private lazy var cameraQuestions: CameraQuestionHandler = {
         func key(_ k: CredentialKey) -> @Sendable () -> String? { { try? KeychainCredentialStore().value(for: k) } }
@@ -1303,7 +1304,7 @@ final class AgentRuntime {
                 service: LiveWebSearch(tavilyKey: { try? KeychainCredentialStore().value(for: .tavilyAPIKey) },
                                        tavily: TavilyWebSearchClient(key: { try? KeychainCredentialStore().value(for: .tavilyAPIKey) },
                                                                      onExchange: onExchange),
-                                       qwen: QwenWebSearchClient(key: qwenKey, onExchange: onExchange)),
+                                       qwen: QwenWebSearchClient(pack: pack, key: qwenKey, onExchange: onExchange)),
                 clock: SystemClock(),
                 onOutcome: { outcome in
                 // F-18 §18 items 3, 8: the whole outcome goes to the local record; the log gets no words (I-8).
@@ -1541,7 +1542,7 @@ final class AgentRuntime {
             RuntimeLog.agent.notice("\(line.logLine, privacy: .public)")
             record?.submit(.speakerCheck(line))
             // F-04b §14 item 8: a rejected or unknown sentence says so on screen (numbers in the log, text on screen).
-            if let text = SpeakerRejectionNotice.text(for: line) {
+            if let text = SpeakerRejectionNotice.text(for: line, pack: L10n.pack) {
                 Task { @MainActor in model.showSpeakerNotice(text) }
             }
         }, note: { text in
@@ -1904,7 +1905,7 @@ final class AgentRuntime {
         CallBudget.shared.setStore(DefaultsBudgetStore())
         CallBudget.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
         QwenFallback.shared.setBudget(.shared)
-        let picker = QwenPlacePicker(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })
+        let picker = QwenPlacePicker(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })
         // §52 item 11 (T-040zd): `photon try=` lines (try number, reason, ms; no place text, I-8) to the log and record.
         let photon = PhotonPlaceSearch(language: language, log: tripLine)
         let planner = TripPlanner(search: web, navigation: navigation, origin: routeOrigin, clock: navigationClock, picker: picker,
@@ -1941,7 +1942,7 @@ final class AgentRuntime {
                                   abroadPhotos: WikipediaPhotos(),
                                   // F-15b §50 items 1 and 9 (T-040v): Qwen `ground` route with web search, the F-18 key.
                                   // F-18 §46 item 12 (T-046zi): back to §41 (Qwen `web_search`).
-                                  grounder: QwenTripGrounder(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) }),
+                                  grounder: QwenTripGrounder(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) }),
                                   // §50 item 3: the city's centre and country; trip lookups stay inside its box.
                                   abroadArea: { city in await photon.area(city) },
                                   // F-15b §52 item 13 (T-040ze): clearing the whole trip waits for the driver's next turn.
@@ -1976,7 +1977,7 @@ final class AgentRuntime {
         // F-18 §47 item 1 (T-046zj): Tavily with a Tavily key saved, else Qwen.
         let tavilyKey: @Sendable () -> String? = { try? KeychainCredentialStore().value(for: .tavilyAPIKey) }
         let intro = TripIntro(search: LiveWebSearch(tavilyKey: tavilyKey, tavily: TavilyWebSearchClient(key: tavilyKey),
-                                                    qwen: QwenWebSearchClient(key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })),
+                                                    qwen: QwenWebSearchClient(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })),
                               clock: navigationClock, pack: pack, onLine: tripLine)
         // F-15b §11 item 4: moving at ≥ 8 km/h or while 真实导航 runs; still after 3 s below 3 km/h; a stale fix's
         // speed is unknown. `trip strip moving=<yes|no>` on each change.
@@ -2526,7 +2527,9 @@ final class GateBox: @unchecked Sendable {
     /// 音频测试 labels for common SoundAnalysis identifiers; anything else shows its raw id.
     private let rejectionLabels: [String: String]
 
-    func rejectionLabel(_ id: String) -> String { rejectionLabels[id] ?? id }
+    func rejectionLabel(_ id: String) -> String {
+        id == SpeechUplinkGate.notSpeechID ? pack.audioTest.notSpeech : rejectionLabels[id] ?? id
+    }
 
     /// 「语音概率 0.91 · 噪声 62 dB · 上次拒绝：car_horn」, labels only.
     var diagnostics: String {

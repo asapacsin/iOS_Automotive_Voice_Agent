@@ -319,7 +319,8 @@ extension Place {
     /// and that text; other brackets (「(东门)」) stay in the name.
     public static func splitStatus(_ name: String) -> (name: String, status: String?) {
         let t = name.trimmingCharacters(in: .whitespaces)
-        guard let last = t.last, last == ")" || last == "）" else { return (name, nil) }
+        // T-096i: understanding only; reads the status bracket of a map source's name, both forms (this line and next).
+        guard let last = t.last, last == ")" || last == "）" else { return (name, nil) }  // T-096i: as above
         guard let open = t.lastIndex(where: { $0 == "(" || $0 == "（" }) else { return (name, nil) }
         let inner = String(t[t.index(after: open)..<t.index(before: t.endIndex)]).trimmingCharacters(in: .whitespaces)
         let rest = String(t[..<open]).trimmingCharacters(in: .whitespaces)

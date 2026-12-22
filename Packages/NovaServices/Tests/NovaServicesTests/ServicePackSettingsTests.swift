@@ -22,7 +22,7 @@ struct ServicePackSettingsTests {
     func amapRoute() {
         let request = AmapRouteEngine.englishRequest(from: GeoCoordinate(latitude: 22.27, longitude: 113.5, datum: .gcj02),
                                                      to: GeoCoordinate(latitude: 22.28, longitude: 113.51, datum: .gcj02),
-                                                     key: "k")
+                                                     key: "k", language: LanguagePack.en.amap.language)
         #expect(request.url?.absoluteString.contains("language=en") == true)
     }
 

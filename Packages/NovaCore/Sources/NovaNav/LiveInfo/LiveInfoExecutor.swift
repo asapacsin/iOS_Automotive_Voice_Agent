@@ -55,7 +55,7 @@ public struct LiveInfoExecutor: ToolExecutor {
         case "current_location":
             return await currentLocation()
         case "current_time":
-            return CurrentTime.result(now: now(), zone: zone(), arguments: call.arguments)
+            return CurrentTime.result(now: now(), zone: zone(), arguments: call.arguments, pack: pack)
         case "along_route":
             return await navigation.alongRoute(category: call.arguments["category"]?.stringValue)
         case "place_details":
@@ -257,7 +257,7 @@ public struct LiveInfoExecutor: ToolExecutor {
         }
         let nowView = parsed.view == .now
         // §28 item 2: the reading now; a missing daily answer leaves `today` out.
-        if nowView, let nowBlock = ForecastWeather.now(result.current) {
+        if nowView, let nowBlock = ForecastWeather.now(result.current, pack: pack) {
             let entry: DailyForecastDay? = if case .day(let e) = ForecastWeather.pick(days, day: nil, date: nil) { e } else { nil }
             let date = entry?.time ?? SearchDate.today(now(), zone: zone()).iso
             report(source, ok: true, reason: okReason, view: view)
@@ -265,14 +265,14 @@ public struct LiveInfoExecutor: ToolExecutor {
                 "place": .string(place), "weekday": .string(ForecastWeather.weekday(date) ?? ""),
                 "source": .string(source), "day": "now", "now": nowBlock,
             ]
-            if let entry { w["today"] = ForecastWeather.today(entry) }
+            if let entry { w["today"] = ForecastWeather.today(entry, pack: pack) }
             if let country { w["country"] = .string(country) }
             return .success(["weather": .object(w), "date": .string(date)].merging(ForecastWeather.reply(.object(w))) { $1 })
         }
         switch ForecastWeather.pick(days, day: nowView ? nil : parsed.day, date: parsed.date) {
         case .day(let entry):
             report(source, ok: true, reason: okReason, view: view)
-            let summary = ForecastWeather.summary(entry, place: place, country: country, source: source)
+            let summary = ForecastWeather.summary(entry, place: place, country: country, pack: pack, source: source)
             return .success(["weather": summary, "date": .string(entry.time)].merging(ForecastWeather.reply(summary)) { $1 })
         case .past:
             report(source, ok: false, reason: "past", view: view)
@@ -302,7 +302,7 @@ public struct LiveInfoExecutor: ToolExecutor {
             report(source, ok: true, reason: okReason, view: "hours")
             var w: [String: JSONValue] = [
                 "place": .string(place), "date": .string(date.iso), "weekday": .string(ForecastWeather.weekday(date.iso) ?? ""),
-                "part": .string(part), "source": .string(source), "hours": ForecastWeather.hoursJSON(hours),
+                "part": .string(part), "source": .string(source), "hours": ForecastWeather.hoursJSON(hours, pack: pack),
             ]
             if let country { w["country"] = .string(country) }
             return .success(["weather": .object(w), "date": .string(date.iso)]
@@ -348,8 +348,7 @@ public struct LiveInfoExecutor: ToolExecutor {
 
     func failure(_ error: any Error) -> ToolResult { LiveInfoFailure.result(error, what: pack.fact.whatWeather) }
 
-    /// F-18 §23 item 2: no `casts` entry for the asked date.
-    static let noForecastAdvice = LanguagePack.zh.result.weatherNoForecastAdvice
+    // F-18 §23 item 2: no `casts` entry for the asked date: `pack.result.weatherNoForecastAdvice` (T-096i).
 
     /// F-18 §23 item 2: `day` → offset 0–3 and that day's `yyyy-MM-dd` on the phone clock. Anything else is today,
     /// as before.

@@ -114,6 +114,7 @@ enum OsrmInstructions {
         if name == stepRef { name = "" }
         if let stepRef { name = name.replacingOccurrences(of: " (" + stepRef + ")", with: "") }
         if !name.isEmpty, !ref.isEmpty, name != ref {
+            // T-096i: OSRM's own `name and ref` phrase key and its placeholders-only fallback, no words of the app.
             return tokenize(table(language, "phrase")?["name and ref"] as? String ?? "{name} ({ref})", ["name": name, "ref": ref])
         }
         if name.isEmpty, !ref.isEmpty { return ref }

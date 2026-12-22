@@ -6,13 +6,12 @@ import NovaTools
 /// F-18 §26 (T-046o): weather for any place and any day in the next 10 days (§31 item 4). Pure: argument checks, the 高德 name
 /// check, the source and day choice, the WMO words and the result. The network sits behind NovaPorts.
 public enum ForecastWeather {
-    /// Item 10, §31 item 8: the credit 设置 shows (Open-Meteo's data is CC BY 4.0).
-    public static let credit = LanguagePack.zh.settings.weatherDataQweatherBackup
+    /// Item 10, §31 item 8: the credit 设置 shows (Open-Meteo's data is CC BY 4.0), in the run's pack (F-27 §4 item 2).
+    public static func credit(_ pack: LanguagePack) -> String { pack.settings.weatherDataQweatherBackup }
 
     // MARK: Item 1: arguments
 
-    /// F-27 §6 (T-096c): the advice texts are the pack's `result.weather.*`; the `zh` ones are the reference wording.
-    public static let argumentAdvice = LanguagePack.zh.result.weatherArgumentAdvice
+    // F-27 §6 (T-096c): the advice texts are the pack's `result.weather.*`, read from the call's pack (T-096i).
 
     /// §28: the reading now, a whole day, or the hours of part of a day.
     public enum View: String, Sendable, Hashable { case now, day, hours }
@@ -129,9 +128,6 @@ public enum ForecastWeather {
         }
     }
 
-    public static let amapNotFoundAdvice = LanguagePack.zh.result.weatherAmapNotFoundAdvice
-    public static let notFoundAdvice = LanguagePack.zh.result.weatherNotFoundAdvice
-
     /// Item 2 name check (ours): 省, 市, 区, 县, 镇 removed from `where`; every remaining character must appear in
     /// `formatted_address`.
     public static func nameMatches(_ name: String, formatted: String?) -> Bool {
@@ -153,7 +149,6 @@ public enum ForecastWeather {
 
     // MARK: Item 5: which day
 
-    public static let pastAdvice = LanguagePack.zh.result.weatherPastAdvice
     public static func notOutAdvice(last: SearchDate.Day, pack: LanguagePack = .zh) -> String {
         pack.result.weatherNotOutAdvice(month: String(last.month), day: String(last.day))
     }
@@ -189,24 +184,23 @@ public enum ForecastWeather {
     public static let next = ToolReply.success(facts: [:], mustNot: [.invent]).next
     public static let nowNext = next
     public static let hoursNext = next
-    public static let partPassedAdvice = LanguagePack.zh.result.weatherPartPassedAdvice
 
     /// §28 item 2: Open-Meteo's current block as `weather.now`.
-    public static func now(_ c: CurrentWeather?) -> JSONValue? {
+    public static func now(_ c: CurrentWeather?, pack: LanguagePack) -> JSONValue? {
         guard let c else { return nil }
         func whole(_ v: Double?) -> JSONValue { v.map { .int(Int64($0.rounded())) } ?? .null }
         func number(_ v: Double?) -> JSONValue { v.map { $0 == $0.rounded() ? .int(Int64($0)) : .double($0) } ?? .null }
         let clock = c.time.split(separator: "T").last.map(String.init) ?? c.time
         return .object([
             "temperature_c": whole(c.temperature), "feels_like_c": whole(c.feelsLike), "humidity": whole(c.humidity),
-            "weather": .string(c.text ?? words(c.weatherCode)), "wind_kmh": number(c.windKmh),
+            "weather": .string(c.text ?? words(c.weatherCode, pack: pack)), "wind_kmh": number(c.windKmh),
         ].merging(clock.isEmpty ? [:] : ["time": .string(clock)]) { a, _ in a })
     }
 
     /// §28 item 2: Open-Meteo's `daily.time[0]` as `weather.today`.
-    public static func today(_ d: DailyForecastDay) -> JSONValue {
+    public static func today(_ d: DailyForecastDay, pack: LanguagePack) -> JSONValue {
         func whole(_ v: Double?) -> JSONValue { v.map { .int(Int64($0.rounded())) } ?? .null }
-        return .object(["weather": .string(d.dayText ?? words(d.weatherCode)), "temp_high": whole(d.tempMax), "temp_low": whole(d.tempMin)])
+        return .object(["weather": .string(d.dayText ?? words(d.weatherCode, pack: pack)), "temp_high": whole(d.tempMax), "temp_low": whole(d.tempMin)])
     }
 
     /// §28 item 4: the hours of `part` on `date`; for the place's today, from its current hour on.
@@ -234,10 +228,10 @@ public enum ForecastWeather {
         return picked.isEmpty ? .passed : .hours(picked)
     }
 
-    public static func hoursJSON(_ hours: [HourlyForecast]) -> JSONValue {
+    public static func hoursJSON(_ hours: [HourlyForecast], pack: LanguagePack) -> JSONValue {
         .array(hours.map { h in
             .object([
-                "time": .string(String(h.time.dropFirst(11).prefix(5))), "weather": .string(h.text ?? words(h.weatherCode)),
+                "time": .string(String(h.time.dropFirst(11).prefix(5))), "weather": .string(h.text ?? words(h.weatherCode, pack: pack)),
                 "temp_c": h.temperature.map { .int(Int64($0.rounded())) } ?? .null,
                 "rain_chance": h.rainChance.map { .int(Int64($0.rounded())) } ?? .null,
             ])
@@ -250,13 +244,13 @@ public enum ForecastWeather {
         return String(format: "%04d-%02d-%02dT%02d:%02d", c.year!, c.month!, c.day!, c.hour!, c.minute!)
     }
 
-    public static func summary(_ d: DailyForecastDay, place: String, country: String?, now: JSONValue? = nil,
+    public static func summary(_ d: DailyForecastDay, place: String, country: String?, now: JSONValue? = nil, pack: LanguagePack,
                                source: String = "open-meteo") -> JSONValue {
         func whole(_ v: Double?) -> JSONValue { v.map { .int(Int64($0.rounded())) } ?? .null }
         func number(_ v: Double?) -> JSONValue { v.map { $0 == $0.rounded() ? .int(Int64($0)) : .double($0) } ?? .null }
         var o: [String: JSONValue] = [
             "place": .string(place), "date": .string(d.time), "weekday": .string(weekday(d.time) ?? ""),
-            "weather": .string(d.dayText ?? words(d.weatherCode)), "temp_high": whole(d.tempMax), "temp_low": whole(d.tempMin),
+            "weather": .string(d.dayText ?? words(d.weatherCode, pack: pack)), "temp_high": whole(d.tempMax), "temp_low": whole(d.tempMin),
             "rain_chance": number(d.rainChance), "rain_mm": number(d.rainMm), "wind_max_kmh": number(d.windMaxKmh),
             "source": .string(source),
         ]
@@ -275,8 +269,11 @@ public enum ForecastWeather {
         0: 0, 1: 1, 2: 2, 3: 3, 45: 4, 48: 5, 51: 6, 53: 7, 55: 8, 56: 9, 57: 9, 61: 10, 63: 11, 65: 12, 66: 13, 67: 13,
         71: 14, 73: 15, 75: 16, 77: 17, 80: 18, 81: 19, 82: 20, 85: 21, 86: 22, 95: 23, 96: 24, 99: 24,
     ]
-    public static let wmo: [Int: String] = wmoIndex.mapValues { LanguagePack.zh.format.weatherWords[$0] }
-    public static func words(_ code: Int?) -> String { code.flatMap { wmo[$0] } ?? LanguagePack.zh.format.weatherWords[LanguagePack.zh.format.weatherWords.count - 1] }
+    /// F-27 §4 item 2 (T-096i): the words in the run's pack.
+    public static func wmo(_ pack: LanguagePack) -> [Int: String] { wmoIndex.mapValues { pack.format.weatherWords[$0] } }
+    public static func words(_ code: Int?, pack: LanguagePack) -> String {
+        code.flatMap { wmoIndex[$0] }.map { pack.format.weatherWords[$0] } ?? pack.format.weatherWords[pack.format.weatherWords.count - 1]
+    }
 }
 
 /// F-18 §26 item 11, §30 item 5: what `RuntimeLog` and the record get:

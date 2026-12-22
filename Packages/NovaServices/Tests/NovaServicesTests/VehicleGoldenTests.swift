@@ -9,7 +9,7 @@ import NovaTools
 
 struct Car {
     let port: SimulatedVehicle
-    init(port: SimulatedVehicle = SimulatedVehicle()) { self.port = port }
+    init(port: SimulatedVehicle = SimulatedVehicle(pack: .zh)) { self.port = port }
     var window: WindowToolHandler { WindowToolHandler(port: port) }
     var seat: SeatToolHandler { SeatToolHandler(port: port) }
     var climate: ClimateToolHandler { ClimateToolHandler(port: port) }
@@ -146,7 +146,7 @@ struct SeatGoldenTests {
 struct ClimateGoldenTests {
     @Test("F-11 power on reads back the state, chip and ranges")
     func powerOn() async {
-        let car = Car(port: SimulatedVehicle(climate: ClimateState(powerOn: false, targetTemperatureCelsius: 22, fanLevel: 3)))
+        let car = Car(port: SimulatedVehicle(pack: .zh, climate: ClimateState(powerOn: false, targetTemperatureCelsius: 22, fanLevel: 3)))
         let o = await car.c(["action": "power_on"])
         #expect(o.result.ok && o.result.data["power_on"] == true && o.result.data["temperature_c"] == .double(22))
         #expect(o.result.data["fan_level"] == 3 && o.result.data["limit_reached"] == false)

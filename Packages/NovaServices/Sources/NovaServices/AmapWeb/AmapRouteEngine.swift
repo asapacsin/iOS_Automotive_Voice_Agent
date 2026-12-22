@@ -428,9 +428,8 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
     }
 
     /// F-26 §5 item 8 (T-095e): English mode asks `/v5/direction/driving` with `language=en` and
-    /// `show_fields=cost,navi,polyline` (v3 ignores `language`).
-    static func englishRequest(from: GeoCoordinate, to: GeoCoordinate, key: String,
-                               language: String = LanguagePack.en.amap.language) -> URLRequest {
+    /// `show_fields=cost,navi,polyline` (v3 ignores `language`). `language`: the run's pack's `amap.language`.
+    static func englishRequest(from: GeoCoordinate, to: GeoCoordinate, key: String, language: String) -> URLRequest {
         var components = URLComponents(string: AmapWebClient.host + "/v5/direction/driving")!
         components.queryItems = [
             URLQueryItem(name: "key", value: key),
@@ -453,13 +452,13 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
             throw AmapWebError.failed
         }
         guard body["status"] as? String == "1" else { throw AmapWebClient.error(infocode: body["infocode"] as? String) }
-        return Self.englishRoutes(body)
+        return Self.englishRoutes(body, pack: LanguagePack.of(language))
     }
 
     /// v5 paths: the summary from the path's `distance` and `cost` (`duration`, `tolls`, `traffic_lights`), the line
     /// from the steps' `polyline`; each step's sentence and HUD road from `EnglishGuidance` (never `instruction`).
     /// `han`: the fields (`road`, `action`) a Chinese word was replaced in, each once.
-    static func englishRoutes(_ body: [String: Any]) -> (routes: [PlannedRoute], han: [String]) {
+    static func englishRoutes(_ body: [String: Any], pack: LanguagePack) -> (routes: [PlannedRoute], han: [String]) {
         let paths = ((body["route"] as? [String: Any])?["paths"] as? [[String: Any]]) ?? []
         var han: [String] = []
         let number: (Any?) -> Int = { value in
@@ -475,7 +474,8 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
                 let sentence = EnglishGuidance.sentence(distanceMeters: number(step["step_distance"]),
                                                         action: text(navi?["action"]),
                                                         assistantAction: text(navi?["assistant_action"]),
-                                                        road: text(step["road_name"]))
+                                                        road: text(step["road_name"]),
+                                                        pack: pack)
                 for field in sentence.hanFields where !han.contains(field) { han.append(field) }
                 steps.append(PlannedRoute.Step(instruction: sentence.text, road: sentence.road, startIndex: points.count))
                 for pair in (step["polyline"] as? String ?? "").split(separator: ";") {

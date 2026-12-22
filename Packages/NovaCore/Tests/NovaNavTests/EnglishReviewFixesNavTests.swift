@@ -49,11 +49,15 @@ struct EnglishReviewFixesNavTests {
 
     @Test("T-040zy F-15b §72 (review): the trip cards put away carry no show_command; next points to trip_plans action=show")
     func cardsHidden() {
-        let data = NavigationController.cardsHidden
-        #expect(data["facts"]?["show_command"] == nil && data["facts"]?["trip_cards"] == "hidden")
-        #expect(data["next"]?.stringValue?.contains("trip_plans action=show") == true)
-        let next = data["next"]?.stringValue ?? ""
-        #expect(next.contains("打开我的行程") == false)
+        // T-096i (F-27 §4 item 2): `next` in the run's pack; both packs checked.
+        for pack in [LanguagePack.zh, LanguagePack.en] {
+            let data = NavigationController.cardsHidden(pack)
+            #expect(data["facts"]?["show_command"] == nil && data["facts"]?["trip_cards"] == "hidden")
+            #expect(data["next"]?.stringValue?.contains("trip_plans action=show") == true)
+            let next = data["next"]?.stringValue ?? ""
+            #expect(next.contains("打开我的行程") == false)
+            #expect(next == pack.result.cardsHiddenNext)
+        }
     }
 
     @Test("T-095e F-26 §5 item 9 (review): a card name still in Chinese gets its pinyin in English mode only")

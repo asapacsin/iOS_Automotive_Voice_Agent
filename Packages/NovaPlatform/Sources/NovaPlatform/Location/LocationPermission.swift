@@ -17,11 +17,12 @@ public final class LocationPermission: NSObject, ObservableObject, CLLocationMan
 
     public var denied: Bool { status == .denied || status == .restricted }
 
-    public var label: String {
+    /// The 设置 row's value in the run's pack (F-27 §4 item 2, T-096i).
+    public func label(_ pack: LanguagePack) -> String {
         switch status {
-        case .notDetermined: LanguagePack.zh.settings.notAsked
-        case .denied, .restricted: LanguagePack.zh.settings.notAllowed
-        default: LanguagePack.zh.settings.allowed
+        case .notDetermined: pack.settings.notAsked
+        case .denied, .restricted: pack.settings.notAllowed
+        default: pack.settings.allowed
         }
     }
 

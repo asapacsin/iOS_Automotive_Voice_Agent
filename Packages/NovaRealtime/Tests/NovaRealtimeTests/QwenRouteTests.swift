@@ -41,7 +41,7 @@ struct QwenRouteTests {
         #expect(QwenRoute.ground.chain.map(\.model).last == "qwen4-max" && QwenRoute.live.chain.map(\.model).last == "qwen4-max")
         #expect(QwenWebSearchClient.model == QwenRoute.live.model)
 
-        let grounder = QwenTripGrounder(key: { "k" }, send: { _ in (200, Data()) }, now: { fixed }, zone: { tokyoZone })
+        let grounder = QwenTripGrounder(pack: .zh, key: { "k" }, send: { _ in (200, Data()) }, now: { fixed }, zone: { tokyoZone })
         let r = grounder.request(request, key: "k")
         // F-18 §41: Responses API, web_search tool, thinking off, not streamed.
         #expect(r.url?.absoluteString == QwenRoute.responsesEndpoint && r.value(forHTTPHeaderField: "X-DashScope-SSE") == nil)
@@ -53,8 +53,8 @@ struct QwenRouteTests {
         #expect(messages.count == 4)
         let system = text(messages[0])?.stringValue ?? ""
         #expect(system.hasPrefix("You are a helpful assistant. You need to extract the places") && system.contains("JSON"))
-        #expect(text(messages[1]) == .string(QwenWebSearchClient.dateQuestion))
-        #expect(text(messages[2]) == .string(QwenWebSearchClient.dateAnswer(now: fixed, zone: tokyoZone)))
+        #expect(text(messages[1]) == .string(QwenWebSearchClient.dateQuestion(.zh)))
+        #expect(text(messages[2]) == .string(QwenWebSearchClient.dateAnswer(now: fixed, zone: tokyoZone, pack: .zh)))
         let input = try JSONDecoder().decode(JSONValue.self, from: Data((text(messages[3])?.stringValue ?? "").utf8))
         #expect(input["city"] == "Tokyo, Japan" && input["days"] == 3 && input["hotel_near"] == "新宿站 (Shinjuku Station)")
         #expect(first(input["places"])?["name"] == "浅草寺" && input["start"] == "成田机场")
@@ -81,14 +81,14 @@ struct QwenRouteTests {
         #expect(a.places.first?.english == "Senso-ji" && a.hotels.first?.night == 1 && a.area == "Tokyo")
 
         let sent = Mutex(0)
-        let g = QwenTripGrounder(key: { "k" }, send: { _ in
+        let g = QwenTripGrounder(pack: .zh, key: { "k" }, send: { _ in
             sent.withLock { $0 += 1 }
             return (200, stream(goodJSON, sources: false))
         })
         await #expect(throws: TripGroundError.noSearch) { try await g.ground(request) }
-        let noKey = QwenTripGrounder(key: { nil }, send: { _ in (200, Data()) })
+        let noKey = QwenTripGrounder(pack: .zh, key: { nil }, send: { _ in (200, Data()) })
         await #expect(throws: TripGroundError.notConfigured) { try await noKey.ground(request) }
-        let http = QwenTripGrounder(key: { "k" }, send: { _ in (500, Data()) })
+        let http = QwenTripGrounder(pack: .zh, key: { "k" }, send: { _ in (500, Data()) })
         await #expect(throws: TripGroundError.failed) { try await http.ground(request) }
         #expect(sent.withLock { $0 } == 1)
     }

@@ -52,7 +52,7 @@ public struct ExchangeMemory: Sendable {
         let lines = kept.map { e -> String in
             Self.summaryLine(driver: e.driver, reply: e.reply, tools: e.tools, language: language)
         }
-        let text = Self.summaryText(lines.joined(separator: language == .zh ? "；" : "; "), language: language)
+        let text = Self.summaryText(lines.joined(separator: LanguagePack.of(language).note.partSeparator), language: language)
         return SessionSummary(text: text, exchanges: kept.count, ageS: Int(age.milliseconds / 1000))
     }
 }

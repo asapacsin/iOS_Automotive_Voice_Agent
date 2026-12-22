@@ -704,7 +704,7 @@ struct StopSyncTests {
         d.send(.speechStopped)
         let reask = d.fire(.reask)
         #expect(reask.contains(.provider(.text([TextTurn(role: .user, text: "请回答我最新的这句话：「讲个笑话」")], turnComplete: true))))
-        #expect(!reask.contains(.provider(.text([TextTurn(role: .user, text: DriverTurnPipeline.reaskText)], turnComplete: true))))
+        #expect(!reask.contains(.provider(.text([TextTurn(role: .user, text: LanguagePack.zh.reask.plain)], turnComplete: true))))
     }
 
     @Test("F-08 §15 item 3: the stop's own sent utterance starts no clock")

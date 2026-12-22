@@ -15,9 +15,10 @@ private func fix(_ c: GeoCoordinate = zhuhai, accuracy: Double = 10, ageSeconds:
 
 private func position(_ f: LocationFix?, source: LocationSource = .device,
                       permission: LocationAuthorization = .authorized, now: NovaInstant = t0,
-                      phase: NavigationPhase = .idle, car: GeoCoordinate? = nil, carHeading: Double? = nil) -> SelfPosition {
+                      phase: NavigationPhase = .idle, car: GeoCoordinate? = nil, carHeading: Double? = nil,
+                      pack: LanguagePack = .zh) -> SelfPosition {
     SelfPosition.make(.init(fix: f, source: source, permission: permission, now: now, phase: phase,
-                            simulatedCar: car, simulatedHeadingDegrees: carHeading))
+                            simulatedCar: car, simulatedHeadingDegrees: carHeading), pack: pack)
 }
 
 /// A point `meters` north of `c`.
@@ -99,6 +100,9 @@ struct SelfPositionTests {
         // Even with no real fix or no permission, the simulated drive has its one marker.
         #expect(position(nil, permission: .denied, phase: .navigating, car: car).marker?.style == .simulated)
         #expect(position(fix(), source: .demo, phase: .navigating, car: car).marker?.caption == "演示位置")
+        // T-096i (F-27 §4 item 2): the caption in the run's pack.
+        #expect(position(fix(), source: .demo, phase: .navigating, car: car, pack: .en).marker?.caption
+                == LanguagePack.en.drive.demoLocation)
         let after = position(fix(), phase: .arrived, car: car)
         #expect(after.marker?.style == .fresh && after.marker?.coordinate == CoordinateConverter.gcj02(zhuhai))
     }

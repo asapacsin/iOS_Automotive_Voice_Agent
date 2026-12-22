@@ -37,10 +37,14 @@ class PromptTests(unittest.TestCase):
 
     def test_s1_is_the_app_system_text(self):
         # F-18 §24 (T-046m): the app now sends S1; S0 keeps the pre-§24 text for comparison.
-        swift = (ROOT / "Packages/NovaRealtime/Sources/NovaRealtime/Search/QwenWebSearchClient.swift").read_text(encoding="utf-8")
-        literal = re.search(r'"(You are a helpful assistant\. Answer as concisely as possible\. Knowledge cutoff: )\\\(englishDate\(now: now, zone: zone\)\)\."', swift)
-        self.assertIsNotNone(literal, "QwenWebSearchClient.instruction changed: update run.py S1")
-        self.assertIn('"What\'s today\'s date?"', swift)
+        # F-27 (T-096i): QwenWebSearchClient reads the texts from the pack's prompts (the same in every pack).
+        for code in ("en", "zh"):
+            prompts = ROOT / "specs/contracts/languages" / code / "prompts"
+            system = (prompts / "qwen-search-system.txt").read_text(encoding="utf-8")
+            literal = re.fullmatch(r"(You are a helpful assistant\. Answer as concisely as possible\. Knowledge cutoff: )\{date\}\.\n?", system)
+            self.assertIsNotNone(literal, "QwenWebSearchClient.instruction changed: update run.py S1")
+            self.assertEqual((prompts / "qwen-search-date-question.txt").read_text(encoding="utf-8").strip(), "What's today's date?")
+            self.assertEqual((prompts / "qwen-search-date-answer.txt").read_text(encoding="utf-8").strip(), "Today is {date} in {zone}.")
         msgs = se.messages("S1", QUESTION, TODAY, ZONE)
         self.assertEqual(msgs[0], {"role": "system", "text": f"{literal.group(1)}November 05, 2026."})
         self.assertEqual([m["role"] for m in msgs], ["system", "user", "assistant", "user"])

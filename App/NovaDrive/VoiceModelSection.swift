@@ -23,10 +23,10 @@ struct VoiceModelSection: View {
                         .disabled(!model.isAvailable(qwenKeySaved: qwenKeySaved))
                 }
             }
-            if let reason = VoiceModel.qwenFlash.disabledReason(qwenKeySaved: qwenKeySaved) {
-                Text("settings.qwen \(ScreenText.localized(reason))", bundle: L10n.bundle).font(.footnote).foregroundStyle(.secondary)
+            if let reason = VoiceModel.qwenFlash.disabledReason(qwenKeySaved: qwenKeySaved, pack: L10n.pack) {
+                Text("settings.qwen \(reason)", bundle: L10n.bundle).font(.footnote).foregroundStyle(.secondary)
             }
-            Text(ScreenText.localized(VoiceModel.nextConnectNote)).font(.footnote).foregroundStyle(.secondary)
+            Text(verbatim: VoiceModel.nextConnectNote(pack: L10n.pack)).font(.footnote).foregroundStyle(.secondary)
         }
     }
 }

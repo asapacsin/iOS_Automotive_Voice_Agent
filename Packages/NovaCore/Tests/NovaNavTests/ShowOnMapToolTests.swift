@@ -45,7 +45,7 @@ struct ShowOnMapToolTests {
         #expect(facts?["name"] == "中旅·阿那亚·九龙湖度假区" && facts?["city"] == "广州市" && facts?["district"] == "花都区")
         let km = MapPin.km(from: Self.car, to: resort.coordinate)!
         #expect(km == 150 && facts?["distance_km"] == .int(Int64(km)))
-        #expect(r.data["next"] == .string(ShowOnMapTool.shownNext))
+        #expect(r.data["next"] == .string(LanguagePack.zh.result.showOnMapShownNext))
         #expect(pins.current == MapPin(name: resort.name, coordinate: resort.coordinate, district: "花都区", distanceKm: km))
         #expect(pins.current?.detail(.zh) == "花都区，距离 150 公里")
         // T-096i F-27 §4 item 2: the distance part in the run's language.
@@ -64,7 +64,7 @@ struct ShowOnMapToolTests {
         let r = await tool(CitySearch(local: [Self.place("X", "九龙湖公园", city: "广州市", lat: 23.1)]), pins: pins)
             .execute(Self.call("九龙湖度假区", "广州"))
         #expect(!r.ok && r.code == .placeUnsure)
-        #expect(r.data["next"] == .string(ShowOnMapTool.unsureNext) && ShowOnMapTool.unsureNext.hasPrefix("地图上没有标出来。看 found："))
+        #expect(r.data["next"] == .string(LanguagePack.zh.result.showOnMapUnsureNext) && LanguagePack.zh.result.showOnMapUnsureNext.hasPrefix("地图上没有标出来。看 found："))
         #expect(ShowPlaceToolTests.found(r) == ["九龙湖公园"])
         #expect(pins.all.withLock { $0.isEmpty })
     }

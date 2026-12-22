@@ -61,7 +61,7 @@ final class ComfortEvalModel: ObservableObject {
 
     func start(trial: Bool) {
         guard !running else { return }
-        let vehicle = SimulatedVehicle()
+        let vehicle = SimulatedVehicle(pack: .zh)  // the eval runs in Chinese, as its instruction (below)
         let music = EvalMusic()
         let speed = EvalSpeed()
         let speedKmh: @Sendable () async -> Double? = { speed.get() }

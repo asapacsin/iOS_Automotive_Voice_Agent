@@ -4,8 +4,9 @@ import Foundation
 /// ADR-016). A clause is released at a sentence end at once, at a comma once it is long enough, and
 /// at `maxChars` regardless. The first clause may be short so the voice starts early. Pure.
 public struct ClauseSegmenter: Sendable {
+    // T-096i: understanding only: her reply text is cut at the sentence marks of every language, never shown or sent.
     static let hard: Set<Character> = ["。", "！", "？", "!", "?", "；", ";", "…", "\n"]
-    static let soft: Set<Character> = ["，", ",", "、", "：", ":"]
+    static let soft: Set<Character> = ["，", ",", "、", "：", ":"]  // T-096i: understanding only (clause marks, as above)
 
     private let firstSoftChars: Int
     private let softChars: Int

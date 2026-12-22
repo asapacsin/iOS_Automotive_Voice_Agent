@@ -163,7 +163,6 @@ public enum TripSar {
         a.placed && b.placed && isSarPlace(a.place) != isSarPlace(b.place)
     }
 
-    /// §71 item 6: the card's line and the plan result's sentence (once per plan).
-    public static let borderCardText = LanguagePack.zh.core.borderCard
-    public static let permitNext = LanguagePack.zh.result.tripPermitNext
+    // §71 item 6: the card's line (`core.borderCard`) and the plan result's sentence once per plan
+    // (`result.trip.permitNext`), read from the run's pack (F-27 §4 item 2, T-096i).
 }

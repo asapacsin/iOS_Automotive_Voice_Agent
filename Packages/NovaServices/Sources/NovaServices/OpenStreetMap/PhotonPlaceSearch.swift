@@ -74,6 +74,7 @@ public final class PhotonPlaceSearch: AreaPlaceSearch, @unchecked Sendable {
     /// §52 item 10: the bracket part is searched only when it has no CJK character; otherwise the outer part
     /// (「New Chitose Airport (新千岁机场)」 → shown 新千岁机场, searched New Chitose Airport).
     static func split(_ name: String) -> (shown: String?, query: String) {
+        // T-096i: understanding only: full-width brackets of a source's name are read as plain ones.
         let s = name.replacingOccurrences(of: "（", with: "(").replacingOccurrences(of: "）", with: ")")
             .trimmingCharacters(in: .whitespaces)
         guard s.hasSuffix(")"), let open = s.lastIndex(of: "(") else { return (nil, s) }

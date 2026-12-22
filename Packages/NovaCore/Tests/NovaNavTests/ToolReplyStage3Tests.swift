@@ -27,7 +27,7 @@ struct ToolReplyStage3Tests {
             #expect(r.data["facts"]?["changed"] == "set")
             #expect(replyValues(r.data["must_not"]) == ["read_list", "read_distances"])
             // F-15b §61 item 3a (T-040zn): a saved write's next is the review text; the words are hers.
-            #expect(r.data["next"]?.stringValue == TripPlanner.reviewNext)
+            #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.tripReviewNext)
         }
     }
 
@@ -59,6 +59,6 @@ struct ToolReplyStage3Tests {
         for next in [ForecastWeather.next, ForecastWeather.nowNext, ForecastWeather.hoursNext] {
             #expect(next.hasPrefix("用自己的话简短地说。") && scriptPhrases.contains { next.contains($0) } == false)
         }
-        #expect(NavigationController.cardsHiddenNext.hasPrefix("用自己的话简短地说。"))
+        #expect(LanguagePack.zh.result.cardsHiddenNext.hasPrefix("用自己的话简短地说。"))
     }
 }

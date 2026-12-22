@@ -57,7 +57,7 @@ private func finder(_ store: EventStore, _ searcher: Searches, _ extractor: Extr
     EventFinder(store: store, work: work, onLine: lines.add) { onProgress in
         EventSearchRun(searcher: searcher, extractor: extractor, clock: ManualClock(), now: { noon },
                        onProgress: { n, m in
-                           steps?.add(FindEventsExecutor.stepProgress(done: n, of: m))
+                           steps?.add(LanguagePack.zh.core.eventsProgress(done: n, total: m))
                            onProgress(n, m)
                        }, onLine: lines.add)
     }
@@ -71,17 +71,17 @@ private let acgSource = EventSearchHit(title: "起源ACG动漫展", url: "https:
 struct FindEventsTests {
     @Test("T-046zb F-18 §39 row 48: 珠海+澳门, no kinds: 11 queries (5 kinds × 2 cities, then the Macau English one); 3 cities: past 12 cut and counted")
     func row48() {
-        let (q, cut) = EventSearchRun.queries(request())
+        let (q, cut) = EventSearchRun.queries(request(), pack: .zh)
         #expect(q.count == 11 && cut == 0)
         #expect(q[1].text == "珠海 漫展 ACG 2026年11月 12月")
         #expect(q.prefix(5).map(\.text) == EventSearchRun.defaultKinds.map { "珠海 \($0) 2026年11月 12月" })
         #expect(q[5].text == "澳门 展览展会 2026年11月 12月")
         #expect(q.last == EventQuery(text: "Macau events exhibition concert November 2026", city: "澳门", kind: nil))
-        let (q3, cut3) = EventSearchRun.queries(request(["珠海", "澳门", "广州"]))
+        let (q3, cut3) = EventSearchRun.queries(request(["珠海", "澳门", "广州"]), pack: .zh)
         #expect(q3.count == 12 && cut3 == 4 && q3.allSatisfy { $0.kind != nil })
         #expect(q3.last?.text == "广州 漫展 ACG 2026年11月 12月")
         // The driver's kinds, split on 、，, and spaces, at most 5; a window of 4 months names only 3.
-        let k = EventSearchRun.queries(request(["珠海"], from: "2026-11-25", to: "2027-01-20", kinds: "漫展、音乐，AI,cosplay 美食 灯会")).queries
+        let k = EventSearchRun.queries(request(["珠海"], from: "2026-11-25", to: "2027-01-20", kinds: "漫展、音乐，AI,cosplay 美食 灯会"), pack: .zh).queries
         #expect(k.map(\.kind) == ["漫展", "音乐", "AI", "cosplay", "美食"])
         #expect(k[0].text == "珠海 漫展 2026年11月 12月 1月")
     }
@@ -119,7 +119,7 @@ struct FindEventsTests {
         #expect(r.ok && r.data["source"] == "search" && r.data["dropped"] == 4, "\(r)")
         guard case .array(let list)? = r.data["events"] else { Issue.record("no events"); return }
         #expect(list.count == 1 && list.first?["source_url"] == "https://zh.example.com/acg")
-        #expect(r.data["next"]?.stringValue == FindEventsExecutor.searchNext + FindEventsExecutor.idsNext)
+        #expect(r.data["next"]?.stringValue == LanguagePack.zh.result.eventsSearchNext + LanguagePack.zh.result.eventsIdsNext)
         #expect(r.data["sites"] == JSONValue.array([.string("zh.example.com")]))
         // Item 8's lines.
         let all = lines.all
@@ -139,9 +139,9 @@ struct FindEventsTests {
         at.withLock { $0 = noon }
         let searcher = Searches()
         let f = finder(store, searcher, Extract(#"{"events": []}"#))
-        guard case .store = await f.find(request(["珠海"], kinds: "展览展会"), onMiss: { _ in }) else { Issue.record("not a hit"); return }
+        guard case .store = await f.find(request(["珠海"], kinds: "展览展会"), onMiss: {}) else { Issue.record("not a hit"); return }
         #expect(searcher.queries.isEmpty)
-        guard case .searched = await f.find(request(["珠海"], kinds: "漫展 ACG"), onMiss: { _ in }) else { Issue.record("not searched"); return }
+        guard case .searched = await f.find(request(["珠海"], kinds: "漫展 ACG"), onMiss: {}) else { Issue.record("not searched"); return }
         #expect(Set(searcher.queries) == ["珠海 漫展 2026年11月 12月", "珠海 ACG 2026年11月 12月"])
     }
 
@@ -159,8 +159,8 @@ struct FindEventsTests {
         at.withLock { $0 = noon.addingTimeInterval(10 * 60) }
         let second = await tool.execute(findCall(args))
         #expect(second.ok && second.data["source"] == "store" && second.data["searched_minutes_ago"] == 10)
-        #expect(second.data["next"]?.stringValue == "这是10分钟前查到的，" + FindEventsExecutor.searchNext + FindEventsExecutor.idsNext)
-        #expect(searcher.queries.count == 2 && said.withLock { $0 } == [FindEventsExecutor.handoffLine])
+        #expect(second.data["next"]?.stringValue == "这是10分钟前查到的，" + LanguagePack.zh.result.eventsSearchNext + LanguagePack.zh.result.eventsIdsNext)
+        #expect(searcher.queries.count == 2 && said.withLock { $0 } == [LanguagePack.zh.spoken.handoffEvents])
         at.withLock { $0 = noon.addingTimeInterval(40 * 60) }
         let third = await tool.execute(findCall(args))
         #expect(third.data["source"] == "search" && searcher.queries.count == 4)
@@ -168,7 +168,7 @@ struct FindEventsTests {
 
     @Test("T-046zb F-18 §39 row 54: 3 of 10 queries time out: the others are used, failed=3, ok; spinner counts 已查n/m; all failed is EVENTS_FAILED")
     func row54() async throws {
-        let all = EventSearchRun.queries(request(["珠海", "广州"])).queries.map(\.text)
+        let all = EventSearchRun.queries(request(["珠海", "广州"]), pack: .zh).queries.map(\.text)
         #expect(all.count == 10)
         let searcher = Searches(failing: Set(all.prefix(3))) { q in
             EventSearchAnswer(text: q.hasPrefix("珠海 漫展") ? "起源ACG动漫展12月5日至6日。" : "", sources: [acgSource])
@@ -189,7 +189,7 @@ struct FindEventsTests {
         let failed = await FindEventsExecutor(finder: finder(EventStore(storage: MemoryEventStorage(), now: { noon }, zone: { shanghai }),
                                                              none, Extract("{}")), pack: .zh)
             .execute(findCall(["cities": ["珠海", "广州"], "from": "2026-11-25", "to": "2026-12-31"]))
-        #expect(!failed.ok && failed.data["next"]?.stringValue == FindEventsExecutor.failedNext)
+        #expect(!failed.ok && failed.data["next"]?.stringValue == LanguagePack.zh.result.eventsFailedNext)
     }
 
     @Test("T-046zb F-18 §39 item 3 (amended 2026-11-25): the system text names JSON; an HTTP 400 at extraction records status and the first 300 chars of the body, EVENTS_FAILED")
@@ -207,7 +207,7 @@ struct FindEventsTests {
                            clock: ManualClock(), now: { noon }, onLine: lines.add)
         }
         let r = await FindEventsExecutor(finder: f, pack: .zh).execute(findCall(["cities": ["珠海"], "from": "2026-11-25", "to": "2026-11-29"]))
-        #expect(!r.ok && r.data["next"]?.stringValue == FindEventsExecutor.failedNext)
+        #expect(!r.ok && r.data["next"]?.stringValue == LanguagePack.zh.result.eventsFailedNext)
         let line = lines.all.first { $0.hasPrefix("events extract failed ") } ?? ""
         #expect(line.hasPrefix(#"events extract failed status=400 body={"code":"InvalidParameter""#))
         #expect(line.count == "events extract failed status=400 body=".count + 300)
@@ -236,7 +236,7 @@ struct FindEventsTests {
         let saved = try #require(storage.saved)
         // Without an old entry the same file answers from the store.
         let clean = finder(EventStore(storage: MemoryEventStorage(saved), now: { noon }, zone: { shanghai }), Searches(), Extract(#"{"events": []}"#))
-        guard case .store = await clean.find(request(["珠海"], kinds: "展览展会"), onMiss: { _ in }) else { Issue.record("not a hit"); return }
+        guard case .store = await clean.find(request(["珠海"], kinds: "展览展会"), onMiss: {}) else { Issue.record("not a hit"); return }
         var file = try #require(try JSONSerialization.jsonObject(with: saved) as? [String: Any])
         var events = try #require(file["events"] as? [[String: Any]])
         var old = events[0]
@@ -253,7 +253,7 @@ struct FindEventsTests {
         #expect(await reloaded.covers(cities: ["澳门"], kinds: ["展览展会"], from: "2026-11-25", to: "2026-12-31"))
         let searcher = Searches()
         let f = finder(reloaded, searcher, Extract(#"{"events": []}"#))
-        guard case .searched = await f.find(request(["珠海"], kinds: "展览展会"), onMiss: { _ in }) else { Issue.record("not searched"); return }
+        guard case .searched = await f.find(request(["珠海"], kinds: "展览展会"), onMiss: {}) else { Issue.record("not searched"); return }
         #expect(!searcher.queries.isEmpty)
     }
 
@@ -262,8 +262,8 @@ struct FindEventsTests {
         let old = #"{"version":1,"events":[],"windows":[{"city":"珠海","from":"2026-11-24","to":"2026-12-24","at":"2026-11-24T03:00:00Z"}]}"#
         let store = EventStore(storage: MemoryEventStorage(Data(old.utf8)), now: { noon }, zone: { shanghai })
         #expect(await store.stale(["珠海"]) == ["珠海"])
-        #expect(FindEventsExecutor.handoffLine == "好，我查一下这几天的活动，半分钟左右。")
-        #expect(FindEventsExecutor.stepStart == "正在查活动" && FindEventsExecutor.stepProgress(done: 3, of: 11) == "已查3/11")
+        #expect(LanguagePack.zh.spoken.handoffEvents == "好，我查一下这几天的活动，半分钟左右。")
+        #expect(LanguagePack.zh.core.workEvents == "正在查活动" && LanguagePack.zh.core.eventsProgress(done: 3, total: 11) == "已查3/11")
     }
 
     @Test("T-046x F-18 §35 item 1: declared only with search on; NON_BLOCKING; EventCity reads a regeo address")

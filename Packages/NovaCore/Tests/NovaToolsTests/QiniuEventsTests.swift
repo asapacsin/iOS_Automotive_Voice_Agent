@@ -78,7 +78,7 @@ struct QiniuEventsTests {
     func row70() {
         let q1 = EventSearchRun.qiniuQueries(request())[0], q2 = EventSearchRun.qiniuQueries(request())[1]
         let user = EventSearchRun.qiniuUser([(q1, EventSearchAnswer(text: "", sources: [vac, air])),
-                                             (q2, EventSearchAnswer(text: "", sources: [air]))])
+                                             (q2, EventSearchAnswer(text: "", sources: [air]))], pack: .zh)
         let lines = user.split(separator: "\n").map(String.init)
         #expect(lines.count == 2)
         #expect(lines[0] == "[1] 2026-11-20 VAC 2026 澳门动漫节 — 12月12日至14日在澳门威尼斯人举行 (https://m.example.com/vac)")

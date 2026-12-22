@@ -141,8 +141,8 @@ struct ShowPlaceToolTests {
             #expect(items.first?["district"] == .string("佛冈县"))
             #expect(items.first?["address"] == .string("佛冈县"))
         }
-        #expect(result.data["next"] == .string(ShowPlaceTool.unsureNext))
-        #expect(ShowPlaceTool.unsureNext.contains("web_search") && ShowPlaceTool.unsureNext.contains("不要说功能异常"))
+        #expect(result.data["next"] == .string(LanguagePack.zh.result.showPlaceUnsureNext))
+        #expect(LanguagePack.zh.result.showPlaceUnsureNext.contains("web_search") && LanguagePack.zh.result.showPlaceUnsureNext.contains("不要说功能异常"))
         #expect(result.data["must_not"] == .array([.string("claim_done")]))
         #expect(lines.first?.hasPrefix("show place ok=no via=city sure=no found=1 ms=") == true)
         // Nothing found: also unsure, found empty; the name in another city is not sure either.
@@ -205,7 +205,7 @@ struct ShowPlaceToolTests {
         let failed = await run("珠海渔女", search: CitySearch(error: .keyMissing), lines: lines, presented: presented)
         #expect(!failed.ok && failed.code == .amapWebKeyMissing)
         #expect(failed.data["facts"]?["cause"] == .string("key_missing"))
-        #expect(failed.data["next"] == .string(ShowPlaceTool.unsureNext))
+        #expect(failed.data["next"] == .string(LanguagePack.zh.result.showPlaceUnsureNext))
         #expect(presented.cards.withLock { $0.isEmpty })
         #expect(lines.first?.hasPrefix("show place ok=no via=city sure=no found=0 ms=") == true)
     }
