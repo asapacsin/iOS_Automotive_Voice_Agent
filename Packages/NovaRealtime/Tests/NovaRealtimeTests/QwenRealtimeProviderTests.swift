@@ -231,7 +231,7 @@ struct QwenRealtimeProviderTests {
         await p.close()
     }
 
-    @Test("T-022f F-08 §18 item 3: the core's cancelReply on Qwen (sendEmptyActivity) sends response.cancel")
+    @Test("T-022f F-08 §18 item 3: sendEmptyActivity on Qwen sends response.cancel")
     func cancelReply() async throws {
         let server = FakeQwenServer(frames: [#"{"type":"session.updated"}"#])
         let p = provider(server)

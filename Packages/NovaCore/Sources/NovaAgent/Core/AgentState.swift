@@ -150,7 +150,7 @@ public enum ProviderCommand: Sendable, Hashable {
     /// F-08 §15 item 1: `activityStart` then `activityEnd` with no audio between, so Gemini cancels its reply.
     case interruptReply
     /// F-08 §18 item 3 (T-022f): the driver's voice stopped her; the model's reply is cancelled at once (Gemini an
-    /// empty activity, Qwen `response.cancel`). Unlike `interruptReply`, the gate's stop-phrase handling is not run:
+    /// empty activity; Qwen got `response.cancel` at the stop). Unlike `interruptReply`, the gate's stop-phrase handling is not run:
     /// the driver's utterance follows as a question.
     case cancelReply
 }

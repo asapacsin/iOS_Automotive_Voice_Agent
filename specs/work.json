@@ -1186,7 +1186,7 @@
         "2026-12-06 run_all.sh PASS on c369929 (NovaCore 1366, NovaServices 94, NovaRealtime 128). spec-reviewer high FAIL on 8fee9c8: echo tail not ended at the stop (blocking), cancel race, early return, Qwen/disconnect tests. Fixes in the next commit; Qwen tests pass, NovaCore not re-run (stopped by the owner); re-check medium pending.",
         "2026-12-13 Code PASS: high FAIL on 8fee9c8 (A 别说了 answered, B echo tail, C cancel race); fixes cb32aca5, 00b35c12, 0bd4a9e4; re-check medium FAIL (A before release) then PASS on 0bd4a9e4. Linux CI success on 0bd4a9e4; Codemagic build 6b1e0f70 finished (D:/ndipa/NovaDrive-0bd4a9e.ipa). Non-blocking: lock on, a verdict later than the 800 ms echo tail still cuts the candidate (pre-existing); not connected, the tail is not ended."
       ],
-      "blocked_by": "Device rows 6-9 (F-08 §18): talk over her, self-stops, music/cough, stop-phrase and guidance rows; IPA 0bd4a9e built, not installed yet"
+      "blocked_by": "Device rows 6-9 (F-08 §18) NOT_VERIFIED. 2026-12-20 review REWORK (Qwen cancel order) fixed in ad4428f0: Code PASS (high), Linux CI success"
     },
     {
       "id": "T-096i",
