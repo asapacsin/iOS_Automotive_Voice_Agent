@@ -18,6 +18,21 @@ public protocol LiveVoiceProvider: RealtimeProvider {
 
 extension GeminiLiveProvider: LiveVoiceProvider {}
 
+/// F-08 §18 item 3 (T-022f): the driver's voice stopped her; who tells the model, and when.
+extension LiveVoiceProvider {
+    /// On the capture queue at the stop, before any of the driver's audio is sent: a model with a cancel call (Qwen)
+    /// gets it here, so it can never arrive after the question and cancel the answer. Gemini: nothing yet.
+    public func voiceStopAtCapture() {
+        if capabilities.clientCancel { sendEmptyActivity() }
+    }
+
+    /// The core's `cancelReply`, later. Gemini: the empty activity, unless the driver's utterance already ended (its
+    /// own start cancelled her reply, and this one would cancel the answer). Qwen was told at the stop.
+    public func voiceStopFromCore(utteranceEnded: Bool) {
+        if !capabilities.clientCancel, !utteranceEnded { sendEmptyActivity() }
+    }
+}
+
 /// F-05 §15 (T-016q): the Qwen-Audio realtime voice model behind `RealtimeProvider`. One socket at a time; the first
 /// message is `session.update`; a single reader owns the assembler and a single writer keeps client messages in order.
 /// A socket ends with exactly one `.failed` or `.closed`. No resumption: every connect is fresh (item 5).

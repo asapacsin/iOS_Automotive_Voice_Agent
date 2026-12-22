@@ -244,6 +244,29 @@ struct QwenRealtimeProviderTests {
         await p.close()
     }
 
+    @Test("T-022f F-08 §18 item 3: a short question that ends before the core's cancelReply: cancel first, once")
+    func voiceStopOrder() async throws {
+        let server = FakeQwenServer(frames: [#"{"type":"session.updated"}"#])
+        let p = provider(server)
+        await p.connect(config(), resume: nil, connection: Generation(1))
+        _ = await collect(p) { $0 == .setupComplete }
+        p.voiceStopAtCapture()
+        p.sendActivityStart()
+        for _ in 0..<4 { p.sendAudio(PCMFrame16k.silence) }
+        p.sendActivityEnd()
+        p.voiceStopFromCore(utteranceEnded: true)
+        p.voiceStopFromCore(utteranceEnded: false)
+        await p.sendText([TextTurn(role: .user, text: "end")], turnComplete: false)
+        let socket = try #require(server.opened.withLock { $0.first })
+        let silence = QwenRealtimeProvider.endSilenceFrames / QwenRealtimeProvider.framesPerAppend
+        await waitSent(socket, 1 + 1 + 1 + silence + 1)
+        let types = socket.messages.dropFirst().compactMap { $0["type"]?.stringValue }
+        #expect(types.first == "response.cancel")
+        #expect(types.filter { $0 == "response.cancel" }.count == 1)
+        #expect(types.dropFirst().dropLast().allSatisfy { $0 == "input_audio_buffer.append" })
+        await p.close()
+    }
+
     @Test("T-016q F-05 §15 item 3: audio goes up as 40 ms appends; the utterance end flushes and adds silence")
     func audioAppends() async throws {
         let server = FakeQwenServer(frames: [#"{"type":"session.updated"}"#])

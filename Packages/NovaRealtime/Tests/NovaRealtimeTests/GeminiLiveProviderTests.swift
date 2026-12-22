@@ -291,6 +291,29 @@ struct GeminiLiveProviderTests {
         await provider.close()
     }
 
+    @Test("T-022f F-08 §18 item 3: Gemini hears the voice stop from the core only, unless the utterance already ended")
+    func voiceStop() async throws {
+        let ready = Data(#"{"setupComplete":{}}"#.utf8)
+        let server = FakeGeminiServer([.init(frames: [ready], closeAfter: nil)])
+        let provider = GeminiLiveProvider(credentials: KeyCredentials(), connector: server)
+        await provider.connect(SessionConfig(systemInstruction: "p", tools: []), resume: nil, connection: Generation(1))
+        var it = provider.events.makeAsyncIterator()
+        #expect(await it.next()?.event == .setupComplete)
+        provider.voiceStopAtCapture()                      // nothing
+        provider.voiceStopFromCore(utteranceEnded: true)   // nothing: it would cancel the answer
+        provider.sendActivityStart()
+        provider.sendActivityEnd()
+        provider.voiceStopFromCore(utteranceEnded: false)  // the empty activity
+        await provider.sendText([TextTurn(role: .user, text: "end")], turnComplete: false)
+        let socket = try #require(server.opened.withLock { $0 }.first)
+        for _ in 0..<100 where socket.sent.withLock({ $0.count }) < 6 { try await Task.sleep(for: .milliseconds(10)) }
+        let kinds = socket.sent.withLock { $0 }.map { text -> String in
+            ["setup", "activityStart", "activityEnd", "audio"].first { text.contains("\"\($0)\"") } ?? "?"
+        }
+        #expect(kinds == ["setup", "activityStart", "activityEnd", "activityStart", "activityEnd", "?"])
+        await provider.close()
+    }
+
     @Test("F-05 a socket stopped by close() or a new connect emits nothing more")
     func closeIsSilent() async throws {
         let server = FakeGeminiServer([

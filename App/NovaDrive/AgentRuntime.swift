@@ -309,11 +309,9 @@ struct RuntimeSink: AgentEffectSink {
             realtime.sendEmptyActivity()
             gate.stopped()
         case .cancelReply:
-            // F-08 §18 item 3 (T-022f): Gemini's empty activity / Qwen's `response.cancel`; the candidate stays.
-            // T-022f review: when a sent driver utterance already ended after the stop (its activityEnd went out on
-            // the capture queue first), its own start cancelled her reply and a cancel now would cancel the answer to
-            // it, so none is sent. While it is still open the cancel goes (Gemini skips it, Qwen needs it).
-            if !gate.sentUtteranceEndedSinceStop { realtime.sendEmptyActivity() }
+            // F-08 §18 item 3 (T-022f): Gemini's empty activity, unless the driver's utterance already ended; the
+            // candidate stays. Qwen's `response.cancel` went out at the stop (`voiceStopAtCapture`).
+            realtime.voiceStopFromCore(utteranceEnded: gate.sentUtteranceEndedSinceStop)
             // §18 item 2: the flush started the echo tail; the stop ends it, so the driver's words are not muted.
             // Not with the speaker lock on: the candidate is adopted only at the verdict, and ending the tail would
             // cut it at unmute into a second utterance (T-022f re-check).
@@ -1730,6 +1728,7 @@ final class AgentRuntime {
             case .dip(let on): audio.setReplyDipped(on, byDb: BargeInLive.dipDb)
             case .stop:
                 gate.markStop()  // before this step's outputs are forwarded (actions first)
+                provider.voiceStopAtCapture()
                 gateEvents.continuation.yield(.bargeInStop)
             }
         }
