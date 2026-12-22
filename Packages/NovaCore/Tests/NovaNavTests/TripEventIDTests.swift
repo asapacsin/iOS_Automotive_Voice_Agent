@@ -182,6 +182,8 @@ struct TripEventIDTests {
         #expect(cities("a Christmas trip", "Macau", store: ["珠海"]) == ["澳门", "珠海"])
         #expect(cities("a week in Macau with events", nil, plan: nil) == ["澳门"])
         #expect(cities("from Zhuhai to Macao", nil, plan: nil) == ["珠海", "澳门"])
+        #expect(cities("a trip with events", "Guangzhou", store: ["珠海"]) == ["Guangzhou", "珠海"])
+        #expect(cities("a trip with events", "Chongqing, China", plan: nil, store: []) == ["Chongqing"])
     }
 
     @Test("T-040zza F-15b §74 row 371 (§77): a linked venue is placed at its best-scoring hall (0.83); the same name as a plain sight is placed the same way")

@@ -210,7 +210,7 @@ public actor EventFinder {
         do {
             let outcome = try await run(onProgress).run(r, known: await store.all)
             let v = verified()
-            await store.record(outcome.kept, searched: outcome.searched, from: from, to: to, verified: v,
+            await store.record(outcome.kept, searched: outcome.searched, cities: r.cities, from: from, to: to, verified: v,
                                dropped: outcome.droppedNames)
             work?.clear(.handoff)
             return .searched(await store.events(cities: r.cities, from: from, to: to, verified: v), outcome)
@@ -250,13 +250,21 @@ public enum EventCity {
         return names.compactMap { text.range(of: $0, options: .caseInsensitive)?.lowerBound }.min()
     }
 
-    /// Letters only, tones, spaces and a last 「市」/「City」 removed (深圳市 → shenzhen).
+    /// Whether a Chinese city text (「深圳市」, 「广东省深圳南山区」) starts with the city a Latin text names (「Shenzhen,
+    /// Guangdong」). Whole characters are compared, so 大连 is not 「Dali」 and 咸阳 is not 「Xian」.
+    static func same(han: String, latin name: String) -> Bool {
+        let asked = latin(String(name.prefix { $0 != "," }))
+        var rest = Substring(han)
+        if let p = rest.range(of: LanguagePack.source.provinceSuffix) ?? rest.range(of: LanguagePack.source.regionSuffix) { rest = rest[p.upperBound...] }
+        guard asked.count >= 3, rest.count >= 2 else { return false }
+        return (2...min(rest.count, 8)).contains { latin(String(rest.prefix($0))) == asked }
+    }
+
+    /// Letters only; tones, spaces and a last 「City」 removed (深圳 → shenzhen).
     static func latin(_ s: String) -> String {
         let l = s.applyingTransform(.mandarinToLatin, reverse: false) ?? s
         let t = (l.applyingTransform(.stripDiacritics, reverse: false) ?? l).lowercased().filter { $0.isASCII && $0.isLetter }
-        // Whole names only (大连 is not Dali): 「市」 and 「City」 do not count.
-        for end in ["shi", "city"] where t.count > end.count + 2 && t.hasSuffix(end) { return String(t.dropLast(end.count)) }
-        return t
+        return t.count > 6 && t.hasSuffix("city") ? String(t.dropLast(4)) : t
     }
 
     public static func from(address: String) -> String? {
@@ -271,6 +279,7 @@ public enum EventCity {
             return city.isEmpty || city.count > 8 || FindEventsExecutor.isProvince(city) ? nil : city
         }
         // A bare city name (a trip's `city`, 「珠海」).
-        return (1...8).contains(text.count) && !text.contains(",") && !FindEventsExecutor.isProvince(text) ? text : nil
+        // §48 item 2: 8 characters fit a Chinese name; an English one is longer (「Guangzhou」).
+        return (1...(EventText.hasHan(text) ? 8 : 20)).contains(text.count) && !text.contains(",") && !FindEventsExecutor.isProvince(text) ? text : nil
     }
 }

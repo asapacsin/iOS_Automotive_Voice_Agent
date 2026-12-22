@@ -388,6 +388,32 @@ struct TavilyEventsTests {
         #expect(await store.covers(cities: ["澳门"], kinds: r.kindList, from: "2026-12-23", to: "2026-12-30", verified: true) == false)
     }
 
+    @Test("T-046zk F-18 §48 row 133a: one event kept, one not checked: shown, no window marked, the unchecked one keeps its stored entry; a checked and dropped one leaves the store")
+    func partlyChecked() async throws {
+        let lines = Lines()
+        let w = Web(pages: []) { _, images in
+            images ? EventWebResults(hits: [], images: []) : EventWebResults(hits: [
+                hit(1, "塔石廣場聖誕市集", "塔石廣場聖誕市集 2026年12月18日至2027年1月2日 地點：塔石廣場 每日14:00至23:00"),
+                hit(2, "冬日音樂會", "冬日音樂會 2026年12月24日 澳門")])
+        }
+        let r = Reader(readings: [:]) { prompt in
+            prompt.hasPrefix("Event: 塔石廣場聖誕市集 (")
+                ? #"{"venues": [{"name": "塔石廣場", "city": "澳門", "quote": "地點：塔石廣場", "source": 1}], "start_time": "14:00", "time_kind": "opening", "time_quote": "每日14:00至23:00", "time_source": 1}"# : "sorry"
+        }
+        let json = #"{"events": [{"name": "塔石廣場聖誕市集", "start": "2026-12-18", "end": "2027-01-02", "start_time": "", "venue": "", "city": "澳門", "ticket": "", "source_url": "1"}, {"name": "冬日音樂會", "start": "2026-12-24", "end": "2026-12-24", "start_time": "", "venue": "", "city": "澳門", "ticket": "", "source_url": "2"}]}"#
+        let run = TavilyEventRun(web: w, extractor: Extract(json), reader: r, clock: ManualClock(), now: { noon }, onLine: lines.add)
+        let out = try await run.run(request(["澳门"], from: "2026-12-20", to: "2026-12-31"))
+        #expect(out.kept.map(\.name) == ["塔石廣場聖誕市集"] && out.searched.isEmpty && out.droppedNames.isEmpty, "\(lines.all)")
+        // The store: `cities` removes a dropped event although no window is marked.
+        let store = EventStore(storage: MemoryEventStorage(), now: { noon }, zone: { TimeZone(identifier: "Asia/Shanghai")! })
+        var old = EventEntry(name: "旧展", start: "2026-12-22", end: "2026-12-23", datesText: "", venue: "x", city: "珠海",
+                             sourceURL: "u", sourceSite: "", fetchedAt: noon)
+        old.datesVia = "source"
+        await store.record([old], searched: [], from: "2026-12-20", to: "2026-12-31", verified: true)
+        await store.record([], searched: [], cities: ["珠海"], from: "2026-12-20", to: "2026-12-31", verified: true, dropped: ["旧展"])
+        #expect(await store.all.isEmpty)
+    }
+
     @Test("T-046zk F-18 §48 row 134a: a search kept under 澳门 (the app-open one) answers an English 「Macau」 without a new search")
     func storeAnswersEnglish() async throws {
         let lines = Lines()
@@ -411,6 +437,8 @@ struct TavilyEventsTests {
         #expect(request(["Macau", "澳门", "Zhuhai"]).cities == ["澳门", "珠海"])
         #expect(TavilyEventRun.city("深圳市", in: ["Shenzhen"]) == "Shenzhen")
         #expect(TavilyEventRun.city("Shenzhen", in: ["深圳"]) == "深圳")
+        #expect(TavilyEventRun.city("深圳南山区", in: ["Shenzhen"]) == "Shenzhen" && TavilyEventRun.city("广东省深圳市", in: ["Shenzhen"]) == "Shenzhen")
+        #expect(TavilyEventRun.city("Shenzhen, Guangdong", in: ["深圳"]) == "深圳" && TavilyEventRun.city("咸阳", in: ["Xian"]) == nil)
         #expect(TavilyEventRun.city("澳門特別行政區", in: ["澳门"]) == "澳门")
         #expect(TavilyEventRun.city("Hengqin", in: ["珠海"]) == "珠海")
         #expect(TavilyEventRun.city("深圳", in: ["澳门"]) == nil && TavilyEventRun.city("香港", in: ["Macau"]) == nil)

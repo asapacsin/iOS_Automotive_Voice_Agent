@@ -108,6 +108,11 @@ struct TavilyClientTests {
         #expect(json(sent.all[1])?["enable_thinking"] == false && json(sent.all[1])?["modalities"] == nil && json(sent.all[1])?["stream"] == true)
         await #expect(throws: EventReaderUnavailable.self) { try await reader.picture("data:image/png;base64,AAAA", prompt: "P") }
         #expect(sent.all.count == 3)
+        // A 503 waits and asks the same model again (§46 item 6's retries).
+        let busy = Sent([(503, Data()), (200, sse)])
+        let retried = QwenOmniReader(key: { "k" }, send: busy.send, fallback: QwenFallback(clock: ManualClock()), sleep: { _ in })
+        #expect(try await retried.text("P") == "{}")
+        #expect(busy.all.map { json($0)?["model"]?.stringValue } == ["qwen3.5-omni-flash", "qwen3.5-omni-flash"])
         let none = QwenOmniReader(key: { "k" }, send: Sent([(403, used)]).send, fallback: QwenFallback(clock: ManualClock()), sleep: { _ in })
         await #expect(throws: EventReaderUnavailable.self) { try await none.text("P") }
     }

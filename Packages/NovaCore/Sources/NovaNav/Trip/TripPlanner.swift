@@ -224,7 +224,8 @@ public actor TripPlanner: ToolExecutor {
             let found = storeCities.compactMap { c in EventCity.position(of: c, in: f).map { (EventCity.canonical(c), $0) } }
                 .sorted { $0.1 < $1.1 }
             for (c, _) in found where !cities.contains(c) { cities.append(c) }
-            if named, found.isEmpty, let c = EventCity.from(address: f), !cities.contains(c) { cities.append(c) }
+            if named, found.isEmpty, let c = EventCity.from(address: f) ?? EventCity.from(address: String(f.prefix { $0 != "," })),
+               !cities.contains(c) { cities.append(c) }
         }
         if cities.isEmpty {
             for c in [asked.city, asked.stayCity, planCity].compactMap({ $0 }) {

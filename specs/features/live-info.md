@@ -2455,6 +2455,7 @@ the market's venue and hour. With empty pages both answer empty. The other liste
 | 132 | Venue/hour answered by a backup, no picture model | Event kept, no picture; one picture try | unit |
 | 132a | 403 「Free quota exhausted」 on the first model | Next model answers and later calls start there; all used up: unavailable | unit |
 | 133 | No model can check any found event | Search failed, line written, store not marked | unit |
+| 133a | One event kept, one not checked | Shown; no window marked; the unchecked one keeps its stored entry | unit |
 | 134 | 「Macau」 asked; the event's city 澳門, 澳门, Macau | Kept; 「Macau」 in the English result, 澳门 in the Chinese one | unit |
 | 134a | A search kept under 澳门, then 「Macau」 asked | The store answers, no new search | unit |
 | 135 | 深圳市 for 「Shenzhen」; 香港 or Guangzhou for 「Macau」; 大连 for 「Dali」 | Kept; dropped; dropped | unit |

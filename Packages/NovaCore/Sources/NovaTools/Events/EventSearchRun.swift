@@ -572,7 +572,8 @@ public struct EventSearchRun: Sendable {
         return cities.first { c in
             let asked = EventText.norm(EventCity.canonical(c))
             if named.contains(asked) || (named.count >= 2 && asked.contains(named)) { return true }
-            return EventText.hasHan(asked) != EventText.hasHan(named) && EventCity.latin(asked) == EventCity.latin(named)
+            guard EventText.hasHan(asked) != EventText.hasHan(named) else { return false }
+            return EventText.hasHan(named) ? EventCity.same(han: named, latin: asked) : EventCity.same(han: asked, latin: named)
         }
     }
 
