@@ -804,8 +804,10 @@
         "T-046zi"
       ],
       "notes": "Owner 2026-12-22, phone bc932a1 record 20261222-225204: no Christmas events found; 14 found events dropped (omni free quota 403; Macau vs 澳门).",
-      "evidence": [],
-      "blocked_by": "Review and CI pending; F-18 row 136 (D) NOT_VERIFIED"
+      "evidence": [
+        "9d775761: CI run 51092186381 static + swift success (Linux). spec-reviewer high FAIL on 823986b6 (3 findings), medium FAIL on 7013bc66 (1), all fixed; medium PASS on 9d775761."
+      ],
+      "blocked_by": "Phone run only: F-18 row 136 (D) NOT_VERIFIED"
     },
     {
       "id": "T-046zj",

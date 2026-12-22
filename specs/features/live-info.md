@@ -2458,10 +2458,10 @@ the market's venue and hour. With empty pages both answer empty. The other liste
 | 133a | One event kept, one not checked | Shown; no window marked; the unchecked one keeps its stored entry | unit |
 | 134 | 「Macau」 asked; the event's city 澳門, 澳门, Macau | Kept; 「Macau」 in the English result, 澳门 in the Chinese one | unit |
 | 134a | A search kept under 澳门, then 「Macau」 asked | The store answers, no new search | unit |
-| 135 | 深圳市 for 「Shenzhen」; 香港 or Guangzhou for 「Macau」; 大连 for 「Dali」 | Kept; dropped; dropped | unit |
-| 137 | Trip city 「Macau」 with a 珠海 plan open | 澳门 first, then 珠海 | unit |
+| 135 | 深圳市, 深圳南山区 for 「Shenzhen」, 「Shenzhen, Guangdong」 for 深圳; 香港 or Guangzhou for 「Macau」; 大连 for 「Dali」, 咸阳 for 「Xian」 | Kept; dropped; dropped | unit |
+| 137 | Trip city 「Macau」 or 「Guangzhou」 with a 珠海 plan open | That city first, then 珠海 | unit |
 | 136 | Device, English: 「Plan a one-week Christmas trip in Macau with recent events」 | She names real Christmas events with dates; record `kept` > 0 | D |
 
 | Task | Scope | Status |
 |---|---|---|
-| T-046zk | §48 items 1-2; rows 132-137 | Code in review; row 136 device NOT_VERIFIED |
+| T-046zk | §48 items 1-2; rows 132-137 | Code PASS (9d775761); row 136 device NOT_VERIFIED |
