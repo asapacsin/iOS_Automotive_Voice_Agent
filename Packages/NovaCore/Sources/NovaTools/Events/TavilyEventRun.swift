@@ -381,8 +381,7 @@ public struct TavilyEventRun: EventSearching {
     /// F-27 T-096d: the pack's `prompt.eventsExtract` and `prompt.eventsTavilyShape`.
     public static func shape(_ pack: LanguagePack = .zh) -> String { pack.prompt.eventsTavilyShape }
     public static func system(_ r: EventRequest, pack: LanguagePack = .zh) -> String {
-        // T-096i: model input field names the pack prompt refers to (F-18 §46 item 3), not prose.
-        "\(pack.prompt.eventsExtract)\n\(shape(pack))\ntoday: \(r.today)\nfrom: \(r.from)\nto: \(r.to)"
+        "\(pack.prompt.eventsExtract)\n\(shape(pack))\n" + pack.prompt.eventsExtractData(today: r.today, from: r.from, to: r.to)
     }
     public static let extractLimit = NovaDuration.seconds(60)
     /// Item 5: up to 4 events at once.
@@ -437,12 +436,12 @@ public struct TavilyEventRun: EventSearching {
     }
 
     /// Item 3: the results in query order, deduplicated by url, one per line.
-    public static func user(_ results: [EventWebResults]) -> (text: String, numbered: [EventSearchHit]) {
+    public static func user(_ results: [EventWebResults], pack: LanguagePack) -> (text: String, numbered: [EventSearchHit]) {
         var seen = Set<String>()
         let hits = results.flatMap(\.hits).filter { !$0.url.isEmpty && seen.insert($0.url).inserted }
         let text = hits.enumerated().map { i, h in
-            // T-096i: model input result layout (F-18 §42 row 70), no words.
-            "[\(i + 1)] \(h.date) \(h.title) — \(String(h.snippet.prefix(EventSearchRun.snippetChars))) (\(h.url))"
+            pack.prompt.eventsHitLine(n: i + 1, date: h.date, title: h.title,
+                                      snippet: String(h.snippet.prefix(EventSearchRun.snippetChars)), url: h.url)
         }.joined(separator: "\n")
         return (text, hits)
     }
@@ -615,7 +614,7 @@ public struct TavilyEventRun: EventSearching {
         guard !results.isEmpty else { throw .allQueriesFailed }
         let used = results.keys.sorted().map { results[$0]! }
         // Item 3: one extraction.
-        let (user, numbered) = Self.user(used)
+        let (user, numbered) = Self.user(used, pack: pack)
         let t0 = clock.now
         var reply: EventModelReply?
         do {

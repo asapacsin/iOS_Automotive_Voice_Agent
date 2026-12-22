@@ -47,7 +47,7 @@ final class MapPositionModel: ObservableObject {
                                               useDevice: { DriveSettings.usesDeviceLocation() })
         source = location.source
         let hidden = SelfPosition.make(SelfPosition.Input(fix: nil, source: location.source,
-                                                          permission: .notDetermined, now: clock.now))
+                                                          permission: .notDetermined, now: clock.now), pack: L10n.pack)
         position = hidden
         locate = LocateButton(hidden, mode: .awaitingFirstFix)
     }
@@ -181,7 +181,7 @@ final class MapPositionModel: ObservableObject {
         lastEvaluation = now
         let next = SelfPosition.make(SelfPosition.Input(fix: fix, source: source, permission: permission, now: now,
                                                         phase: phase, simulatedCar: car,
-                                                        simulatedHeadingDegrees: carHeading, mode: mode))
+                                                        simulatedHeadingDegrees: carHeading, mode: mode), pack: L10n.pack)
         // Publish only a change: an unchanged assignment would redraw the drive screen every second.
         if next != position { position = next }
         apply(policy.handle(.position(position, at: now)))

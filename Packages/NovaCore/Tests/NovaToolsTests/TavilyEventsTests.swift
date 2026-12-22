@@ -109,7 +109,7 @@ struct TavilyEventsTests {
     func extractionMessage() {
         let a = EventWebResults(hits: [hit(1, "韦礼安 演唱会", "12月12日 澳门", date: "2026-11-01"), hit(2, "AIE", "x")])
         let b = EventWebResults(hits: [hit(2, "AIE", "x"), hit(3, "马拉松", "y")])
-        let (text, numbered) = TavilyEventRun.user([a, b])
+        let (text, numbered) = TavilyEventRun.user([a, b], pack: .zh)
         #expect(numbered.map(\.url) == ["https://e.example/1", "https://e.example/2", "https://e.example/3"])
         #expect(text == "[1] 2026-11-01 韦礼安 演唱会 — 12月12日 澳门 (https://e.example/1)\n[2]  AIE — x (https://e.example/2)\n[3]  马拉松 — y (https://e.example/3)")
         #expect(TavilyEventRun.system(request()) == #"Extract the event information. Answer in JSON.\#n{"events": [{"name": "", "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "start_time": "HH:MM or empty", "venue": "", "city": "", "ticket": "", "source_url": ""}]}\#ntoday: 2026-11-24\#nfrom: 2026-11-25\#nto: 2026-12-31"#)

@@ -452,13 +452,13 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
             throw AmapWebError.failed
         }
         guard body["status"] as? String == "1" else { throw AmapWebClient.error(infocode: body["infocode"] as? String) }
-        return Self.englishRoutes(body)
+        return Self.englishRoutes(body, pack: LanguagePack.of(language))
     }
 
     /// v5 paths: the summary from the path's `distance` and `cost` (`duration`, `tolls`, `traffic_lights`), the line
     /// from the steps' `polyline`; each step's sentence and HUD road from `EnglishGuidance` (never `instruction`).
     /// `han`: the fields (`road`, `action`) a Chinese word was replaced in, each once.
-    static func englishRoutes(_ body: [String: Any]) -> (routes: [PlannedRoute], han: [String]) {
+    static func englishRoutes(_ body: [String: Any], pack: LanguagePack) -> (routes: [PlannedRoute], han: [String]) {
         let paths = ((body["route"] as? [String: Any])?["paths"] as? [[String: Any]]) ?? []
         var han: [String] = []
         let number: (Any?) -> Int = { value in
@@ -475,7 +475,7 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
                                                         action: text(navi?["action"]),
                                                         assistantAction: text(navi?["assistant_action"]),
                                                         road: text(step["road_name"]),
-                                                        pack: LanguagePack.en) // T-096i: English-mode-only path (F-26 §5 item 8)
+                                                        pack: pack)
                 for field in sentence.hanFields where !han.contains(field) { han.append(field) }
                 steps.append(PlannedRoute.Step(instruction: sentence.text, road: sentence.road, startIndex: points.count))
                 for pair in (step["polyline"] as? String ?? "").split(separator: ";") {
