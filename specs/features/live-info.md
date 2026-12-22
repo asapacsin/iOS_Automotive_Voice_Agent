@@ -2436,13 +2436,16 @@ the market's venue and hour. With empty pages both answer empty. The other liste
 
 1. **Backup for the venue/hour call.** Job `eventsRead`: `qwen3.5-omni-flash` → `deepseek-v4.1-flash-1017` →
    `kimi-k3.1-pro`, by §36's rules. Same prompt and code checks (§46 items 0 and 6 unchanged). Posters (`eventsPoster`) stay on
-   `qwen3.5-omni-flash` alone: up to 14 calls an event would use up the quota the trip planner needs; without it no picture
-   is downloaded, and the event stays with 「未找到图片」. A call that fails writes
-   `events verify failed name=<name> reason=used_up|error|answer`. When no found event could be checked, the search has
-   failed (`EVENTS_FAILED`), is not reported as "none found", and the store is not marked as searched.
+   `qwen3.5-omni-flash` alone: up to 14 calls an event would use up the quota the trip planner needs; without it the
+   first picture's failed call ends the poster step, and the event stays with 「未找到图片」. A call that fails writes
+   `events verify failed name=<name> reason=used_up|error|answer`. When nothing is kept and some found event was not
+   checked, the search has failed (`EVENTS_FAILED`) and is not reported as "none found". When some are kept, they are shown, but
+   the store is not marked as searched, and an event that was only not checked keeps its stored entry.
 2. **One city, one name.** A request's cities take the pack's alias (Macau, Macao, 澳門 → 澳门; Hong Kong; Zhuhai; Hengqin)
    for the queries, the checks and the store, so the app-open search also answers an English question. The city row
    compares in simplified Chinese, else in Latin letters (深圳 = Shenzhen). An English result names the city in English.
+   A trip's cities (F-15b §74 item 7) are found by any of these names; a city named in the call counts even when the store
+   does not hold it yet, before the open plan's city.
 
 **Known gap.** Both backups are free quotas shared with the trip planner and extraction (about 1M tokens each, ending
 2027-01-17 and 2027-02-02). When they end, events and trip plans stop until the owner adds a paid model.
@@ -2453,9 +2456,11 @@ the market's venue and hour. With empty pages both answer empty. The other liste
 | 132a | 403 「Free quota exhausted」 on the first model | Next model answers and later calls start there; all used up: unavailable | unit |
 | 133 | No model can check any found event | Search failed, line written, store not marked | unit |
 | 134 | 「Macau」 asked; the event's city 澳門, 澳门, Macau | Kept; 「Macau」 in the English result, 澳门 in the Chinese one | unit |
-| 135 | 深圳市 for 「Shenzhen」; 香港 or Guangzhou for 「Macau」 | Kept; dropped | unit |
+| 134a | A search kept under 澳门, then 「Macau」 asked | The store answers, no new search | unit |
+| 135 | 深圳市 for 「Shenzhen」; 香港 or Guangzhou for 「Macau」; 大连 for 「Dali」 | Kept; dropped; dropped | unit |
+| 137 | Trip city 「Macau」 with a 珠海 plan open | 澳门 first, then 珠海 | unit |
 | 136 | Device, English: 「Plan a one-week Christmas trip in Macau with recent events」 | She names real Christmas events with dates; record `kept` > 0 | D |
 
 | Task | Scope | Status |
 |---|---|---|
-| T-046zk | §48 items 1-2; rows 132-136 | Code in review; row 136 device NOT_VERIFIED |
+| T-046zk | §48 items 1-2; rows 132-137 | Code in review; row 136 device NOT_VERIFIED |

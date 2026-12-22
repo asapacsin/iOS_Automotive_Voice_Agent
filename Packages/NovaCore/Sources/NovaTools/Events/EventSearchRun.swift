@@ -566,14 +566,13 @@ public struct EventSearchRun: Sendable {
     static func city(_ text: String, in cities: [String]) -> String? {
         let t = text.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return nil }
-        let aliases = LanguagePack.table(LanguagePack.source.cityAliases)
+        let aliases = LanguagePack.pairs(LanguagePack.source.cityAliases)
         // F-18 §48 item 2 (T-046zk): both sides in simplified Chinese, else both in Latin letters (深圳 = Shenzhen).
         let named = EventText.norm(aliases.first { t.localizedCaseInsensitiveContains($0.key) }?.value ?? t)
         return cities.first { c in
             let asked = EventText.norm(EventCity.canonical(c))
             if named.contains(asked) || (named.count >= 2 && asked.contains(named)) { return true }
-            let a = EventCity.latin(asked), n = EventCity.latin(named)
-            return a.count >= 4 && EventText.hasHan(asked) != EventText.hasHan(named) && (n.hasPrefix(a) || a.hasPrefix(n) && n.count >= 4)
+            return EventText.hasHan(asked) != EventText.hasHan(named) && EventCity.latin(asked) == EventCity.latin(named)
         }
     }
 

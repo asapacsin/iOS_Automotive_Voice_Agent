@@ -247,7 +247,7 @@ public struct QwenOmniReader: EventReader {
         while true {
             var retry = false
             do {
-                let (status, body) = try await fallback.run(route) { r, _ in
+                let (status, body) = try await fallback.run(route, request: content.stringValue ?? "") { r, _ in
                     try await send(Self.request(content, key: key, model: r.model))
                 }
                 if status == 200 { return Self.text(body) }

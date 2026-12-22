@@ -173,6 +173,17 @@ struct TripEventIDTests {
         #expect(TripPlanner.tripCities(TripAsked(text: "两天", city: "广州"), planCity: nil, storeCities: store) == ["广州"])
     }
 
+    @Test("T-046zk F-18 §48 row 137: an English 「Macau」 reads the store's 澳门 before the open plan's 珠海; a city new to the store still counts")
+    func englishTripCities() {
+        func cities(_ text: String, _ city: String?, plan: String? = "珠海", store: [String] = ["珠海", "澳门"]) -> [String] {
+            TripPlanner.tripCities(TripAsked(text: text, city: city), planCity: plan, storeCities: store)
+        }
+        #expect(cities("a Christmas trip", "Macau") == ["澳门", "珠海"])
+        #expect(cities("a Christmas trip", "Macau", store: ["珠海"]) == ["澳门", "珠海"])
+        #expect(cities("a week in Macau with events", nil, plan: nil) == ["澳门"])
+        #expect(cities("from Zhuhai to Macao", nil, plan: nil) == ["珠海", "澳门"])
+    }
+
     @Test("T-040zza F-15b §74 row 371 (§77): a linked venue is placed at its best-scoring hall (0.83); the same name as a plain sight is placed the same way")
     func row371() async throws {
         let linked: [[JSONValue]] = [[["name": "AIE电子展", "location": "澳门威尼斯人金光会展中心", "city": "澳门", "minutes": 120]]]

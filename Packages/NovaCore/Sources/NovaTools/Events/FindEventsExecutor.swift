@@ -231,7 +231,7 @@ public enum EventCity {
     public static func canonical(_ name: String) -> String {
         let t = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let han = EventText.hasHan(t)
-        return LanguagePack.table(LanguagePack.source.cityAliases).first { a in
+        return LanguagePack.pairs(LanguagePack.source.cityAliases).first { a in
             han ? t == a.key : t.localizedCaseInsensitiveContains(a.key)
         }?.value ?? t
     }
@@ -240,13 +240,23 @@ public enum EventCity {
     static func shown(_ city: String, pack: LanguagePack) -> String {
         guard pack.replyLanguage != "zh" else { return city }
         let c = canonical(city)
-        return LanguagePack.table(LanguagePack.source.cityAliases).first { $0.value == c && !EventText.hasHan($0.key) }?.key ?? city
+        return LanguagePack.pairs(LanguagePack.source.cityAliases).first { $0.value == c && !EventText.hasHan($0.key) }?.key ?? city
     }
 
-    /// Letters only, tones and spaces removed (深圳市 → shenzhenshi).
+    /// Item 2: where `text` first names `city` by any of its names (澳门, 澳門, Macau, Macao).
+    public static func position(of city: String, in text: String) -> String.Index? {
+        let c = canonical(city)
+        let names = [city, c] + LanguagePack.pairs(LanguagePack.source.cityAliases).filter { $0.value == c }.map(\.key)
+        return names.compactMap { text.range(of: $0, options: .caseInsensitive)?.lowerBound }.min()
+    }
+
+    /// Letters only, tones, spaces and a last 「市」/「City」 removed (深圳市 → shenzhen).
     static func latin(_ s: String) -> String {
         let l = s.applyingTransform(.mandarinToLatin, reverse: false) ?? s
-        return (l.applyingTransform(.stripDiacritics, reverse: false) ?? l).lowercased().filter { $0.isASCII && $0.isLetter }
+        let t = (l.applyingTransform(.stripDiacritics, reverse: false) ?? l).lowercased().filter { $0.isASCII && $0.isLetter }
+        // Whole names only (大连 is not Dali): 「市」 and 「City」 do not count.
+        for end in ["shi", "city"] where t.count > end.count + 2 && t.hasSuffix(end) { return String(t.dropLast(end.count)) }
+        return t
     }
 
     public static func from(address: String) -> String? {

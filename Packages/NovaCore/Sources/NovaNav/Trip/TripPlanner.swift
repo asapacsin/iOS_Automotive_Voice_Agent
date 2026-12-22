@@ -217,10 +217,14 @@ public actor TripPlanner: ToolExecutor {
     /// in that order (within one text, in text order); then `EventCity.from(address:)` when none; at most 3.
     static func tripCities(_ asked: TripAsked, planCity: String?, storeCities: [String]) -> [String] {
         var cities: [String] = []
-        let fields = [asked.city, asked.stayCity, planCity, asked.text].compactMap { $0 }
-        for f in fields {
-            let found = storeCities.compactMap { c in f.range(of: c).map { (c, $0.lowerBound) } }.sorted { $0.1 < $1.1 }
+        // F-18 §48 item 2 (T-046zk): by any of a city's names (「Macau」 is 澳门); a city the driver's call names that the
+        // store does not hold yet still counts, before the open plan's.
+        let fields: [(String?, Bool)] = [(asked.city, true), (asked.stayCity, true), (planCity, false), (asked.text, false)]
+        for case (let f?, let named) in fields {
+            let found = storeCities.compactMap { c in EventCity.position(of: c, in: f).map { (EventCity.canonical(c), $0) } }
+                .sorted { $0.1 < $1.1 }
             for (c, _) in found where !cities.contains(c) { cities.append(c) }
+            if named, found.isEmpty, let c = EventCity.from(address: f), !cities.contains(c) { cities.append(c) }
         }
         if cities.isEmpty {
             for c in [asked.city, asked.stayCity, planCity].compactMap({ $0 }) {

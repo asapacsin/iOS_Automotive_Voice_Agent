@@ -339,13 +339,13 @@ struct TavilyEventsTests {
     }
 
     /// The owner's phone, 2026-12-22 (record 20261222-225204): "Macau" asked, the Tap Seac Christmas market found in Chinese.
-    private func christmas(city: String, textError: (any Error)? = nil, lines: Lines) -> (Web, Reader, TavilyEventRun) {
+    private func christmas(city: String, textError: (any Error)? = nil, answer: String? = nil, lines: Lines) -> (Web, Reader, TavilyEventRun) {
         let w = Web(pages: [EventPage(url: "https://e.example/1", title: "", rawContent: "", images: ["p/1.png", "p/2.png"])]) { _, images in
             images ? EventWebResults(hits: [], images: ["s/1.png"]) : EventWebResults(hits: [
                 hit(1, "塔石廣場聖誕市集", "塔石廣場聖誕市集 2026年12月18日至2027年1月2日 地點：塔石廣場 每日14:00至23:00")])
         }
         let r = Reader(readings: [:], pictureError: EventReaderUnavailable(), textError: textError) { _ in
-            #"{"venues": [{"name": "塔石廣場", "city": "澳門", "quote": "地點：塔石廣場", "source": 1}], "start_time": "14:00", "time_kind": "opening", "time_quote": "每日14:00至23:00", "time_source": 1}"#
+            answer ?? #"{"venues": [{"name": "塔石廣場", "city": "澳門", "quote": "地點：塔石廣場", "source": 1}], "start_time": "14:00", "time_kind": "opening", "time_quote": "每日14:00至23:00", "time_source": 1}"#
         }
         let json = #"{"events": [{"name": "塔石廣場聖誕市集 (Christmas Market 2026)", "start": "2026-12-18", "end": "2027-01-02", "start_time": "", "venue": "", "city": "\#(city)", "ticket": "", "source_url": "1"}]}"#
         return (w, r, TavilyEventRun(web: w, extractor: Extract(json), reader: r, clock: ManualClock(), now: { noon }, pack: .en, onLine: lines.add))
@@ -364,10 +364,18 @@ struct TavilyEventsTests {
         #expect(reader.pictures == ["tried"])
     }
 
-    @Test("T-046zk F-18 §48 row 133: no model could check any event: the search failed (not 「none found」), logged, the store not marked")
-    func nothingChecked() async throws {
+    @Test("T-046zk F-18 §48 row 133: no model could check any event: the search failed (not 「none found」), logged, the store not marked",
+          arguments: ["used_up", "error", "answer"])
+    func nothingChecked(reason: String) async throws {
         let lines = Lines()
-        let (_, _, run) = christmas(city: "澳门", textError: EventReaderUnavailable(), lines: lines)
+        struct Down: Error {}
+        let error: (any Error)?
+        switch reason {
+        case "used_up": error = EventReaderUnavailable()
+        case "error": error = Down()
+        default: error = nil
+        }
+        let (_, _, run) = christmas(city: "澳门", textError: error, answer: "sorry", lines: lines)
         let store = EventStore(storage: MemoryEventStorage(), now: { noon }, zone: { TimeZone(identifier: "Asia/Shanghai")! })
         let finder = EventFinder(store: store, work: nil, verified: { true }) { _ in run }
         let r = request(["Macau"], from: "2026-12-23", to: "2026-12-30")
@@ -376,8 +384,26 @@ struct TavilyEventsTests {
             return
         }
         #expect(why == .verify)
-        #expect(lines.all.contains("events verify failed name=塔石廣場聖誕市集 (Christmas Market 2026) reason=used_up"), "\(lines.all)")
+        #expect(lines.all.contains("events verify failed name=塔石廣場聖誕市集 (Christmas Market 2026) reason=\(reason)"), "\(lines.all)")
         #expect(await store.covers(cities: ["澳门"], kinds: r.kindList, from: "2026-12-23", to: "2026-12-30", verified: true) == false)
+    }
+
+    @Test("T-046zk F-18 §48 row 134a: a search kept under 澳门 (the app-open one) answers an English 「Macau」 without a new search")
+    func storeAnswersEnglish() async throws {
+        let lines = Lines()
+        let (web, _, run) = christmas(city: "澳門", lines: lines)
+        let store = EventStore(storage: MemoryEventStorage(), now: { noon }, zone: { TimeZone(identifier: "Asia/Shanghai")! })
+        let finder = EventFinder(store: store, work: nil, verified: { true }) { _ in run }
+        guard case .searched = await finder.find(request(["澳门"], from: "2026-12-20", to: "2026-12-31"), onMiss: {}) else {
+            Issue.record("not searched")
+            return
+        }
+        let searches = web.searches.count
+        guard case .store(let events, _) = await finder.find(request(["Macau"], from: "2026-12-23", to: "2026-12-30"), onMiss: {}) else {
+            Issue.record("the store did not answer Macau")
+            return
+        }
+        #expect(events.count == 1 && web.searches.count == searches)
     }
 
     @Test("T-046zk F-18 §48 rows 134, 135: one city under its names; other cities by their letters; another city still dropped")
@@ -388,6 +414,7 @@ struct TavilyEventsTests {
         #expect(TavilyEventRun.city("澳門特別行政區", in: ["澳门"]) == "澳门")
         #expect(TavilyEventRun.city("Hengqin", in: ["珠海"]) == "珠海")
         #expect(TavilyEventRun.city("深圳", in: ["澳门"]) == nil && TavilyEventRun.city("香港", in: ["Macau"]) == nil)
+        #expect(TavilyEventRun.city("大连", in: ["Dali"]) == nil && TavilyEventRun.city("大理", in: ["Dalian"]) == nil)
         #expect(TavilyEventRun.city("Guangzhou", in: ["珠海", "澳门"]) == nil)
         #expect(EventCity.from(address: "Macau") == "澳门" && EventCity.from(address: "广东省珠海市澳門路") == "珠海")
     }

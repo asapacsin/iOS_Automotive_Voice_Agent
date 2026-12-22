@@ -695,9 +695,9 @@ public struct TavilyEventRun: EventSearching {
         await saveSources(saved)
 
         // Item 6 call and item 0 rows 4-7, 4 events at once.
-        // F-18 §48 item 1 (T-046zk): the events whose venue/hour call did not answer.
         var verdicts: [Int: Verdict] = [:]
-        var unread = 0
+        // F-18 §48 item 1 (T-046zk): the events not kept because their venue/hour call gave no readable answer.
+        var unread = Set<Int>()
         await withTaskGroup(of: (Int, Verdict, Bool).self) { [reader, onLine] group in
             var next = 0
             func add() {
@@ -715,7 +715,8 @@ public struct TavilyEventRun: EventSearching {
                                                        excerpts: excerpts, pack: pack)
                         do {
                             answer = EventFacts.Answer.parse(try await reader.text(prompt))
-                            if answer == nil { onLine("events verify failed name=\(p.candidate.name) reason=answer") }
+                            failed = answer == nil
+                            if failed { onLine("events verify failed name=\(p.candidate.name) reason=answer") }
                         } catch {
                             failed = true
                             onLine("events verify failed name=\(p.candidate.name) reason=\(error is EventReaderUnavailable ? "used_up" : "error")")
@@ -736,7 +737,7 @@ public struct TavilyEventRun: EventSearching {
             for _ in 0..<Self.parallel { add() }
             for await (i, v, failed) in group {
                 verdicts[i] = v
-                if failed { unread += 1 }
+                if failed, v.entry == nil { unread.insert(i) }
                 add()
             }
         }
@@ -761,13 +762,18 @@ public struct TavilyEventRun: EventSearching {
         let sites = kept.map(\.sourceSite).filter { !$0.isEmpty }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         onLine("events search done ms=\((clock.now - started).milliseconds) queries=\(m) failed=\(m - results.count) "
                + "kept=\(kept.count) dropped=\(drops.count) tokens=\(reply.tokens ?? 0)")
-        // §48 item 1: not one found event could be checked: that is a failed search, never 「none found」, and the store
-        // is not marked as searched.
-        if !pres.isEmpty, unread == pres.count, kept.isEmpty { throw .verify }
+        // §48 item 1: nothing kept and some found events not checked: a failed search, never 「none found」. With events
+        // kept, the window is not marked searched, so the next question checks the others again.
+        if !unread.isEmpty {
+            if kept.isEmpty { throw .verify }
+            pairs = []
+        }
         var outcome = EventSearchOutcome(kept: kept, dropped: drops.count, sites: sites, queries: m, failed: m - results.count,
                                          cut: 0, tokens: reply.tokens ?? 0, searched: pairs)
         outcome.unsure = drops.filter(\.reason.unsure).count
-        outcome.droppedNames = drops.map(\.name)
+        // An event that was only not checked now does not remove its stored, checked entry.
+        let unchecked = Set(unread.map { pres[$0].candidate.name })
+        outcome.droppedNames = drops.map(\.name).filter { !unchecked.contains($0) }
         return outcome
     }
 
