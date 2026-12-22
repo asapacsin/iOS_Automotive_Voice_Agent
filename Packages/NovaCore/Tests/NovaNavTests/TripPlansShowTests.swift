@@ -100,7 +100,7 @@ struct TripPlansShowTests {
         let actions = spec.declaration.parametersJSONSchema["properties"]?["action"]?["enum"]
         #expect(actions == .array(["show", "save", "open", "list", "delete", "rename"]))
         #expect(spec.declaration.description.hasPrefix("司机要看现在这份行程（「行程呢」「给我看一下行程」「把行程打开」）→show，不填 name；"))
-        let hidden = TripPlanner.tripHiddenResult
+        let hidden = TripPlanner.tripHiddenResult(.zh)
         #expect(hidden.data["next"] == "行程收起来了。司机要看就调用 trip_plans action=show；只说一句。")
         #expect(hidden.data["facts"]?["show_command"] == nil)
         // §51 item 2: show is not blocked while the cards are hidden.
@@ -122,7 +122,8 @@ struct TripCardsLanguageTests {
         list.arrange([open, show, hotel])
         guard case .cards(let cards) = TripScreen.of(list, moving: false, language: .en) else { Issue.record("no cards"); return }
         #expect(cards[0].name == "情侣路" && cards[0].district == "Location to confirm")
-        #expect(cards[1].event == "灯光秀 · 2026-12-05～2026-12-06 · starts 19:30" && cards[1].imageNote == "No picture found")
+        // T-096i (F-27 §5 item 2): the date range in the en pack (no full-width 「～」 in English mode).
+        #expect(cards[1].event == "灯光秀 · 2026-12-05–2026-12-06 · starts 19:30" && cards[1].imageNote == "No picture found")
         #expect(cards[2].tag == "Stay")
         guard case .cards(let zh) = TripScreen.of(list, moving: false) else { Issue.record("no cards"); return }
         #expect(zh[0].district == "位置待确认" && zh[2].tag == "住" && zh[1].imageNote == "未找到图片")

@@ -46,7 +46,7 @@ struct TripMapStatusTests {
         let made = await r.run(planCall())
         #expect(made.ok, "\(made)")
         let stop = try #require(await r.planner.currentPlan.days[0].stops.first)
-        #expect(stop.placed && stop.place.name == "珠海渔女" && stop.title == "珠海渔女" && stop.label == "珠海渔女")
+        #expect(stop.placed && stop.place.name == "珠海渔女" && stop.title == "珠海渔女" && stop.label(.zh) == "珠海渔女")
         #expect(stop.place.mapStatus == "暂停开放")
         let counts = r.model.calls.withLock { $0.last?.last?.content ?? "" }
         #expect(!counts.contains("暂停开放"), "\(counts)")
@@ -114,7 +114,10 @@ struct TripMapStatusTests {
         let r = await LookupRig([plannerAnswer(sights(["珠海渔女"])), plannerAnswer(sights(["珠海渔女"]))], search: AmapLookupSearch(table))
         #expect(await r.run(planCall()).ok)
         let stop = try #require(await r.planner.currentPlan.days[0].stops.first)
-        #expect(stop.label == "珠海渔女（珠海渔女雕像）")
+        #expect(stop.label(.zh) == "珠海渔女（珠海渔女雕像）")
+        // T-096i (F-27 §5 item 2): the brackets come from the run's pack.
+        #expect(stop.label(.en) == "珠海渔女 (珠海渔女雕像)")
+        #expect(TripList.matches(stop, "珠海渔女 (珠海渔女雕像)") && TripList.matches(stop, "珠海渔女（珠海渔女雕像）"))
         // Review fix: 「A（B）」 that is not the label (A alone or B alone matches; neither the whole text) and the
         // half-width form; these fail without item 6.
         for asked in ["珠海渔女（香炉湾）", "香炉湾（珠海渔女雕像）", "珠海渔女(香炉湾)"] {

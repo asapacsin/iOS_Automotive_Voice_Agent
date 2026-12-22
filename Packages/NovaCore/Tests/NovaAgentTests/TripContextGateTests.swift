@@ -100,7 +100,7 @@ struct TripContextGateTests {
         #expect(TripContextGate.reason(call("trip_plans", ["action": "list"]), ok, onTripScreen: false) == nil)
         #expect(TripContextGate.reason(call("exit_navigation_mode"), ok, onTripScreen: true) == .tool("exit_navigation_mode"))
         #expect(TripContextGate.reason(call("exit_navigation_mode"), ok, onTripScreen: false) == nil)
-        #expect(TripContextGate.reason(call("navigate_to"), TripPlanner.tripHiddenResult, onTripScreen: false) == .tool("navigate_to"))
+        #expect(TripContextGate.reason(call("navigate_to"), TripPlanner.tripHiddenResult(.zh), onTripScreen: false) == .tool("navigate_to"))
         #expect(TripContextGate.reason(call("set_climate"), ok, onTripScreen: false) == nil)
     }
 }

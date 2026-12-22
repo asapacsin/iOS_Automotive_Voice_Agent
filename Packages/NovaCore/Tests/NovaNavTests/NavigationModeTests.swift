@@ -111,7 +111,7 @@ struct SelfPositionModeTests {
 
     func make(_ phase: NavigationPhase, car: GeoCoordinate?, mode: NaviMode) -> SelfPosition {
         SelfPosition.make(.init(fix: real, source: .device, permission: .authorized, now: .zero, phase: phase,
-                                simulatedCar: car, mode: mode))
+                                simulatedCar: car, mode: mode), pack: .zh)
     }
 
     @Test("F-15a row 3: .gps never draws the simulated car; .emulator draws it for the whole trip; one marker")

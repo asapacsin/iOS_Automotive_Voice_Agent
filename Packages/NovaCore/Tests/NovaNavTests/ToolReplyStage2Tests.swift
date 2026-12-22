@@ -103,10 +103,10 @@ struct ToolReplyStage2Tests {
         let along = await idle.alongRoute(category: "fuel")
         #expect(along.code == .notNavigating && replyValues(along.data["may"]) == ["offer_nearby"])
         expectNotDone(along, "along route")
-        let hidden = TripPlanner.tripHiddenResult
+        let hidden = TripPlanner.tripHiddenResult(.zh)
         // F-15b §72 item 2 (T-040zy): no show_command; next points to trip_plans action=show.
         #expect(hidden.code == .tripHidden && hidden.data["facts"]?["show_command"] == nil)
-        #expect(hidden.data["next"]?.stringValue == TripPlanner.tripHiddenNextText)
+        #expect(hidden.data["next"]?.stringValue == LanguagePack.zh.result.tripHiddenNext)
         #expect(replyValues(hidden.data["must_not"]).contains("claim_started") && replyValues(hidden.data["must_not"]).contains("claim_done"))
         let denied = LiveInfoExecutor.permissionDenied
         #expect(denied.data["facts"]?["cause"] == "permission_denied")

@@ -141,7 +141,8 @@ public enum TripScreen: Sendable, Hashable {
         guard !list.isEmpty else { return .none }
         if moving {
             let full = list.stops.map { "\($0.index) \($0.title)" }.joined(separator: " · ")
-            return .strip(full.count <= stripLimit ? full : String(full.prefix(stripLimit - 1)) + "…")
+            let more = LanguagePack.of(language).core.tripStripMore  // F-27 §5 item 2 (T-096i)
+            return .strip(full.count <= stripLimit ? full : String(full.prefix(stripLimit - 1)) + more)
         }
         return .cards(list.stops.map { stop in
             // F-15b §71 item 6 (T-040zx): the leg from the placed stop before crosses the border.

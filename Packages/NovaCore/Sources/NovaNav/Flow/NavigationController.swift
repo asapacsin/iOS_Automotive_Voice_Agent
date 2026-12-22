@@ -129,10 +129,8 @@ public struct NearFirstSearch: Sendable {
         self.onLine = onLine
     }
 
-    /// Item 6: what she is told after the second no (`zh` reference; the flow uses its pack's `result.navigation.rejected`).
-    public static let rejectedText = LanguagePack.zh.result.navigationRejected
-    /// Item 3: no fit (`result.navigation.noFit`).
-    public static let noFitText = LanguagePack.zh.result.navigationNoFit
+    // Item 6 (after the second no) and item 3 (no fit): the flow's pack `result.navigation.rejected` / `.noFit`
+    // (F-27 §4 item 2, T-096i: no `zh` reference constants in code).
 }
 
 /// F-15 flow: search → pick → route → navigate → cancel, for `navigate_to`, `choose_navigation_option`
@@ -571,7 +569,7 @@ public actor NavigationController: ToolExecutor {
         if trip.hidden {
             onTripLine("trip blocked tool=navigate_to reason=hidden")
             nearLine(.trip, vendor: "none", source: "trip", found: 0, dropped: 0, reason: "trip_hidden")
-            return TripPlanner.tripHiddenResult
+            return TripPlanner.tripHiddenResult(pack)
         }
         let matches = trip.match(name)
         guard matches.count == 1, let stop = matches.first else {
@@ -1316,7 +1314,7 @@ public actor NavigationController: ToolExecutor {
         var longTrip = false
         if let nearFirst, !replacing {
             longTrip = nearFirst.match.startSentence(name: snapshot.destination?.name ?? "", meters: route.lengthMeters,
-                                                     seconds: route.durationSeconds).longTrip
+                                                     seconds: route.durationSeconds, pack: pack).longTrip
         }
         // F-09b §13 item 5 (T-031n): what changed as facts; she says it in her own words.
         var facts: [String: JSONValue] = [
@@ -1447,12 +1445,12 @@ public actor NavigationController: ToolExecutor {
     /// F-09b §13 item 5 (T-031n): the cards were put away; the plan stays.
     /// F-15b §72 item 2 (T-040zy review): no `show_command` (a command nothing carried out); `next` points to
     /// `trip_plans action=show`, as the `TRIP_HIDDEN` `next` does.
-    public static let cardsHiddenNext = LanguagePack.zh.result.cardsHiddenNext
-    static let cardsHidden: [String: JSONValue] = {
+    /// F-27 §4 item 2 (T-096i): `next` (`result.cardsHiddenNext`) in the run's pack.
+    static func cardsHidden(_ pack: LanguagePack) -> [String: JSONValue] {
         var data = ToolReply.success(facts: ["trip_cards": "hidden", "plan_kept": true]).result.data
-        data["next"] = .string(cardsHiddenNext)
+        data["next"] = .string(pack.result.cardsHiddenNext)
         return data
-    }()
+    }
 
     /// F-09b §22 items 1-2 (T-031zg): a named panel (a 「×」 tap, or her `panel=`) closes only that panel, with the
     /// branch `exit()` uses for it: the trip cards are put away (guidance untouched); a list or a route choice is
@@ -1464,7 +1462,7 @@ public actor NavigationController: ToolExecutor {
         switch panel {
         case .tripScreen:
             if await hideTripCards?() == true {
-                return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden) { $1 })
+                return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden(pack)) { $1 })
             }
         case .destinationList where snapshot.alongRouteList:
             closeAlongRouteList()
@@ -1500,7 +1498,7 @@ public actor NavigationController: ToolExecutor {
         case .idle, .stopped, .error:
             // F-15b §22 item 2: nothing open, the cards shown: they are put away; the plan stays.
             if await hideTripCards?() == true {
-                return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden) { $1 })
+                return .success(["status": "trip_cards_hidden"].merging(Self.cardsHidden(pack)) { $1 })
             }
             return .success(["status": "no_navigation_active", "next": .string(pack.result.navigationNoneActiveNext)])
         }

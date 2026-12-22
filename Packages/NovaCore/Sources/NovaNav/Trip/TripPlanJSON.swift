@@ -9,10 +9,11 @@ import NovaTools
 public enum TripPlanJSON {
     public static let maxCharacters = 2_000
 
-    public static func value(_ plan: TripPlan) -> JSONValue {
-        let full = build(plan, minutes: true)
+    /// `pack`: the run's pack, for the stop labels (F-27 §4 item 2, T-096i).
+    public static func value(_ plan: TripPlan, pack: LanguagePack) -> JSONValue {
+        let full = build(plan, minutes: true, pack: pack)
         if text(full).count <= maxCharacters { return full }
-        return build(plan, minutes: false)
+        return build(plan, minutes: false, pack: pack)
     }
 
     /// The compact text of a value (sorted keys), as it is counted against `maxCharacters`.
@@ -23,7 +24,7 @@ public enum TripPlanJSON {
 
     /// The state note's trip line: `行程：{…}` (the pack's `note.tripPlan`); nil when the plan has no stop.
     public static func noteLine(_ plan: TripPlan, pack: LanguagePack) -> String? {
-        plan.isEmpty ? nil : pack.note.tripPlan(plan: text(value(plan)))
+        plan.isEmpty ? nil : pack.note.tripPlan(plan: text(value(plan, pack: pack)))
     }
 
     /// F-15b §72 item 3 (T-040zy): 「[系统] 已保存行程：<n> 天，<start> 起。第1天：<stop names>，住<hotel>；第2天：…。
@@ -64,7 +65,7 @@ public enum TripPlanJSON {
         pack.note.tripState(count: count, start: start, days: days.joined(separator: pack.note.tripStateDaySeparator), screen: screen)
     }
 
-    private static func build(_ plan: TripPlan, minutes: Bool) -> JSONValue {
+    private static func build(_ plan: TripPlan, minutes: Bool, pack: LanguagePack) -> JSONValue {
         // F-15b §61 item 3 (T-040zn): the driver's request at the top of the plan, as she wrote it.
         var top: [String: JSONValue] = [:]
         if let asked = plan.asked { top["asked"] = asked.json }
@@ -72,7 +73,7 @@ public enum TripPlanJSON {
             .array(day.stops.map { s in
                 var o: [String: JSONValue] = [
                     // F-15b §67 item 4 (T-040zt): 「<name>（<place name>）」 when they differ, else 「<name>」.
-                    "id": .string(s.id), "name": .string(s.label), "role": .string(s.role.rawValue),
+                    "id": .string(s.id), "name": .string(s.label(pack)), "role": .string(s.role.rawValue),
                     "placed": .bool(s.placed), "picked_by": .string(s.pickedBy.rawValue),
                 ]
                 if minutes { o["minutes"] = .int(Int64(s.visitMinutes)) }
@@ -107,12 +108,12 @@ public enum TripPlanJSON {
                 let missing = s.placed || !s.mapLookup ? "" : words.planTextNotFound
                 // §63 item 4: a hotel merged with its sight is written once, with the time there.
                 if s.role == .hotel, s.visitMinutes > 0 {
-                    return s.label + missing + words.planTextStayHere(time: stayTime(s.visitMinutes, pack: pack))
+                    return s.label(pack) + missing + words.planTextStayHere(time: stayTime(s.visitMinutes, pack: pack))
                 }
                 // F-15b §64 item 6 (T-040zq): an event stop is 「<venue>（<title>）」; §67 item 4 (T-040zt): the stop is
                 // 「<name>（<place name>）」, so an event named as the stop is not written twice.
                 let event = s.event.flatMap { $0.title == s.title ? nil : words.planTextEvent(title: $0.title) } ?? ""
-                let name = s.label + missing + event
+                let name = s.label(pack) + missing + event
                 return s.role == .hotel ? words.planTextHotel(name: name) : name
             }
             return words.planTextDayLine(day: dayLabel(d, asked: plan.asked, pack: pack),

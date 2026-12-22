@@ -59,6 +59,7 @@ public struct NearTrip: Sendable, Hashable {
         let role = Self.role(in: text)
         // F-15b §75 item 6 (T-040zzb): 「A（B）」 (a stop's label) matches when A or B does.
         var texts = [text]
+        // T-096i: understanding only; reads the label the model sent back in either bracket form, never shown.
         if let last = text.last, last == "）" || last == ")", let open = text.firstIndex(where: { $0 == "（" || $0 == "(" }) {
             texts += [String(text[..<open]), String(text[text.index(after: open)..<text.index(before: text.endIndex)])]
                 .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }

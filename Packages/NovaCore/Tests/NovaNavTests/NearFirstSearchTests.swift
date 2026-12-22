@@ -124,7 +124,7 @@ struct NearFirstSearchTests {
         // Through the flow: the no-fit 创新坊 is NO_CANDIDATES with the advice, and nothing is routed.
         let (nav, engine) = await controller(StepSearch(around: ["创新坊": [poi("鸿运坊", km: 3)]]))
         let none = await nav.execute(tool("navigate_to", ["destination": "创新坊"]))
-        #expect(none.code == .noCandidates && none.advice == NearFirstSearch.noFitText)
+        #expect(none.code == .noCandidates && none.advice == LanguagePack.zh.result.navigationNoFit)
         #expect(engine.calls.withLock { $0 }.isEmpty)
 
         // Item 1: around, city (citylimit), the type word; nationwide only after all three found nothing.
@@ -207,9 +207,13 @@ struct NearFirstSearchTests {
 
     @Test("F-16 §14 row 6: routes of 6 min, 95 min and 2,935 km → 约6分钟; 1小时35分钟; the km plus the long-trip question")
     func startSentence() async {
-        #expect(match.startSentence(name: "横琴口岸", meters: 3_000, seconds: 360).text == "去横琴口岸，约3.0公里，约6分钟。")
-        #expect(match.startSentence(name: "珠海站", meters: 60_000, seconds: 95 * 60).text == "去珠海站，约60公里，1小时35分钟。")
-        let long = match.startSentence(name: "横道河子口岸", meters: 2_935_000, seconds: 1_750 * 60)
+        #expect(match.startSentence(name: "横琴口岸", meters: 3_000, seconds: 360, pack: .zh).text == "去横琴口岸，约3.0公里，约6分钟。")
+        #expect(match.startSentence(name: "珠海站", meters: 60_000, seconds: 95 * 60, pack: .zh).text == "去珠海站，约60公里，1小时35分钟。")
+        // T-096i (F-27 §4 item 2): the sentence in the run's pack.
+        let en = match.startSentence(name: "Zhuhai Station", meters: 60_000, seconds: 95 * 60, pack: .en)
+        #expect(en.text == LanguagePack.en.route.start(name: "Zhuhai Station", km: "60",
+                                                       duration: LanguagePack.en.format.hoursMinutes(hours: "1", minutes: "35")))
+        let long = match.startSentence(name: "横道河子口岸", meters: 2_935_000, seconds: 1_750 * 60, pack: .zh)
         #expect(long.longTrip && long.text == "去横道河子口岸，约2935公里，29小时10分钟。这是长途，确定吗？")
 
         let turns = TurnCounter()

@@ -234,8 +234,8 @@ struct NearCentreTests {
         let planner = await rig.tokyoTrip()
         #expect(await planner.hideCards())
         let r = await rig.nav.execute(nav(["destination": "餐厅", "near": "trip", "near_name": "浅草寺"]))
-        #expect(r.code == .tripHidden && r.advice == nil && r.data["next"]?.stringValue == TripPlanner.tripHiddenNext
-              && r.data["facts"] == TripPlanner.tripHiddenResult.data["facts"])
+        #expect(r.code == .tripHidden && r.advice == nil && r.data["next"]?.stringValue == TripPlanner.tripHiddenNext(.zh)
+              && r.data["facts"] == TripPlanner.tripHiddenResult(.zh).data["facts"])
         #expect(photon.asked.withLock { $0 }.isEmpty)
         #expect(rig.near() == ["nav near kind=trip vendor=none source=trip found=0 dropped=0 reason=trip_hidden"])
         #expect(await planner.cardsHidden)

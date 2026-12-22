@@ -96,12 +96,12 @@ struct TripMacauLookupTests {
         let r = await rig.run(planCall())
         #expect(r.data["must_not"] == .array(["invent"]), "\(r)")
         let next = r.data["next"]?.stringValue ?? ""
-        #expect(next.hasPrefix(TripPlannerShape.savedNext))
+        #expect(next.hasPrefix(LanguagePack.zh.result.tripSavedNext))
         #expect(next.contains("地图今天查不了这些地方") && !next.contains("地图没找到这些地方"), "\(next)")
         #expect(!next.contains("工具") && !next.contains("支持"))
         // No not_placed: the result is as before.
         let ok = await LookupRig([plannerAnswer([[day[0]]]), plannerAnswer([[day[0]]])], search: search)
         let r2 = await ok.run(planCall())
-        #expect(r2.data["must_not"] == nil && r2.data["next"]?.stringValue == TripPlannerShape.savedNext)
+        #expect(r2.data["must_not"] == nil && r2.data["next"]?.stringValue == LanguagePack.zh.result.tripSavedNext)
     }
 }
