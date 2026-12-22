@@ -1190,13 +1190,14 @@
     },
     {
       "id": "T-096i",
-      "owner": "AUTONOMOUS",
-      "status": "NOT_RUN",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "blocked_by": "Code PASS 2026-12-22; App target not compiled on Linux (Codemagic build) and F-27 row 10 device check NOT_VERIFIED",
       "priority": 1,
       "action": "F-27 §4 item 2, §5 item 2 (owner 2026-12-06: no text in code): every shown, spoken or model text read through the run's pack; check_pack_global.py baseline (pack, punct, english) empty.",
       "depends_on": ["T-096e", "T-096f"],
       "notes": "Owner 2026-12-06: 已查 (events progress) shown in English mode; about 150 LanguagePack.zh call sites in Sources/App.",
-      "evidence": []
+      "evidence": ["2026-12-22 Code PASS on t096i-no-text-in-code 5b5b0a4: wip patches applied + last 13 findings; check_pack_global baseline empty; run_all.sh PASS (NovaCore 1372 + 1 known issue, NovaRealtime 95, NovaServices 135; one pacing-timing flake in TripMacauLookupTests passed on re-run). spec-reviewer high FAIL on 3a5be14 (App call sites, English guidance mark), fixed 5b5b0a4, re-check medium PASS."]
     },
     {
       "id": "T-096h",
