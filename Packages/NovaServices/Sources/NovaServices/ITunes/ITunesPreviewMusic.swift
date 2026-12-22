@@ -18,12 +18,13 @@ public enum MusicCountry: String, Sendable, Hashable, CaseIterable {
         saved.flatMap(MusicCountry.init(rawValue:)) ?? .default
     }
 
-    public var label: String {
+    /// The picker label in the run's pack (F-27 §4 item 2, T-096i).
+    public func label(_ pack: LanguagePack) -> String {
         switch self {
-        case .jp: LanguagePack.zh.settings.japan
-        case .hk: LanguagePack.zh.settings.hongKong
-        case .tw: LanguagePack.zh.settings.taiwan
-        case .us: LanguagePack.zh.settings.unitedStates
+        case .jp: pack.settings.japan
+        case .hk: pack.settings.hongKong
+        case .tw: pack.settings.taiwan
+        case .us: pack.settings.unitedStates
         }
     }
 }

@@ -106,13 +106,14 @@ public enum SpeakerLockStatus: Sendable, Hashable {
         return false
     }
 
-    public var text: String {
+    /// In the run's pack (F-27 §4 item 2, T-096i).
+    public func text(_ pack: LanguagePack) -> String {
         switch self {
-        case .notEnrolled: LanguagePack.zh.speaker.notSetUp
-        case .ready(let n): LanguagePack.zh.speaker.enrolledComparedWithPublic(count: n)
-        case .invalidModel: LanguagePack.zh.speaker.theVoiceIdModel
-        case .modelUnavailable: LanguagePack.zh.speaker.voiceIdModelUnavailable
-        case .cohortMissing: LanguagePack.zh.speaker.voiceComparisonDataMissing
+        case .notEnrolled: pack.speaker.notSetUp
+        case .ready(let n): pack.speaker.enrolledComparedWithPublic(count: n)
+        case .invalidModel: pack.speaker.theVoiceIdModel
+        case .modelUnavailable: pack.speaker.voiceIdModelUnavailable
+        case .cohortMissing: pack.speaker.voiceComparisonDataMissing
         }
     }
 }
@@ -129,9 +130,10 @@ public enum SpeakerLockPolicy {
         case cohortMissing
     }
 
-    public static let switchText = LanguagePack.zh.speaker.onOnlyTheEnrolled
+    /// The line under the switch, in the run's pack (F-27 §4 item 2, T-096i).
+    public static func switchText(_ pack: LanguagePack) -> String { pack.speaker.onOnlyTheEnrolled }
     /// §6 item 11.
-    public static let unavailableChip = LanguagePack.zh.speaker.voiceIdUnavailableYou
+    public static func unavailableChip(_ pack: LanguagePack) -> String { pack.speaker.voiceIdUnavailableYou }
     /// §16 item 7, §12 item 4: a switch that is on with no usable cohort stays locked and fails closed. No score is
     /// ever at or above this, and the scorer reports a failure.
     public static let failClosedThreshold = Double.infinity
@@ -190,11 +192,12 @@ public enum SpeakerLockPolicy {
 
 /// §16 item 6 (T-013j): 设置 has no 校准. The buttons under 「声纹」 for each status. Pure.
 public enum SpeakerLockSettings {
-    public static func buttons(_ status: SpeakerLockStatus) -> [String] {
+    /// In the run's pack (F-27 §4 item 2, T-096i).
+    public static func buttons(_ status: SpeakerLockStatus, pack: LanguagePack) -> [String] {
         switch status {
-        case .notEnrolled: [LanguagePack.zh.speaker.setUpVoiceId]
-        case .invalidModel: [LanguagePack.zh.speaker.setUpVoiceId, LanguagePack.zh.speaker.deleteVoiceId]
-        case .ready, .cohortMissing: [LanguagePack.zh.speaker.setUpAgain, LanguagePack.zh.speaker.deleteVoiceId]
+        case .notEnrolled: [pack.speaker.setUpVoiceId]
+        case .invalidModel: [pack.speaker.setUpVoiceId, pack.speaker.deleteVoiceId]
+        case .ready, .cohortMissing: [pack.speaker.setUpAgain, pack.speaker.deleteVoiceId]
         case .modelUnavailable: []
         }
     }
@@ -242,15 +245,15 @@ public struct EnrollmentTake: Sendable, Hashable {
 public enum EnrollmentProblem: String, Sendable, Hashable, Error {
     case wrongCount, tooShort, clipped, noisy, disagree, noEmbedding
 
-    /// §4 item 3: names the problem and asks for a retry.
-    public var text: String {
+    /// §4 item 3: names the problem and asks for a retry, in the run's pack (F-27 §4 item 2, T-096i).
+    public func text(_ pack: LanguagePack) -> String {
         switch self {
-        case .wrongCount: LanguagePack.zh.speaker.all3SentencesAre
-        case .tooShort: LanguagePack.zh.speaker.lessThan8Seconds
-        case .clipped: LanguagePack.zh.speaker.tooLoudTheSound
-        case .noisy: LanguagePack.zh.speaker.tooNoisyTryAgain
-        case .disagree: LanguagePack.zh.speaker.notSamePerson
-        case .noEmbedding: LanguagePack.zh.speaker.couldNotExtractA
+        case .wrongCount: pack.speaker.all3SentencesAre
+        case .tooShort: pack.speaker.lessThan8Seconds
+        case .clipped: pack.speaker.tooLoudTheSound
+        case .noisy: pack.speaker.tooNoisyTryAgain
+        case .disagree: pack.speaker.notSamePerson
+        case .noEmbedding: pack.speaker.couldNotExtractA
         }
     }
 }

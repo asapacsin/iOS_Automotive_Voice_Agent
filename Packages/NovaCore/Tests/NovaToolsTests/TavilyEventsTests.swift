@@ -297,13 +297,13 @@ struct TavilyEventsTests {
             TavilyEventRun(web: w, extractor: Extract(json), reader: rd, clock: ManualClock(), now: { noon })
         }
         let r = request(["澳门"], kinds: "展览展会")
-        guard case .searched(let shown, _) = await finder.find(r, onMiss: { _ in }) else {
+        guard case .searched(let shown, _) = await finder.find(r, onMiss: {}) else {
             Issue.record("the old window answered")
             return
         }
         #expect(shown.map(\.name) == ["张敬轩 x 澳门中乐团 盛乐"])
         #expect(await store.all.map(\.name) == ["张敬轩 x 澳门中乐团 盛乐"])
-        guard case .store(let again, _) = await finder.find(r, onMiss: { _ in }) else {
+        guard case .store(let again, _) = await finder.find(r, onMiss: {}) else {
             Issue.record("the verified window did not answer")
             return
         }

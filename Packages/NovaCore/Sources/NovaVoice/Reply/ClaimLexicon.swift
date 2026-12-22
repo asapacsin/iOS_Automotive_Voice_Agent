@@ -64,7 +64,9 @@ public enum ClaimLexicon {
     /// The trip guard's sentences; negated ones dropped by the zh negations only, as before T-096f (the trip words
     /// are zh only).
     private static func tripClauses(_ text: String) -> [String] {
-        let negations = LanguagePack.zh.claim.negations
+        // T-096i: understanding only: her reply is parsed (the zh negations of the zh-only trip words, T-096f) and split
+        // at the marks of every language; nothing here is shown, said or sent.
+        let negations = LanguagePack.zh.claim.negations  // T-096i: understanding only (see above)
         return text.split(whereSeparator: { "。！？!?；;\n".contains($0) }).map(String.init)
             .filter { clause in !negations.contains(where: clause.contains) }
     }
@@ -101,6 +103,7 @@ public enum ClaimLexicon {
     /// Clauses of a reply: the Chinese marks, and an English full stop before a space or the end (「22.5度」 stays whole).
     static func clauses(_ text: String) -> [String] {
         let marked = text.replacingOccurrences(of: "\\.(\\s|$)", with: "\n", options: .regularExpression)
+        // T-096i: understanding only: her reply is split at the clause marks of every language.
         return marked.split(whereSeparator: { "。！？!?；;\n，,、：:".contains($0) }).map(String.init)
     }
 

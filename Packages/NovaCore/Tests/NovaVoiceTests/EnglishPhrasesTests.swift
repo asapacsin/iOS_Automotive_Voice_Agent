@@ -9,7 +9,7 @@ struct EnglishPhrasesTests {
     func keywords() {
         #expect(WakePhrase.keywordsFile(boost: 1.0, threshold: 0.25, language: .en) == "▁HE Y ▁NO V A :1.0 #0.25 @wake0\n")
         #expect(WakePhrase.keywordsFile(boost: 1.0, threshold: 0.25, language: .zh)
-            == WakePhrase.keywordsFile(boost: 1.0, threshold: 0.25))
+            == WakePhrase.keywordsFile(boost: 1.0, threshold: 0.25, pack: LanguagePack.zh))
         #expect(StopPhrases.all(.en).map(\.text) == ["stop", "stop talking", "be quiet", "shut up", "that's enough"])
         #expect(StopPhrases.keywordsFile(.en).split(separator: "\n").first == "▁ST O P @0")
         #expect(StopPhrases.keywordsFile(.zh) == StopPhrases.keywordsFile)

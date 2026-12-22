@@ -135,7 +135,7 @@ struct SettingsView: View {
                 // F-13 §14 item 2 (T-032b).
                 Section(String(localized: "settings.music", bundle: L10n.bundle)) {
                     Picker(String(localized: "settings.musicStoreRegion", bundle: L10n.bundle), selection: $musicCountry) {
-                        ForEach(MusicCountry.allCases, id: \.rawValue) { Text(ScreenText.localized($0.label)).tag($0.rawValue) }
+                        ForEach(MusicCountry.allCases, id: \.rawValue) { Text(ScreenText.localized($0.label(L10n.pack))).tag($0.rawValue) }
                     }
                     Text("settings.aSongAskedFor", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
@@ -182,7 +182,7 @@ struct SettingsView: View {
                         Text("settings.demoStart", bundle: L10n.bundle).tag(false)
                     }
                     .pickerStyle(.segmented)
-                    LabeledContent(String(localized: "settings.locationPermission", bundle: L10n.bundle), value: ScreenText.localized(locationPermission.label))
+                    LabeledContent(String(localized: "settings.locationPermission", bundle: L10n.bundle), value: ScreenText.localized(locationPermission.label(L10n.pack)))
                     if locationPermission.denied {
                         Button(String(localized: "settings.openIosSettings", bundle: L10n.bundle)) {
                             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
@@ -238,6 +238,7 @@ struct SettingsView: View {
         Section {
             Picker(String(localized: "settings.language", bundle: L10n.bundle), selection: $storedLanguage) {
                 Text(verbatim: "English").tag(AppLanguage.en.rawValue)
+                // T-096i: the picker names each language in itself (F-26 §9): the zh pack's own name in every language.
                 Text(verbatim: LanguagePack.zh.name).tag(AppLanguage.zh.rawValue)
             }
             .accessibilityIdentifier("app-language")

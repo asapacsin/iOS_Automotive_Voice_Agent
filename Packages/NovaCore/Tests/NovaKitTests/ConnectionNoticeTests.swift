@@ -11,7 +11,7 @@ struct ConnectionNoticeTests {
         var ms = from
         while ms <= to {
             _ = n.tick(at: t(ms))
-            out.append(n.chipText(at: t(ms)) ?? n.line(notice: nil, at: t(ms)) ?? "")
+            out.append(n.chipText(at: t(ms), language: .zh) ?? n.line(notice: nil, at: t(ms), language: .zh) ?? "")
             ms += 100
         }
         return out
@@ -21,10 +21,10 @@ struct ConnectionNoticeTests {
     func quickReconnect() {
         var n = ConnectionNotice()
         _ = n.handle(.failed(retryable: true), at: t(0))
-        for ms in stride(from: Int64(0), through: 500, by: 100) { #expect(n.chipText(at: t(ms)) == nil) }
+        for ms in stride(from: Int64(0), through: 500, by: 100) { #expect(n.chipText(at: t(ms), language: .zh) == nil) }
         _ = n.handle(.setupComplete, at: t(600))
         for ms in stride(from: Int64(600), through: 8_000, by: 100) {
-            #expect(n.chipText(at: t(ms)) == nil && n.line(notice: nil, at: t(ms)) == nil)
+            #expect(n.chipText(at: t(ms), language: .zh) == nil && n.line(notice: nil, at: t(ms), language: .zh) == nil)
         }
     }
 
@@ -33,15 +33,15 @@ struct ConnectionNoticeTests {
         var n = ConnectionNotice()
         _ = n.handle(.failed(retryable: true), at: t(0))
         _ = n.handle(.failed(retryable: true), at: t(2_000))
-        #expect(n.chipText(at: t(900)) == nil)
-        #expect(n.chipText(at: t(1_000)) == ConnectionNotice.reconnectingText)
-        #expect(n.chipText(at: t(4_300)) == ConnectionNotice.reconnectingText)
+        #expect(n.chipText(at: t(900), language: .zh) == nil)
+        #expect(n.chipText(at: t(1_000), language: .zh) == ConnectionNotice.reconnectingText(.zh))
+        #expect(n.chipText(at: t(4_300), language: .zh) == ConnectionNotice.reconnectingText(.zh))
         _ = n.handle(.setupComplete, at: t(4_400))
-        #expect(n.chipText(at: t(4_400)) == ConnectionNotice.backText)
-        #expect(n.chipText(at: t(7_399)) == ConnectionNotice.backText)
+        #expect(n.chipText(at: t(4_400), language: .zh) == ConnectionNotice.backText(.zh))
+        #expect(n.chipText(at: t(7_399), language: .zh) == ConnectionNotice.backText(.zh))
         #expect(n.nextChange(at: t(4_400)) == t(7_400))
-        #expect(n.chipText(at: t(7_400)) == nil)
-        #expect(n.chipText(at: t(20_000)) == nil)
+        #expect(n.chipText(at: t(7_400), language: .zh) == nil)
+        #expect(n.chipText(at: t(20_000), language: .zh) == nil)
     }
 
     @Test("F-24 §17 row 3: waiting for the network 0.5–3 s gives way to 等待网络…; row 2's end")
@@ -50,12 +50,12 @@ struct ConnectionNoticeTests {
         _ = n.handle(.failed(retryable: true), at: t(0))
         _ = n.handle(.network(waiting: true), at: t(500))
         _ = n.handle(.failed(retryable: true), at: t(2_000))
-        for ms in stride(from: Int64(500), through: 2_900, by: 100) { #expect(n.chipText(at: t(ms)) == nil) }
+        for ms in stride(from: Int64(500), through: 2_900, by: 100) { #expect(n.chipText(at: t(ms), language: .zh) == nil) }
         _ = n.handle(.network(waiting: false), at: t(3_000))
-        #expect(n.chipText(at: t(3_000)) == ConnectionNotice.reconnectingText)
+        #expect(n.chipText(at: t(3_000), language: .zh) == ConnectionNotice.reconnectingText(.zh))
         _ = n.handle(.setupComplete, at: t(4_400))
-        #expect(n.chipText(at: t(4_400)) == ConnectionNotice.backText)
-        #expect(n.chipText(at: t(7_400)) == nil)
+        #expect(n.chipText(at: t(4_400), language: .zh) == ConnectionNotice.backText(.zh))
+        #expect(n.chipText(at: t(7_400), language: .zh) == nil)
     }
 
     @Test("F-24 §17 item 3: waiting the whole time: 已重新连接 is not shown")
@@ -65,7 +65,7 @@ struct ConnectionNoticeTests {
         _ = n.handle(.network(waiting: true), at: t(500))
         _ = n.handle(.network(waiting: false), at: t(3_000))
         _ = n.handle(.setupComplete, at: t(3_000))
-        #expect(n.chipText(at: t(3_000)) == nil)
+        #expect(n.chipText(at: t(3_000), language: .zh) == nil)
     }
 
     @Test("F-24 §17 row 4: giving up leaves the text to SessionEndedChip; no 重新连接中…")
@@ -84,11 +84,11 @@ struct ConnectionNoticeTests {
         _ = n.handle(.setupComplete, at: t(500))
         _ = n.handle(.failed(retryable: true), at: t(600))
         let all = texts(&n, from: 0, to: 30_000)
-        #expect(all.count == 301 && all.allSatisfy { $0 == ConnectionNotice.failedText })
-        #expect(n.chipText(at: t(30_000)) == nil)
+        #expect(all.count == 301 && all.allSatisfy { $0 == ConnectionNotice.failedText(.zh) })
+        #expect(n.chipText(at: t(30_000), language: .zh) == nil)
         _ = n.handle(.stopped, at: t(31_000))
-        #expect(n.line(notice: nil, at: t(31_000)) == nil)
-        for text in [ConnectionNotice.reconnectingText, ConnectionNotice.backText, ConnectionNotice.failedText] {
+        #expect(n.line(notice: nil, at: t(31_000), language: .zh) == nil)
+        for text in [ConnectionNotice.reconnectingText(.zh), ConnectionNotice.backText(.zh), ConnectionNotice.failedText(.zh)] {
             for code in ["AUTH", "CREDENTIAL", "QUOTA", "RATE_LIMITED", "MALFORMED", "INVALID_MODEL",
                          "CONNECTION_CLOSED", "RESUME_UNAVAILABLE", "连接错误"] {
                 #expect(!text.contains(code))
@@ -101,12 +101,12 @@ struct ConnectionNoticeTests {
         var n = ConnectionNotice()
         let camera = "摄像头现在用不了。"
         _ = n.handle(.failed(retryable: true), at: t(0))
-        #expect(n.line(notice: camera, at: t(1_500)) == camera)
+        #expect(n.line(notice: camera, at: t(1_500), language: .zh) == camera)
         _ = n.handle(.setupComplete, at: t(4_400))
-        #expect(n.line(notice: camera, at: t(5_000)) == camera)
+        #expect(n.line(notice: camera, at: t(5_000), language: .zh) == camera)
         _ = n.handle(.failed(retryable: false), at: t(9_000))
-        #expect(n.line(notice: camera, at: t(9_000)) == camera)
-        #expect(n.line(notice: nil, at: t(9_000)) == ConnectionNotice.failedText)
+        #expect(n.line(notice: camera, at: t(9_000), language: .zh) == camera)
+        #expect(n.line(notice: nil, at: t(9_000), language: .zh) == ConnectionNotice.failedText(.zh))
     }
 
     @Test("F-24 §17 row 7: connNotice log lines for rows 1, 2, 4, 5; no codes")

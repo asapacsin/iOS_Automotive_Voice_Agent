@@ -29,7 +29,7 @@ struct WebSearchClientTests {
     func request() async throws {
         let sent = Mutex<URLRequest?>(nil)
         let date = Date(timeIntervalSince1970: 1_793_750_400)  // 2026-11-04 08:00 Asia/Shanghai
-        let client = QwenWebSearchClient(key: { TestKey.value }, send: { request in
+        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { request in
             sent.withLock { $0 = request }
             return (200, Data(Self.stream.utf8))
         }, now: { date }, zone: { TimeZone(identifier: "Asia/Shanghai")! })
@@ -84,22 +84,22 @@ struct WebSearchClientTests {
     @Test("Row 5: HTTP status with its code, an error code in a 200 stream, network, timeout, no key")
     func errors() async {
         let errorBody = Data(#"{"code":"AllocationQuota.FreeTierOnly","message":"secret words","request_id":"r"}"#.utf8)
-        let http = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (403, errorBody) },
+        let http = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (403, errorBody) },
                                        fallback: QwenFallback())
         // F-18 §47 (T-046zj review): every model of the chain answering a quota 403 in one call is the chain used up.
         await #expect(throws: WebSearchError.budget(.quota)) { try await http.search("q", attempt: 1) }
-        let bare = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (503, Data()) })
+        let bare = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (503, Data()) })
         await #expect(throws: WebSearchError.http(503, code: nil)) { try await bare.search("q", attempt: 1) }
         let chunk = Data("data:{\"output\":{}}\ndata:{\"code\":\"InternalError\",\"message\":\"m\"}\n".utf8)
-        let api = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, chunk) })
+        let api = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, chunk) })
         await #expect(throws: WebSearchError.api("InternalError")) { try await api.search("q", attempt: 1) }
-        let down = QwenWebSearchClient(key: { TestKey.value }, send: { _ in throw URLError(.notConnectedToInternet) })
+        let down = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.notConnectedToInternet) })
         await #expect(throws: WebSearchError.network) { try await down.search("q", attempt: 1) }
-        let slow = QwenWebSearchClient(key: { TestKey.value }, send: { _ in throw URLError(.timedOut) })
+        let slow = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.timedOut) })
         await #expect(throws: WebSearchError.timeout) { try await slow.search("q", attempt: 1) }
         let calls = Mutex(0)
         for missing in [nil, ""] as [String?] {
-            let none = QwenWebSearchClient(key: { missing }, send: { _ in calls.withLock { $0 += 1 }; return (200, Data()) })
+            let none = QwenWebSearchClient(pack: .zh, key: { missing }, send: { _ in calls.withLock { $0 += 1 }; return (200, Data()) })
             await #expect(throws: WebSearchError.notConfigured) { try await none.search("q", attempt: 1) }
         }
         #expect(calls.withLock { $0 } == 0)
@@ -108,7 +108,7 @@ struct WebSearchClientTests {
     @Test("§18 rows 1, 5, 7: one exchange per request with its attempt, body and counts; errors; never the key")
     func exchanges() async throws {
         let seen = Mutex<[WebSearchExchange]>([])
-        let client = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, Data(Self.stream.utf8)) },
+        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(Self.stream.utf8)) },
                                          onExchange: { x in seen.withLock { $0.append(x) } })
         _ = try await client.search("上海后天天气", attempt: 2)
         let x = try #require(seen.withLock { $0 }.first)
@@ -124,19 +124,19 @@ struct WebSearchClientTests {
             ({ @Sendable (_: URLRequest) async throws -> (status: Int, body: Data) in throw URLError(.notConnectedToInternet) }, "network", -1009),
         ] {
             let got = Mutex<[WebSearchExchange]>([])
-            let c = QwenWebSearchClient(key: { TestKey.value }, send: send, onExchange: { x in got.withLock { $0.append(x) } })
+            let c = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: send, onExchange: { x in got.withLock { $0.append(x) } })
             _ = try? await c.search("q", attempt: 1)
             let e = try #require(got.withLock { $0 }.first)
             #expect(e.error == error && e.urlError == url && e.status == nil && e.responseBody == nil)
         }
         let got = Mutex<[WebSearchExchange]>([])
-        let c = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (403, forbidden) }, onExchange: { x in got.withLock { $0.append(x) } },
+        let c = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (403, forbidden) }, onExchange: { x in got.withLock { $0.append(x) } },
                                     fallback: QwenFallback())
         _ = try? await c.search("q", attempt: 1)
         #expect(got.withLock { $0 }.first?.status == 403 && got.withLock { $0 }.first?.responseBody?.contains("FreeTierOnly") == true)
         // No key: no request, so no exchange.
         let none = Mutex(0)
-        let noKey = QwenWebSearchClient(key: { nil }, send: { _ in (200, Data()) }, onExchange: { _ in none.withLock { $0 += 1 } })
+        let noKey = QwenWebSearchClient(pack: .zh, key: { nil }, send: { _ in (200, Data()) }, onExchange: { _ in none.withLock { $0 += 1 } })
         _ = try? await noKey.search("q", attempt: 1)
         #expect(none.withLock { $0 } == 0)
     }
@@ -146,9 +146,9 @@ struct WebSearchClientTests {
         let pad = String(repeating: "x", count: 100_000)
         let big = "data:{\"pad\":\"\(pad)\"}\n" + Self.stream
         let seen = Mutex<[WebSearchExchange]>([])
-        let on = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) },
+        let on = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) },
                                      onExchange: { x in seen.withLock { $0.append(x) } })
-        let off = QwenWebSearchClient(key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) })
+        let off = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) })
         let a = try await on.search("q", attempt: 1)
         let b = try await off.search("q", attempt: 1)
         #expect(a == b && a.sources.count == 2)
@@ -158,7 +158,7 @@ struct WebSearchClientTests {
     @Test("§19 item 3, §20 row 1: the date sentence and the web_search tool (§41) are in every request")
     func forced() {
         #expect(QwenWebSearchClient.forcedSearch && QwenWebSearchClient.searchStrategy == "turbo" && QwenWebSearchClient.enableSource)
-        let client = QwenWebSearchClient(key: { TestKey.value })
+        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value })
         let one = client.request("上海后天（2026年11月6日）天气", key: "k").httpBody
         let two = client.request("上海后天（2026年11月6日）天气", key: "k").httpBody
         let body = String(decoding: one ?? Data(), as: UTF8.self)
@@ -171,7 +171,7 @@ struct WebSearchClientTests {
     @Test("§22 rows 1-2: web_search (§41) on first attempt and retry; HTTP 400 with a code is one request, no other strategy")
     func turbo() async {
         let bodies = Mutex<[String]>([])
-        let client = QwenWebSearchClient(key: { TestKey.value }, send: { request in
+        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { request in
             bodies.withLock { $0.append(String(decoding: request.httpBody ?? Data(), as: UTF8.self)) }
             return (400, Data(#"{"code":"InvalidParameter","message":"m"}"#.utf8))
         })
@@ -190,14 +190,16 @@ struct WebSearchClientTests {
     func freshPrompt() throws {
         let zone = TimeZone(identifier: "America/New_York")!
         let date = Date(timeIntervalSince1970: 1_798_761_600)  // 2027-01-01T00:00Z → December 31, 2026 in New York
-        let client = QwenWebSearchClient(key: { "k" }, now: { date }, zone: { zone })
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, now: { date }, zone: { zone })
         let first = try JSONDecoder().decode(JSONValue.self, from: client.request("q", key: "k").httpBody ?? Data())
         let retry = try JSONDecoder().decode(JSONValue.self, from: client.request("q", key: "k").httpBody ?? Data())
         #expect(first == retry)
         guard case .array(let messages)? = first["input"], messages.count == 4 else { Issue.record("no messages"); return }
         #expect(messages[2]["content"] == "Today is December 31, 2026 in America/New_York.")
-        let system = QwenWebSearchClient.instruction(now: date, zone: zone)
+        let system = QwenWebSearchClient.instruction(now: date, zone: zone, pack: .zh)
         #expect(system == "You are a helpful assistant. Answer as concisely as possible. Knowledge cutoff: December 31, 2026.")
         for banned in ["查不到", "必须", "中文"] { #expect(!system.contains(banned), "\(banned)") }
+        // F-27 (T-096i): the copied FreshPrompt text is the same in every pack.
+        #expect(QwenWebSearchClient.instruction(now: date, zone: zone, pack: .en) == system)
     }
 }

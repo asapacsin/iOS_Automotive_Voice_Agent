@@ -103,9 +103,9 @@ struct EventNamePictureTests {
             EventSearchRun(searcher: searcher, extractor: Extract(#"{"events":[]}"#), clock: ManualClock(), mode: .qiniu, now: { noon })
         }
         // Without a name the store answers.
-        if case .store = await finder.find(request(), onMiss: { _ in }) {} else { Issue.record("store hit expected") }
+        if case .store = await finder.find(request(), onMiss: {}) {} else { Issue.record("store hit expected") }
         #expect(searcher.queries.isEmpty)
-        let found = await finder.find(request(name: "AI 展"), onMiss: { _ in })
+        let found = await finder.find(request(name: "AI 展"), onMiss: {})
         guard case .searched = found else { Issue.record("searches expected"); return }
         // The searches run in parallel: the name query is among them, in any order (flaky as `first`).
         #expect(searcher.queries.contains("AI 展 珠海 澳门 2026年11月"), "\(searcher.queries)")

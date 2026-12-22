@@ -45,13 +45,13 @@ public enum SpeakerModelAvailability: Sendable, Hashable {
 
     public var usable: Bool { self == .bundle || self == .pack }
 
-    /// §12 item 4: the line under 声纹锁定; nil when usable.
-    public var note: String? {
+    /// §12 item 4: the line under 声纹锁定 in the run's pack (F-27 §4 item 2, T-096i); nil when usable.
+    public func note(_ pack: LanguagePack) -> String? {
         switch self {
         case .bundle, .pack: nil
-        case .downloading: LanguagePack.zh.speaker.modelDownloading
-        case .failed: LanguagePack.zh.speaker.modelDownloadFailed
-        case .unsupportedSystem: LanguagePack.zh.speaker.needsIOS26
+        case .downloading: pack.speaker.modelDownloading
+        case .failed: pack.speaker.modelDownloadFailed
+        case .unsupportedSystem: pack.speaker.needsIOS26
         }
     }
 

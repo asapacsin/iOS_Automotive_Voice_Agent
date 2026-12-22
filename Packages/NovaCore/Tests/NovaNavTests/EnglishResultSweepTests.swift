@@ -193,7 +193,7 @@ struct EnglishResultSweepTests {
                 == [EventTicket.free, EventTicket.registrationUntil(month: 12, day: 1), EventTicket.soldOut])
         EnglishSweep.check(FindEventsExecutor.storeNext(minutes: 10, pack: .en), "find_events store")
         // Chinese unchanged.
-        #expect(FindEventsExecutor.storeNext(minutes: 10, pack: .zh) == "这是10分钟前查到的，" + FindEventsExecutor.searchNext)
+        #expect(FindEventsExecutor.storeNext(minutes: 10, pack: .zh) == "这是10分钟前查到的，" + LanguagePack.zh.result.eventsSearchNext)
     }
 
     @Test("T-096c F-27 §5 item 3: trip planner texts built in English: failed, not placed, venues, closed event, map status, stay times, day labels")

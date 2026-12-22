@@ -428,9 +428,8 @@ public final class AmapRouteEngine: NaviEngine, @unchecked Sendable {
     }
 
     /// F-26 §5 item 8 (T-095e): English mode asks `/v5/direction/driving` with `language=en` and
-    /// `show_fields=cost,navi,polyline` (v3 ignores `language`).
-    static func englishRequest(from: GeoCoordinate, to: GeoCoordinate, key: String,
-                               language: String = LanguagePack.en.amap.language) -> URLRequest {
+    /// `show_fields=cost,navi,polyline` (v3 ignores `language`). `language`: the run's pack's `amap.language`.
+    static func englishRequest(from: GeoCoordinate, to: GeoCoordinate, key: String, language: String) -> URLRequest {
         var components = URLComponents(string: AmapWebClient.host + "/v5/direction/driving")!
         components.queryItems = [
             URLQueryItem(name: "key", value: key),

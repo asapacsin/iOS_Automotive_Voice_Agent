@@ -18,7 +18,7 @@ public struct MusicToolHandler: ToolExecutor {
         }
         return fold(a) == fold(b)
     }
-    public static let previewNext = LanguagePack.zh.result.musicPreviewNext
+    // A preview's `next` is the call's pack's `result.musicPreviewNext` (F-27 §4 item 2, T-096i).
 
     public struct Tuning: Sendable, Hashable {
         /// Now-playing poll (F-13 §9).
@@ -45,7 +45,7 @@ public struct MusicToolHandler: ToolExecutor {
         case "control_music":
             switch call.arguments["action"]?.stringValue {
             case "play": return await playBundled()
-            case "stop": return await stop()
+            case "stop": return await stop(pack: .of(call.language))
             default: return ToolDispatcher.failure(.missingAction)
             }
         case "play_music":
@@ -65,10 +65,10 @@ public struct MusicToolHandler: ToolExecutor {
         return .success(["status": "playing", "source": "bundled"])
     }
 
-    private func stop() async -> ToolResult {
+    private func stop(pack: LanguagePack) async -> ToolResult {
         await music.stop()
         guard await !music.isPlaying else { return ToolDispatcher.failure(.musicStillPlaying) }
-        return .success(["status": "stopped", "next": .string(LanguagePack.zh.result.musicStoppedNext)])
+        return .success(["status": "stopped", "next": .string(pack.result.musicStoppedNext)])
     }
 
     private func playNamed(_ args: JSONValue, pack: LanguagePack) async -> ToolResult {
@@ -107,12 +107,12 @@ public struct MusicToolHandler: ToolExecutor {
                 if let artist = playing.artist { nowPlaying["artist"] = .string(artist) }
                 guard let started else {
                     return .success(["status": "playing", "now_playing": .object(nowPlaying),
-                                     "next": .string(LanguagePack.zh.result.musicPlayingNext)])
+                                     "next": .string(pack.result.musicPlayingNext)])
                 }
                 // F-13 §14 item 5: a preview's success also says what it is.
                 var data: [String: JSONValue] = ["status": "playing", "now_playing": .object(nowPlaying),
                                                  "preview_seconds": .int(Int64(started.previewSeconds)),
-                                                 "source": .string(started.source), "next": .string(Self.previewNext)]
+                                                 "source": .string(started.source), "next": .string(pack.result.musicPreviewNext)]
                 if let album = started.album { data["album"] = .string(album) }
                 return .success(data)
             }

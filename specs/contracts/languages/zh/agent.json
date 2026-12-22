@@ -70,6 +70,7 @@
   "note.summaryLine": "司机「{driver}」→ 你「{reply}」",
   "note.summaryToolSeparator": "，",
   "note.summaryTools": "（{tools}）",
+  "agent.placeTripArea": "{trip}，{area}",
   "note.tripPlace": "行程位置（{trip}）",
   "reask.newest": "请回答我最新的这句话：「{words}」",
   "reask.plain": "请回应我刚才说的话。",

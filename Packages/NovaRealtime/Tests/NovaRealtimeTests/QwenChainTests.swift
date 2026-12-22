@@ -131,7 +131,7 @@ struct QwenChainTests {
         let lines = Lines()
         let fallback = QwenFallback(clock: clock, log: { lines.add($0) })
         let sender = Sender { $0 == "deepseek-v4.1-flash" ? (429, throttled) : (200, liveAnswer) }
-        let client = QwenWebSearchClient(key: { "k" }, send: sender.send, fallback: fallback)
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: sender.send, fallback: fallback)
         _ = try await client.search("q", attempt: 1)
         #expect(sender.sent == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
         #expect(lines.all == ["qwen fallback job=live from=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rate"])

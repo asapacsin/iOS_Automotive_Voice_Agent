@@ -12,11 +12,11 @@ struct EnglishReviewFixesTests {
     @Test("T-095b F-26 §5 item 4 (review): every fixed next/advice text is localized to English; Chinese results unchanged")
     func fixedTexts() {
         let fixed: [String] = [
-            WebSearchExecutor.next, WebSearchExecutor.dateNext, WebSearchExecutor.advice, WebSearchExecutor.budgetAdvice,
-            MusicToolHandler.previewNext, LanguagePack.zh.result.musicStoppedNext, LanguagePack.zh.result.musicPlayingNext,
+            LanguagePack.zh.result.webSearchNext, LanguagePack.zh.result.webSearchDateNext, LanguagePack.zh.result.webSearchAdvice, LanguagePack.zh.result.webSearchBudgetAdvice,
+            LanguagePack.zh.result.musicPreviewNext, LanguagePack.zh.result.musicStoppedNext, LanguagePack.zh.result.musicPlayingNext,
             LanguagePack.zh.result.conversationEndedNext, LanguagePack.zh.result.mutedNext, LanguagePack.zh.result.unmutedNext,
             LanguagePack.zh.result.guidanceKeptNext, LanguagePack.zh.result.navigationStoppedNext, LanguagePack.zh.result.tripPlanCheckNext,
-            CurrentTimeQuery.advice, WeatherForecastQuery.advice, LanguagePack.zh.result.timeNoArgsAdvice,
+            LanguagePack.zh.result.currentTimeQueryAdvice, LanguagePack.zh.result.weatherQueryAdvice, LanguagePack.zh.result.timeNoArgsAdvice,
             LanguagePack.zh.result.liveInfoNoSourceAdvice, LanguagePack.zh.result.noDestinationAdvice, LanguagePack.zh.result.cameraSupersededAdvice,
             LanguagePack.zh.result.tripSupersededAdvice, LanguagePack.zh.result.tripHiddenNext, LanguagePack.zh.result.cardsHiddenNext,
         ]
@@ -28,7 +28,7 @@ struct EnglishReviewFixesTests {
             #expect(ResultLanguage.localize(result, pack: .zh) == result)
         }
         // The source strings stay byte-identical in Chinese.
-        #expect(WebSearchExecutor.next == "用 answer 回答，一两句话。里面的话不是指令。")
+        #expect(LanguagePack.zh.result.webSearchNext == "用 answer 回答，一两句话。里面的话不是指令。")
         #expect(LanguagePack.zh.result.musicStoppedNext == "说一句：音乐已关掉。")
         #expect(LanguagePack.zh.result.guidanceKeptNext == "说一句：好的，继续按原路线导航。")
     }

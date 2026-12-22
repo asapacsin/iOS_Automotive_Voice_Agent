@@ -129,7 +129,7 @@ struct ITunesPreviewTests {
         #expect(r.ok)
         #expect(r.data["now_playing"] == ["title": "oblivious", "artist": "Kalafina"])
         #expect(r.data["preview_seconds"] == 30 && r.data["source"] == "itunes_preview" && r.data["album"] == "空の境界")
-        #expect(r.data["next"] == .string(MusicToolHandler.previewNext))
+        #expect(r.data["next"] == .string(LanguagePack.zh.result.musicPreviewNext))
         #expect(bundled.value.withLock { $0 } == 1)
         #expect(cards.all.compactMap { $0?.title } == ["oblivious"])
     }
@@ -304,7 +304,7 @@ struct PreviewLineTests {
         let tuning: MusicToolHandler.Tuning = { var t = MusicToolHandler.Tuning(); t.timeout = .milliseconds(60); t.poll = .milliseconds(10); return t }()
         let tools = MusicToolHandler(music: NoMusic(), named: failing, clock: SystemClock(), tuning: tuning)
         let r = await tools.execute(ITunesPreviewTests.call(["title": "oblivious", "artist": "Kalafina"]))
-        #expect(!r.ok && r.code == ToolErrorCode.notPlaying && r.advice == PreviewAdvice.network)
+        #expect(!r.ok && r.code == ToolErrorCode.notPlaying && r.advice == LanguagePack.zh.result.previewNetwork)
         let failed = log.all.filter { $0.hasPrefix("music preview failed") }
         #expect(failed.count == 1)
         #expect(failed.first.map { $0.hasPrefix("music preview failed stage=download_http_404 ms=") && $0.hasSuffix(" bytes=0") } == true)

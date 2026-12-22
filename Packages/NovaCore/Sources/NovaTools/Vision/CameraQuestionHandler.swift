@@ -57,7 +57,7 @@ public actor CameraQuestionHandler: ToolExecutor {
         // Cancelled or superseded while waiting for a switch: never switch the lens for a dropped question.
         guard mine == generation else {
             release()
-            return Self.dropped
+            return dropped
         }
         let target = named ?? CameraLensChooser.choose(question, current: lens)
         let seenAt: NovaInstant
@@ -73,23 +73,23 @@ public actor CameraQuestionHandler: ToolExecutor {
         } catch CameraError.permissionDenied {
             return mine == generation
                 ? Self.notDone(.cameraPermissionDenied, cause: "permission_denied")
-                : Self.dropped
+                : dropped
         } catch {
-            guard mine == generation else { return Self.dropped }
+            guard mine == generation else { return dropped }
             return target == .rearView
                 ? Self.notDone(.cameraUnavailable, cause: "camera_unavailable", camera: .rearView)
                 : Self.notDone(.cameraUnavailable, cause: "camera_unavailable", camera: target)
         }
-        guard mine == generation else { return Self.dropped }
+        guard mine == generation else { return dropped }
         var answer = await withDeadline { await vision.ask(question, image: image) }
-        guard mine == generation else { return Self.dropped }
+        guard mine == generation else { return dropped }
         // F-27 §4 item 5 (T-096d): an answer with Chinese characters in a non-Chinese pack goes back once with the
         // reason (the pack's `prompt.visionLanguage`); the second answer is used as it is.
         if case .answer(let text)? = answer, pack.leaksHan(text) {
             // A failed second ask keeps the first answer.
             let again = pack.prompt.visionLanguage(question: question)
             let second = await withDeadline { await vision.ask(again, image: image) }
-            guard mine == generation else { return Self.dropped }
+            guard mine == generation else { return dropped }
             if case .answer? = second { answer = second }
             if case .answer(let kept)? = answer, pack.leaksHan(kept) { onHanOut("prompt.vision") }
         }
@@ -180,7 +180,8 @@ public actor CameraQuestionHandler: ToolExecutor {
         }
     }
 
-    private static let dropped = ToolResult.failure(.superseded, advice: LanguagePack.zh.result.cameraSupersededAdvice)
+    /// A dropped question's result, in the run's pack (F-27 §4 item 2, T-096i).
+    private var dropped: ToolResult { .failure(.superseded, advice: pack.result.cameraSupersededAdvice) }
 
     /// The vision answer, or nil when the deadline passes first. Returns at the deadline even if the
     /// backend ignores cancellation (a task group would wait for it).

@@ -55,7 +55,7 @@ struct TavilyWebSearchTests {
     func row122() async throws {
         let tavily = Wire([(200, tavilyOK)]), qwen = Wire([(200, "{}")])
         let service = LiveWebSearch(tavilyKey: { "tvly-k" }, tavily: TavilyWebSearchClient(key: { "tvly-k" }, send: tavily.send),
-                                    qwen: QwenWebSearchClient(key: { "q" }, send: qwen.send))
+                                    qwen: QwenWebSearchClient(pack: .zh, key: { "q" }, send: qwen.send))
         let r = await executor(service, words: "珠海长隆企鹅酒店包含早餐吗").execute(searchCall("珠海长隆企鹅酒店包含早餐吗"))
         #expect(r.ok, "\(r)")
         #expect(tavily.urls == ["https://api.tavily.com/search"] && qwen.sent.withLock { $0.isEmpty })
@@ -67,7 +67,7 @@ struct TavilyWebSearchTests {
     @Test("T-046zj F-18 §47 row 123: no Tavily key: the Qwen body is §23 item 5's message built from the query and the driver's words, as before")
     func row123() async throws {
         let qwen = Wire([(200, #"{"output":[{"type":"message","content":[{"type":"output_text","text":"含早餐"}]}]}"#)])
-        let client = QwenWebSearchClient(key: { "q" }, send: qwen.send, now: { Date(timeIntervalSince1970: 1_796_000_000) },
+        let client = QwenWebSearchClient(pack: .zh, key: { "q" }, send: qwen.send, now: { Date(timeIntervalSince1970: 1_796_000_000) },
                                          zone: { TimeZone(identifier: "Asia/Shanghai")! })
         let service = LiveWebSearch(tavilyKey: { nil }, tavily: TavilyWebSearchClient(key: { nil }), qwen: client)
         _ = try? await service.search("珠海长隆企鹅酒店 早餐", words: "企鹅酒店有早餐吗", attempt: 1)
@@ -92,7 +92,7 @@ struct TavilyWebSearchTests {
 
     @Test("T-046zj F-18 §47 row 125: Tavily 432 then 401: LIVE_INFO_UNAVAILABLE, cause search_quota / search_key, item 4's next exactly, no advice, no retry; record cause=")
     func row125() async {
-        for (status, cause, next) in [(432, "search_quota", WebSearchExecutor.quotaNext), (401, "search_key", WebSearchExecutor.keyNext)] {
+        for (status, cause, next) in [(432, "search_quota", LanguagePack.zh.result.webSearchQuotaNext), (401, "search_key", LanguagePack.zh.result.webSearchKeyNext)] {
             let wire = Wire([(status, #"{"detail":{"error":"x"}}"#), (200, tavilyOK)])
             let outcomes = Outcomes()
             let r = await executor(TavilyWebSearchClient(key: { "k" }, send: wire.send), outcomes: outcomes).execute(searchCall("AIE"))
@@ -107,8 +107,8 @@ struct TavilyWebSearchTests {
             let failed = outcomes.all.withLock { $0 }.last
             #expect(failed == .failed(reason: "http_\(status)", ms: 0, code: nil, cause: cause), "\(String(describing: failed))")
         }
-        #expect(WebSearchExecutor.quotaNext == "联网搜索现在用不了（额度用完），不是没有这个信息。用自己的话简短地说。")
-        #expect(WebSearchExecutor.keyNext == "联网搜索现在用不了（key 无效），不是没有这个信息。用自己的话简短地说。")
+        #expect(LanguagePack.zh.result.webSearchQuotaNext == "联网搜索现在用不了（额度用完），不是没有这个信息。用自己的话简短地说。")
+        #expect(LanguagePack.zh.result.webSearchKeyNext == "联网搜索现在用不了（key 无效），不是没有这个信息。用自己的话简短地说。")
     }
 
     @Test("T-046zj F-18 §47 row 126: Tavily 429 then 200, 500 then 200: one retry each, the answer used; 434 retried too")
@@ -132,7 +132,7 @@ struct TavilyWebSearchTests {
     func row128() async {
         let wire = Wire([(200, #"{"answer":"大三巴牌坊是圣保禄教堂的前壁。","results":[{"title":"t","url":"https://x.example"}]}"#)])
         let service = LiveWebSearch(tavilyKey: { "k" }, tavily: TavilyWebSearchClient(key: { "k" }, send: wire.send),
-                                    qwen: QwenWebSearchClient(key: { nil }))
+                                    qwen: QwenWebSearchClient(pack: .zh, key: { nil }))
         let intro = TripIntro(search: service, clock: ManualClock(), pack: .zh)
         let card = TripCard(index: 1, placeID: "p", name: "大三巴牌坊", district: nil, km: nil, photoURL: nil, initial: "大",
                             passed: false, city: "澳门")

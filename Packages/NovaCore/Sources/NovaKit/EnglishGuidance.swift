@@ -17,6 +17,7 @@ public enum EnglishGuidance {
         public let hanFields: [String]
     }
 
+    // T-096i: understanding only: 高德's own assistant_action value, matched (lower-cased), never spoken.
     public static let arrival = "arrival at destination"
 
     public static func sentence(distanceMeters: Int, action: String?, assistantAction: String?,

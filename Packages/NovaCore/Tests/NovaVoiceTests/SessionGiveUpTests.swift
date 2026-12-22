@@ -175,8 +175,8 @@ struct SessionGiveUpTests {
 
     @Test("§15 item 6: chip text follows the wake listener")
     func chip() {
-        #expect(SessionEndedChip.text(wakeArmed: true) == "连接断开，说“你好小诺”重连")
-        #expect(SessionEndedChip.text(wakeArmed: false) == "连接断开，点按重连")
+        #expect(SessionEndedChip.text(wakeArmed: true, pack: .zh) == "连接断开，说“你好小诺”重连")
+        #expect(SessionEndedChip.text(wakeArmed: false, pack: .zh) == "连接断开，点按重连")
     }
 
     @Test("§15 item 8: log lines carry numbers and codes only")

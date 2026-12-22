@@ -52,10 +52,6 @@ public enum WakePhrase {
         keywordsFile(boost: boost, threshold: threshold, pack: LanguagePack.of(language))
     }
 
-    public static func keywordsFile(boost: Float, threshold: Float) -> String {
-        keywordsFile(boost: boost, threshold: threshold, pack: LanguagePack.zh)
-    }
-
     /// The form a spotter hit names (`wake1` or `@wake1`), or nil for any other keyword.
     public static func form(ofKeyword keyword: String) -> Int? {
         var label = Substring(keyword.trimmingCharacters(in: .whitespaces))

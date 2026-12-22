@@ -54,6 +54,11 @@
     "value": "可以打断她",
     "han": "record format: the conversation record's settings line word (scripts/records/read.py and older records read it), the same in every pack"
   },
+  "record.unclearDriverLine": {
+    "value": "（没听清）",
+    "han": "record format: the heard-local line of a local transcript with no words (scripts/records/read.py and older records read it), the same in every pack"
+  },
+  "record.bodyCutMark": "…",
   "source.hongKong": {
     "value": "香港",
     "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"

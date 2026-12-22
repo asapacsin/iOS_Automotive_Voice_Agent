@@ -90,7 +90,7 @@ struct CurrentTimeTests {
 
     @Test("Periods: boundaries per item 2")
     func periods() {
-        #expect([0, 4, 5, 7, 8, 9, 11, 12, 13, 17, 18, 23].map(CurrentTime.period)
+        #expect([0, 4, 5, 7, 8, 9, 11, 12, 13, 17, 18, 23].map { CurrentTime.period($0, pack: .zh) }
                 == ["凌晨", "凌晨", "早上", "早上", "早上", "上午", "中午", "中午", "下午", "下午", "晚上", "晚上"])
     }
 }

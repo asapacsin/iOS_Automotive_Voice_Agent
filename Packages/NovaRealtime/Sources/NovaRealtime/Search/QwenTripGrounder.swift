@@ -23,10 +23,13 @@ public struct QwenTripGrounder: TripGrounder {
     private let now: @Sendable () -> Date
     private let zone: @Sendable () -> TimeZone
     private let fallback: QwenFallback
+    /// F-27 §4 item 2 (T-096i): the run's pack; the prompts are its `prompt.qwen_ground_*` and `prompt.qwen_search_date_*`.
+    private let pack: LanguagePack
 
-    public init(key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
+    public init(pack: LanguagePack, key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
                 now: @escaping @Sendable () -> Date = { Date() }, zone: @escaping @Sendable () -> TimeZone = { .current },
                 fallback: QwenFallback = .shared) {
+        self.pack = pack
         self.key = key
         self.fallback = fallback
         self.send = send
@@ -38,16 +41,16 @@ public struct QwenTripGrounder: TripGrounder {
 
     /// Copied from Alibaba Cloud Model Studio's published web-search example (system message of the Chat Completions
     /// and DashScope samples), https://www.alibabacloud.com/help/en/model-studio/web-search (checked 2026-11-19).
-    public static let searchSystem = "You are a helpful assistant."
+    /// The pack's `prompt.qwen_ground_search` (prompts/qwen-ground-search.txt, F-27 §4 item 2, T-096i).
+    public static func searchSystem(_ pack: LanguagePack) -> String { pack.prompt.qwenGroundSearch }
 
     /// Copied from Alibaba Cloud Model Studio's published structured-output (JSON mode) curl example, whose system
     /// message is "You need to extract the name (string), age (string), and email (string). Output the result as a
     /// JSON string." (https://www.alibabacloud.com/help/en/model-studio/json-mode, checked 2026-11-19). Only the field
     /// list is ours (§50 item 1 output); the sentence frame is the example's. The page requires the word "JSON" in
-    /// the prompt for JSON mode, which this sentence carries.
-    public static let jsonSystem = "You need to extract the places (array of objects: name (string), english (string), "
-        + "minutes (integer), importance (integer)), hotels (array of objects: night (integer), name (string), "
-        + "english (string)), and area (string). Output the result as a JSON string."
+    /// the prompt for JSON mode, which this sentence carries. The pack's `prompt.qwen_ground_json`
+    /// (prompts/qwen-ground-json.txt).
+    public static func jsonSystem(_ pack: LanguagePack) -> String { pack.prompt.qwenGroundJson }
 
     /// §50 item 1 input, as values only: the field names and the driver's values, no instruction text.
     public static func input(_ r: TripGroundRequest) -> String {
@@ -72,10 +75,10 @@ public struct QwenTripGrounder: TripGrounder {
     public func request(_ r: TripGroundRequest, key: String, route: QwenRoute = Self.route) -> URLRequest {
         let date = now(), zone = zone()
         return route.responsesRequest([
-            ("system", Self.searchSystem + " " + Self.jsonSystem),
+            ("system", Self.searchSystem(pack) + " " + Self.jsonSystem(pack)),
             // F-18 §24: the date turn, so opening hours and seasonal places fit the trip dates.
-            ("user", QwenWebSearchClient.dateQuestion),
-            ("assistant", QwenWebSearchClient.dateAnswer(now: date, zone: zone)),
+            ("user", QwenWebSearchClient.dateQuestion(pack)),
+            ("assistant", QwenWebSearchClient.dateAnswer(now: date, zone: zone, pack: pack)),
             ("user", Self.input(r)),
         ], key: key)
     }

@@ -66,7 +66,7 @@ struct EnglishModeTests {
         #expect(CorrectionReason.wrongLanguage.instruction(.en)
                 == "[System] WRONG_LANGUAGE: your last reply was not Chinese, English or Japanese and was dropped. Briefly ask the driver, in English, to say it again.")
         #expect(DriverTurnPipeline.fallbackLine(.en) == "Sorry, I didn't catch that. Please say it again.")
-        #expect(DriverTurnPipeline.fallbackLine(.zh) == DriverTurnPipeline.fallbackLineText)
+        #expect(DriverTurnPipeline.fallbackLine(.zh) == LanguagePack.zh.spoken.didNotCatch)
         #expect(WakePhrase.hint(armed: true, sessionRunning: false, language: .en) == "Say “Hey Nova” to wake me")
         #expect(ConnectionNotice.failedText(.en) == "Connection failed, tap to retry")
         // Notes.

@@ -304,7 +304,7 @@ struct SpeakerProfileTests {
         #expect(enroll([Self.good[0], Self.good[1], Self.take([1, 0, 0], noise: 70)]) == .noisy)
         #expect(enroll([Self.good[0], Self.good[1], Self.take([0, 1, 0])]) == .disagree)
         #expect(store.profile == nil)
-        #expect(EnrollmentProblem.disagree.text.contains("重试"))
+        #expect(EnrollmentProblem.disagree.text(.zh).contains("重试"))
         #expect(enroll(Self.good) == nil)
         let p = try! #require(store.profile)
         #expect(p.threshold == nil)
@@ -345,8 +345,8 @@ struct SpeakerProfileTests {
         #expect(SpeakerLockPolicy.requestOn(profile: enrolled, model: Self.model, cohort: Self.cohort) == .on(threshold: 1.2))
         #expect(SpeakerLockPolicy.requestOn(profile: enrolled, model: nil, cohort: Self.cohort) == .modelUnavailable)
         #expect(SpeakerLockPolicy.threshold(switchOn: false, profile: enrolled, model: Self.model, cohort: Self.cohort) == nil)
-        #expect(SpeakerLockPolicy.status(profile: nil, model: Self.model, cohort: Self.cohort).text == "未录入")
-        #expect(SpeakerLockPolicy.status(profile: enrolled, model: nil, cohort: Self.cohort).text == "声纹模型不可用")
+        #expect(SpeakerLockPolicy.status(profile: nil, model: Self.model, cohort: Self.cohort).text(.zh) == "未录入")
+        #expect(SpeakerLockPolicy.status(profile: enrolled, model: nil, cohort: Self.cohort).text(.zh) == "声纹模型不可用")
     }
 }
 

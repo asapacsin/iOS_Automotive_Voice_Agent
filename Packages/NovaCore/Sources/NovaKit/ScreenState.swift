@@ -101,7 +101,9 @@ public struct ScreenState: Sendable, Hashable {
             }
         }
         // §17 item 5: one field at the end, the top panel.
-        parts.append("top \(top?.rawValue ?? "none")")
+        // Keys and values are codes (`top none`), not text.
+        let topCode = top?.rawValue ?? "none"
+        parts.append("top \(topCode)")
         return Phrasebook.screenNote(parts).text(language)
     }
 

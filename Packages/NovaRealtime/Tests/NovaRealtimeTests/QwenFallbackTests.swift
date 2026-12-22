@@ -88,7 +88,7 @@ struct QwenFallbackTests {
     func wholeChainFreeQuota() async throws {
         let exhausted = #"{"error":{"code":"PERMISSION_DENIED","message":"Free quota exhausted. To continue …"}}"#
         let (fake, fallback, _, _) = rig([(100, .http(403, exhausted))])
-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
         await #expect(throws: WebSearchError.budget(.quota)) { try await client.search("AIE 那个活动是什么", attempt: 1) }
     }
 
@@ -96,7 +96,7 @@ struct QwenFallbackTests {
     func row127FreeQuota() async throws {
         let exhausted = #"{"error":{"code":"PERMISSION_DENIED","message":"Free quota exhausted. To continue accessing the model on a paid basis, please add funds or disable the …"}}"#
         let (fake, fallback, _, lines) = rig([(100, .http(403, exhausted)), (200, .http(200, liveAnswer))])
-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
         let reply = try await client.search("AIE 那个活动是什么", attempt: 1)
         #expect(reply.answer == "晴，20度。")
         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
@@ -107,7 +107,7 @@ struct QwenFallbackTests {
     @Test("T-040x F-15b row 156: live 429 before any answer: one backup request, same body except model; answer used; backup first within 60 s")
     func row156() async throws {
         let (fake, fallback, clock, lines) = rig([(100, .http(429, throttled)), (200, .http(200, liveAnswer))])
-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
         let reply = try await client.search("北京天气", attempt: 1)
         #expect(reply.answer == "晴，20度。")
         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
@@ -130,7 +130,7 @@ struct QwenFallbackTests {
         let moves: [(FakeQwen.Reply, String)] = [(.http(403, quota403), "quota"), (.http(429, throttled), "rate")]
         for (reply, why) in moves {
             let (fake, fallback, _, lines) = rig([(10, reply), (10, .http(200, pickAnswer))])
-            let picker = QwenPlacePicker(key: { "k" }, send: fake.send, fallback: fallback)
+            let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
             #expect(try await picker.pick(choices) == [1])
             #expect(fake.models == ["qwen3.8-max-0902", "deepseek-v4.1-flash"])
             #expect(lines.all.contains("qwen fallback job=picker from=qwen3.8-max-0902 to=deepseek-v4.1-flash reason=\(why)"), "\(lines.all)")
@@ -138,7 +138,7 @@ struct QwenFallbackTests {
         }
         for reply in [FakeQwen.Reply.http(403, #"{"code":"InvalidApiKey","message":"m"}"#), .http(401, "{}"), .http(500, "{}"), .fail(.timedOut)] {
             let (fake, fallback, _, lines) = rig([(10, reply), (10, .http(200, pickAnswer))])
-            let picker = QwenPlacePicker(key: { "k" }, send: fake.send, fallback: fallback)
+            let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
             await #expect(throws: (any Error).self) { try await picker.pick(choices) }
             #expect(fake.models == ["qwen3.8-max-0902"])
             #expect(fallback.skipped(.picker) == nil && lines.all.isEmpty)
@@ -150,12 +150,12 @@ struct QwenFallbackTests {
         let started = #"data:{"output":{"choices":[{"message":{"content":[{"text":"晴"}]}}]}}"# + "\n"
             + #"data:{"code":"Throttling.RateQuota","message":"m"}"#
         let (fake, fallback, _, lines) = rig([(10, .http(200, started))])
-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
         await #expect(throws: WebSearchError.api("Throttling.RateQuota")) { try await client.search("q", attempt: 1) }
         #expect(fake.models == ["deepseek-v4.1-flash"] && lines.all.isEmpty)
 
         let (twice, fallback2, _, lines2) = rig([(10, .http(429, throttled))])
-        let live = QwenWebSearchClient(key: { "k" }, send: twice.send, fallback: fallback2)
+        let live = QwenWebSearchClient(pack: .zh, key: { "k" }, send: twice.send, fallback: fallback2)
         await #expect(throws: WebSearchError.http(429, code: "Throttling.RateQuota")) { try await live.search("q", attempt: 1) }
         // F-18 §36 item 2 with §40: each entry at most once; the last 429 stands.
         #expect(twice.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "qwen4-max"])
@@ -164,7 +164,7 @@ struct QwenFallbackTests {
 
         // ground (F-18 §40, §41): every entry with the web_search tool; the last 429 falls back to the model's places (failed).
         let (g, fallback3, _, lines3) = rig([(10, .http(429, throttled))])
-        let grounder = QwenTripGrounder(key: { "k" }, send: g.send, fallback: fallback3)
+        let grounder = QwenTripGrounder(pack: .zh, key: { "k" }, send: g.send, fallback: fallback3)
         let request = TripGroundRequest(city: "Tokyo, Japan", days: 1, places: [TripGroundPlace(name: "浅草寺", minutes: 60, importance: 3)],
                                         wishes: nil, start: nil, end: nil, hotelNear: nil)
         await #expect(throws: TripGroundError.failed) { try await grounder.ground(request) }
@@ -176,7 +176,7 @@ struct QwenFallbackTests {
     @Test("T-046zc F-18 §40 with F-15b row 260: picker 429 at 2.0 s: the next model gets only the 0.5 s left of the 2.5 s")
     func row260Transport() async throws {
         let (fake, fallback, _, _) = rig([(2000, .http(429, throttled)), (100, .http(200, pickAnswer))])
-        let picker = QwenPlacePicker(key: { "k" }, send: fake.send, fallback: fallback)
+        let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
         #expect(try await picker.pick(choices) == [1])
         #expect(fake.models == ["qwen3.8-max-0902", "deepseek-v4.1-flash"])
         #expect(fake.sent.withLock { $0.last?.timeout } == 0.5)
@@ -196,12 +196,12 @@ struct QwenFallbackBudgetTests {
     @Test("T-046u F-18 §32 row 5: a quota 403 tries the backup once; later calls skip the used-up model")
     func row5() async throws {
         let (fake, fallback, budget) = setup([(10, .http(403, quota403)), (10, .http(200, liveAnswer))])
-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
         _ = try await client.search("q1", attempt: 1)
         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
         budget.newTurn()
         let fresh = QwenFallback(clock: ManualClock(), budget: budget)  // a restart keeps the day's breaker
-        let again = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fresh)
+        let again = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fresh)
         _ = try await again.search("q2", attempt: 1)
         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1017"])
     }
@@ -209,11 +209,11 @@ struct QwenFallbackBudgetTests {
     @Test("T-046zj F-18 §47 item 4: the budget's quota breaker skips the first model and the backup answers used up: the whole chain is used up, BudgetRefused(.quota)")
     func breakerSkipCountsAsQuota() async throws {
         let (fake, fallback, budget) = setup([(10, .http(403, quota403)), (10, .http(200, liveAnswer)), (10, .http(403, quota403))])
-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
         _ = try await client.search("q1", attempt: 1)
         budget.newTurn()
         let fresh = QwenFallback(clock: ManualClock(), budget: budget)  // knows nothing; only the budget's breaker is open
-        let again = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fresh)
+        let again = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fresh)
         await #expect(throws: WebSearchError.budget(.quota)) { try await again.search("q2", attempt: 1) }
         // The second call skips the first model (breaker) and every other chain model answers used up; never the first.
         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1017", "qwen4-max"])
@@ -222,7 +222,7 @@ struct QwenFallbackBudgetTests {
     @Test("T-046u F-18 §32 row 6: a 429 rate limit is retried once on the backup; the breaker stays closed")
     func row6() async throws {
         let (fake, fallback, budget) = setup([(10, .http(429, throttled)), (10, .http(200, liveAnswer))])
-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
         _ = try await client.search("q", attempt: 1)
         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
         budget.newTurn()
@@ -232,7 +232,7 @@ struct QwenFallbackBudgetTests {
     @Test("T-046u F-18 §32 row 7: a refused call sends nothing and reaches the tool as WebSearchError.budget")
     func row7() async throws {
         let (fake, fallback, _) = setup([(10, .http(200, liveAnswer))])
-        let client = QwenWebSearchClient(key: { "k" }, send: fake.send, fallback: fallback)
+        let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
         _ = try await client.search("q", attempt: 1)
         _ = try await client.search("q", attempt: 1)
         await #expect(throws: WebSearchError.budget(.budget)) { try await client.search("q", attempt: 1) }

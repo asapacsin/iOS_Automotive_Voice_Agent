@@ -21,10 +21,6 @@ public struct ConnectionNotice: Sendable {
 
     public static let showAfter = NovaDuration.seconds(1)
     public static let backFor = NovaDuration.seconds(3)
-    public static let reconnectingText = LanguagePack.zh.connection.reconnecting
-    public static let backText = LanguagePack.zh.connection.reconnected
-    public static let failedText = LanguagePack.zh.connection.connectionFailedTapTo
-
     /// F-26 §5 item 4 (T-095b): the three texts in the app language, from the Phrasebook.
     public static func reconnectingText(_ language: AppLanguage) -> String { Phrasebook.reconnecting.text(language) }
     public static func backText(_ language: AppLanguage) -> String { Phrasebook.reconnected.text(language) }
@@ -57,17 +53,18 @@ public struct ConnectionNotice: Sendable {
     }
 
     /// The chip text at `now` (reconnecting or back); the failed text goes under the chip (`line`).
-    public func chipText(at now: NovaInstant) -> String? {
+    /// F-27 §4 item 2 (T-096i): in the run's language.
+    public func chipText(at now: NovaInstant, language: AppLanguage) -> String? {
         switch show(at: now) {
-        case .reconnecting: Self.reconnectingText
-        case .back: Self.backText
+        case .reconnecting: Self.reconnectingText(language)
+        case .back: Self.backText(language)
         case .failed, .none: nil
         }
     }
 
     /// Item 1: the line under the chip. The other notice (camera, microphone, key) is kept as is.
-    public func line(notice: String?, at now: NovaInstant) -> String? {
-        notice ?? (show(at: now) == .failed ? Self.failedText : nil)
+    public func line(notice: String?, at now: NovaInstant, language: AppLanguage) -> String? {
+        notice ?? (show(at: now) == .failed ? Self.failedText(language) : nil)
     }
 
     /// When the show changes next with no new event (call `tick` then), or nil.

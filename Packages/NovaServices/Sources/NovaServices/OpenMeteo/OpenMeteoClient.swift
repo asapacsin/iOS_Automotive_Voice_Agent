@@ -70,6 +70,9 @@ public struct OpenMeteoClient: DailyForecastService, PlaceLookup {
     }
 
     /// F-27 §3 (T-096f): the zh pack's `openMeteo.language` whatever the app language, as before.
+    // A source code (`zh`), not text: the lookup reads the source in Chinese in every app language and its names are
+    // put into the app language afterwards (F-26, T-096f).
+    // T-096i: understanding only: the source's own language code, the same in every app language (see above).
     static let language = LanguagePack.zh.openMeteo.language
 
     /// §26 item 2: `name`, `countryCode`, `count=10`, `language=zh`. An empty result is `[]`.

@@ -103,7 +103,7 @@ struct SherpaLogicTests {
 
     @Test("F-01 §14 item 3: the wake keywords carry the wake tuning, not a stop phrase's")
     func wakeKeywordsUseWakeTuning() {
-        let file = WakePhrase.keywordsFile(boost: Tuning.wakeBoost, threshold: Tuning.wakeThreshold)
+        let file = WakePhrase.keywordsFile(boost: Tuning.wakeBoost, threshold: Tuning.wakeThreshold, language: .zh)
         let lines = file.split(separator: "\n")
         #expect(lines.count == WakePhrase.forms.count)
         #expect(lines[0] == "n ǐ h ǎo x iǎo n uò :\(Tuning.wakeBoost) #\(Tuning.wakeThreshold) @wake0")

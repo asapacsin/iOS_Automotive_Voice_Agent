@@ -179,7 +179,12 @@ public enum BuildStamp {
         "\(short ?? "?")(\(build ?? "?")) \(commit(raw))"
     }
 
-    /// 设置's last 状态 row: 「版本 0.1.0 · b305c60」.
+    /// 设置's last 状态 row in the run's pack: 「版本 0.1.0 · b305c60」, 「Version 0.1.0 · b305c60」 (F-27 §4 item 2, T-096i).
+    public static func settingsLabel(short: String?, commit raw: String?, pack: LanguagePack) -> String {
+        pack.settings.version(version: short ?? "?") + " · \(commit(raw))"
+    }
+
+    /// The zh row, for the App's 设置 until it passes its pack (`settingsLabel(short:commit:pack:)`); T-096i left.
     public static func settingsLabel(short: String?, commit raw: String?) -> String {
         LanguagePack.zh.settings.version(version: short ?? "?") + " · \(commit(raw))"
     }
@@ -225,7 +230,8 @@ public struct ConversationRecorder: Sendable {
         func line(_ kind: String, _ content: String) -> String { "\(ms) \(kind) \(content)" }
         switch event {
         case .heardLocal(let words):
-            return settle(ms, reason: nil) + [line("heard-local", (words ?? LanguagePack.zh.core.unclearDriverLine) + " asr=stream")]
+            // `record.unclearDriverLine`: a record-format word, the same in every pack (scripts/records/read.py).
+            return settle(ms, reason: nil) + [line("heard-local", (words ?? LanguagePack.record.unclearDriverLine) + " asr=stream")]
         case .asrModelRemoved(let bytes): return [line("asr-model", "removed bytes=\(bytes)")]
         case .heardGemini(let text): return [line("heard-gemini", text)]
         case .utterance(let id, let sent, let mute): return [line("utterance", "id=\(id) sent=\(sent) mute=\(mute)")]
@@ -290,7 +296,7 @@ public struct ConversationRecorder: Sendable {
         case .nowNote(let fields): return [line("contextNote", "fields=\(fields.map(\.rawValue).joined(separator: ","))")]
         case .screen(let state): return ["\(ms) \(state.recordLine)"]
         case .panel(let panel, let on, let after): return ["\(ms) \(after.panelLine(panel, on: on))"]
-        case .panelCloseTap(let panel): return ["\(ms) panel close tap \(panel.rawValue)"]
+        case .panelCloseTap(let panel): return [line("panel", "close tap \(panel.rawValue)")]
         case .undo(let text): return ["\(ms) \(text)"]
         case .hanOut(let kind, let id): return ["\(ms) han-out kind=\(kind.rawValue) id=\(id)"]
         case .trip(let text): return ["\(ms) \(text)"]
@@ -369,7 +375,7 @@ public struct ConversationRecorder: Sendable {
     public static let bodyLimit = 32_000
     static func cut(_ body: String) -> String {
         guard body.count > bodyLimit else { return body }
-        return String(body.prefix(8_000)) + "…" + String(body.suffix(24_000))
+        return String(body.prefix(8_000)) + LanguagePack.record.bodyCutMark + String(body.suffix(24_000))
     }
 
     /// F-18 §34 item 1 (T-046w): `\` as `\\`, line feed `\n`, carriage return `\r`, tab `\t`, in that order, so the

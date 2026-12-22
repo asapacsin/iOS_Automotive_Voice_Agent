@@ -65,11 +65,15 @@ public final class QWeatherClient: ViewForecastService, @unchecked Sendable {
 
     /// F-27 §3 (T-096f): the zh pack's `qweather.lang` whatever the app language, as before (the words are put
     /// into the app language after the lookup, F-26).
+    // A source code (`zh`), not text: 和风's country names are matched against the Chinese `source.*` words, and the
+    // words are put into the app language after the lookup (F-26, T-096f).
+    // T-096i: understanding only: the source's own language code, the same in every app language (see above).
     static let lang = LanguagePack.zh.qweather.lang
 
     // MARK: Weather (§31 item 3)
 
     public func forecast(latitude: Double, longitude: Double, request: ForecastRequest) async throws -> DailyForecast {
+        // T-096i: a URL path (`/<lat>/<lon>`), not text.
         let at = "/\(String(format: "%.2f", latitude))/\(String(format: "%.2f", longitude))"
         let common = [URLQueryItem(name: "localTime", value: "true"), URLQueryItem(name: "lang", value: Self.lang)]
         switch request {

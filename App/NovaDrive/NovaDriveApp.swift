@@ -64,7 +64,7 @@ struct NovaDriveApp: App {
 @MainActor
 final class VehicleModel: ObservableObject {
     @Published var log: [String] = []
-    private let vehicle = SimulatedVehicle()
+    private let vehicle = SimulatedVehicle(pack: L10n.pack)
 
     func run(_ tool: String, _ args: [String: JSONValue]) async {
         let outcome: VehicleToolOutcome
@@ -75,6 +75,7 @@ final class VehicleModel: ObservableObject {
         case "seat": outcome = await SeatToolHandler(port: vehicle).handle(args, language: language)
         default: outcome = await WindowToolHandler(port: vehicle).handle(args, language: language)
         }
+        // T-096i: the failure line is a code (`✗ <CODE>`), not text.
         let line = outcome.chip ?? "✗ \(outcome.result.code?.rawValue ?? "failed")"
         log.insert(line, at: 0)
     }
