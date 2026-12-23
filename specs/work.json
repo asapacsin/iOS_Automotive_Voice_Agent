@@ -2,6 +2,33 @@
   "schema_version": 1,
   "work": [
     {
+      "id": "T-046zl",
+      "owner": "AUTONOMOUS",
+      "status": "RUNNING",
+      "priority": 1,
+      "action": "Implement specs/model-routing.md sections 1-11: one capability-based model catalog, shared persistent removal/cooldown/reset and fallback, per-call deadlines, Settings states/warnings/reset, and fake-response acceptance coverage across every model function.",
+      "depends_on": [],
+      "notes": "Owner explicitly authorized finishing remaining work in this chat on 2026-12-23. Existing app-model-routing spec at 6242ce27 is the authority, distinct from the coding-assistant routing draft. Preserve unrelated local edits; device acceptance remains NOT_VERIFIED until run.",
+      "evidence": []
+    },
+    {
+      "id": "T-900g",
+      "owner": "HUMAN_DECISION",
+      "status": "HUMAN_REQUIRED",
+      "priority": 1,
+      "action": "Review explicit model routing and reasons: Flash for simple work, Qwen3.8-Max for implementation, Qwen4-Max for complex fixes, optional DeepSeek challenge, Codex coordination and mandatory review; activate only after approval.",
+      "depends_on": [],
+      "automation_blocker": "owner_requested_strategy_review_before_activation",
+      "procedure": "Read docs/ALIBABA_TOKEN_PLAN_STRATEGY.md, including the proposed AGENTS.md addition and execution budgets.",
+      "expected_return": "Approve the strategy, or name revisions to routing, budgets or the proposed standing instruction.",
+      "pass_criteria": "Owner approves a concrete strategy; any subsequent implementation/PASS follows existing gate and independent review rules.",
+      "quantified": {
+        "approve": "Alibaba implements scoped tasks; Codex coordinates and performs required review; initial run limits 10 minutes, 8 model turns, 30 tool calls.",
+        "revise": "Owner names adjustments before activation."
+      },
+      "evidence": ["2026-12-23: draft saved locally; no AGENTS.md, skill, hook or global Codex provider changes applied."]
+    },
+    {
       "id": "H-hardware",
       "owner": "HUMAN_PHYSICAL",
       "status": "HUMAN_REQUIRED",

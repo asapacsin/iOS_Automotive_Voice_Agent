@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "task_id": "T-046zl",
+  "goal": "Finish the approved unified app model-routing specification without changing realtime voice selection",
+  "acceptance": "specs/model-routing.md sections 1-11, including all eleven fake-response rows per applicable function; scripts/gates/run_all.sh green and independent high-effort review PASS; device rows only after device evidence",
+  "boundaries": ["Preserve user edits", "Pure logic stays in NovaCore", "Do not change paid authorization or copy the coding-plan credential into the app", "Preserve vendor prompts", "No Android lookup", "Never uninstall the installed app", "No bypassing CI or gates"],
+  "approved_paths": ["Packages/**", "App/**", "scripts/gates/**", "specs/model-routing.md", "specs/contracts/languages/**", "specs/STATUS.md", "specs/work.json", "specs/implementation-plan.md", "specs/trace-ids.txt", "specs/contracts-ai/model-router.json"],
+  "forbidden_paths": [".github/**", "tools/ai-native/**", ".claude/**", ".agents/**", ".codex/**"],
+  "budgets": {"max_attempts": 3, "max_total_seconds": 3600},
+  "gates": [{"id": "all", "command": ["bash", "scripts/gates/run_all.sh"], "timeout_seconds": 1500, "required": true}],
+  "model_policy": {"executor_default": "Alibaba Token Plan through Qwen Code for scoped implementation", "independent_reviewer": "read-only spec-reviewer subagent, high effort; medium re-check", "escalate_on": ["two failed fixes", "invariant conflict", "architecture conflict"]}
+}
