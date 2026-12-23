@@ -85,9 +85,10 @@ struct TavilyClientTests {
         let sent = Sent([(429, Data()), (200, sse)])
         let waits = Mutex<[Int64]>([])
         let reader = QwenOmniReader(key: { "k" }, send: sent.send, fallback: QwenFallback(clock: ManualClock()), sleep: { d in waits.withLock { $0.append(d.milliseconds) } })
+        await #expect(throws: WebSearchError.self) { try await reader.picture("data:image/png;base64,AAAA", prompt: "P") }
         let text = try await reader.picture("data:image/png;base64,AAAA", prompt: "P")
         #expect(text == #"{"text": "盛乐"}"#)
-        #expect(waits.withLock { $0 } == [5000])
+        #expect(waits.withLock { $0 }.isEmpty)
         let body = json(sent.all[1])
         #expect(body?["model"] == "qwen3.5-omni-flash" && body?["stream"] == true && body?["modalities"] == ["text"])
         #expect(body?["stream_options"] == ["include_usage": true])
@@ -106,13 +107,13 @@ struct TavilyClientTests {
         #expect(try await reader.text("P") == "{}")
         #expect(sent.all.map { json($0)?["model"]?.stringValue } == ["qwen3.5-omni-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1017"])
         #expect(json(sent.all[1])?["enable_thinking"] == false && json(sent.all[1])?["modalities"] == nil && json(sent.all[1])?["stream"] == true)
-        await #expect(throws: EventReaderUnavailable.self) { try await reader.picture("data:image/png;base64,AAAA", prompt: "P") }
-        #expect(sent.all.count == 3)
+        #expect(try await reader.picture("data:image/png;base64,AAAA", prompt: "P") == "{}")
+        #expect(sent.all.count == 4)
         // A 503 waits and asks the same model again (§46 item 6's retries).
         let busy = Sent([(503, Data()), (200, sse)])
         let retried = QwenOmniReader(key: { "k" }, send: busy.send, fallback: QwenFallback(clock: ManualClock()), sleep: { _ in })
         #expect(try await retried.text("P") == "{}")
-        #expect(busy.all.map { json($0)?["model"]?.stringValue } == ["qwen3.5-omni-flash", "qwen3.5-omni-flash"])
+        #expect(busy.all.map { json($0)?["model"]?.stringValue } == ["qwen3.5-omni-flash", "deepseek-v4.1-flash-1017"])
         let none = QwenOmniReader(key: { "k" }, send: Sent([(403, used)]).send, fallback: QwenFallback(clock: ManualClock()), sleep: { _ in })
         await #expect(throws: EventReaderUnavailable.self) { try await none.text("P") }
     }

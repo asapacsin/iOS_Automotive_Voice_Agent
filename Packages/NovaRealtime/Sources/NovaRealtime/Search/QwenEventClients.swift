@@ -32,7 +32,11 @@ public struct QwenEventSearcher: EventWebSearcher {
 
     public func search(_ query: String, timeout: NovaDuration) async throws -> EventSearchAnswer {
         guard let key = key(), !key.isEmpty else { throw WebSearchError.notConfigured }
-        let (status, body) = try await fallback.run(route, request: query) { r, left in
+        let (status, body) = try await fallback.run(route, request: query, limit: timeout,
+                                                    // specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): an answer with neither text nor
+                                                    // sources is unreadable: the same request goes to the next model,
+                                                    // checked with this client's own parser for every model.
+                                                    acceptable: { _, body in Self.usable(body) }) { r, left in
             var req = request(query, key: key, route: r)
             req.limit(left ?? timeout)
             return try await send(req)
@@ -42,6 +46,13 @@ public struct QwenEventSearcher: EventWebSearcher {
         if let code = parsed.code { throw WebSearchError.api(code) }
         return EventSearchAnswer(text: parsed.reply.answer, sources: Self.hits(body), tokens: Self.tokens(body),
                                  searches: QwenWebSearchClient.responses(body)?.searches)
+    }
+
+    /// specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): a 200 a query can be answered from: the model's text, or pages the search
+    /// returned. Every model of the chain is held to this same check.
+    public static func usable(_ body: Data) -> Bool {
+        let parsed = QwenWebSearchClient.parse(body)
+        return !parsed.reply.answer.isEmpty || !hits(body).isEmpty
     }
 
     /// §41 item 3: the Responses sources (url only, title and site empty); else the last non-empty
@@ -111,9 +122,16 @@ public struct QwenEventExtractor: EventExtractor {
         return request
     }
 
+    /// specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): a 200 the extraction can read: `choices[0].message.content` is the JSON
+    /// object `response_format: json_object` asked for. This client's own parser, the same check for every model.
+    public static func usable(_ body: Data) -> Bool { QwenTripPlannerClient.usable(body) }
+
     public func extract(system: String, user: String, timeout: NovaDuration) async throws -> EventModelReply {
         guard let key = key(), !key.isEmpty else { throw WebSearchError.notConfigured }
-        let (status, body) = try await fallback.run(route, request: system + "\n" + user) { r, left in
+        let (status, body) = try await fallback.run(route, request: system + "\n" + user, limit: timeout,
+                                                    // specs/model-routing.md §3 row 6, §6 item 4: the job asks for `json_object`, so an
+                                                    // answer that is not JSON is unreadable, whichever model gave it.
+                                                    acceptable: { _, body in Self.usable(body) }) { r, left in
             var req = request(system: system, user: user, key: key, route: r)
             req.limit(left ?? timeout)
             return try await send(req)

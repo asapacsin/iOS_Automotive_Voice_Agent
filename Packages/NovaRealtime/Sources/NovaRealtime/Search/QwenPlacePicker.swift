@@ -74,7 +74,14 @@ public struct QwenPlacePicker: PlacePicker {
     public func pick(_ choices: [PlaceChoice]) async throws -> [Int?] {
         guard let key = key(), !key.isEmpty else { throw PlacePickerNotConfigured() }
         // §50 item 10 (T-040x): a 429 or a quota 403 switches once to the backup, within what is left of 2.5 s.
-        let (status, body) = try await fallback.run(.picker, request: Self.question(choices, pack: pack)) { route, timeout in
+        let (status, body) = try await fallback.run(.picker, request: Self.question(choices, pack: pack),
+                                                    // specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): the same shape check for every
+                                                    // model — every mention needs one in-range answer, or the reply is
+                                                    // unreadable and the next model is asked the same question.
+                                                    acceptable: { _, body in
+                                                        (try? Self.answers(QwenWebSearchClient.parse(body).reply.answer,
+                                                                          choices: choices)) != nil
+                                                    }) { route, timeout in
             var req = request(choices, key: key, route: route)
             req.limit(timeout)
             return try await send(req)

@@ -214,6 +214,8 @@ public final class ModelRouter: Sendable {
         state.withLock { $0.memory.removed[model] }
     }
 
+    public func removedModels() -> [String] { state.withLock { $0.memory.removed.keys.sorted() } }
+
     /// §3: is `model` skipped for a minute now.
     public func cooling(_ model: String) -> Bool {
         let at = clock.now
@@ -270,7 +272,6 @@ public final class ModelRouter: Sendable {
                 s.store.save(s.memory)
                 // §4/§32: the day's quota breaker is the same news twice. It must not keep a model the router has
                 // already given another chance blocked (§10: one removal record, not two ledgers).
-                s.budget?.clearQuota(models: [model])
                 return !was
             }
         }

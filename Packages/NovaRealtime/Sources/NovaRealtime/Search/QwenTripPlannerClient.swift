@@ -55,7 +55,11 @@ public struct QwenTripPlannerClient: TripPlannerModel {
         let status: Int, body: Data
         do {
             let text = ([system] + messages.map(\.content)).joined(separator: "\n")
-            (status, body) = try await fallback.run(route, request: text) { route, timeout in
+            (status, body) = try await fallback.run(route, request: text,
+                                                    // specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): an answer that is not the JSON
+                                                    // this job asks for is unreadable; the next model gets the same
+                                                    // request and the model stays on the list.
+                                                    acceptable: { _, body in Self.usable(body) }) { route, timeout in
                 var req = request(system: system, messages: messages, key: key, route: route)
                 req.limit(timeout)
                 return try await send(req)
@@ -73,5 +77,27 @@ public struct QwenTripPlannerClient: TripPlannerModel {
         guard let value = try? JSONDecoder().decode(JSONValue.self, from: body),
               case .array(let choices)? = value["choices"], let first = choices.first else { return nil }
         return first["message"]?["content"]?.stringValue
+    }
+
+    /// specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): a 200 the planner can build a plan from. The request asks for
+    /// `response_format: json_object`, so the content must be one JSON object — the same check for every model of the
+    /// chain (`TripPlannerShape.parse` still decides whether the object holds a plan). An answer that is prose is
+    /// unreadable: the next model is asked, the model stays on the list.
+    public static func usable(_ body: Data) -> Bool {
+        content(body).map { jsonObject($0) } ?? false
+    }
+
+    /// One JSON object, with a ``` fence taken off as `TripPlannerShape.parse` and `QwenTripGrounder.fields` do.
+    public static func jsonObject(_ text: String) -> Bool {
+        var t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.hasPrefix("```") {
+            t = String(t.drop { $0 != "\n" }.dropFirst())
+            if let end = t.range(of: "```", options: .backwards) { t = String(t[..<end.lowerBound]) }
+        }
+        t = t.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, let v = try? JSONDecoder().decode(JSONValue.self, from: Data(t.utf8)), case .object = v else {
+            return false
+        }
+        return true
     }
 }

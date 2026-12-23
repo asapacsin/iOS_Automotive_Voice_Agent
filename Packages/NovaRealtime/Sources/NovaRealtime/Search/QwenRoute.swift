@@ -85,7 +85,7 @@ public struct QwenRoute: Sendable, Hashable {
     public var search: Search? { entry.search }
     public var thinking: Bool { entry.thinking }
 
-    /// §50 item 10 / F-19 §3: after a 429, a 5xx or a slow answer a model is skipped this long (Alibaba: limits usually
+    /// §50 item 10 / specs/model-routing.md §3: after a 429, a 5xx or a slow answer a model is skipped this long (Alibaba: limits usually
     /// recover within a minute). It is never removed for these (`ModelRouter.cooldown`).
     public static let cooldown = ModelRouter.cooldown
 
@@ -117,7 +117,7 @@ public struct QwenRoute: Sendable, Hashable {
     private static let turbo = Search(strategy: "turbo", forced: true, enableSource: true)
     private static let maxSearch = Search(strategy: "max", forced: true, enableSource: true)
 
-    /// F-18 §40 item 3: the only models any job may call. F-19 §1 (T-046zl): the rule stays, and the list is now
+    /// F-18 §40 item 3: the only models any job may call. specs/model-routing.md §1 (T-046zl): the rule stays, and the list is now
     /// `ModelCatalog.table` — one place, with an ability per model.
     public static let allowedModels = ModelCatalog.allowedModels
     /// F-18 §46 item 1: the poster and venue/hour reader (`QwenOmniReader`), streamed, text out.
@@ -155,7 +155,7 @@ public struct QwenRoute: Sendable, Hashable {
     /// omni → 1017 → kimi. 1017 before kimi: kimi gave one event another event's venue (PC 12-22), §8's note.
     public static let eventsRead = QwenRoute(job: .eventsRead,
                                              chain: chain(models(.check), search: nil), stream: true, budget: .seconds(120))
-    /// §48 item 1 / F-19 §9's exception: pictures have one model (`picture`), so the chain is one entry; without it the
+    /// §48 item 1 / specs/model-routing.md §9's exception: pictures have one model (`picture`), so the chain is one entry; without it the
     /// event is still shown, with no picture.
     public static let eventsPoster = QwenRoute(job: .eventsPoster, chain: chain(models(.picture), search: nil), stream: true, budget: .seconds(120))
 

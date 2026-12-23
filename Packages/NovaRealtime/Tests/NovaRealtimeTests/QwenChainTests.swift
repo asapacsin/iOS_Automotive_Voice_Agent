@@ -92,14 +92,14 @@ struct QwenChainTests {
         let text = try await client.complete(system: "S", messages: [TripPlannerMessage(role: .user, content: "U")])
         #expect(text == #"{"days":[],"done":true}"#)
         #expect(sender.sent == ["m1", "m2"])
-        #expect(lines.all == ["qwen exhausted model=m1", "qwen fallback job=planner from=m1 to=m2 reason=quota"])
+        #expect(lines.all == ["qwen exhausted model=m1 reason=quota", "qwen fallback job=planner from=m1 to=m2 reason=quota"])
         #expect(fallback.usedUpModels() == ["m1"])
         // The next round starts at the first entry not marked.
         _ = try await client.complete(system: "S", messages: [])
         #expect(sender.sent == ["m1", "m2", "m2"])
     }
 
-    @Test("T-046y F-18 §36 row 34: all three planner entries 403: PLANNER_FAILED path; later calls fail at once with no request until 24 h or a restart")
+    @Test("T-046y F-18 §36 row 34: all three planner entries 403: PLANNER_FAILED path; later calls fail at once with no request until the hourly recovery probe or explicit reset")
     func row34() async throws {
         let clock = ManualClock()
         let lines = Lines()
@@ -109,14 +109,15 @@ struct QwenChainTests {
         await #expect(throws: TripPlannerModelError.http(403)) { try await client.complete(system: "S", messages: []) }
         #expect(sender.sent == ["m1", "m2", "m3"])
         #expect(lines.all.filter { $0.hasPrefix("qwen exhausted") }.count == 3)
-        await #expect(throws: TripPlannerModelError.http(403)) { try await client.complete(system: "S", messages: []) }
-        #expect(sender.sent.count == 3)
-        clock.advance(by: .seconds(23 * 3600))
-        await #expect(throws: TripPlannerModelError.http(403)) { try await client.complete(system: "S", messages: []) }
-        #expect(sender.sent.count == 3)
-        clock.advance(by: .seconds(3600))
+        // The first recovery probe is allowed, then rate-limited for an hour.
         await #expect(throws: TripPlannerModelError.http(403)) { try await client.complete(system: "S", messages: []) }
         #expect(sender.sent.count == 6)
+        clock.advance(by: .minutes(59))
+        await #expect(throws: TripPlannerModelError.http(403)) { try await client.complete(system: "S", messages: []) }
+        #expect(sender.sent.count == 6)
+        clock.advance(by: .minutes(1))
+        await #expect(throws: TripPlannerModelError.http(403)) { try await client.complete(system: "S", messages: []) }
+        #expect(sender.sent.count == 9)
         // A restart is a new process-wide state.
         let restarted = QwenTripPlannerClient(key: { "k" }, send: Sender { _ in (200, planAnswer) }.send, route: threePlanners,
                                               fallback: QwenFallback(clock: clock))
@@ -125,7 +126,7 @@ struct QwenChainTests {
         let other = Sender { _ in (500, "{}") }
         let c500 = QwenTripPlannerClient(key: { "k" }, send: other.send, route: threePlanners, fallback: QwenFallback(clock: clock))
         await #expect(throws: TripPlannerModelError.http(500)) { try await c500.complete(system: "S", messages: []) }
-        #expect(other.sent == ["m1"])
+        #expect(other.sent == ["m1", "m2", "m3"])
     }
 
     @Test("T-046y F-18 §36 row 36: 429 on the live route: 60 s cooldown, next entry used, no exhausted mark")
@@ -148,12 +149,13 @@ struct QwenChainTests {
         let clock = ManualClock()
         let fallback = QwenFallback(clock: clock)
         let timeouts = Mutex<[NovaDuration?]>([])
-        let last = try await fallback.run(threePlanners) { route, timeout in
+        await #expect(throws: URLError.self) { try await fallback.run(threePlanners) { route, timeout in
             timeouts.withLock { $0.append(timeout) }
             clock.advance(by: .seconds(20))
             return (429, Data(throttled.utf8))
         }
-        #expect(last.status == 429)  // the last reply stands; the caller's failure path runs
-        #expect(timeouts.withLock { $0 } == [nil, .seconds(10)])
+        }
+        // A sender that outlives its remaining deadline cannot return success or start another model.
+        #expect(timeouts.withLock { $0 } == [.seconds(30), .seconds(10)])
     }
 }

@@ -155,7 +155,7 @@ public final class QwenFallback: Sendable {
 
     /// The models removed now, for the 设置 page's diagnostics.
     public func usedUpModels() -> [String] {
-        router.states().filter { $0.status == .removed }.map(\.model).sorted()
+        router.removedModels()
     }
 
     public typealias Attempt = (_ route: QwenRoute, _ timeout: NovaDuration?) async throws -> (status: Int, body: Data)
@@ -168,9 +168,10 @@ public final class QwenFallback: Sendable {
     /// Runs one request over the list per the rules above. `attempt` builds and sends the body for the route it
     /// is given (`route.entry` is the model to send); `timeout` is the remaining budget for a later entry (nil: the
     /// caller's own). `request` is the request's content for the §32 repeat key; never logged.
-    public func run(_ route: QwenRoute, request: String = "", acceptable: @escaping Acceptable = QwenFallback.ok200,
+    public func run(_ route: QwenRoute, request: String = "", limit: NovaDuration? = nil, acceptable: @escaping Acceptable = QwenFallback.ok200,
                     _ attempt: Attempt) async throws -> (status: Int, body: Data) {
         let started = clock.now
+        let callBudget = limit ?? route.budget
         let models = route.chain.map(\.model)
         let removed = Set(models.filter { router.removal(for: $0) != nil })
         let order = router.order(for: route.job.ability, within: models)
@@ -191,7 +192,7 @@ public final class QwenFallback: Sendable {
             if router.removal(for: model) != nil && !probing.contains(model) { continue }
             let r = route.on(entry)
             var timeout: NovaDuration?
-            if let total = route.budget {
+            if let total = callBudget {
                 let remaining = total - (clock.now - started)
                 guard remaining > .zero else { throw URLError(.timedOut) }
                 timeout = remaining
@@ -219,7 +220,7 @@ public final class QwenFallback: Sendable {
                 moved = (model, reason(of: failure))
                 continue
             }
-            if let total = route.budget, clock.now - started >= total { throw URLError(.timedOut) }
+            if let total = callBudget, clock.now - started >= total { throw URLError(.timedOut) }
             if result.status == 200, !acceptable(result.status, result.body) {
                 lastFailure = .unreadable
                 moved = (model, .unreadable)

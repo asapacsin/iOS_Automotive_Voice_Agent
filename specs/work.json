@@ -8,7 +8,7 @@
       "priority": 1,
       "action": "Implement specs/model-routing.md sections 1-11: one capability-based model catalog, shared persistent removal/cooldown/reset and fallback, per-call deadlines, Settings states/warnings/reset, and fake-response acceptance coverage across every model function.",
       "depends_on": [],
-      "notes": "Owner explicitly authorized finishing remaining work in this chat on 2026-12-23. Existing app-model-routing spec at 6242ce27 is the authority, distinct from the coding-assistant routing draft. Preserve unrelated local edits; device acceptance remains NOT_VERIFIED until run.",
+      "notes": "Owner explicitly authorized finishing remaining work in this chat on 2026-12-23. Existing app-model-routing spec at 6242ce27 is the authority, distinct from the coding-assistant routing draft. Owner subsequently deferred all phone work for this batch; finish code, automated gates and independent review, retaining device rows NOT_VERIFIED. Preserve unrelated local edits; device acceptance remains NOT_VERIFIED until run.",
       "evidence": []
     },
     {

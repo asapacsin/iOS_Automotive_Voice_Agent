@@ -243,24 +243,22 @@ public struct QwenOmniReader: EventReader {
 
     func call(_ content: JSONValue, route: QwenRoute) async throws -> String {
         guard let key = key(), !key.isEmpty else { throw EventReaderUnavailable() }
-        var attempt = 0
-        while true {
-            var retry = false
-            do {
-                let (status, body) = try await fallback.run(route, request: content.stringValue ?? "") { r, _ in
-                    try await send(Self.request(content, key: key, model: r.model))
-                }
-                if status == 200 { return Self.text(body) }
-                retry = status == 429 || status >= 500
-                if !retry { throw WebSearchError.http(status, code: QwenWebSearchClient.errorCode(body)) }
-            } catch let e as URLError where e.code == .timedOut {
-                retry = true
-            } catch let e as BudgetRefused where e.reason == .quota {
-                throw EventReaderUnavailable()
+        do {
+            let (status, body) = try await fallback.run(route, request: content.stringValue ?? "",
+                                                       acceptable: { _, body in
+                let text = Self.text(body)
+                guard let value = try? JSONDecoder().decode(JSONValue.self, from: Data(text.utf8)),
+                      case .object = value else { return false }
+                return true
+            }) { next, remaining in
+                var request = Self.request(content, key: key, model: next.model)
+                request.limit(remaining ?? Self.timeout)
+                return try await send(request)
             }
-            guard retry, attempt < Self.retryDelays.count, !Task.isCancelled else { throw WebSearchError.timeout }
-            try await sleep(Self.retryDelays[attempt])
-            attempt += 1
+            guard status == 200 else { throw WebSearchError.http(status, code: QwenWebSearchClient.errorCode(body)) }
+            return Self.text(body)
+        } catch let failure as BudgetRefused where failure.reason == .quota {
+            throw EventReaderUnavailable()
         }
     }
 

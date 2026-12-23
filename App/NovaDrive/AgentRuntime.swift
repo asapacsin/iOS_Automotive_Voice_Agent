@@ -563,7 +563,7 @@ final class AgentRuntime {
         return EventFinder(store: store, work: work, onLine: line, verified: { tavilyKey()?.isEmpty == false }) { onProgress in
             if let k = tavilyKey(), !k.isEmpty {
                 return TavilyEventRun(web: TavilyClient(key: tavilyKey, fallback: QwenEventSearcher(key: key), onLine: line),
-                                      extractor: RetryingEventExtractor(QwenEventExtractor(key: key), onLine: line), reader: QwenOmniReader(key: key),
+                                      extractor: QwenEventExtractor(key: key), reader: QwenOmniReader(key: key),
                                       clock: SystemClock(),
                                       sources: { cities in await store.sources(cities: cities) },
                                       saveSources: { await store.recordSources($0) },

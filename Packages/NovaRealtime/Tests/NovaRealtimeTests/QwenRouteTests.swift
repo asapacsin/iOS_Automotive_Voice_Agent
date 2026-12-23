@@ -59,9 +59,9 @@ struct QwenRouteTests {
         #expect(input["city"] == "Tokyo, Japan" && input["days"] == 3 && input["hotel_near"] == "新宿站 (Shinjuku Station)")
         #expect(first(input["places"])?["name"] == "浅草寺" && input["start"] == "成田机场")
 
-        // No model name in any source file outside QwenRoute.swift.
+        // No model name in any source file outside ModelCatalog.swift.
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Sources/NovaRealtime/Search")
-        let files = try FileManager.default.contentsOfDirectory(atPath: sources.path).filter { $0.hasSuffix(".swift") && $0 != "QwenRoute.swift" }
+        let files = try FileManager.default.contentsOfDirectory(atPath: sources.path).filter { $0.hasSuffix(".swift") && $0 != "ModelCatalog.swift" }
         #expect(!files.isEmpty)
         for f in files {
             let text = try String(contentsOf: sources.appendingPathComponent(f), encoding: .utf8)

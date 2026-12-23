@@ -125,7 +125,7 @@ struct TavilyWebSearchTests {
     func row127() {
         let body = Data(#"{"error":{"code":"PERMISSION_DENIED","message":"Free quota exhausted. To continue accessing the model on a paid basis, please add funds or disable the …"}}"#.utf8)
         #expect(QwenFallback.reason(status: 403, body: body) == .quota)
-        #expect(QwenFallback.reason(status: 403, body: Data(#"{"error":{"code":"PERMISSION_DENIED","message":"other"}}"#.utf8)) == nil)
+        #expect(QwenFallback.reason(status: 403, body: Data(#"{"error":{"code":"PERMISSION_DENIED","message":"other"}}"#.utf8)) == .denied)
     }
 
     @Test("T-046zj F-18 §47 row 128: TripIntro for 大三巴牌坊 with a Tavily key: body query 「介绍一下澳门大三巴牌坊」, no words")

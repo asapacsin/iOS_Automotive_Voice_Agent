@@ -114,7 +114,11 @@ public struct QwenWebSearchClient: WebSearchService {
         let body: Data
         do {
             // §50 item 10 (T-040x): a 429 or a quota 403 switches once to the route's backup model, same body except `model`.
-            (status, body) = try await fallback.run(Self.route, request: query) { route, timeout in
+            (status, body) = try await fallback.run(Self.route, request: query,
+                                                    // specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): an answer with neither text nor
+                                                    // sources is unreadable, so the next model gets the same request.
+                                                    // Checked by this same parser for every model of the chain.
+                                                    acceptable: { _, body in Self.usable(body) }) { route, timeout in
                 var req = request(query, key: key, route: route)
                 req.limit(timeout)
                 let body = req.httpBody
@@ -145,9 +149,16 @@ public struct QwenWebSearchClient: WebSearchService {
         return parsed.reply
     }
 
+    /// specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): is a 200 body one she can answer from — usable text, or sources to read.
+    /// The same check for every model of the chain; an unreadable answer moves the same request on, it never removes
+    /// the model (§3 row 6).
+    public static func usable(_ body: Data) -> Bool {
+        let reply = parse(body).reply
+        return !reply.answer.isEmpty || !reply.sources.isEmpty
+    }
+
     struct Counts {
-        var chunks = 0
-        var answerChars = 0
+        var chunks = 0        var answerChars = 0
         var sources = 0
         var searchCount: Int?
     }
