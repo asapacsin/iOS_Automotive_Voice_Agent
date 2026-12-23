@@ -420,17 +420,23 @@ struct ModelRoutingJobsTests {
         let chain = ModelCatalog.models(with: .text)
         // The first model answers used up; every other model answers a plan.
         let fake = JobFake { model in model == chain[0] ? (403, quota403) : (200, QwenRoute.Job.planner.goodBody) }
-        await withTaskGroup(of: Void.self) { group in
+        // Each child reports whether its call got a plan; a throwing body is not a `Void` child task, and the row's
+        // point is that none of the eight fails.
+        let answered = await withTaskGroup(of: Bool.self) { group in
             for n in 0..<8 {
                 group.addTask {
                     let client = QwenTripPlannerClient(key: { "k" }, send: fake.send, route: QwenRoute.planner,
                                                        fallback: fallback)
-                    do { _ = try await client.complete(system: "S", messages: [TripPlannerMessage(role: .user, content: "n\(n)")]) }
-                    catch { throw error }
+                    return (try? await client.complete(system: "S",
+                                                       messages: [TripPlannerMessage(role: .user, content: "n\(n)")])) != nil
                 }
             }
+            var done = 0
+            for await ok in group { done += ok ? 1 : 0 }
+            return done
         }
         // Every call answered, on the second model.
+        #expect(answered == 8, "\(answered) of 8 answered")
         #expect(fake.models.filter { $0 == chain[1] }.count == 8, "called \(fake.models)")
         // The model is removed once and logged once (§5 item 3), whatever the order of the failures.
         #expect(lines.all.filter { $0 == "qwen exhausted model=\(chain[0]) reason=quota" }.count == 1, "\(lines.all)")

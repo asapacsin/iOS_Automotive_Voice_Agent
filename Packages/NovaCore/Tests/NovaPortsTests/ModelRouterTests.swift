@@ -192,15 +192,16 @@ struct ModelRouterTests {
     func row10Concurrent() async {
         let lines = Lines()
         let (r, _) = rig(DataStore(), lines)
-        let fresh = Mutex<[Bool]>([])
-        await withTaskGroup(of: Void.self) { group in
+        // Each child says whether it was the call that removed the model. The answers come back through the group, so
+        // nothing but the Sendable router crosses a task boundary.
+        let marks: [Bool] = await withTaskGroup(of: Bool.self) { group in
             for _ in 0..<24 {
-                group.addTask {
-                    fresh.withLock { $0.append(r.report(.quota, model: "a", function: "planner", to: "b")) }
-                }
+                group.addTask { r.report(.quota, model: "a", function: "planner", to: "b") }
             }
+            var done: [Bool] = []
+            for await mark in group { done.append(mark) }
+            return done
         }
-        let marks = fresh.withLock { $0 }
         #expect(marks.count == 24)
         #expect(marks.filter { $0 }.count == 1, "only the first call to mark it reports a fresh removal")
         #expect(r.removal(for: "a")?.reason == ModelFailure.quota.rawValue)
