@@ -24,16 +24,17 @@ private final class JobFake: Sendable {
     }
 
     let sent = Mutex<[Sent]>([])
-    private let reply: @Sendable (String) -> (Int, String)
+    /// A reply that throws is how a test gives a call no answer at all (§3 row 5's timeout).
+    private let reply: @Sendable (String) throws -> (Int, String)
 
-    init(_ reply: @escaping @Sendable (String) -> (Int, String)) { self.reply = reply }
+    init(_ reply: @escaping @Sendable (String) throws -> (Int, String)) { self.reply = reply }
 
     var send: QwenWebSearchClient.Send {
         { [self] request in
             let body = (try? JSONDecoder().decode(JSONValue.self, from: request.httpBody ?? Data())) ?? .null
             let model = body["model"]?.stringValue ?? ""
             sent.withLock { $0.append(Sent(model: model, timeout: request.timeoutInterval)) }
-            let (status, text) = reply(model)
+            let (status, text) = try reply(model)
             return (status, Data(text.utf8))
         }
     }
@@ -98,8 +99,9 @@ private let pickChoices = [PlaceChoice(asked: "北京故宫", city: "北京",
                                        candidates: [place("北京故宫博物院北院区"), place("故宫博物院")])]
 
 extension QwenRoute.Job {
-    /// The job's own client, driven once against `fake`; throws what the function throws.
-    func drive(_ fake: JobFake, _ fallback: QwenFallback, _ clock: ManualClock) async throws {
+    /// The job's own client, driven once against `fake`; throws what the function throws. `fileprivate`: `JobFake` is a
+    /// private type of this file, and the extension is on a type from the module under test.
+    fileprivate func drive(_ fake: JobFake, _ fallback: QwenFallback, _ clock: ManualClock) async throws {
         let sleep: TavilyClient.Sleep = { _ in }
         switch self {
         case .live:
