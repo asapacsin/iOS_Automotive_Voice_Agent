@@ -88,14 +88,21 @@ struct WebSearchClientTests {
                                        fallback: QwenFallback())
         // F-18 §47 (T-046zj review): every model of the chain answering a quota 403 in one call is the chain used up.
         await #expect(throws: WebSearchError.budget(.quota)) { try await http.search("q", attempt: 1) }
-        let bare = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (503, Data()) })
+        // specs/model-routing.md §3 rows 3-5 (T-046zl): a 5xx, an unreadable body or a timeout now skips each model for
+        // a minute, so these need a state of their own: on `QwenFallback.shared` they would leave the search chain
+        // cooling for the tests that run next to them in the same process.
+        let bare = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (503, Data()) },
+                                       fallback: QwenFallback())
         await #expect(throws: WebSearchError.http(503, code: nil)) { try await bare.search("q", attempt: 1) }
         let chunk = Data("data:{\"output\":{}}\ndata:{\"code\":\"InternalError\",\"message\":\"m\"}\n".utf8)
-        let api = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, chunk) })
+        let api = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, chunk) },
+                                      fallback: QwenFallback())
         await #expect(throws: WebSearchError.api("InternalError")) { try await api.search("q", attempt: 1) }
-        let down = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.notConnectedToInternet) })
+        let down = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.notConnectedToInternet) },
+                                       fallback: QwenFallback())
         await #expect(throws: WebSearchError.network) { try await down.search("q", attempt: 1) }
-        let slow = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.timedOut) })
+        let slow = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.timedOut) },
+                                       fallback: QwenFallback())
         await #expect(throws: WebSearchError.timeout) { try await slow.search("q", attempt: 1) }
         let calls = Mutex(0)
         for missing in [nil, ""] as [String?] {
@@ -141,7 +148,8 @@ struct WebSearchClientTests {
             ({ @Sendable (_: URLRequest) async throws -> (status: Int, body: Data) in throw URLError(.notConnectedToInternet) }, "network", -1009),
         ] {
             let got = Mutex<[WebSearchExchange]>([])
-            let c = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: send, onExchange: { x in got.withLock { $0.append(x) } })
+            let c = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: send, onExchange: { x in got.withLock { $0.append(x) } },
+                                        fallback: QwenFallback())
             _ = try? await c.search("q", attempt: 1)
             let e = try #require(got.withLock { $0 }.first)
             #expect(e.error == error && e.urlError == url && e.status == nil && e.responseBody == nil)

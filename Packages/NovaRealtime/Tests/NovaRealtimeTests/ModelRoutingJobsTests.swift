@@ -383,7 +383,7 @@ struct ModelRoutingJobsTests {
         }
         let p = QwenFallback(clock: ManualClock())
         await #expect(throws: PlacePickerNotConfigured.self) {
-            try await QwenPlacePicker(pack: .zh, key: { nil }, send: { _ in (200, "{}") }, fallback: p).pick(pickChoices)
+            try await QwenPlacePicker(pack: .zh, key: { nil }, send: { _ in (200, Data("{}".utf8)) }, fallback: p).pick(pickChoices)
         }
     }
 
@@ -520,7 +520,7 @@ struct ModelRoutingJobsTests {
             let body = (try? JSONDecoder().decode(JSONValue.self, from: request.httpBody ?? Data())) ?? .null
             bodies.withLock { $0.append(dropModel(body)) }
             let model = body["model"]?.stringValue ?? ""
-            return model == chain[0] ? (403, quota403) : (200, chat(planJSON))
+            return model == chain[0] ? (403, Data(quota403.utf8)) : (200, Data(chat(planJSON).utf8))
         }
         _ = try await QwenTripPlannerClient(key: { "k" }, send: sender, route: QwenRoute.planner, fallback: fallback)
             .complete(system: "S", messages: [TripPlannerMessage(role: .user, content: "U")])
