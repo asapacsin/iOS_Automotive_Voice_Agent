@@ -184,8 +184,8 @@ public final class QwenFallback: Sendable {
             let off = router.states().filter { models.contains($0.model) && $0.status != .working }
             let why = off.first(where: { $0.status == .removed })?.reason ?? off.first?.reason
             switch why {
-            case nil: throw ModelRoutingFailure.unavailable(.badRequest)  // §1 item 4: the list is not in this build
-            case .quota: throw BudgetRefused(.quota)                      // §3 row 1: the chain is used up
+            case nil: throw ModelRoutingFailure.unavailable(.badRequest)       // §1 item 4: the list is not in this build
+            case .some(.quota): throw BudgetRefused(.quota)                    // §3 row 1: the chain is used up
             case .some(let failure): throw ModelRoutingFailure.unavailable(failure)
             }
         }

@@ -258,7 +258,8 @@ public final class ModelRouter: Sendable {
         let date = now()
         let probed: [String]? = state.withLock { s in
             let with = models(with: ability)
-            guard !with.isEmpty, with.allSatisfy { s.memory.removed[$0] != nil } else { return nil }
+            // A guard condition takes no trailing closure, so the test is parenthesised and names its argument.
+            guard !with.isEmpty, with.allSatisfy({ model in s.memory.removed[model] != nil }) else { return nil }
             s.probes[ability] = at
             s.memory.probes[ability.rawValue] = date
             s.store.save(s.memory)
