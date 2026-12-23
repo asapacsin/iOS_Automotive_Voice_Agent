@@ -229,11 +229,12 @@ public final class CallBudget: Sendable {
     /// §32 item 3: the models today's breaker holds (设置 diagnostics).
     public func quotaModels() -> [String] {
         let today = Self.date(now(), zone())
-        return state.withLock { Self.today(&$0, today).quotaModels }
+        return state.withLock { s in Self.today(&s, today).quotaModels }
     }
 
     /// Today's counter; a stored counter of another date starts over (local midnight).
-    private static func today(_ s: inout State, _ date: String) -> BudgetDay {        if let d = s.day, d.date == date { return d }
+    private static func today(_ s: inout State, _ date: String) -> BudgetDay {
+        if let d = s.day, d.date == date { return d }
         if let d = s.store.load(), d.date == date { s.day = d; return d }
         let d = BudgetDay(date: date)
         s.day = d

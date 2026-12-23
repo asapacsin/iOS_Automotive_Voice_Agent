@@ -250,23 +250,34 @@ struct ModelRoutingJobsTests {
                 try await job.drive(fake, fallback, clock)
                 #expect(fake.models == [chain[0], chain[1]], "\(job.rawValue) \(name) called \(fake.models)")
                 #expect(fallback.usedUpModels().isEmpty, "\(job.rawValue) \(name)")
-                #expect(fallback.skipped(model: chain[0]) == .rateLimit, "\(job.rawValue) \(name)")
+                // §5 item 4: the state names which row of §3 it was, not a generic "busy".
+                #expect(fallback.skipped(model: chain[0]) == (name == "429" ? .rateLimit : .server), "\(job.rawValue) \(name)")
                 clock.advance(by: .seconds(60))
                 #expect(fallback.skipped(model: chain[0]) == nil, "\(job.rawValue) \(name)")
             }
             // §3 row 5: a timeout (no answer at all) is the same outcome.
             let clock = ManualClock()
-            let slow = JobFake { _ in (200, job.goodBody) }
             let fallback = QwenFallback(clock: clock, log: nil)
             let chain = QwenRoute.route(job).chain.map(\.model)
             let flaky = JobFake { model in
                 if model == chain[0] { throw URLError(.timedOut) }
                 return (200, job.goodBody)
             }
-            _ = slow
-            try await job.drive(flaky, fallback, clock)
-            #expect(fallback.usedUpModels().isEmpty && fallback.skipped(model: chain[0]) == .rateLimit, "\(job.rawValue)")
-            if chain.count > 1 { #expect(chain.first == fallback.states().first { $0.model == chain[0] }?.model) }
+            if chain.count == 1 {
+                // §9: with no second model there is nothing to cover a slow first one. The call fails with the reason,
+                // and §3 row 5 keeps the model on the list (§7 row 4: it is skipped, not used up).
+                await #expect(throws: (any Error).self) { try await job.drive(flaky, fallback, clock) }
+            } else {
+                try await job.drive(flaky, fallback, clock)
+            }
+            #expect(flaky.models.count == min(2, chain.count) && flaky.models.first == chain[0],
+                    "\(job.rawValue) called \(flaky.models)")
+            #expect(fallback.usedUpModels().isEmpty, "\(job.rawValue)")
+            #expect(fallback.skipped(model: chain[0]) == .slow, "\(job.rawValue)")
+            // §5 item 4: 设置 says it is skipped because the answer was too slow, and when that happened.
+            let shown = fallback.states().first { $0.model == chain[0] }
+            #expect(shown?.status == .skipped && shown?.reason == .tooSlow && shown?.since != nil,
+                    "\(job.rawValue): \(fallback.states())")
         }
     }
 
@@ -313,7 +324,8 @@ struct ModelRoutingJobsTests {
 
         let storm = JobFake { _ in (403, quota403) }
         await #expect(throws: (any Error).self) { try await QwenRoute.Job.planner.drive(storm, fallback, clock) }
-        #expect(fallback.usedUpModels().count == ModelCatalog.table.count)
+        // The planner asks for `text`, so the storm costs the text models, not the poster's picture line (§1 item 3).
+        #expect(fallback.usedUpModels().count == ModelCatalog.models(with: .text).count, "\(fallback.usedUpModels())")
         fallback.restoreAll()
         #expect(fallback.usedUpModels().isEmpty)
         let back = JobFake { _ in (200, QwenRoute.Job.eventsPoster.goodBody) }
@@ -434,23 +446,24 @@ struct ModelRoutingJobsTests {
     func oneLeftWarnsAndStatesShowWhy() async throws {
         let clock = ManualClock()
         let fallback = QwenFallback(clock: clock, log: nil)
-        let check = ModelCatalog.models(with: .check)
-        #expect(check.count >= 2)
-        for model in check.dropLast() { _ = fallback.newKey(vendor: "none"); _ = model }
-        // Remove all but the last check model through a real call.
-        let chain = check
+        let chain = ModelCatalog.models(with: .check)
+        #expect(chain.count >= 2)
+        // Drive the venue/hour reader until only its last model answers: every earlier one is used up.
         let fake = JobFake { model in
-            if model == chain[0] { return (403, quota403) }
-            return (200, QwenRoute.Job.eventsRead.goodBody)
+            model == chain.last! ? (200, QwenRoute.Job.eventsRead.goodBody) : (403, quota403)
         }
         try await QwenRoute.Job.eventsRead.drive(fake, fallback, clock)
-        #expect(fallback.abilitiesAtOneLeft().contains(.check) || chain.count > 2, "\(fallback.abilitiesAtOneLeft())")
-        // §5 item 4: every model has a state with a reason and a date where it applies.
+        #expect(fake.models == chain, "called \(fake.models)")
+        // §5 item 5: `check` is down to one model, so 设置 warns before the reader stops. `picture` has one model by
+        // §9, so it never had a second one to lose and must not warn on every read.
+        #expect(fallback.abilitiesAtOneLeft() == [.check], "\(fallback.abilitiesAtOneLeft())")
+        // §5 item 4: every model has a state, with a reason and a date where it applies.
         let states = fallback.states()
         #expect(states.count == ModelCatalog.table.count)
         let removed = states.filter { $0.status == .removed }
-        #expect(removed.count == 1 && removed.first?.reason == .quota && removed.first?.since != nil)
-        #expect(states.first { $0.model == chain[1] }?.status == .working)
+        #expect(removed.count == chain.count - 1 && removed.allSatisfy { $0.reason == .quota && $0.since != nil },
+                "\(states)")
+        #expect(states.first { $0.model == chain.last! }?.status == .working)
         #expect(states.allSatisfy { !$0.abilities.isEmpty })
     }
 

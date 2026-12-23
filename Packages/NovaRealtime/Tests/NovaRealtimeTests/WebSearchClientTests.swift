@@ -105,6 +105,23 @@ struct WebSearchClientTests {
         #expect(calls.withLock { $0 } == 0)
     }
 
+    @Test("T-046zl §7 row 5, §5 item 2: a chain that answers only unreadable text is one failure with its reason, each model asked once, nothing removed")
+    func unreadableChain() async {
+        let calls = Mutex(0)
+        let seen = Mutex<[WebSearchExchange]>([])
+        let fallback = QwenFallback(clock: ManualClock())
+        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in
+            calls.withLock { $0 += 1 }
+            return (200, Data("{}".utf8))
+        }, onExchange: { x in seen.withLock { $0.append(x) } }, fallback: fallback)
+        // Not `http(503)`: F-18 §47 item 3 retries a 5xx, which would ask the whole chain again for a reply that
+        // cannot change. She hears that the answer was unreadable instead of an empty search result (§5 item 1).
+        await #expect(throws: WebSearchError.api("unreadable")) { try await client.search("q", attempt: 1) }
+        #expect(calls.withLock { $0 } == QwenRoute.live.chain.count, "§2 item 3: each model once")
+        #expect(seen.withLock { $0 }.last?.error == "unreadable" && seen.withLock { $0 }.last?.status == nil)
+        #expect(fallback.usedUpModels().isEmpty && fallback.states().allSatisfy { $0.status == .working })
+    }
+
     @Test("§18 rows 1, 5, 7: one exchange per request with its attempt, body and counts; errors; never the key")
     func exchanges() async throws {
         let seen = Mutex<[WebSearchExchange]>([])

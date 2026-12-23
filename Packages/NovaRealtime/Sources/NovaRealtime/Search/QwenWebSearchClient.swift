@@ -130,6 +130,26 @@ public struct QwenWebSearchClient: WebSearchService {
             }
         } catch let refused as BudgetRefused {
             throw WebSearchError.budget(refused.reason)  // F-18 §32: nothing was sent
+        } catch let routing as ModelRoutingFailure {
+            // §5 item 2: the list gave this call nothing to try. The record says which row of §3 it was, and she hears
+            // that reason instead of a network she would blame (§5 item 1). A chain that was too slow is still the
+            // timeout F-15b row 5 records; a chain that is used up is the provider's refusal (`search_quota`).
+            switch routing {
+            case .unavailable(.tooSlow):
+                exchange(status: nil, body: nil, error: "timeout", urlError: URLError.Code.timedOut.rawValue)
+                throw WebSearchError.timeout
+            case .unavailable(.quota):
+                exchange(status: nil, body: nil, error: "routing", urlError: nil)
+                throw WebSearchError.budget(.quota)
+            case .unreadable:
+                // §3 row 6: every model of the chain answered something she cannot read. Not a 5xx: F-18 §47 item 3
+                // retries a 5xx, which would ask the whole chain again for a reply that does not change.
+                exchange(status: nil, body: nil, error: "unreadable", urlError: nil)
+                throw WebSearchError.api("unreadable")
+            default:
+                exchange(status: nil, body: nil, error: "routing", urlError: nil)
+                throw WebSearchError.http(503, code: routing.record)
+            }
         } catch {
             let urlError = (error as? URLError)?.code.rawValue
             if Task.isCancelled || (error as? URLError)?.code == .cancelled || error is CancellationError {
@@ -158,7 +178,8 @@ public struct QwenWebSearchClient: WebSearchService {
     }
 
     struct Counts {
-        var chunks = 0        var answerChars = 0
+        var chunks = 0
+        var answerChars = 0
         var sources = 0
         var searchCount: Int?
     }

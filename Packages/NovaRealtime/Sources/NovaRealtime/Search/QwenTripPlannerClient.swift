@@ -67,6 +67,10 @@ public struct QwenTripPlannerClient: TripPlannerModel {
         } catch let refused as BudgetRefused {
             // §36 row 34: every planner model used up (or the budget refused): fails at once, nothing sent.
             throw TripPlannerModelError.http(refused.reason == .quota ? 403 : 429)
+        } catch let routing as ModelRoutingFailure {
+            // §5 item 2: no text model is left. A used-up quota answers 403, any other reason 503; the planner reports
+            // that it did not finish rather than handing back an empty plan as if the trip had nothing in it (§5 item 1).
+            throw TripPlannerModelError.http(routing == .unavailable(.quota) ? 403 : 503)
         }
         guard status == 200 else { throw TripPlannerModelError.http(status) }
         return Self.content(body) ?? ""

@@ -41,6 +41,20 @@ private let threePlanners = QwenRoute(job: .planner, chain: [
     .init(model: "m1", search: nil, thinking: false), .init(model: "m2", search: nil, thinking: false),
     .init(model: "m3", search: nil, thinking: false)], stream: false, budget: .seconds(30))
 
+/// specs/model-routing.md §1 item 1, §6 item 3 (T-046zl): a chain the list does not know gets no ability, so a test
+/// that names m1/m2/m3 has to give the router that list as well. `chainFallback` is the rig that does both.
+private let threeModelList: [ModelSpec] = ["m1", "m2", "m3"].map {
+    ModelSpec(model: $0, vendor: "test", abilities: [.text, .search])
+}
+
+/// A fallback whose one list is `threeModelList`. `store` lets a test share the saved removals across routers the way
+/// a restart does; the default is a fresh store, which is a fresh process.
+private func chainFallback(_ clock: ManualClock, _ lines: Lines,
+                           store: any ModelMemoryStore = MemoryModelStore()) -> QwenFallback {
+    QwenFallback(router: ModelRouter(catalog: threeModelList, clock: clock, store: store, log: { lines.add($0) }),
+                 clock: clock, log: { lines.add($0) })
+}
+
 @Suite("T-046y F-18 §36 Qwen backup chains")
 struct QwenChainTests {
     @Test("T-046zc F-18 §40 rows 57-58: Beijing endpoints; search jobs deepseek-v4.1-flash → -1017 → qwen4-max, text jobs qwen3.8-max-0902 → deepseek-v4.1-flash → -1017 → kimi-k3.1-pro → qwen4-max; awaitingEval empty; only the five models")
@@ -86,13 +100,17 @@ struct QwenChainTests {
     @Test("T-046y F-18 §36 row 33: planner first model 403 quota, second 200: plan made by the second; record fallback and exhausted")
     func row33() async throws {
         let lines = Lines()
-        let fallback = QwenFallback(clock: ManualClock(), log: { lines.add($0) })
+        let fallback = chainFallback(ManualClock(), lines)
         let sender = Sender { $0 == "m1" ? (403, quota403) : (200, planAnswer) }
         let client = QwenTripPlannerClient(key: { "k" }, send: sender.send, route: threePlanners, fallback: fallback)
         let text = try await client.complete(system: "S", messages: [TripPlannerMessage(role: .user, content: "U")])
         #expect(text == #"{"days":[],"done":true}"#)
         #expect(sender.sent == ["m1", "m2"])
-        #expect(lines.all == ["qwen exhausted model=m1 reason=quota", "qwen fallback job=planner from=m1 to=m2 reason=quota"])
+        // §5 item 3: the removal line names the function and both models, then F-18 §36's shorter line, then the
+        // switch the call actually made. In that order, once each.
+        #expect(lines.all == ["model out function=planner model=m1 to=m2 reason=quota",
+                              "qwen exhausted model=m1 reason=quota",
+                              "qwen fallback job=planner from=m1 to=m2 reason=quota"], "\(lines.all)")
         #expect(fallback.usedUpModels() == ["m1"])
         // The next round starts at the first entry not marked.
         _ = try await client.complete(system: "S", messages: [])
@@ -103,7 +121,7 @@ struct QwenChainTests {
     func row34() async throws {
         let clock = ManualClock()
         let lines = Lines()
-        let fallback = QwenFallback(clock: clock, log: { lines.add($0) })
+        let fallback = chainFallback(clock, lines)
         let sender = Sender { _ in (403, quota403) }
         let client = QwenTripPlannerClient(key: { "k" }, send: sender.send, route: threePlanners, fallback: fallback)
         await #expect(throws: TripPlannerModelError.http(403)) { try await client.complete(system: "S", messages: []) }
@@ -120,11 +138,11 @@ struct QwenChainTests {
         #expect(sender.sent.count == 9)
         // A restart is a new process-wide state.
         let restarted = QwenTripPlannerClient(key: { "k" }, send: Sender { _ in (200, planAnswer) }.send, route: threePlanners,
-                                              fallback: QwenFallback(clock: clock))
+                                              fallback: chainFallback(clock, Lines()))
         _ = try await restarted.complete(system: "S", messages: [])
         // Any other error is the job's failure: no move.
         let other = Sender { _ in (500, "{}") }
-        let c500 = QwenTripPlannerClient(key: { "k" }, send: other.send, route: threePlanners, fallback: QwenFallback(clock: clock))
+        let c500 = QwenTripPlannerClient(key: { "k" }, send: other.send, route: threePlanners, fallback: chainFallback(clock, Lines()))
         await #expect(throws: TripPlannerModelError.http(500)) { try await c500.complete(system: "S", messages: []) }
         #expect(other.sent == ["m1", "m2", "m3"])
     }
@@ -138,7 +156,10 @@ struct QwenChainTests {
         let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: sender.send, fallback: fallback)
         _ = try await client.search("q", attempt: 1)
         #expect(sender.sent == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
-        #expect(lines.all == ["qwen fallback job=live from=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rate"])
+        // §5 item 3: the skip line (function, both models, the reason) and the switch the call made; no removal (§7 row 4).
+        #expect(lines.all == ["model skip function=live model=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rateLimited",
+                              "qwen fallback job=live from=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rate"],
+                "\(lines.all)")
         #expect(fallback.usedUpModels().isEmpty && fallback.skipped(.live) == .rateLimit)
         clock.advance(by: .seconds(60))
         #expect(fallback.skipped(.live) == nil)
@@ -147,7 +168,7 @@ struct QwenChainTests {
     @Test("T-046y F-18 §36 item 2: a later entry gets only what is left of the job's time; none left: no call")
     func budgetLeft() async throws {
         let clock = ManualClock()
-        let fallback = QwenFallback(clock: clock)
+        let fallback = chainFallback(clock, Lines())
         let timeouts = Mutex<[NovaDuration?]>([])
         await #expect(throws: URLError.self) { try await fallback.run(threePlanners) { route, timeout in
             timeouts.withLock { $0.append(timeout) }

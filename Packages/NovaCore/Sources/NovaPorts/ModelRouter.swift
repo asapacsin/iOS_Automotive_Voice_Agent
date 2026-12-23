@@ -89,20 +89,17 @@ public struct ModelRemoval: Sendable, Hashable, Codable {
 /// The saved state (§4 item 2: a removal is saved on the device, so it survives an app restart).
 public struct ModelMemory: Sendable, Hashable, Codable {
     public var removed: [String: ModelRemoval]
-    public var probedAt: Date?
     public var probes: [String: Date]
 
-    public init(removed: [String: ModelRemoval] = [:], probedAt: Date? = nil, probes: [String: Date] = [:]) {
+    public init(removed: [String: ModelRemoval] = [:], probes: [String: Date] = [:]) {
         self.removed = removed
-        self.probedAt = probedAt
         self.probes = probes
     }
 
-    private enum CodingKeys: String, CodingKey { case removed, probedAt, probes }
+    private enum CodingKeys: String, CodingKey { case removed, probes }
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         removed = try values.decodeIfPresent([String: ModelRemoval].self, forKey: .removed) ?? [:]
-        probedAt = try values.decodeIfPresent(Date.self, forKey: .probedAt)
         probes = try values.decodeIfPresent([String: Date].self, forKey: .probes) ?? [:]
     }
 }
@@ -133,7 +130,7 @@ public struct ModelState: Sendable, Hashable {
     public let status: ModelStatus
     /// Why it is skipped or removed; nil while working.
     public let reason: ModelFailure?
-    /// When it happened (removed), or when the skip ends (`skipped`).
+    /// When it happened (§5 item 4): the removal, or the moment the model was skipped.
     public let since: Date?
     public let abilities: [ModelAbility]
     public let expires: String?
@@ -162,6 +159,8 @@ public final class ModelRouter: Sendable {
     public static let cooldown = NovaDuration.seconds(60)
     /// §4 item 3: an ability with no model left is re-probed at most this often.
     public static let reprobeEvery = NovaDuration.minutes(60)
+    /// The same window on the wall clock, which is all a restart leaves behind (§4 item 2).
+    public static var reprobeWallSeconds: TimeInterval { Double(reprobeEvery.milliseconds) / 1000 }
 
     /// The list, in order (§1 item 1). Empty in a unit test that injects its own models.
     public let catalog: [ModelSpec]
@@ -224,58 +223,81 @@ public final class ModelRouter: Sendable {
 
     /// §2/§3/§4: the models of `models` to try, in order; empty means none is left.
     ///
-    /// A model the list does not know is treated as working (a test chain, or a model added before its line lands).
-    /// Skipped models go last so a one-model ability still tries (§3's second rule); when everything with the ability
-    /// is removed, all of them are tried once more, at most once an hour (§4 item 3).
+    /// A model that is cooling is **not** offered again (owner 2026-12-24: a model that just failed is not worth a
+    /// second request inside its own skip; the call says what could not be done instead — §5 item 2). `left` and
+    /// `abilitiesAtOneLeft` therefore count the same set the caller walks.
+    /// Only when every model with the ability is **removed** are they offered once more, at most once an hour
+    /// (§4 item 3). This only reads state and spends nothing: `beginProbe` starts the hour when a request goes out.
     public func order(for ability: ModelAbility, within models: [String]) -> [String] {
-        let listed = models.filter { abilities(of: $0).isEmpty || abilities(of: $0).contains(ability) }
+        // §1 item 3 / §6 item 3: a name the list does not know has no ability, so a typo cannot reach a picture call.
+        // A router built without a list (a unit test that injects its own chain) keeps every name it is given.
+        let known = !catalog.isEmpty
+        let listed = models.filter { !known || abilities(of: $0).contains(ability) }
         let at = clock.now
         let date = now()
         return state.withLock { s in
-            let open = listed.filter { s.memory.removed[$0] == nil }
-            if !open.isEmpty {
-                return open.filter { s.cooledUntil[$0].map { at >= $0 } ?? true }
-                    + open.filter { s.cooledUntil[$0].map { at < $0 } ?? false }
+            let ready = listed.filter {
+                s.memory.removed[$0] == nil && !(s.cooledUntil[$0].map { at < $0 } ?? false)
             }
-            guard !listed.isEmpty else { return [] }
+            if !ready.isEmpty { return ready }
+            let gone = listed.filter { s.memory.removed[$0] != nil }
+            guard !gone.isEmpty, gone.count == listed.count else { return [] }
             if let last = s.probes[ability] {
                 guard at - last >= Self.reprobeEvery else { return [] }
-            } else if let last = s.memory.probes[ability.rawValue] ?? s.memory.probedAt {
-                guard date.timeIntervalSince(last) >= 3600 else { return [] }
+            } else if let last = s.memory.probes[ability.rawValue] {
+                guard date.timeIntervalSince(last) >= Self.reprobeWallSeconds else { return [] }
             }
-            s.probes[ability] = at
-            s.memory.probes[ability.rawValue] = date
-            s.store.save(s.memory)
-            s.budget?.clearQuota(models: listed)
-            return listed
+            return gone
         }
     }
 
+    /// §4 item 3: call this when a request on a re-probe chain really goes out. The once-an-hour window starts here,
+    /// not at the read of the list: a call that never left the phone must not cost the hour (§2 item 3).
+    public func beginProbe(_ ability: ModelAbility) {
+        let at = clock.now
+        let date = now()
+        let probed: [String]? = state.withLock { s in
+            let with = models(with: ability)
+            guard !with.isEmpty, with.allSatisfy { s.memory.removed[$0] != nil } else { return nil }
+            s.probes[ability] = at
+            s.memory.probes[ability.rawValue] = date
+            s.store.save(s.memory)
+            return with
+        }
+        // Outside the lock: the budget has its own, and a store callback must not re-enter this one.
+        if let probed { state.withLock { $0.budget }?.clearQuota(models: probed) }
+    }
+
     /// §3/§4: what a reply costs the model. Returns whether this call removed it (the first call to do so, §7 row 10).
-    /// `function` and `next` are only for the record line (§5 item 3).
+    /// §5 item 3: every skip and every removal writes one record line with the function, both model names and the
+    /// reason. Enum words only — never a key and never user text (I-8).
     @discardableResult
     public func report(_ failure: ModelFailure, model: String, function: String, to next: String?) -> Bool {
         let at = clock.now
         let date = now()
-        let fresh: Bool = state.withLock { s in
+        let out: (fresh: Bool, record: String?) = state.withLock { s in
             switch failure.effect {
             case .stop, .retry:
-                return false
+                return (false, nil)
             case .cooldown:
                 s.cooledUntil[model] = at + Self.cooldown
                 s.cooledReasons[model] = ModelRemoval(reason: failure.rawValue, at: date)
-                return false
+                return (false, "model skip function=\(function) model=\(model) to=\(next ?? "none") reason=\(failure.record)")
             case .remove:
                 let was = s.memory.removed[model] != nil
                 if !was { s.memory.removed[model] = ModelRemoval(reason: failure.rawValue, at: date) }
                 s.cooledUntil.removeValue(forKey: model)
+                s.cooledReasons.removeValue(forKey: model)
                 s.store.save(s.memory)
-                // §4/§32: the day's quota breaker is the same news twice. It must not keep a model the router has
-                // already given another chance blocked (§10: one removal record, not two ledgers).
-                return !was
+                // §4/§32 and §10: one removal record, not two ledgers, so a storm of concurrent failures on the same
+                // model marks, logs and reports a fresh removal exactly once (§7 row 10).
+                return (was ? false : true, was ? nil
+                    : "model out function=\(function) model=\(model) to=\(next ?? "none") reason=\(failure.record)")
             }
         }
-        return fresh
+        // Outside the lock: `line` reads it back, and the log sink may call into the router again.
+        if let record = out.record { line(record) }
+        return out.fresh
     }
 
     /// §4 item 3: the model answered, so whatever made it leave is gone.
@@ -318,11 +340,11 @@ public final class ModelRouter: Sendable {
                 s.memory.probes.removeValue(forKey: ability.rawValue)
             }
             if vendor == nil { s.probes.removeAll(); s.memory.probes.removeAll() }
-            s.memory.probedAt = nil
             s.store.save(s.memory)
-            s.budget?.clearQuota(models: Array(names))
             return names.sorted()
         }
+        // Outside the lock: the budget has its own mutex, and a callback from there must not re-enter this one.
+        state.withLock { $0.budget }?.clearQuota(models: names)
         line("models restored vendor=\(vendor ?? "all") count=\(names.count)")
     }
 
@@ -347,19 +369,32 @@ public final class ModelRouter: Sendable {
         }
     }
 
-    /// §5 item 5: an ability down to one model, before the function stops working.
+    /// §5 item 5: an ability that **started with more than one model** and is down to one now — the warning before
+    /// the function stops working. An ability that §1 item 4 and §9 give one model on purpose (event posters) never
+    /// had a second one to lose, so it is not a warning; and a model inside its skip counts as gone, because `order`
+    /// will not offer it either.
     public func abilitiesAtOneLeft() -> [ModelAbility] {
-        state.withLock { s in
+        let at = clock.now
+        return state.withLock { s in
             ModelAbility.allCases.filter { ability in
                 let with = catalog.filter { $0.abilities.contains(ability) && !$0.paid }
-                return !with.isEmpty && with.filter { s.memory.removed[$0.model] == nil }.count == 1
+                guard with.count > 1 else { return false }
+                return with.filter {
+                    s.memory.removed[$0.model] == nil && !(s.cooledUntil[$0.model].map { at < $0 } ?? false)
+                }.count == 1
             }
         }
     }
 
-    /// §7 row 2: a function's own answer count, for the caller that must say what cannot be done (§5 item 2).
+    /// §7 row 2: how many models this ability can answer a call right now, by the same rule `order` offers them, so a
+    /// model inside its skip counts as gone (owner 2026-12-24). A caller that must say what cannot be done reads this.
     public func left(for ability: ModelAbility) -> Int {
-        state.withLock { s in models(with: ability).filter { s.memory.removed[$0] == nil }.count }
+        let at = clock.now
+        return state.withLock { s in
+            models(with: ability).filter {
+                s.memory.removed[$0] == nil && !(s.cooledUntil[$0].map { at < $0 } ?? false)
+            }.count
+        }
     }
 
     private func line(_ text: String) { state.withLock { $0.log }?(text) }
@@ -369,4 +404,12 @@ public final class ModelRouter: Sendable {
 public enum ModelRoutingFailure: Error, Sendable, Equatable {
     case unreadable
     case unavailable(ModelFailure)
+
+    /// §5 item 3: the word the caller's record line uses. An enum word only, never a key or user text (I-8).
+    public var record: String {
+        switch self {
+        case .unreadable: return ModelFailure.unreadable.record
+        case .unavailable(let failure): return failure.record
+        }
+    }
 }

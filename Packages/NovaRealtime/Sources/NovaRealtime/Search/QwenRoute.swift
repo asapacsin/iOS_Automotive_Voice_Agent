@@ -90,7 +90,10 @@ public struct QwenRoute: Sendable, Hashable {
     public static let cooldown = ModelRouter.cooldown
 
     public init(job: Job, chain: [Entry], awaitingEval: [Entry] = [], stream: Bool, budget: NovaDuration? = nil) {
-        precondition(!chain.isEmpty, "a Qwen job needs at least one model")
+        precondition(!chain.isEmpty, "specs/model-routing.md §1: the \(job.rawValue) job has no model in the list")
+        // §1 item 4: every function has at least two models, and §9 names one exception — the posters. A list edit
+        // that leaves any other job with a single model fails here, not as a silent "no events" in the car (12-22).
+        precondition(chain.count > 1 || job == .eventsPoster, "specs/model-routing.md §1 item 4: \(job) is a one-model job")
         self.job = job
         self.chain = chain
         self.entry = chain[0]
@@ -120,8 +123,9 @@ public struct QwenRoute: Sendable, Hashable {
     /// F-18 §40 item 3: the only models any job may call. specs/model-routing.md §1 (T-046zl): the rule stays, and the list is now
     /// `ModelCatalog.table` — one place, with an ability per model.
     public static let allowedModels = ModelCatalog.allowedModels
-    /// F-18 §46 item 1: the poster and venue/hour reader (`QwenOmniReader`), streamed, text out.
-    public static var omniModel: String { models(.picture)[0] }
+    /// F-18 §46 item 1: the poster and venue/hour reader (`QwenOmniReader`), streamed, text out. Read through the
+    /// poster route so a list with no `picture` model fails with §9's name on it, not as an index trap.
+    public static var omniModel: String { eventsPoster.model }
     /// F-18 §40 item 2, now specs/model-routing.md §8/§9: a job's chain is the one list filtered by its ability. No job holds a list.
     static func models(_ ability: ModelAbility) -> [String] { ModelCatalog.models(with: ability) }
     /// §40 item 2: the search jobs' list (`ModelCatalog` filtered by `search`).

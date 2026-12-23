@@ -84,8 +84,12 @@ struct TavilyClientTests {
         let sse = Data("data: {\"choices\":[{\"delta\":{\"content\":\"{\\\"text\\\": \"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"\\\"盛乐\\\"}\"}}]}\n\ndata: [DONE]\n".utf8)
         let sent = Sent([(429, Data()), (200, sse)])
         let waits = Mutex<[Int64]>([])
-        let reader = QwenOmniReader(key: { "k" }, send: sent.send, fallback: QwenFallback(clock: ManualClock()), sleep: { d in waits.withLock { $0.append(d.milliseconds) } })
-        await #expect(throws: WebSearchError.self) { try await reader.picture("data:image/png;base64,AAAA", prompt: "P") }
+        let clock = ManualClock()
+        let reader = QwenOmniReader(key: { "k" }, send: sent.send, fallback: QwenFallback(clock: clock), sleep: { d in waits.withLock { $0.append(d.milliseconds) } })
+        // specs/model-routing.md §3 row 3, §7 row 4 (owner 2026-12-24): posters have one model (§9), so a 429 leaves
+        // nothing to ask — the picture is missing for this event, and the model is not re-asked inside its minute.
+        await #expect(throws: EventReaderUnavailable.self) { try await reader.picture("data:image/png;base64,AAAA", prompt: "P") }
+        clock.advance(by: .seconds(60))
         let text = try await reader.picture("data:image/png;base64,AAAA", prompt: "P")
         #expect(text == #"{"text": "盛乐"}"#)
         #expect(waits.withLock { $0 }.isEmpty)

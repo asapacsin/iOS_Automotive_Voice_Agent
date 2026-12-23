@@ -20,9 +20,11 @@ import NovaPorts
 /// - §4: the state is `ModelRouter` — one removal counts for every function at once, including a call already running
 ///   next to it, and is saved on the device. It comes back on a new key, on "Try all models again", or by the hourly
 ///   re-probe when nothing with the ability is left.
-/// - §5: never a hidden failure — when nothing is left the call throws `BudgetRefused(.quota)`, so the function says it
-///   could not run instead of answering "none found". Every switch and removal writes one record line with the job, the
-///   two model names and the reason (enums and model names only; I-8).
+/// - §5: never a hidden failure — when nothing is left the call throws `BudgetRefused(.quota)` or
+///   `ModelRoutingFailure.unavailable(reason)`, so the function says it could not run and why instead of answering
+///   "none found" or "too slow". It never returns a failed reply as if it were an answer. Every switch and removal
+///   writes one record line with the job, the two model names and the reason (`ModelRouter.report`; enums and model
+///   names only; I-8).
 public final class QwenFallback: Sendable {
     public enum Reason: String, Sendable, Hashable {
         case rateLimit = "rate"
@@ -132,10 +134,11 @@ public final class QwenFallback: Sendable {
         return QuotaError.dashScope(status: status, code: code, message: message)
     }
 
-    /// Why `model` is off the call list now, if it is (§5 item 4).
+    /// Why `model` is off the call list now, if it is (§5 item 4). The stored reason, never a guess: a model removed
+    /// because it is missing must not be shown in 设置 as a used-up quota.
     public func skipped(model: String) -> Reason? {
-        if router.removal(for: model) != nil { return .quota }
-        return router.cooling(model) ? .rateLimit : nil
+        guard let state = router.states().first(where: { $0.model == model }), state.status != .working else { return nil }
+        return state.reason.map { reason(of: $0) }
     }
 
     /// Why the first model of `job` is skipped now, if it is.
@@ -176,16 +179,24 @@ public final class QwenFallback: Sendable {
         let removed = Set(models.filter { router.removal(for: $0) != nil })
         let order = router.order(for: route.job.ability, within: models)
         guard !order.isEmpty else {
-            let why = models.compactMap { router.removal(for: $0) }.compactMap { ModelFailure(rawValue: $0.reason) }.first
-            if let why, why != .quota { throw ModelRoutingFailure.unavailable(why) }
-            throw BudgetRefused(.quota)
+            // §5 item 2: nothing is left to try, and that is a failure with a reason, never "none found". §3's table
+            // says which kind it was: a used-up quota, a model busy for a minute, or a chain this build got wrong.
+            let off = router.states().filter { models.contains($0.model) && $0.status != .working }
+            let why = off.first(where: { $0.status == .removed })?.reason ?? off.first?.reason
+            switch why {
+            case nil: throw ModelRoutingFailure.unavailable(.badRequest)  // §1 item 4: the list is not in this build
+            case .quota: throw BudgetRefused(.quota)                      // §3 row 1: the chain is used up
+            case .some(let failure): throw ModelRoutingFailure.unavailable(failure)
+            }
         }
         let probing = removed.intersection(order)
         let byModel = Dictionary(uniqueKeysWithValues: route.chain.map { ($0.model, $0) })
         var last: (status: Int, body: Data)?
         var lastFailure: ModelFailure?
         var moved: (from: String, reason: Reason)?
-        for model in order {
+        for (index, model) in order.enumerated() {
+            // §5 item 3: the record names the model this call moves on to, so a log shows both ends of a switch.
+            let next = index + 1 < order.count ? order[index + 1] : nil
             try Task.checkCancellation()
             guard let entry = byModel[model] else { continue }
             // A removal by another running function applies before this attempt, too.
@@ -198,11 +209,16 @@ public final class QwenFallback: Sendable {
                 timeout = remaining
             }
             if let moved { line("qwen fallback job=\(route.job.rawValue) from=\(moved.from) to=\(entry.model) reason=\(moved.reason.rawValue)") }
+            // §4 item 3: a re-probe's once-an-hour window starts when its request really goes out.
+            if probing.contains(model) { router.beginProbe(route.job.ability) }
             switch ask(r, request) {
             case .allow: break
             case .refuse(.quota):
-                let fresh = router.report(.quota, model: model, function: route.job.rawValue, to: nil)
-                if fresh { line("qwen exhausted model=\(model) reason=quota") }
+                // §5 item 3: `report` writes the record line (function, both models, the reason); F-18 §36's shorter
+                // line stays for the diagnostics that already read it, once per removal (§7 row 10).
+                if router.report(.quota, model: model, function: route.job.rawValue, to: next) {
+                    line("qwen exhausted model=\(model) reason=quota")
+                }
                 lastFailure = .quota
                 moved = (model, .quota)
                 continue
@@ -215,18 +231,21 @@ public final class QwenFallback: Sendable {
                 if error is CancellationError || Task.isCancelled || (error as? URLError)?.code == .cancelled { throw CancellationError() }
                 let failure = ModelFailure.transport(error)
                 if failure.effect == .stop { throw error }
-                router.report(failure, model: model, function: route.job.rawValue, to: nil)
+                router.report(failure, model: model, function: route.job.rawValue, to: next)
                 lastFailure = failure
                 moved = (model, reason(of: failure))
                 continue
             }
             if let total = callBudget, clock.now - started >= total { throw URLError(.timedOut) }
-            if result.status == 200, !acceptable(result.status, result.body) {
-                lastFailure = .unreadable
-                moved = (model, .unreadable)
-                continue
-            }
+            // §3 note 1: the error code and the vendor's published message decide first. A vendor error carried in an
+            // HTTP 200 body is that row of the table, not an unreadable answer; only a reply the table calls clean
+            // is then judged for readability (§6 item 4: the same check for every model).
             guard let why = Self.reason(status: result.status, body: result.body) else {
+                if !acceptable(result.status, result.body) {
+                    lastFailure = .unreadable
+                    moved = (model, .unreadable)
+                    continue
+                }
                 router.confirm(model)
                 return result
             }
@@ -234,8 +253,9 @@ public final class QwenFallback: Sendable {
                 line("qwen stop job=\(route.job.rawValue) model=\(model) reason=\(why.rawValue)")
                 return result
             }
-            let fresh = router.report(why.failure, model: model, function: route.job.rawValue, to: nil)
-            if fresh { line("qwen exhausted model=\(model) reason=\(why.failure.record)") }
+            if router.report(why.failure, model: model, function: route.job.rawValue, to: next) {
+                line("qwen exhausted model=\(model) reason=\(why.failure.record)")
+            }
             last = result
             lastFailure = why.failure
             moved = (model, why)
@@ -247,7 +267,9 @@ public final class QwenFallback: Sendable {
         }
         if let last { return last }
         if lastFailure == .quota { throw BudgetRefused(.quota) }
-        throw URLError(.timedOut)
+        // Nothing answered and nothing was removed: another running call took every model of this chain out from
+        // under it (§4 item 1). That is "no model left", never "too slow" (§5 item 2).
+        throw ModelRoutingFailure.unavailable(lastFailure ?? .serverError)
     }
 
     private func reason(of failure: ModelFailure) -> Reason {

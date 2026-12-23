@@ -104,7 +104,7 @@ struct QwenFallbackTests {
         #expect(fallback.skipped(model: "deepseek-v4.1-flash") == .quota)
     }
 
-    @Test("T-040x F-15b row 156: live 429 before any answer: one backup request, same body except model; answer used; backup first within 60 s")
+    @Test("T-040x F-15b row 156, specs/model-routing.md §7 row 4: live 429 before any answer: one backup request, same body except model; the skipped model is not asked again for 60 s (owner 2026-12-24)")
     func row156() async throws {
         let (fake, fallback, clock, lines) = rig([(100, .http(429, throttled)), (200, .http(200, liveAnswer))])
         let client = QwenWebSearchClient(pack: .zh, key: { "k" }, send: fake.send, fallback: fallback)
@@ -113,7 +113,10 @@ struct QwenFallbackTests {
         #expect(fake.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017"])
         let sent = fake.sent.withLock { $0 }
         #expect(dropModel(sent[0].body) == dropModel(sent[1].body))
-        #expect(lines.all == ["qwen fallback job=live from=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rate"])
+        // §5 item 3: the skip line names the function and both models; F-18 §36's switch line follows it.
+        #expect(lines.all == ["model skip function=live model=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rateLimited",
+                              "qwen fallback job=live from=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rate"],
+                "\(lines.all)")
         #expect(fallback.skipped(.live) == .rateLimit)
 
         clock.advance(by: .seconds(59))
@@ -159,10 +162,15 @@ struct QwenFallbackTests {
         let (twice, fallback2, _, lines2) = rig([(10, .http(429, throttled))])
         let live = QwenWebSearchClient(pack: .zh, key: { "k" }, send: twice.send, fallback: fallback2)
         await #expect(throws: WebSearchError.http(429, code: "Throttling.RateQuota")) { try await live.search("q", attempt: 1) }
-        // F-18 §36 item 2 with §40: each entry at most once; the last 429 stands.
+        // F-18 §36 item 2 with §40: each entry at most once; the last 429 stands (the reply the chain ends on).
         #expect(twice.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "qwen4-max"])
-        #expect(lines2.all == ["qwen fallback job=live from=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rate",
-                               "qwen fallback job=live from=deepseek-v4.1-flash-1017 to=qwen4-max reason=rate"])
+        // §5 item 3: every switch writes the record line and the switch line, naming the model it moved to.
+        #expect(lines2.all == [
+            "model skip function=live model=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rateLimited",
+            "qwen fallback job=live from=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rate",
+            "model skip function=live model=deepseek-v4.1-flash-1017 to=qwen4-max reason=rateLimited",
+            "qwen fallback job=live from=deepseek-v4.1-flash-1017 to=qwen4-max reason=rate",
+            "model skip function=live model=qwen4-max to=none reason=rateLimited"], "\(lines2.all)")
 
         // ground (F-18 §40, §41): every entry with the web_search tool; the last 429 falls back to the model's places (failed).
         let (g, fallback3, _, lines3) = rig([(10, .http(429, throttled))])
@@ -172,7 +180,11 @@ struct QwenFallbackTests {
         await #expect(throws: TripGroundError.failed) { try await grounder.ground(request) }
         #expect(g.models == ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "qwen4-max"])
         #expect(g.sent.withLock { $0.map(\.strategy) } == ["web_search", "web_search", "web_search"])
-        #expect(lines3.all.count == 2 && lines3.all.first == "qwen fallback job=ground from=deepseek-v4.1-flash to=deepseek-v4.1-flash-1017 reason=rate")
+        // Two switches, each with its record line and its switch line, plus the last model's skip (§5 item 3).
+        #expect(lines3.all.count == 5
+                    && lines3.all.contains("qwen fallback job=ground from=deepseek-v4.1-flash-1017 to=qwen4-max reason=rate")
+                    && lines3.all.contains("model skip function=ground model=qwen4-max to=none reason=rateLimited"),
+                "\(lines3.all)")
     }
 
     @Test("T-046zc F-18 §40 with F-15b row 260: picker 429 at 2.0 s: the next model gets only the 0.5 s left of the 2.5 s")

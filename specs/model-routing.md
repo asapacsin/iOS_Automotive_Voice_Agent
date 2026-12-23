@@ -1,6 +1,8 @@
 # Model routing: one list, drop what fails
 
-Owner request 2026-12-22. **Status: spec only, not built.**
+Owner request 2026-12-22. **Status: built (T-046zl, 2026-12-24).** §7's rows run as `ModelRouterTests` (NovaCore, the engine alone) and
+`ModelRoutingJobsTests` / `QwenFallbackTests` / `QwenChainTests` (NovaRealtime, every §9 function with fake replies); they compile and run
+on Linux CI only (`swift:6.1.2-noble`). §10's phone row stays NOT_VERIFIED until a device run.
 
 Applies to every function that calls an AI model over the network and could use more than one model. Part A is general
 and can be copied to another project. Part B is NovaDrive's list and what changes in its code.
@@ -46,10 +48,16 @@ event was thrown away. Two other models with quota left were already used elsewh
 | The phone has no internet | **No** | No, tell the user |
 | Our request is wrong (400) | **No**, it is our bug | No, log it |
 
-Two rules about the table:
+Three rules about the table:
 
 - Decide from the error code first, then from the vendor's published message. An unknown error is treated as a server error.
-- When models are skipped for 60 seconds and no other is left, try the skipped ones instead of giving up.
+- "Try next model" always means a **different** model. A model that failed in a call is not asked again inside that call (§2 item 3),
+  and it is not offered to the next call until its skip or removal ends (owner 2026-12-24: *"probably this is go to warning and
+  terminate the process, this make no sense to try a failed model"*). This replaces the first draft's "when models are skipped for
+  60 seconds and no other is left, try the skipped ones instead of giving up" — a call with nothing left to try is the failure of
+  §5 item 2, not a second request to the model that just answered 429.
+- Rows 3 to 5 skip for 60 seconds and then come back on their own; rows 1 and 2 stay off the list until §4 brings them back, and
+  §4's hourly re-probe is the only thing that tries a *removed* model before that.
 
 ## 4. Removed models
 
@@ -67,7 +75,11 @@ Two rules about the table:
 1. "The check failed" and "the answer is no" are different results. A function must never report the first as the second.
 2. When no model is left, she says what cannot be done and why, for example: "I can't search events now. The free
    models are used up." She never says there are no events.
-3. Every switch and removal writes one log line with the function, both model names and the reason. No keys and no user text.
+3. Every switch and removal writes one log line with the function, both model names and the reason. No keys and no user text. The
+   line is `model out function=… model=… to=… reason=…` for a removal, `model skip function=… model=… to=… reason=…` for a
+   60-second skip, and `model back model=…` when an answer clears one; `reason` is one of §3's outcome words (`quota`,
+   `modelMissing`, `rateLimited`, `serverError`, `tooSlow`, …) and `to` is the model the call moves to, or `none`. A model removed
+   once is logged once, even under a storm of concurrent failures (§7 row 10).
 4. **Settings shows the list**: each model as working, skipped or removed, with the reason and date.
 5. When only one model is left for an ability, Settings shows a warning, before the function stops working.
 
@@ -86,7 +98,7 @@ Two rules about the table:
 | 1 | First model's quota is used up | Second model answers; the user sees a normal result |
 | 2 | Next call, from a different function | The removed model is not called |
 | 3 | App restarts | The removed model is still not called |
-| 4 | First model gives 429, 5xx or is too slow | Second answers; the first is used again after 60 seconds |
+| 4 | First model gives 429, 5xx or is too slow | A different model answers; the first is not tried again in that call, and is offered to a later call once its 60 seconds pass |
 | 5 | First model gives an unreadable answer | Second answers; the first stays on the list |
 | 6 | Wrong key, no internet, or a 400 | One request only; nothing is removed |
 | 7 | All models used up | The user hears that it failed and why, never "none found" |

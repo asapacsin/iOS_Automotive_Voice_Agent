@@ -259,6 +259,10 @@ public struct QwenOmniReader: EventReader {
             return Self.text(body)
         } catch let failure as BudgetRefused where failure.reason == .quota {
             throw EventReaderUnavailable()
+        } catch is ModelRoutingFailure {
+            // §5 item 2: no model is left to read the picture with. The event is dropped, not listed as "no picture",
+            // and the reader is marked unavailable for this run instead of asking every model again (§4 item 1).
+            throw EventReaderUnavailable()
         }
     }
 
