@@ -1898,17 +1898,7 @@ final class AgentRuntime {
         // F-15b (T-040i): the app's one trip list, next to the navigation controller; it outlives voice sessions.
         // F-15b §14 (T-040l): the plan and the saved plans live in Application Support/trip/.
         // F-15b §4 item 6: Qwen picks among 高德's results with the search model's key; no key → 高德's first result.
-        // F-15b §50 item 10 (T-040x): the `qwen fallback` line (route, models, reason, ok, ms only; I-8) to the log.
-        QwenFallback.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
-        // F-18 §32 (T-046u): the day counter survives restarts (UserDefaults); `paid` lines carry counts only (I-8).
-        CallBudget.shared.setStore(DefaultsBudgetStore())
-        CallBudget.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
-        QwenFallback.shared.setBudget(.shared)
-        // specs/model-routing.md §4 item 2, §5 items 3-4 (T-046zl): the one model list's state — removals saved on the
-        // device, the same breaker the budget keeps, and the switch/removal lines (job, models, reason; no keys, I-8).
-        ModelCatalog.shared.setStore(DefaultsModelStore())
-        ModelCatalog.shared.setBudget(.shared)
-        ModelCatalog.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
+        // T-046zl: app launch attached the shared router, budget stores and diagnostic sinks.
         let picker = QwenPlacePicker(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })
         // §52 item 11 (T-040zd): `photon try=` lines (try number, reason, ms; no place text, I-8) to the log and record.
         let photon = PhotonPlaceSearch(language: language, log: tripLine)
