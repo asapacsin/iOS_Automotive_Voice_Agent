@@ -168,7 +168,8 @@ struct ModelRouterTests {
 
     @Test("T-046zl §7 row 9 (§4 item 3): a new key for one vendor brings only that vendor's models; resetall brings every one")
     func row9Reset() {
-        let (r, lines) = rig()
+        let lines = Lines()
+        let (r, _) = rig(DataStore(), lines)
         #expect(r.report(.quota, model: "a", function: "planner", to: "b") == true)
         #expect(r.report(.quota, model: "d", function: "poster", to: nil) == true)
         #expect(r.report(.serverError, model: "b", function: "live", to: nil) == false)
