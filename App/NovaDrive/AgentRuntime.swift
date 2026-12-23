@@ -1904,6 +1904,11 @@ final class AgentRuntime {
         CallBudget.shared.setStore(DefaultsBudgetStore())
         CallBudget.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
         QwenFallback.shared.setBudget(.shared)
+        // specs/model-routing.md §4 item 2, §5 items 3-4 (T-046zl): the one model list's state — removals saved on the
+        // device, the same breaker the budget keeps, and the switch/removal lines (job, models, reason; no keys, I-8).
+        ModelCatalog.shared.setStore(DefaultsModelStore())
+        ModelCatalog.shared.setBudget(.shared)
+        ModelCatalog.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
         let picker = QwenPlacePicker(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })
         // §52 item 11 (T-040zd): `photon try=` lines (try number, reason, ms; no place text, I-8) to the log and record.
         let photon = PhotonPlaceSearch(language: language, log: tripLine)

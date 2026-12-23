@@ -207,9 +207,33 @@ public final class CallBudget: Sendable {
         emit(line)
     }
 
+    /// F-19 §4 (T-046zl): `ModelRouter` is the record that decides whether a model is called. When it brings a model
+    /// back — a new key, "Try all models again", or an hourly re-probe — this day's breaker must not keep it closed,
+    /// or a second ledger would block a restored model. The ordinary caps and the repeat limit are untouched.
+    /// `models == nil` clears every model.
+    public func clearQuota(models: [String]?) {
+        let today = Self.date(now(), zone())
+        let line: String? = state.withLock { s in
+            var day = Self.today(&s, today)
+            let before = day.quotaModels
+            let names = models.map(Set.init) ?? []
+            day.quotaModels = models == nil ? [] : before.filter { !names.contains($0) }
+            guard day.quotaModels != before else { return nil }
+            s.day = day
+            s.store.save(day)
+            return "paid quota breaker cleared models=\(day.quotaModels.count)"
+        }
+        if let line { emit(line) }
+    }
+
+    /// §32 item 3: the models today's breaker holds (设置 diagnostics).
+    public func quotaModels() -> [String] {
+        let today = Self.date(now(), zone())
+        return state.withLock { Self.today(&$0, today).quotaModels }
+    }
+
     /// Today's counter; a stored counter of another date starts over (local midnight).
-    private static func today(_ s: inout State, _ date: String) -> BudgetDay {
-        if let d = s.day, d.date == date { return d }
+    private static func today(_ s: inout State, _ date: String) -> BudgetDay {        if let d = s.day, d.date == date { return d }
         if let d = s.store.load(), d.date == date { s.day = d; return d }
         let d = BudgetDay(date: date)
         s.day = d

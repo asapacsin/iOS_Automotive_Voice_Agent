@@ -6,61 +6,109 @@ import Synchronization
 import NovaKit
 import NovaPorts
 
-/// F-15b §50 item 10 (T-040x), F-18 §36 (T-046y, owner 2026-11-24): a job's ordered model list (`QwenRoute.chain`)
-/// when a model's budget is used up. Model Studio counts free quota and rate limits per model for the whole account,
-/// so another model (not another key) gives more room; gateways do the same (LiteLLM fallbacks and cooldowns).
-/// - Moves only for an HTTP 429, a 403 whose error `code` contains `Quota`, or a published quota code (F-18 §32
-///   item 3, `QuotaError.dashScope`). Bodies are read whole and a non-200 status carries no answer, so a move never
-///   follows a streamed answer (a 200 with an error chunk never moves). Any other error is the job's failure.
-/// - Each entry at most once per call, in list order; later entries get only what is left of `QwenRoute.budget`.
-/// - §36 item 3: a quota answer marks the model used up for 24 h (`QwenRoute.usedUpFor`) or until the app restarts;
-///   marked models are not called. A 429 skips the model for `QwenRoute.cooldown` (60 s): cooled entries go after the
-///   others, so a one-model job still tries again. Every entry marked: the call fails at once with no request.
-/// - Record: `qwen fallback job=<job> from=<model> to=<model> reason=quota|rate`, and `qwen exhausted model=<model>`
-///   once when a model is marked (I-8: enums and model names only).
+/// F-15b §50 item 10 (T-040x), F-18 §36 (T-046y), and now **specs/model-routing.md §2–§5 (T-046zl)**: runs one request
+/// over the models that have the job's ability, in the one list's order. Model Studio counts free quota and rate limits
+/// per model for the whole account, so another model (not another key) gives more room; gateways do the same (LiteLLM
+/// fallbacks and cooldowns).
+///
+/// - §1: the chain a route carries is `ModelCatalog.table` filtered by `QwenRoute.Job.ability`; this class holds no list.
+/// - §2: each model is tried at most once per call, all tries inside the function's one deadline (`QwenRoute.budget`),
+///   and the first good answer ends the call.
+/// - §3: the outcome comes from `ModelFailure` — quota, a missing model, or a model this key may not use **removes** it;
+///   a 429, a 5xx or a slow answer skips it for 60 s; an empty or unreadable answer only moves on; a wrong key, no
+///   internet or our own bad 400 stops the call at once with one request sent.
+/// - §4: the state is `ModelRouter` — one removal counts for every function at once, including a call already running
+///   next to it, and is saved on the device. It comes back on a new key, on "Try all models again", or by the hourly
+///   re-probe when nothing with the ability is left.
+/// - §5: never a hidden failure — when nothing is left the call throws `BudgetRefused(.quota)`, so the function says it
+///   could not run instead of answering "none found". Every switch and removal writes one record line with the job, the
+///   two model names and the reason (enums and model names only; I-8).
 public final class QwenFallback: Sendable {
     public enum Reason: String, Sendable, Hashable {
         case rateLimit = "rate"
         case quota
+        case server
+        case slow
+        case missing
+        case denied
+        case unreadable
+        case key
+        case offline
+        case request
+
+        /// §3: does this outcome move to the next model, and does it take the model off the list.
+        var failure: ModelFailure {
+            switch self {
+            case .quota: return .quota
+            case .rateLimit: return .rateLimited
+            case .server: return .serverError
+            case .slow: return .tooSlow
+            case .missing: return .modelMissing
+            case .denied: return .modelDenied
+            case .unreadable: return .unreadable
+            case .key: return .keyMissing
+            case .offline: return .offline
+            case .request: return .badRequest
+            }
+        }
     }
 
-    /// One process-wide state, so every client sees the same marks (all keys share the model's limits).
-    /// F-18 §32: the app attaches `CallBudget.shared` at start (`setBudget`); tests that use it get none.
-    public static let shared = QwenFallback()
-
+    /// The state every function shares (`ModelCatalog.shared` in the app). A restart reads the saved removals back.
+    private let router: ModelRouter
+    private let clock: any NovaClock
     private struct State {
-        var cooledUntil: [String: NovaInstant] = [:]
-        var usedUpUntil: [String: NovaInstant] = [:]
         var log: (@Sendable (String) -> Void)?
         var budget: CallBudget?
     }
 
-    private let clock: any NovaClock
     private let state: Mutex<State>
-    /// F-18 §32 (T-046u): asked before every attempt; nil only in tests that do not test the budget.
-    private var budget: CallBudget? { state.withLock { $0.budget } }
 
-    public init(clock: any NovaClock = SystemClock(), budget: CallBudget? = nil, log: (@Sendable (String) -> Void)? = nil) {
-        self.clock = clock
-        state = Mutex(State(log: log, budget: budget))
+    /// One process-wide state, so every client sees the same removals (all keys share the model's limits): §4 item 1.
+    /// F-18 §32: the app attaches `CallBudget.shared` at start (`setBudget`); tests that use it get none.
+    public static let shared = QwenFallback(router: ModelCatalog.shared)
+
+    /// A fallback with its own state (tests, and any caller that wants a record that does not touch the app's).
+    public convenience init(clock: any NovaClock = SystemClock(), budget: CallBudget? = nil,
+                            log: (@Sendable (String) -> Void)? = nil) {
+        self.init(router: ModelRouter(catalog: ModelCatalog.table, clock: clock, budget: budget), clock: clock, budget: budget, log: log)
     }
 
-    public func setBudget(_ budget: CallBudget) { state.withLock { $0.budget = budget } }
+    /// `router` carries the list and the saved state; a test builds its own (`ModelRouter(catalog:clock:store:)`).
+    public init(router: ModelRouter, clock: any NovaClock = SystemClock(), budget: CallBudget? = nil,
+                log: (@Sendable (String) -> Void)? = nil) {
+        self.router = router
+        self.clock = clock
+        state = Mutex(State(log: log, budget: budget))
+        if let budget { router.setBudget(budget) }
+        if let log { router.setLog(log) }
+    }
+
+    public func setBudget(_ budget: CallBudget) {
+        state.withLock { $0.budget = budget }
+        router.setBudget(budget)
+    }
 
     /// The app's log sink for the fallback lines.
     public func setLog(_ log: @escaping @Sendable (String) -> Void) {
         state.withLock { $0.log = log }
+        router.setLog(log)
     }
 
-    /// Only a 429, or a 403 whose error code contains `Quota`. Anything else (401, `InvalidApiKey`, 5xx): nil.
+    /// §3 row 1–2: a used-up quota or an unusable model removes the model; §3 row 3–5 only skips it.
     public static func reason(status: Int, body: Data) -> Reason? {
-        // F-18 §32 item 3: the published quota codes (a 429 among them) are quota, not a rate limit.
-        if quotaError(status: status, body: body) { return .quota }
-        if status == 429 { return .rateLimit }
-        if status == 403, let code = QwenWebSearchClient.errorCode(body), code.contains("Quota") { return .quota }
-        // F-18 §47 item 5 (T-046zj): the Responses API's 403 `PERMISSION_DENIED` 「Free quota exhausted…」.
-        if status == 403, errorMessage(body)?.hasPrefix(freeQuotaMessage) == true { return .quota }
-        return nil
+        guard let failure = ModelFailure.dashScope(status: status, body: body) else { return nil }
+        switch failure {
+        case .quota: return .quota
+        case .rateLimited: return .rateLimit
+        case .serverError: return .server
+        case .tooSlow: return .slow
+        case .modelMissing: return .missing
+        case .modelDenied: return .denied
+        case .unreadable: return .unreadable
+        case .keyMissing: return .key
+        case .offline: return .offline
+        case .badRequest: return .request
+        }
     }
 
     /// §47 item 5: the start of the Responses API's message when the free quota is used up.
@@ -76,25 +124,6 @@ public final class QwenFallback: Sendable {
         return nil
     }
 
-    /// Why `model` is skipped now, if it is.
-    public func skipped(model: String) -> Reason? {
-        let now = clock.now
-        return state.withLock { s in
-            if let until = s.usedUpUntil[model], now < until { return .quota }
-            if let until = s.cooledUntil[model], now < until { return .rateLimit }
-            return nil
-        }
-    }
-
-    /// Why the first model of `job` is skipped now, if it is.
-    public func skipped(_ job: QwenRoute.Job) -> Reason? { skipped(model: QwenRoute.route(job).model) }
-
-    /// §36 item 4: the models marked used up now, for the 设置 page's diagnostics.
-    public func usedUpModels() -> [String] {
-        let now = clock.now
-        return state.withLock { s in s.usedUpUntil.filter { now < $0.value }.map(\.key).sorted() }
-    }
-
     /// F-18 §32 item 3: a DashScope reply that says the quota is used up (`QuotaError.dashScope`).
     public static func quotaError(status: Int, body: Data) -> Bool {
         let objects = QwenWebSearchClient.objects(body)
@@ -103,69 +132,136 @@ public final class QwenFallback: Sendable {
         return QuotaError.dashScope(status: status, code: code, message: message)
     }
 
-    public typealias Attempt = (_ route: QwenRoute, _ timeout: NovaDuration?) async throws -> (status: Int, body: Data)
+    /// Why `model` is off the call list now, if it is (§5 item 4).
+    public func skipped(model: String) -> Reason? {
+        if router.removal(for: model) != nil { return .quota }
+        return router.cooling(model) ? .rateLimit : nil
+    }
 
-    /// Runs one request over `route.chain` per the rules above. `attempt` builds and sends the body for the route it
+    /// Why the first model of `job` is skipped now, if it is.
+    public func skipped(_ job: QwenRoute.Job) -> Reason? { skipped(model: QwenRoute.route(job).model) }
+
+    /// §36 item 4 / §5 item 4: every model's state for the 设置 page.
+    public func states() -> [ModelState] { router.states() }
+
+    /// §5 item 5: the abilities down to one model.
+    public func abilitiesAtOneLeft() -> [ModelAbility] { router.abilitiesAtOneLeft() }
+
+    /// §4 item 3: the owner saved a new key for that vendor.
+    public func newKey(vendor: String) { router.newKey(vendor: vendor) }
+
+    /// §4 item 3: "Try all models again".
+    public func restoreAll() { router.restoreAll() }
+
+    /// The models removed now, for the 设置 page's diagnostics.
+    public func usedUpModels() -> [String] {
+        router.states().filter { $0.status == .removed }.map(\.model).sorted()
+    }
+
+    public typealias Attempt = (_ route: QwenRoute, _ timeout: NovaDuration?) async throws -> (status: Int, body: Data)
+    /// §3 row 6 / §6 item 4: is a 200 answer one this function can use. Same code for every model.
+    public typealias Acceptable = (_ status: Int, _ body: Data) -> Bool
+
+    /// A 200 that is not readable is `unreadable`; anything else is judged by the vendor's reply.
+    public static func ok200(_ status: Int, _ body: Data) -> Bool { status == 200 }
+
+    /// Runs one request over the list per the rules above. `attempt` builds and sends the body for the route it
     /// is given (`route.entry` is the model to send); `timeout` is the remaining budget for a later entry (nil: the
     /// caller's own). `request` is the request's content for the §32 repeat key; never logged.
-    public func run(_ route: QwenRoute, request: String = "", _ attempt: Attempt) async throws -> (status: Int, body: Data) {
+    public func run(_ route: QwenRoute, request: String = "", acceptable: @escaping Acceptable = QwenFallback.ok200,
+                    _ attempt: Attempt) async throws -> (status: Int, body: Data) {
         let started = clock.now
-        let open = route.chain.filter { skipped(model: $0.model) != .quota }
-        let order = open.filter { skipped(model: $0.model) == nil } + open.filter { skipped(model: $0.model) == .rateLimit }
-        guard !order.isEmpty else { throw BudgetRefused(.quota) }
+        let models = route.chain.map(\.model)
+        let removed = Set(models.filter { router.removal(for: $0) != nil })
+        let order = router.order(for: route.job.ability, within: models)
+        guard !order.isEmpty else {
+            let why = models.compactMap { router.removal(for: $0) }.compactMap { ModelFailure(rawValue: $0.reason) }.first
+            if let why, why != .quota { throw ModelRoutingFailure.unavailable(why) }
+            throw BudgetRefused(.quota)
+        }
+        let probing = removed.intersection(order)
+        let byModel = Dictionary(uniqueKeysWithValues: route.chain.map { ($0.model, $0) })
         var last: (status: Int, body: Data)?
+        var lastFailure: ModelFailure?
         var moved: (from: String, reason: Reason)?
-        // F-18 §47 item 4 (T-046zj): every model of the chain answered "used up" in this call: the chain is used up.
-        var allQuota = true
-        var tried = 0
-        for (n, entry) in order.enumerated() {
+        for model in order {
+            try Task.checkCancellation()
+            guard let entry = byModel[model] else { continue }
+            // A removal by another running function applies before this attempt, too.
+            if router.removal(for: model) != nil && !probing.contains(model) { continue }
             let r = route.on(entry)
             var timeout: NovaDuration?
-            if n > 0, let total = route.budget {
-                let left = total - (clock.now - started)
-                if left <= .zero { break }
-                timeout = left
+            if let total = route.budget {
+                let remaining = total - (clock.now - started)
+                guard remaining > .zero else { throw URLError(.timedOut) }
+                timeout = remaining
             }
             if let moved { line("qwen fallback job=\(route.job.rawValue) from=\(moved.from) to=\(entry.model) reason=\(moved.reason.rawValue)") }
             switch ask(r, request) {
             case .allow: break
             case .refuse(.quota):
-                // §32 item 3: the budget's breaker says the model is used up today; the next entry is tried.
-                // T-046zj: the skip counts as a "used up" answer, so a chain used up partly by the breaker, partly by
-                // replies, still throws BudgetRefused(.quota).
-                moved = (entry.model, .quota)
-                tried += 1
+                let fresh = router.report(.quota, model: model, function: route.job.rawValue, to: nil)
+                if fresh { line("qwen exhausted model=\(model) reason=quota") }
+                lastFailure = .quota
+                moved = (model, .quota)
                 continue
             case .refuse(let why): throw BudgetRefused(why)
             }
-            let result = try await counted(r, timeout, attempt)
-            tried += 1
-            guard let why = Self.reason(status: result.status, body: result.body) else { return result }
-            if why != .quota { allQuota = false }
-            mark(entry.model, why)
+            let result: (status: Int, body: Data)
+            do {
+                result = try await counted(r, timeout, attempt)
+            } catch {
+                if error is CancellationError || Task.isCancelled || (error as? URLError)?.code == .cancelled { throw CancellationError() }
+                let failure = ModelFailure.transport(error)
+                if failure.effect == .stop { throw error }
+                router.report(failure, model: model, function: route.job.rawValue, to: nil)
+                lastFailure = failure
+                moved = (model, reason(of: failure))
+                continue
+            }
+            if let total = route.budget, clock.now - started >= total { throw URLError(.timedOut) }
+            if result.status == 200, !acceptable(result.status, result.body) {
+                lastFailure = .unreadable
+                moved = (model, .unreadable)
+                continue
+            }
+            guard let why = Self.reason(status: result.status, body: result.body) else {
+                router.confirm(model)
+                return result
+            }
+            if why.failure.effect == .stop {
+                line("qwen stop job=\(route.job.rawValue) model=\(model) reason=\(why.rawValue)")
+                return result
+            }
+            let fresh = router.report(why.failure, model: model, function: route.job.rawValue, to: nil)
+            if fresh { line("qwen exhausted model=\(model) reason=\(why.failure.record)") }
             last = result
-            moved = (entry.model, why)
+            lastFailure = why.failure
+            moved = (model, why)
         }
-        if tried == order.count, allQuota, last != nil { throw BudgetRefused(.quota) }
+        if lastFailure == .unreadable { throw ModelRoutingFailure.unreadable }
+        if models.allSatisfy({ router.removal(for: $0) != nil }) {
+            if let lastFailure, lastFailure != .quota { throw ModelRoutingFailure.unavailable(lastFailure) }
+            throw BudgetRefused(.quota)
+        }
         if let last { return last }
-        if moved?.reason == .quota { throw BudgetRefused(.quota) }
+        if lastFailure == .quota { throw BudgetRefused(.quota) }
         throw URLError(.timedOut)
     }
 
-    private func mark(_ model: String, _ why: Reason) {
-        let now = clock.now
-        let fresh: Bool = state.withLock { s in
-            switch why {
-            case .rateLimit:
-                s.cooledUntil[model] = now + QwenRoute.cooldown
-                return false
-            case .quota:
-                let was = s.usedUpUntil[model].map { now < $0 } ?? false
-                s.usedUpUntil[model] = now + QwenRoute.usedUpFor
-                return !was
-            }
+    private func reason(of failure: ModelFailure) -> Reason {
+        switch failure {
+        case .quota: return .quota
+        case .rateLimited: return .rateLimit
+        case .serverError: return .server
+        case .tooSlow: return .slow
+        case .modelMissing: return .missing
+        case .modelDenied: return .denied
+        case .unreadable: return .unreadable
+        case .keyMissing: return .key
+        case .offline: return .offline
+        case .badRequest: return .request
         }
-        if fresh { line("qwen exhausted model=\(model)") }
     }
 
     private func ask(_ route: QwenRoute, _ request: String) -> BudgetDecision {
@@ -187,6 +283,8 @@ public final class QwenFallback: Sendable {
             throw error
         }
     }
+
+    private var budget: CallBudget? { state.withLock { $0.budget } }
 
     private func line(_ text: String) {
         state.withLock { $0.log }?(text)
