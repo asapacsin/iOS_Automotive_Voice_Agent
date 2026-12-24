@@ -49,6 +49,8 @@ missing, fix this file in the same session (commit it) so the next session does 
   Name it `NovaDrive-<short sha>.ipa` (ASCII path, xtool needs it).
 
 ## 2. Install as an update (never delete and reinstall)
+- **On a PC without WSL (this one, 2026-12-24):** skip xtool entirely — the Sideloadly *update* flow below is the
+  install. It is an OWNER action (GUI only, no CLI; the Apple ID is already saved in the entry).
 - Copy the IPA to `D:\ndipa\` on the PC, then on the PC:
   `python scripts\device\phone_check.py --ipa D:\ndipa\NovaDrive-<sha>.ipa --out D:\ndipa\check-<sha>`
   It runs `xtool install` in WSL (same bundle id `XTL-Y6YT9YM42U.com.asapacsin.novadrive`, so the app's data and
@@ -61,13 +63,13 @@ missing, fix this file in the same session (commit it) so the next session does 
   `NovaDrive-unsigned.ipa` is installed as-is; xtool signs it.
 - xtool can take 20+ minutes; run it in the background and wait on its output.
 
-- **Sideloadly overwrites the install.** Found 2026-11-22: `sideloadlydaemon.exe` (starts with Windows) keeps a
-  stored IPA per installation entry and at its refresh (`refresh_at_hours` in `installations`, 96 h) re-installs
-  that IPA over anything newer. As of 2026-12-24 the "Nova Drive" entry holds `NovaDrive-bc932a1.ipa` installed
-  12-22 16:50 (+08:00), clobber time ~12-26 16:50. Before an install and before the owner tests, check
-  `Get-Process sideloadlydaemon`; if it runs, ask the owner to remove the Nova Drive entry (or replace it with
-  the new IPA) in Sideloadly. A record whose header has no build sha, or the text 「连接错误：」 on screen, means
-  an old Sideloadly build is on the phone.
+- **Sideloadly overwrites the install — fix it by updating, not removing** (owner rule 2026-12-24):
+  `sideloadlydaemon.exe` (starts with Windows) keeps a stored IPA per installation entry and at its refresh
+  (`refresh_at_hours` in `installations`, 96 h) re-installs that IPA over anything newer. Do NOT ask the owner to
+  delete the entry: drag the new `D:\ndipa\NovaDrive-<sha>.ipa` onto the existing "Nova Drive" entry and Start —
+  the entry's stored file becomes the new build, the phone is updated in place (same bundle id, data and keys
+  stay), and the daemon's next refresh just keeps that same build. A record whose header has no build sha, or the
+  text 「连接错误：」 on screen, means an old Sideloadly build is still on the phone.
 
 ## 3. Before it works (once per PC boot) - OWNER only if it fails
 - Phone plugged in, unlocked, trusted.
