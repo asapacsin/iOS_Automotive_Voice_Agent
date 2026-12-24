@@ -59,13 +59,18 @@ struct QwenRouteTests {
         #expect(input["city"] == "Tokyo, Japan" && input["days"] == 3 && input["hotel_near"] == "新宿站 (Shinjuku Station)")
         #expect(first(input["places"])?["name"] == "浅草寺" && input["start"] == "成田机场")
 
-        // No model name in any source file outside ModelCatalog.swift.
+        // No model name in any source file's code outside ModelCatalog.swift (§1 item 1: no function names a model).
+        // A doc comment may still record which model F-18 §40's owner order put where, with its dates, so only the
+        // non-comment text is scanned: the invariant is about the code the router runs, not the history beside it.
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Sources/NovaRealtime/Search")
         let files = try FileManager.default.contentsOfDirectory(atPath: sources.path).filter { $0.hasSuffix(".swift") && $0 != "ModelCatalog.swift" }
         #expect(!files.isEmpty)
         for f in files {
             let text = try String(contentsOf: sources.appendingPathComponent(f), encoding: .utf8)
-            let hasModelName = QwenRoute.allowedModels.contains { text.contains($0) } || text.contains("qwen3")
+            let code = text.split(separator: "\n", omittingEmptySubsequences: false)
+                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+                .joined(separator: "\n")
+            let hasModelName = QwenRoute.allowedModels.contains { code.contains($0) } || code.contains("qwen3")
             #expect(hasModelName == false, "\(f)")
         }
     }
@@ -81,15 +86,18 @@ struct QwenRouteTests {
         #expect(a.places.first?.english == "Senso-ji" && a.hotels.first?.night == 1 && a.area == "Tokyo")
 
         let sent = Mutex(0)
+        // Each client that fails keeps its own routing state: specs/model-routing.md §3 now skips a model for a minute
+        // after a 5xx, and `QwenFallback.shared` would carry that skip into the tests running beside this one.
         let g = QwenTripGrounder(pack: .zh, key: { "k" }, send: { _ in
             sent.withLock { $0 += 1 }
             return (200, stream(goodJSON, sources: false))
-        })
+        }, fallback: QwenFallback(clock: ManualClock()))
         await #expect(throws: TripGroundError.noSearch) { try await g.ground(request) }
-        let noKey = QwenTripGrounder(pack: .zh, key: { nil }, send: { _ in (200, Data()) })
+        let noKey = QwenTripGrounder(pack: .zh, key: { nil }, send: { _ in (200, Data()) }, fallback: QwenFallback(clock: ManualClock()))
         await #expect(throws: TripGroundError.notConfigured) { try await noKey.ground(request) }
-        let http = QwenTripGrounder(pack: .zh, key: { "k" }, send: { _ in (500, Data()) })
+        let http = QwenTripGrounder(pack: .zh, key: { "k" }, send: { _ in (500, Data()) }, fallback: QwenFallback(clock: ManualClock()))
         await #expect(throws: TripGroundError.failed) { try await http.ground(request) }
-        #expect(sent.withLock { $0 } == 1)
+        // §3 row 6, §2 item 3 (T-046zl): an answer the trip cannot be built from asks the next model, each of them once.
+        #expect(sent.withLock { $0 } == QwenRoute.ground.chain.count, "called \(sent.withLock { $0 })")
     }
 }

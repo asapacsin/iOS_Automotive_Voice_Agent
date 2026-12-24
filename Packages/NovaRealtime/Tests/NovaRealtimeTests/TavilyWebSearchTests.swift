@@ -68,7 +68,7 @@ struct TavilyWebSearchTests {
     func row123() async throws {
         let qwen = Wire([(200, #"{"output":[{"type":"message","content":[{"type":"output_text","text":"含早餐"}]}]}"#)])
         let client = QwenWebSearchClient(pack: .zh, key: { "q" }, send: qwen.send, now: { Date(timeIntervalSince1970: 1_796_000_000) },
-                                         zone: { TimeZone(identifier: "Asia/Shanghai")! })
+                                         zone: { TimeZone(identifier: "Asia/Shanghai")! }, fallback: QwenFallback())
         let service = LiveWebSearch(tavilyKey: { nil }, tavily: TavilyWebSearchClient(key: { nil }), qwen: client)
         _ = try? await service.search("珠海长隆企鹅酒店 早餐", words: "企鹅酒店有早餐吗", attempt: 1)
         let before = client.request("query: 珠海长隆企鹅酒店 早餐\n\nquestion: 企鹅酒店有早餐吗\nanswer: ", key: "q").httpBody

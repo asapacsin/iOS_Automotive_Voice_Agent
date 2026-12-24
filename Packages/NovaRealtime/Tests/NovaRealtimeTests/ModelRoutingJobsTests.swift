@@ -497,7 +497,7 @@ struct ModelRoutingJobsTests {
             clock.advance(by: .seconds(2))
             return (429, #"{"code":"Throttling.RateQuota","message":"m"}"#)
         }
-        let f2 = QwenFallback(clock: ManualClock(), log: nil)
+        let f2 = QwenFallback(clock: clock, log: nil)
         let c2 = QwenPlacePicker(pack: .zh, key: { "k" }, send: out.send, fallback: f2)
         await #expect(throws: (any Error).self) { try await c2.pick(pickChoices) }
         #expect(out.models.count == 2, "2.5 s budget, 2 s per model: \(out.models)")

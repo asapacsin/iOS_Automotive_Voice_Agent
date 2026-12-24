@@ -32,7 +32,7 @@ struct WebSearchClientTests {
         let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { request in
             sent.withLock { $0 = request }
             return (200, Data(Self.stream.utf8))
-        }, now: { date }, zone: { TimeZone(identifier: "Asia/Shanghai")! })
+        }, now: { date }, zone: { TimeZone(identifier: "Asia/Shanghai")! }, fallback: QwenFallback())
         _ = try await client.search("上海后天天气怎么样", attempt: 1)
         let request = try #require(sent.withLock { $0 })
         #expect(request.url?.absoluteString == "https://dashscope.aliyuncs.com/compatible-mode/v1/responses")
@@ -133,7 +133,7 @@ struct WebSearchClientTests {
     func exchanges() async throws {
         let seen = Mutex<[WebSearchExchange]>([])
         let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(Self.stream.utf8)) },
-                                         onExchange: { x in seen.withLock { $0.append(x) } })
+                                         onExchange: { x in seen.withLock { $0.append(x) } }, fallback: QwenFallback())
         _ = try await client.search("上海后天天气", attempt: 2)
         let x = try #require(seen.withLock { $0 }.first)
         #expect(seen.withLock { $0 }.count == 1)
@@ -172,8 +172,8 @@ struct WebSearchClientTests {
         let big = "data:{\"pad\":\"\(pad)\"}\n" + Self.stream
         let seen = Mutex<[WebSearchExchange]>([])
         let on = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) },
-                                     onExchange: { x in seen.withLock { $0.append(x) } })
-        let off = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) })
+                                     onExchange: { x in seen.withLock { $0.append(x) } }, fallback: QwenFallback())
+        let off = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) }, fallback: QwenFallback())
         let a = try await on.search("q", attempt: 1)
         let b = try await off.search("q", attempt: 1)
         #expect(a == b && a.sources.count == 2)
@@ -199,7 +199,7 @@ struct WebSearchClientTests {
         let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { request in
             bodies.withLock { $0.append(String(decoding: request.httpBody ?? Data(), as: UTF8.self)) }
             return (400, Data(#"{"code":"InvalidParameter","message":"m"}"#.utf8))
-        })
+        }, fallback: QwenFallback())
         for attempt in 1...2 {
             await #expect(throws: WebSearchError.http(400, code: "InvalidParameter")) {
                 _ = try await client.search("横琴后天天气", attempt: attempt)

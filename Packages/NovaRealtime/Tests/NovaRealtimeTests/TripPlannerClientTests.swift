@@ -16,7 +16,7 @@ struct TripPlannerClientTests {
         let client = QwenTripPlannerClient(key: { "k" }, send: { req in
             sent.withLock { $0 = req }
             return (200, Data(#"{"choices":[{"message":{"role":"assistant","content":"{\"days\":[],\"done\":true}"}}],"usage":{"total_tokens":9}}"#.utf8))
-        })
+        }, fallback: QwenFallback())
         let text = try await client.complete(system: "S", messages: [TripPlannerMessage(role: .user, content: "U"),
                                                                      TripPlannerMessage(role: .assistant, content: "A")])
         #expect(text == #"{"days":[],"done":true}"#)

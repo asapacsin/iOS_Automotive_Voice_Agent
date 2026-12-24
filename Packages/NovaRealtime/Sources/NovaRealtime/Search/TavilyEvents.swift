@@ -255,7 +255,17 @@ public struct QwenOmniReader: EventReader {
                 request.limit(remaining ?? Self.timeout)
                 return try await send(request)
             }
-            guard status == 200 else { throw WebSearchError.http(status, code: QwenWebSearchClient.errorCode(body)) }
+            // specs/model-routing.md §3, §5 items 1, 2 and 6 (T-046zl): a reply whose row is a skip or a removal left this
+            // reader with nothing to read, so the picture or the venue note is missing for this event
+            // (`EventReaderUnavailable`) and the run does not ask the model again — "no picture" and "the reader could not
+            // run" are different results. A stop row keeps its own error: her key, her connection or our own 400 is not
+            // the model's state.
+            guard status == 200 else {
+                if let why = QwenFallback.reason(status: status, body: body), why.failure.effect != .stop {
+                    throw EventReaderUnavailable()
+                }
+                throw WebSearchError.http(status, code: QwenWebSearchClient.errorCode(body))
+            }
             return Self.text(body)
         } catch let failure as BudgetRefused where failure.reason == .quota {
             throw EventReaderUnavailable()

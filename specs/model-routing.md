@@ -82,6 +82,13 @@ Three rules about the table:
    once is logged once, even under a storm of concurrent failures (§7 row 10).
 4. **Settings shows the list**: each model as working, skipped or removed, with the reason and date.
 5. When only one model is left for an ability, Settings shows a warning, before the function stops working.
+6. A chain that ends on a skipped or removed model still hands its caller the last reply the vendor gave, so the status and
+   the vendor's own error code are not lost (F-18 §36 item 2's "the last 429 stands"). What each function then says is its
+   own §5 item 2 wording: a call that reads a picture answers that it is unavailable, because "no picture" and "the reader
+   could not run" are different results (item 1); a search says its answer was unreadable; the planner says it did not
+   finish. A stop row (her key, no internet, our own 400) keeps its own error instead, because that is hers or ours to fix.
+7. When every model answered something unusable, the caller's own check (§6 item 4) reads the last reply, so "the search
+   did not run" and "the fields are wrong" stay two answers (item 1) rather than one routing failure.
 
 ## 6. Order, and adding a model
 
