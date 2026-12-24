@@ -320,7 +320,8 @@ The sections below say what is missing. This is the order to build it in, and wh
 
 | Track | Step | Why this order |
 |---|---|---|
-| A | **Memory and skill evolution** | Needs no change to the voice model or the tools, only a privacy-rule change (I-7, I-8) and a Settings page to view and delete. It can start now |
+| A0 | **Local place database** | The phone run of 2026-12-24 proved it first: she found an event and could not navigate to it, because the app keeps no database of places and every conversation re-guesses where things are (the gap is recorded below). Needs no change to the voice model and no privacy-rule change: it stores on the phone what the searches already resolved, the way the event cache does now. It is the first memory a driver feels, and the ground Track A's "that place from last time" stands on, so it goes before A |
+| A | **Memory and skill evolution** | Needs no change to the voice model or the tools, only a privacy-rule change (I-7, I-8) and a Settings page to view and delete. It builds on A0's place database; it starts after A0 |
 | B1 | **Agent and tool coordination** | Every step must have a result code can check (the read-back state), not a word list. This is the ground goal-driven tasks stand on: without it, nothing can tell whether a step really worked |
 | B2 | **Goal-driven tasks** | Takes the trip planner's loop (the model plans, code checks the numbers, the model revises) to every task: "take me home" runs route, air-con and music, checks each result, and tries another way when one fails |
 
