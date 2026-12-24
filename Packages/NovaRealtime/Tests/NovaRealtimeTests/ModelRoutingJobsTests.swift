@@ -515,16 +515,17 @@ struct ModelRoutingJobsTests {
             o["model"] = nil
             return .object(o)
         }
-        let bodies = Mutex<[JSONValue]>([])
+        // A local `Mutex` is consumed by the capture list, so the record is kept behind one class reference (`Lines`).
+        let bodies = Lines()
         let sender: QwenWebSearchClient.Send = { [dropModel, bodies] request in
             let body = (try? JSONDecoder().decode(JSONValue.self, from: request.httpBody ?? Data())) ?? .null
-            bodies.withLock { $0.append(dropModel(body)) }
+            bodies.add(encode(dropModel(body)))
             let model = body["model"]?.stringValue ?? ""
             return model == chain[0] ? (403, Data(quota403.utf8)) : (200, Data(chat(planJSON).utf8))
         }
         _ = try await QwenTripPlannerClient(key: { "k" }, send: sender, route: QwenRoute.planner, fallback: fallback)
             .complete(system: "S", messages: [TripPlannerMessage(role: .user, content: "U")])
-        let sent = bodies.withLock { $0 }
+        let sent = bodies.all
         #expect(sent.count == 2 && sent[0] == sent[1], "the same request, only the model changed")
 
         // The omni reader's own limit is applied to the send it makes (§2 item 3: never discarded).
