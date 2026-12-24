@@ -320,7 +320,7 @@ The sections below say what is missing. This is the order to build it in, and wh
 
 | Track | Step | Why this order |
 |---|---|---|
-| A0 | **Local place database** | The phone run of 2026-12-24 proved it first: she found an event and could not navigate to it, because the app keeps no database of places and every conversation re-guesses where things are (the gap is recorded below). Needs no change to the voice model and no privacy-rule change: it stores on the phone what the searches already resolved, the way the event cache does now. It is the first memory a driver feels, and the ground Track A's "that place from last time" stands on, so it goes before A |
+| A0 | **Local place database** | The phone run of 2026-12-24 proved it first: she found an event — Macau's Light Response festival — and could not navigate to it, because the app keeps no database of places: an event's venue is verified text without coordinates, and the only bridge to navigation is a live map search on a name the model writes. When that misses, nothing remembers where the place was, and every conversation re-guesses it. Needs no change to the voice model and no privacy-rule change: it stores on the phone what the searches already resolved, the way the event cache does now. The first fix: the event search resolves each venue once and keeps its coordinates; the trip planner and navigation read from the database instead of re-guessing, and "next stop" on an unresolved stop retries with the stored venue rather than failing. It is the first memory a driver feels, and the ground Track A's "that place from last time" stands on, so it goes before A |
 | A | **Memory and skill evolution** | Needs no change to the voice model or the tools, only a privacy-rule change (I-7, I-8) and a Settings page to view and delete. It builds on A0's place database; it starts after A0 |
 | B1 | **Agent and tool coordination** | Every step must have a result code can check (the read-back state), not a word list. This is the ground goal-driven tasks stand on: without it, nothing can tell whether a step really worked |
 | B2 | **Goal-driven tasks** | Takes the trip planner's loop (the model plans, code checks the numbers, the model revises) to every task: "take me home" runs route, air-con and music, checks each result, and tries another way when one fails |
@@ -328,17 +328,6 @@ The sections below say what is missing. This is the order to build it in, and wh
 The thinking behind it: a production agent is not made goal-driven by its prompt. A PC test on 2026-11-30 gave the
 voice model goal-style instructions instead of rules, and its tool use did not change. What makes multi-step work
 reliable is engineering: steps whose results code can check, and a loop that hands those results back to the model.
-
-## Missing: smaller gaps found in phone tests
-
-| Gap | What happens now | Direction |
-|---|---|---|
-| The first reply in English mode can come out in Chinese | In English mode, a greeting was answered in Mandarin, and the language check lets Chinese through in any mode | Block a Chinese reply when the app is in English and the driver spoke English; English tool descriptions and system notes |
-| A refused Tavily search does not fall back | Tavily quota or key refused (432, 433, 401): she says search is down, even when the Qwen search chain would work | On a refusal, move to the Qwen chain, as its models already fall back to each other; say search is down only when both are used up |
-| Navigating to Macau outside a trip | Amap counts Macau as abroad. Trips route those legs on OSRM, but "navigate to The Venetian Macao" on its own still goes to Amap and fails | Use the trip planner's split (OSRM for legs touching Macau or Hong Kong, Amap on the mainland) for every navigation |
-| One place, several names | A venue keeps one name (Zhuhai Grand Theatre is also known as Riyuebei, the "Sun and Moon Shells"); a name Amap does not know is not found | Keep a list of names per place and try them in turn |
-| Event posters matched on a logo | A poster counts when a key name and a date are printed on it, so a side event with the AIE logo got AIE's poster | Require the full event name, not a logo word |
-| No local place database, so events cannot be navigated to | Phone run 2026-12-24: she found the event asked for (Macau's Light Response festival, 光影節) and navigation could not start to it. The app keeps no database of places: an event's venue is verified text without coordinates, and the only bridge to navigation is the name the model writes happening to be found again by a live map search. When that search misses — a festival name is not an address — nothing on the phone remembers where the place was | Add a local place database: the event search resolves each venue once and stores its coordinates; the trip planner and navigation read from it instead of re-guessing per conversation. "Next stop" on an unresolved stop retries with the stored venue rather than failing |
 
 ## Missing: memory and skill evolution
 
