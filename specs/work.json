@@ -3,16 +3,18 @@
   "work": [
     {
       "id": "T-046zl",
-      "owner": "AUTONOMOUS",
-      "status": "RUNNING",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
       "priority": 1,
       "action": "Implement specs/model-routing.md sections 1-11: one capability-based model catalog, shared persistent removal/cooldown/reset and fallback, per-call deadlines, Settings states/warnings/reset, and fake-response acceptance coverage across every model function.",
       "depends_on": [],
       "notes": "Owner explicitly authorized finishing remaining work in this chat on 2026-12-23. Existing app-model-routing spec at 6242ce27 is the authority, distinct from the coding-assistant routing draft. Owner subsequently deferred all phone work for this batch; finish code, automated gates and independent review, retaining device rows NOT_VERIFIED. Preserve unrelated local edits; device acceptance remains NOT_VERIFIED until run.",
       "evidence": [
         "2026-12-24 owner decision (recorded in specs/model-routing.md section 3): a model that failed inside a call is not asked again in that call; its 60 second skip makes it absent from order, left and abilitiesAtOneLeft alike, so the function says what could not be done instead of spending a second request.",
-        "2026-12-24 code complete on codex/unified-model-router 860b6d99 (88fa2b6c, b4fa853c, 511b0789, 034dddea, 860b6d99). PR #33 into main is the Swift evidence path: this Windows host has no Swift toolchain, so the Linux swift:6.1.2-noble job runs NovaCore, NovaRealtime and NovaServices. Static gates run_all.sh PASS (spec_trace 223 ids 0 missing, ios_spec_check, check_imports 0 violations, check_secrets 0 findings, check_pack_global baseline empty); check_single_types.py and the gates' unittest suite fail only on Windows path separators and pass on Linux. Owner waived the independent review for this task (2026-12-24). Section 10 device rows NOT_VERIFIED."
-      ]
+        "2026-12-24 code complete on codex/unified-model-router 860b6d99 (88fa2b6c, b4fa853c, 511b0789, 034dddea, 860b6d99). PR #33 into main is the Swift evidence path: this Windows host has no Swift toolchain, so the Linux swift:6.1.2-noble job runs NovaCore, NovaRealtime and NovaServices. Static gates run_all.sh PASS (spec_trace 223 ids 0 missing, ios_spec_check, check_imports 0 violations, check_secrets 0 findings, check_pack_global baseline empty); check_single_types.py and the gates' unittest suite fail only on Windows path separators and pass on Linux. Owner waived the independent review for this task (2026-12-24). Section 10 device rows NOT_VERIFIED.",
+        "2026-12-24 Linux CI SUCCESS on 9803b755 (PR #33 into main, swift:6.1.2-noble): build with -warnings-as-errors and swift test of NovaCore, NovaRealtime and NovaServices success, static job success on the same head. Seven cycles fixed six build-only problems (a trailing closure in a guard condition, tuple destructuring, a sending capture, a private type in an internal signature, (Int, Data) fake replies, a Mutex consumed by a capture list) and three real ones, now in specs/model-routing.md sections 5 items 6-7: the chain still ends on the vendor's last reply but each function says its own outcome (a reader with nothing to read reports unavailable, section 3's stop rows keep their own error), an all-unreadable chain is judged by the caller's own check so nosearch and json stay apart, and section 1 item 1 is checked on code rather than comments. Tests that fail a model now build their own QwenFallback, because section 3's 60-second skip on the shared router cooled chains for tests running in parallel in the same process."
+      ],
+      "blocked_by": "Device rows of specs/model-routing.md section 10 NOT_VERIFIED (with a used-up model first in the list, trip planning and event search work before and after a restart). Owner deferred phone work for this batch (2026-12-23)."
     },
     {
       "id": "T-900g",
