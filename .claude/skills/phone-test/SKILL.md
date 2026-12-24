@@ -21,6 +21,12 @@ missing, fix this file in the same session (commit it) so the next session does 
   remote is SSH with no key on the PC: fetch/push with the HTTPS URL (Git Credential Manager holds the login).
   The Codemagic token is the Windows user env var `CODEMAGIC_TOKEN` (send it as `x-auth-token`). With no WSL,
   install with Sideloadly; its installer is unsigned and Claude may not run it, so the OWNER runs it once.
+- **2026-12-24:** `wsl -l -v` now says WSL itself is not installed, so the xtool route is dead until WSL returns
+  (the AppImage in `D:\ndipa\xtool124\` is Linux-only). Sideloadly is installed at `D:\program files\Sideloadly\`
+  (`sideloadly.exe`, plus `sideloadlydaemon.exe`, which also runs from the Claude MSIX LocalCache path); its state
+  is `%LOCALAPPDATA%\sideloadly\installations.db` (SQLite: `stored_files`, `installations`; read it with python
+  `sqlite3` to see what the daemon will reinstall and when). There is no CLI: the new-IPA install is an OWNER
+  drag-and-drop with their Apple ID.
 - A Codemagic build can fail on a Swift compile error (status 65 at "Build unsigned iPhone app"); the artifacts
   zip then holds `xcodebuild.log`, grep it for `error:`.
 
@@ -32,11 +38,14 @@ missing, fix this file in the same session (commit it) so the next session does 
 - App id: `curl -s https://api.codemagic.io/apps -H "x-auth-token: proxy-injected"` -> the app whose repository is
   asapacsin/iOS_Automotive_Voice_Agent. Record it here once known: **APP_ID = `6ae16755fe16d00f4e50d187`** (verified 2026-11-20).
 - Start: `POST https://api.codemagic.io/builds` with `{"appId": APP_ID, "workflowId": "novadrive-ios",
-  "branch": "<branch under test>"}` -> `buildId`. Workflow id comes from `codemagic.yaml` (the API does not list it).
+  "branch": "<branch under test>"}` -> `buildId`. Workflow id comes from `codemagic.yaml` (the API does not list
+  it); `fileWorkflowId` is rejected with "workflowId is required" (verified 2026-12-24). `GET /apps` also returns
+  each app's last build with its artefact URLs and failure `message`. `/teams` and `/usage` answer NOT_FOUND with
+  this token, so Codemagic minutes cannot be read from here.
 - Wait: `GET /builds/<buildId>` about every 2 minutes with Monitor (an until-loop), not a sleep chain. The build
   takes about 10-20 min (`max_build_duration: 20`).
 - IPA: the finished build's `artefacts[]` entry ending in `.ipa` has a `url`; download it with the same header
-  (unverified: if that URL refuses, read the Builds API page for the public-url call and update this file).
+  (verified 2026-12-24: 125 MB downloaded this way).
   Name it `NovaDrive-<short sha>.ipa` (ASCII path, xtool needs it).
 
 ## 2. Install as an update (never delete and reinstall)
@@ -53,11 +62,12 @@ missing, fix this file in the same session (commit it) so the next session does 
 - xtool can take 20+ minutes; run it in the background and wait on its output.
 
 - **Sideloadly overwrites the install.** Found 2026-11-22: `sideloadlydaemon.exe` (starts with Windows) keeps a
-  Nov 10 installation of NovaDrive (same bundle id, stored `NovaDrive-unsigned.ipa`, refresh every 96 h) and at a
-  refresh re-installs that old IPA over the xtool update. Before an install and before the owner tests, check
-  `Get-Process sideloadlydaemon`; if it runs, ask the owner to remove the Nova Drive entry (or turn off
-  auto-refresh) in Sideloadly. A record whose header has no build sha, or the text 「连接错误：」 on screen, means the
-  old Sideloadly build is on the phone.
+  stored IPA per installation entry and at its refresh (`refresh_at_hours` in `installations`, 96 h) re-installs
+  that IPA over anything newer. As of 2026-12-24 the "Nova Drive" entry holds `NovaDrive-bc932a1.ipa` installed
+  12-22 16:50 (+08:00), clobber time ~12-26 16:50. Before an install and before the owner tests, check
+  `Get-Process sideloadlydaemon`; if it runs, ask the owner to remove the Nova Drive entry (or replace it with
+  the new IPA) in Sideloadly. A record whose header has no build sha, or the text 「连接错误：」 on screen, means
+  an old Sideloadly build is on the phone.
 
 ## 3. Before it works (once per PC boot) - OWNER only if it fails
 - Phone plugged in, unlocked, trusted.
