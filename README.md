@@ -11,6 +11,16 @@ https://github.com/user-attachments/assets/533853cf-27c5-4f5d-8d60-0044a4d7f64d
 
 
 
+## Test builds
+
+The current phone-test build is the pre-release [build-3a12fcd](https://github.com/asapacsin/iOS_Automotive_Voice_Agent/releases/tag/build-3a12fcd):
+the unsigned IPA with its commit lineage. Every phone-tested build gets its own release under
+[Releases](https://github.com/asapacsin/iOS_Automotive_Voice_Agent/releases). iOS installs no app from a link: download
+the IPA and put it on the phone with Sideloadly or AltStore using your own free Apple ID (re-signed about weekly, needs
+a computer the first time), then enter your own API keys in Settings (Qwen, Tavily, Amap, Gemini).
+
+
+
 ## What NovaDrive can do
 
 Everything is done by voice, hands on the wheel; the screen shows what she did.
