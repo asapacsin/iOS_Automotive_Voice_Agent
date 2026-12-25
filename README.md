@@ -9,7 +9,9 @@ the AI engineering system that builds and tests it.
 
 [![Nova — In Motion](assets/nova-in-motion-thumbnail.jpg)](https://github.com/asapacsin/iOS_Automotive_Voice_Agent/raw/main/assets/Nova_-_In_Motion.mp4)
 
-*[Watch Nova — In Motion (MP4)](https://github.com/asapacsin/iOS_Automotive_Voice_Agent/raw/main/assets/Nova_-_In_Motion.mp4)*
+
+
+
 
 Same demo on YouTube: https://youtu.be/UD4yDYdlJfQ
 
