@@ -1,6 +1,8 @@
 import NovaAgent
 import NovaKit
 import NovaPorts
+import NovaRealtime
+import OSLog
 import NovaServices
 import NovaTools
 import SwiftUI
@@ -37,6 +39,13 @@ struct NovaDriveApp: App {
     @StateObject private var navigation = AppNavigation.shared
 
     init() {
+        // T-046zl: load shared routing state before Settings or app-open event searches can run. The store reports a
+        // record it cannot read, so it logs through the same channel as the router's lines (§5 item 1).
+        ModelCatalog.shared.setStore(DefaultsModelStore { line in RuntimeLog.agent.notice("\(line, privacy: .public)") })
+        CallBudget.shared.setStore(DefaultsBudgetStore())
+        CallBudget.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
+        QwenFallback.shared.setBudget(.shared)
+        QwenFallback.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
         // F-04b §12 (T-013f): find the install-time speaker model pack (no load, no network of our own).
         SpeakerModelLocator.shared.refresh()
         // F-04b §16 item 6 (T-013j): the old calibration draft is deleted on first launch (no 校准 any more).

@@ -147,7 +147,7 @@ public actor EventFinder {
     /// later (no search).
     public func stored(cities: [String]) async -> [EventEntry] {
         let today = await store.today.description
-        return await store.events(cities: cities, from: today, to: "9999-12-31", verified: verified())
+        return await store.events(cities: cities.map(EventCity.canonical), from: today, to: "9999-12-31", verified: verified())
     }
 
     /// §35 item 5 with §39 item 5: the app-open refresh of the car's (or the open trip's) cities not searched with the
@@ -210,7 +210,7 @@ public actor EventFinder {
         do {
             let outcome = try await run(onProgress).run(r, known: await store.all)
             let v = verified()
-            await store.record(outcome.kept, searched: outcome.searched, from: from, to: to, verified: v,
+            await store.record(outcome.kept, searched: outcome.searched, cities: r.cities, from: from, to: to, verified: v,
                                dropped: outcome.droppedNames)
             work?.clear(.handoff)
             return .searched(await store.events(cities: r.cities, from: from, to: to, verified: v), outcome)
@@ -226,8 +226,51 @@ public actor EventFinder {
 public enum EventCity {
     static let whole = LanguagePack.source.wholeCities
 
+    /// F-18 §48 item 2 (T-046zk): one name per city: the pack's alias (「Macau」, 「澳門」 → 澳门), else the name as given.
+    /// A Chinese name only when it is the alias itself (an address may name another city's street).
+    public static func canonical(_ name: String) -> String {
+        let t = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let han = EventText.hasHan(t)
+        return LanguagePack.pairs(LanguagePack.source.cityAliases).first { a in
+            han ? t == a.key : t.localizedCaseInsensitiveContains(a.key)
+        }?.value ?? t
+    }
+
+    /// Item 2: the name for an English result (澳门 → Macau); as it is in the zh pack or without an alias.
+    static func shown(_ city: String, pack: LanguagePack) -> String {
+        guard pack.replyLanguage != "zh" else { return city }
+        let c = canonical(city)
+        return LanguagePack.pairs(LanguagePack.source.cityAliases).first { $0.value == c && !EventText.hasHan($0.key) }?.key ?? city
+    }
+
+    /// Item 2: where `text` first names `city` by any of its names (澳门, 澳門, Macau, Macao).
+    public static func position(of city: String, in text: String) -> String.Index? {
+        let c = canonical(city)
+        let names = [city, c] + LanguagePack.pairs(LanguagePack.source.cityAliases).filter { $0.value == c }.map(\.key)
+        return names.compactMap { text.range(of: $0, options: .caseInsensitive)?.lowerBound }.min()
+    }
+
+    /// Whether a Chinese city text (「深圳市」, 「广东省深圳南山区」) starts with the city a Latin text names (「Shenzhen,
+    /// Guangdong」). Whole characters are compared, so 大连 is not 「Dali」 and 咸阳 is not 「Xian」.
+    static func same(han: String, latin name: String) -> Bool {
+        let asked = latin(String(name.prefix { $0 != "," }))
+        var rest = Substring(han)
+        if let p = rest.range(of: LanguagePack.source.provinceSuffix) ?? rest.range(of: LanguagePack.source.regionSuffix) { rest = rest[p.upperBound...] }
+        guard asked.count >= 3, rest.count >= 2 else { return false }
+        return (2...min(rest.count, 8)).contains { latin(String(rest.prefix($0))) == asked }
+    }
+
+    /// Letters only; tones, spaces and a last 「City」 removed (深圳 → shenzhen).
+    static func latin(_ s: String) -> String {
+        let l = s.applyingTransform(.mandarinToLatin, reverse: false) ?? s
+        let t = (l.applyingTransform(.stripDiacritics, reverse: false) ?? l).lowercased().filter { $0.isASCII && $0.isLetter }
+        return t.count > 6 && t.hasSuffix("city") ? String(t.dropLast(4)) : t
+    }
+
     public static func from(address: String) -> String? {
         let text = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        // F-18 §48 item 2: a trip's 「Macau」.
+        if !EventText.hasHan(text), canonical(text) != text { return canonical(text) }
         if let w = whole.first(where: { text.hasPrefix($0) || text.hasPrefix(LanguagePack.source.china + $0) }) { return w }
         var rest = Substring(text)
         if let p = rest.range(of: LanguagePack.source.provinceSuffix) ?? rest.range(of: LanguagePack.source.regionSuffix) { rest = rest[p.upperBound...] }
@@ -236,6 +279,7 @@ public enum EventCity {
             return city.isEmpty || city.count > 8 || FindEventsExecutor.isProvince(city) ? nil : city
         }
         // A bare city name (a trip's `city`, 「珠海」).
-        return (1...8).contains(text.count) && !text.contains(",") && !FindEventsExecutor.isProvince(text) ? text : nil
+        // §48 item 2: 8 characters fit a Chinese name; an English one is longer (「Guangzhou」).
+        return (1...(EventText.hasHan(text) ? 8 : 20)).contains(text.count) && !text.contains(",") && !FindEventsExecutor.isProvince(text) ? text : nil
     }
 }

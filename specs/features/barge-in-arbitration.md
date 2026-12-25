@@ -359,7 +359,9 @@ Nothing waits for words, for the end of the utterance or for Voice ID. This repl
      utterance is released with the stop), its `activityStart` has cancelled the reply and the empty one is skipped
      (`GeminiLiveProvider.sendEmptyActivity` sends nothing while an activity is open).
    - Qwen: the vendor's `response.cancel` (`QwenRealtimeCodec.responseCancel`, the call the stop phrase already
-     uses). `QwenRealtimeProvider.sendActivityStart()` is a no-op today and must not be the only signal.
+     uses). It is sent on the capture queue at the stop, before any of the driver's audio
+     (`LiveVoiceProvider.voiceStopAtCapture`), once; the core's `cancelReply` sends Qwen nothing more, so a short
+     question that ends first neither loses the cancel nor has its answer cancelled (review 2026-12-20).
    - The core command is `ProviderCommand.cancelReply`; unlike the stop phrase's `interruptReply` it does not run the
      gate's stop-phrase handling, so the candidate is kept and released. The server's `interrupted` closes the turn as
      cancelled (existing `.interrupted` path). Until a driver utterance is sent, no other turn of hers is spoken

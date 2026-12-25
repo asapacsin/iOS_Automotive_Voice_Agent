@@ -54,6 +54,8 @@ struct SettingsView: View {
     @State private var drafts: [CredentialKey: String] = [:]
     @State private var saved: Set<CredentialKey> = []
     @State private var message: String?
+    @State private var routingStates: [ModelState] = []
+    @State private var routingWarnings: [ModelAbility] = []
     @State private var readiness: SettingsReadiness?
     @State private var confirmWipe = false
     @AppStorage(SettingsKey.geminiConsentAccepted) private var geminiConsent = false
@@ -151,11 +153,9 @@ struct SettingsView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                     Text("settings.onSheLooksUp", bundle: L10n.bundle)
                         .font(.footnote).foregroundStyle(.secondary)
-                    // F-18 §36 item 4 (T-046y): Qwen models marked used up (quota 403) until 24 h pass or the app restarts.
-                    let usedUp = QwenFallback.shared.usedUpModels()
-                    Text(usedUp.isEmpty ? String(localized: "settings.qwenQuotaOk", bundle: L10n.bundle)
-                         : String(localized: "settings.qwenQuotaUsedUp \(usedUp.joined(separator: ", "))", bundle: L10n.bundle))
-                        .font(.footnote).foregroundStyle(.secondary)
+                    // specs/model-routing.md §36 item 4 → §5 items 4-5 (T-046zl): every model's state, not only the
+                    // used-up ones. The words are in both packs; the model names come from the one list.
+                    modelStatusRows
                 }
                 // F-07 §16 item 1 (T-020c).
                 Section(String(localized: "settings.development", bundle: L10n.bundle)) {
@@ -222,6 +222,13 @@ struct SettingsView: View {
             }
             .navigationTitle(String(localized: "tab.settings", bundle: L10n.bundle))
             .onAppear(perform: refresh)
+            .task {
+                refreshRouting()
+                while !Task.isCancelled {
+                    do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                    refreshRouting()
+                }
+            }
             .onChange(of: geminiConsent) { refresh() }
             .confirmationDialog(String(localized: "settings.clearAllKeysConfirm", bundle: L10n.bundle), isPresented: $confirmWipe, titleVisibility: .visible) {
                 Button(String(localized: "settings.clearAllKeys", bundle: L10n.bundle), role: .destructive) { wipe() }
@@ -256,6 +263,69 @@ struct SettingsView: View {
         }
     }
 
+    /// specs/model-routing.md §5 items 4-5, §4 item 3 (T-046zl): the one list with every model's state, the reason and
+    /// date, the warning when only one model is left for an ability, and 「Try all models again」. Model names come from
+    /// the list; every other word is in both packs.
+    @ViewBuilder private var modelStatusRows: some View {
+        ForEach(routingStates, id: \.model) { st in
+            VStack(alignment: .leading, spacing: 2) {
+                Text("settings.modelRow \(st.model) \(Self.modelWord(st.status))", bundle: L10n.bundle)
+                    .font(.footnote)
+                    .foregroundStyle(st.status == .removed ? Color.red : Color.primary)
+                    .accessibilityIdentifier("model-\(st.model)")
+                if let reason = st.reason {
+                    Text("settings.modelWhy \(Self.reasonWord(reason)) \(st.since.map { $0.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: language.rawValue))) } ?? "-")",
+                         bundle: L10n.bundle)
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
+        ForEach(routingWarnings, id: \.rawValue) { ability in
+            Text("settings.modelsOneLeft \(Self.abilityWord(ability))", bundle: L10n.bundle)
+                .font(.footnote).foregroundStyle(.orange)
+                .accessibilityIdentifier("models-one-left")
+        }
+        Button(String(localized: "settings.modelsTryAgain", bundle: L10n.bundle)) {
+            QwenFallback.shared.restoreAll()
+            refreshRouting()
+            message = String(localized: "settings.modelsRestored", bundle: L10n.bundle)
+        }
+        .accessibilityIdentifier("models-try-again")
+    }
+
+    private static func modelWord(_ status: ModelStatus) -> String {
+        switch status {
+        case .working: String(localized: "settings.modelWorking", bundle: L10n.bundle)
+        case .skipped: String(localized: "settings.modelSkipped", bundle: L10n.bundle)
+        case .removed: String(localized: "settings.modelRemoved", bundle: L10n.bundle)
+        }
+    }
+
+    private static func abilityWord(_ ability: ModelAbility) -> String {
+        switch ability {
+        case .text: String(localized: "settings.modelAbilityText", bundle: L10n.bundle)
+        case .search: String(localized: "settings.modelAbilitySearch", bundle: L10n.bundle)
+        case .check: String(localized: "settings.modelAbilityCheck", bundle: L10n.bundle)
+        case .picture: String(localized: "settings.modelAbilityPicture", bundle: L10n.bundle)
+        }
+    }
+
+    /// §5 item 3: the record shows the reason word, never the vendor's text.
+    private static func reasonWord(_ failure: ModelFailure) -> String {
+        switch failure {
+        case .quota: String(localized: "settings.modelReasonQuota", bundle: L10n.bundle)
+        case .modelMissing: String(localized: "settings.modelReasonMissing", bundle: L10n.bundle)
+        case .modelDenied: String(localized: "settings.modelReasonDenied", bundle: L10n.bundle)
+        case .rateLimited: String(localized: "settings.modelReasonRate", bundle: L10n.bundle)
+        case .serverError: String(localized: "settings.modelReasonServer", bundle: L10n.bundle)
+        case .tooSlow: String(localized: "settings.modelReasonSlow", bundle: L10n.bundle)
+        case .unreadable: String(localized: "settings.modelReasonUnreadable", bundle: L10n.bundle)
+        case .keyMissing: String(localized: "settings.modelReasonKey", bundle: L10n.bundle)
+        case .offline: String(localized: "settings.modelReasonOffline", bundle: L10n.bundle)
+        case .badRequest: String(localized: "settings.modelReasonRequest", bundle: L10n.bundle)
+        }
+    }
+
     private func statusSection(_ ready: SettingsReadiness) -> some View {
         Section(String(localized: "settings.status", bundle: L10n.bundle)) {
             statusRow("Gemini key", ready.geminiKey)
@@ -281,14 +351,24 @@ struct SettingsView: View {
         Binding(get: { drafts[key] ?? "" }, set: { drafts[key] = $0 })
     }
 
+    private func refreshRouting() {
+        routingStates = ModelCatalog.shared.states()
+        routingWarnings = ModelCatalog.shared.abilitiesAtOneLeft()
+    }
+
     private func refresh() {
+        refreshRouting()
         saved = Set((keys.map(\.0) + [.tavilyAPIKey]).filter { SecretField.display($0, in: store) == .saved })
         readiness = SettingsReadiness(credentials: store, settings: settings)
     }
 
     private func save(_ key: CredentialKey) {
         do {
-            if try SecretField.save(drafts[key] ?? "", for: key, in: store) { message = String(localized: "settings.saved", bundle: L10n.bundle) }
+            if try SecretField.save(drafts[key] ?? "", for: key, in: store) {
+                message = String(localized: "settings.saved", bundle: L10n.bundle)
+                // specs/model-routing.md §4 item 3 (T-046zl): saving a new key for that vendor brings its models back.
+                if key == .qwenAPIKey { QwenFallback.shared.newKey(vendor: ModelCatalog.vendor) }
+            }
             drafts[key] = nil
         } catch { message = String(localized: "settings.couldNotSave \(String(describing: error))", bundle: L10n.bundle) }
         refresh()
@@ -303,6 +383,8 @@ struct SettingsView: View {
         let failed = CredentialWipe.wipe(store, settings: settings)
         // F-04b §3 item 5: the wipe-all also deletes the voice profile (and turns the lock off).
         SpeakerLockService.shared.deleteProfile()
+        // specs/model-routing.md §4 item 3 (T-046zl): a settings reset starts the list again with every model on it.
+        QwenFallback.shared.restoreAll()
         geminiConsent = false
         drafts = [:]
         let names = failed.map(\.rawValue).joined(separator: ", ")

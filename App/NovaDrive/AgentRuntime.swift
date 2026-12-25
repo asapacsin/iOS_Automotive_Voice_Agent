@@ -309,11 +309,9 @@ struct RuntimeSink: AgentEffectSink {
             realtime.sendEmptyActivity()
             gate.stopped()
         case .cancelReply:
-            // F-08 §18 item 3 (T-022f): Gemini's empty activity / Qwen's `response.cancel`; the candidate stays.
-            // T-022f review: when a sent driver utterance already ended after the stop (its activityEnd went out on
-            // the capture queue first), its own start cancelled her reply and a cancel now would cancel the answer to
-            // it, so none is sent. While it is still open the cancel goes (Gemini skips it, Qwen needs it).
-            if !gate.sentUtteranceEndedSinceStop { realtime.sendEmptyActivity() }
+            // F-08 §18 item 3 (T-022f): Gemini's empty activity, unless the driver's utterance already ended; the
+            // candidate stays. Qwen's `response.cancel` went out at the stop (`voiceStopAtCapture`).
+            realtime.voiceStopFromCore(utteranceEnded: gate.sentUtteranceEndedSinceStop)
             // §18 item 2: the flush started the echo tail; the stop ends it, so the driver's words are not muted.
             // Not with the speaker lock on: the candidate is adopted only at the verdict, and ending the tail would
             // cut it at unmute into a second utterance (T-022f re-check).
@@ -565,7 +563,7 @@ final class AgentRuntime {
         return EventFinder(store: store, work: work, onLine: line, verified: { tavilyKey()?.isEmpty == false }) { onProgress in
             if let k = tavilyKey(), !k.isEmpty {
                 return TavilyEventRun(web: TavilyClient(key: tavilyKey, fallback: QwenEventSearcher(key: key), onLine: line),
-                                      extractor: RetryingEventExtractor(QwenEventExtractor(key: key), onLine: line), reader: QwenOmniReader(key: key),
+                                      extractor: QwenEventExtractor(key: key), reader: QwenOmniReader(key: key),
                                       clock: SystemClock(),
                                       sources: { cities in await store.sources(cities: cities) },
                                       saveSources: { await store.recordSources($0) },
@@ -1730,6 +1728,7 @@ final class AgentRuntime {
             case .dip(let on): audio.setReplyDipped(on, byDb: BargeInLive.dipDb)
             case .stop:
                 gate.markStop()  // before this step's outputs are forwarded (actions first)
+                provider.voiceStopAtCapture()
                 gateEvents.continuation.yield(.bargeInStop)
             }
         }
@@ -1899,12 +1898,7 @@ final class AgentRuntime {
         // F-15b (T-040i): the app's one trip list, next to the navigation controller; it outlives voice sessions.
         // F-15b §14 (T-040l): the plan and the saved plans live in Application Support/trip/.
         // F-15b §4 item 6: Qwen picks among 高德's results with the search model's key; no key → 高德's first result.
-        // F-15b §50 item 10 (T-040x): the `qwen fallback` line (route, models, reason, ok, ms only; I-8) to the log.
-        QwenFallback.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
-        // F-18 §32 (T-046u): the day counter survives restarts (UserDefaults); `paid` lines carry counts only (I-8).
-        CallBudget.shared.setStore(DefaultsBudgetStore())
-        CallBudget.shared.setLog { line in RuntimeLog.agent.notice("\(line, privacy: .public)") }
-        QwenFallback.shared.setBudget(.shared)
+        // T-046zl: app launch attached the shared router, budget stores and diagnostic sinks.
         let picker = QwenPlacePicker(pack: pack, key: { try? KeychainCredentialStore().value(for: .qwenAPIKey) })
         // §52 item 11 (T-040zd): `photon try=` lines (try number, reason, ms; no place text, I-8) to the log and record.
         let photon = PhotonPlaceSearch(language: language, log: tripLine)

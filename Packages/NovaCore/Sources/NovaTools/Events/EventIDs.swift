@@ -73,7 +73,7 @@ public actor EventIDs {
             let names = Self.venues(e)
             if !names.isEmpty {
                 o["venues"] = .array(zip(ids, names).map { vid, name in
-                    ["id": .string(vid), "name": .string(name), "city": .string(cities[name] ?? e.city)]
+                    ["id": .string(vid), "name": .string(name), "city": .string(EventCity.shown(cities[name] ?? e.city, pack: pack))]
                 })
             }
             out.append(.object(o))

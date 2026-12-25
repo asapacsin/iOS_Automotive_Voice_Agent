@@ -2417,3 +2417,51 @@ exhausted」 in one call is the budget refusal `quota` (→ `search_quota`), not
 | Task | Scope | Status |
 |---|---|---|
 | T-046zj | §47 items 1–8; rows 122–131 (129, 130 passed on the PC) | Code PASS (363f4e1, gates green; review high PASS, re-check medium PASS); row 131 device NOT_VERIFIED |
+
+## 48. Found events are not lost when the checking model's quota ends, or when the city is asked in English (iOS, owner report 2026-12-22)
+
+**Why (phone run 2026-12-22, build bc932a1, record `20261222-225204`).** The owner asked for a Christmas trip in Macau with
+recent events; she said she could not find any Christmas events. The searches had found them. The app-open search dropped
+圣诞市集, the light festival and six more as `venue_not_sure`; `find_events` dropped all 6 (塔石廣場聖誕市集, Light up
+Macao, Winter Christmas Fair …) as `city`.
+- `qwen3.5-omni-flash`, the only model of §46 item 6, answers 403 `insufficient_quota` 「Free quota exhausted…」 (checked
+  from the PC, 2026-12-22). The error was not logged, no venue was confirmed, so every event was dropped: `kept=0` in every
+  search since 2026-12-03.
+- English mode asks for 「Macau」; the pages and the extraction say 澳门/澳門. The city row compared the two as text.
+
+**PC test (2026-12-22, free quota, 4 events on 3 live pages, one of them about last year's market).**
+`deepseek-v4.1-flash-1017`: the Christmas market (塔石廣場, 14:00) under two names and the light festival (18:00) right, the
+fair not on the pages empty; 1.8-4.7 s, about 15K tokens a call. `kimi-k3.1-pro`: the same three right, but it gave the fair
+the market's venue and hour. With empty pages both answer empty. The other listed text models are used up.
+
+1. **Backup for the venue/hour call.** Job `eventsRead`: `qwen3.5-omni-flash` → `deepseek-v4.1-flash-1017` →
+   `kimi-k3.1-pro`, by §36's rules. Same prompt and code checks (§46 items 0 and 6 unchanged). Posters (`eventsPoster`) stay on
+   `qwen3.5-omni-flash` alone: up to 14 calls an event would use up the quota the trip planner needs; without it the
+   first picture's failed call ends the poster step, and the event stays with 「未找到图片」. A call that fails writes
+   `events verify failed name=<name> reason=used_up|error|answer`. When nothing is kept and some found event was not
+   checked, the search has failed (`EVENTS_FAILED`) and is not reported as "none found". When some are kept, they are shown, but
+   the store is not marked as searched, and an event that was only not checked keeps its stored entry.
+2. **One city, one name.** A request's cities take the pack's alias (Macau, Macao, 澳門 → 澳门; Hong Kong; Zhuhai; Hengqin)
+   for the queries, the checks and the store, so the app-open search also answers an English question. The city row
+   compares in simplified Chinese, else in Latin letters (深圳 = Shenzhen). An English result names the city in English.
+   A trip's cities (F-15b §74 item 7) are found by any of these names; a city named in the call counts even when the store
+   does not hold it yet, before the open plan's city.
+
+**Known gap.** Both backups are free quotas shared with the trip planner and extraction (about 1M tokens each, ending
+2027-01-17 and 2027-02-02). When they end, events and trip plans stop until the owner adds a paid model.
+
+| # | Given / when | Then | Test |
+|---|---|---|---|
+| 132 | Venue/hour answered by a backup, no picture model | Event kept, no picture; one picture try | unit |
+| 132a | 403 「Free quota exhausted」 on the first model | Next model answers and later calls start there; all used up: unavailable | unit |
+| 133 | No model can check any found event | Search failed, line written, store not marked | unit |
+| 133a | One event kept, one not checked | Shown; no window marked; the unchecked one keeps its stored entry | unit |
+| 134 | 「Macau」 asked; the event's city 澳門, 澳门, Macau | Kept; 「Macau」 in the English result, 澳门 in the Chinese one | unit |
+| 134a | A search kept under 澳门, then 「Macau」 asked | The store answers, no new search | unit |
+| 135 | 深圳市, 深圳南山区 for 「Shenzhen」, 「Shenzhen, Guangdong」 for 深圳; 香港 or Guangzhou for 「Macau」; 大连 for 「Dali」, 咸阳 for 「Xian」 | Kept; dropped; dropped | unit |
+| 137 | Trip city 「Macau」 or 「Guangzhou」 with a 珠海 plan open | That city first, then 珠海 | unit |
+| 136 | Device, English: 「Plan a one-week Christmas trip in Macau with recent events」 | She names real Christmas events with dates; record `kept` > 0 | D |
+
+| Task | Scope | Status |
+|---|---|---|
+| T-046zk | §48 items 1-2; rows 132-137 | Code PASS (9d775761); row 136 device NOT_VERIFIED |

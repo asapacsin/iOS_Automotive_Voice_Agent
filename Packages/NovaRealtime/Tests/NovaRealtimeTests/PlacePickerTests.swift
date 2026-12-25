@@ -43,11 +43,13 @@ struct PlacePickerTests {
         #expect(throws: QwenPlacePicker.PickError.unreadable) { try QwenPlacePicker.answers("1: 3\n2: 1", choices: choices) }
         #expect(throws: QwenPlacePicker.PickError.unreadable) { try QwenPlacePicker.answers("1: 2", choices: choices) }
         let reply = Data(#"{"output":{"choices":[{"message":{"content":[{"text":"1: 2\n2: 0"}]}}]}}"#.utf8)
-        let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: { _ in (200, reply) })
+        let picker = QwenPlacePicker(pack: .zh, key: { "k" }, send: { _ in (200, reply) }, fallback: QwenFallback())
         #expect(try await picker.pick(choices) == [1, nil])
         await #expect(throws: PlacePickerNotConfigured.self) { try await QwenPlacePicker(pack: .zh, key: { nil }).pick(choices) }
         await #expect(throws: QwenPlacePicker.PickError.http(500)) {
-            try await QwenPlacePicker(pack: .zh, key: { "k" }, send: { _ in (500, Data()) }).pick(choices)
+            // §3 row 4: a 5xx now skips the model for a minute, so this picker keeps its own state instead of cooling
+            // the shared chain for the tests running beside it.
+            try await QwenPlacePicker(pack: .zh, key: { "k" }, send: { _ in (500, Data()) }, fallback: QwenFallback()).pick(choices)
         }
     }
 }

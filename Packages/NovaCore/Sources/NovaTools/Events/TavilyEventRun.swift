@@ -26,6 +26,8 @@ public enum EventText {
         c.unicodeScalars.allSatisfy { (0x4E00...0x9FFF).contains($0.value) || (0x3400...0x4DBF).contains($0.value) }
     }
 
+    static func hasHan(_ s: String) -> Bool { s.contains(where: isHan) }
+
     static func isLatin(_ c: Character) -> Bool { c.isASCII && c.isLetter }
 
     /// §46 item 5: the words removed from an event's name before its key names are taken.
@@ -466,7 +468,7 @@ public struct TavilyEventRun: EventSearching {
     }
 
     static func city(_ text: String, in cities: [String]) -> String? {
-        if cities.contains(LanguagePack.source.zhuhai), EventText.norm(text).contains(LanguagePack.source.hengqin) { return LanguagePack.source.zhuhai }
+        if cities.contains(LanguagePack.source.zhuhai), EventText.norm(EventCity.canonical(text)).contains(LanguagePack.source.hengqin) { return LanguagePack.source.zhuhai }
         return EventSearchRun.city(text, in: cities)
     }
 
@@ -694,7 +696,9 @@ public struct TavilyEventRun: EventSearching {
 
         // Item 6 call and item 0 rows 4-7, 4 events at once.
         var verdicts: [Int: Verdict] = [:]
-        await withTaskGroup(of: (Int, Verdict).self) { [reader] group in
+        // F-18 §48 item 1 (T-046zk): the events not kept because their venue/hour call gave no readable answer.
+        var unread = Set<Int>()
+        await withTaskGroup(of: (Int, Verdict, Bool).self) { [reader, onLine] group in
             var next = 0
             func add() {
                 guard next < pres.count else { return }
@@ -705,10 +709,18 @@ public struct TavilyEventRun: EventSearching {
                 group.addTask {
                     let excerpts = EventFacts.excerpts(pool, keys: p.keys)
                     var answer: EventFacts.Answer?
+                    var failed = false
                     if !excerpts.isEmpty {
                         let prompt = EventFacts.prompt(name: p.candidate.name, start: p.candidate.start, end: p.candidate.end,
                                                        excerpts: excerpts, pack: pack)
-                        answer = (try? await reader.text(prompt)).flatMap(EventFacts.Answer.parse)
+                        do {
+                            answer = EventFacts.Answer.parse(try await reader.text(prompt))
+                            failed = answer == nil
+                            if failed { onLine("events verify failed name=\(p.candidate.name) reason=answer") }
+                        } catch {
+                            failed = true
+                            onLine("events verify failed name=\(p.candidate.name) reason=\(error is EventReaderUnavailable ? "used_up" : "error")")
+                        }
                     }
                     var e = EventEntry(name: p.candidate.name, start: p.start.description, end: p.end.description,
                                        datesText: p.candidate.datesText, venue: "", city: p.city, sourceURL: p.source.url,
@@ -719,12 +731,13 @@ public struct TavilyEventRun: EventSearching {
                     e.imageOn = today
                     return (i, Self.decide(e, keys: p.keys, start: p.start, end: p.end, excerpts: excerpts, pool: pool,
                                            answer: answer, poster: po.reading, posterURL: po.url, posterVia: po.via,
-                                           pictures: po.pictures))
+                                           pictures: po.pictures), failed)
                 }
             }
             for _ in 0..<Self.parallel { add() }
-            for await (i, v) in group {
+            for await (i, v, failed) in group {
                 verdicts[i] = v
+                if failed, v.entry == nil { unread.insert(i) }
                 add()
             }
         }
@@ -749,10 +762,18 @@ public struct TavilyEventRun: EventSearching {
         let sites = kept.map(\.sourceSite).filter { !$0.isEmpty }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         onLine("events search done ms=\((clock.now - started).milliseconds) queries=\(m) failed=\(m - results.count) "
                + "kept=\(kept.count) dropped=\(drops.count) tokens=\(reply.tokens ?? 0)")
+        // §48 item 1: nothing kept and some found events not checked: a failed search, never 「none found」. With events
+        // kept, the window is not marked searched, so the next question checks the others again.
+        if !unread.isEmpty {
+            if kept.isEmpty { throw .verify }
+            pairs = []
+        }
         var outcome = EventSearchOutcome(kept: kept, dropped: drops.count, sites: sites, queries: m, failed: m - results.count,
                                          cut: 0, tokens: reply.tokens ?? 0, searched: pairs)
         outcome.unsure = drops.filter(\.reason.unsure).count
-        outcome.droppedNames = drops.map(\.name)
+        // An event that was only not checked now does not remove its stored, checked entry.
+        let unchecked = Set(unread.map { pres[$0].candidate.name })
+        outcome.droppedNames = drops.map(\.name).filter { !unchecked.contains($0) }
         return outcome
     }
 
@@ -762,11 +783,17 @@ public struct TavilyEventRun: EventSearching {
                                                              readings: [String], searchHits: [EventSearchHit]) {
         var readings: [String] = []
         var count = 0
+        // F-18 §48 item 1 (T-046zk): no picture model left: no more downloads (a poster is optional).
+        var unavailable = false
         func first(_ urls: [String]) async -> (PosterReading, String)? {
-            for u in urls {
+            for u in urls where !unavailable {
                 guard let data = await web.download(u), let dataURL = EventPoster.dataURL(data) else { continue }
                 count += 1
-                guard let text = try? await reader.picture(dataURL, prompt: EventPoster.prompt(pack)) else { continue }
+                let text: String
+                do { text = try await reader.picture(dataURL, prompt: EventPoster.prompt(pack)) } catch {
+                    unavailable = error is EventReaderUnavailable
+                    continue
+                }
                 readings.append(text)
                 if let reading = PosterReading.parse(text), reading.matches(keys: p.keys, start: p.start, end: p.end) {
                     return (reading, u)

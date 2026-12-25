@@ -192,27 +192,32 @@ public struct QwenOmniReader: EventReader {
     private let key: @Sendable () -> String?
     private let send: Send
     private let sleep: TavilyClient.Sleep
+    /// F-18 §48 item 1 (T-046zk): a used-up model moves the call to the next one of the job's list.
+    private let fallback: QwenFallback
 
     public init(key: @escaping @Sendable () -> String?, send: @escaping Send = QwenWebSearchClient.urlSession,
+                fallback: QwenFallback = .shared,
                 sleep: @escaping TavilyClient.Sleep = { try await Task.sleep(nanoseconds: UInt64(max(0, $0.milliseconds)) * 1_000_000) }) {
         self.key = key
         self.send = send
+        self.fallback = fallback
         self.sleep = sleep
     }
 
-    public static func request(_ content: JSONValue, key: String) -> URLRequest {
+    public static func request(_ content: JSONValue, key: String, model: String = QwenOmniReader.model) -> URLRequest {
         var request = URLRequest(url: URL(string: QwenRoute.plannerEndpoint)!)
         request.httpMethod = "POST"
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let body: JSONValue = [
+        var body: [String: JSONValue] = [
             "model": .string(model),
             "messages": [["role": "user", "content": content]],
-            "modalities": ["text"],
             "stream": true,
             "stream_options": ["include_usage": true],
         ]
-        request.httpBody = try? JSONValue.canonicalEncoder().encode(body)
+        // The omni model needs `modalities`; the text models think unless told not to (§40).
+        if model == Self.model { body["modalities"] = ["text"] } else { body["enable_thinking"] = false }
+        request.httpBody = try? JSONValue.canonicalEncoder().encode(JSONValue.object(body))
         request.limit(timeout)
         return request
     }
@@ -236,30 +241,46 @@ public struct QwenOmniReader: EventReader {
         return out
     }
 
-    func call(_ content: JSONValue) async throws -> String {
-        guard let key = key(), !key.isEmpty else { throw WebSearchError.notConfigured }
-        var attempt = 0
-        while true {
-            var retry = false
-            do {
-                let (status, body) = try await send(Self.request(content, key: key))
-                if status == 200 { return Self.text(body) }
-                retry = status == 429 || status >= 500
-                if !retry { throw WebSearchError.http(status, code: QwenWebSearchClient.errorCode(body)) }
-            } catch let e as URLError where e.code == .timedOut {
-                retry = true
+    func call(_ content: JSONValue, route: QwenRoute) async throws -> String {
+        guard let key = key(), !key.isEmpty else { throw EventReaderUnavailable() }
+        do {
+            let (status, body) = try await fallback.run(route, request: content.stringValue ?? "",
+                                                       acceptable: { _, body in
+                let text = Self.text(body)
+                guard let value = try? JSONDecoder().decode(JSONValue.self, from: Data(text.utf8)),
+                      case .object = value else { return false }
+                return true
+            }) { next, remaining in
+                var request = Self.request(content, key: key, model: next.model)
+                request.limit(remaining ?? Self.timeout)
+                return try await send(request)
             }
-            guard retry, attempt < Self.retryDelays.count, !Task.isCancelled else { throw WebSearchError.timeout }
-            try await sleep(Self.retryDelays[attempt])
-            attempt += 1
+            // specs/model-routing.md §3, §5 items 1, 2 and 6 (T-046zl): a reply whose row is a skip or a removal left this
+            // reader with nothing to read, so the picture or the venue note is missing for this event
+            // (`EventReaderUnavailable`) and the run does not ask the model again — "no picture" and "the reader could not
+            // run" are different results. A stop row keeps its own error: her key, her connection or our own 400 is not
+            // the model's state.
+            guard status == 200 else {
+                if let why = QwenFallback.reason(status: status, body: body), why.failure.effect != .stop {
+                    throw EventReaderUnavailable()
+                }
+                throw WebSearchError.http(status, code: QwenWebSearchClient.errorCode(body))
+            }
+            return Self.text(body)
+        } catch let failure as BudgetRefused where failure.reason == .quota {
+            throw EventReaderUnavailable()
+        } catch is ModelRoutingFailure {
+            // §5 item 2: no model is left to read the picture with. The event is dropped, not listed as "no picture",
+            // and the reader is marked unavailable for this run instead of asking every model again (§4 item 1).
+            throw EventReaderUnavailable()
         }
     }
 
     public func picture(_ dataURL: String, prompt: String) async throws -> String {
-        try await call(Self.pictureContent(dataURL, prompt: prompt))
+        try await call(Self.pictureContent(dataURL, prompt: prompt), route: .eventsPoster)
     }
 
-    public func text(_ prompt: String) async throws -> String { try await call(.string(prompt)) }
+    public func text(_ prompt: String) async throws -> String { try await call(.string(prompt), route: .eventsRead) }
 }
 
 /// F-18 §46 item 1 (review 2026-11-26): the extraction on the Tavily path with item 1's retry: a 429, 5xx or timeout

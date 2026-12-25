@@ -473,7 +473,9 @@
       "Macau=澳门",
       "Macao=澳门",
       "澳門=澳门",
-      "Hong Kong=香港"
+      "Hong Kong=香港",
+      "Zhuhai=珠海",
+      "Hengqin=横琴"
     ],
     "han": "source data: words of the Chinese data sources (map, weather, event pages), the same in every pack"
   },

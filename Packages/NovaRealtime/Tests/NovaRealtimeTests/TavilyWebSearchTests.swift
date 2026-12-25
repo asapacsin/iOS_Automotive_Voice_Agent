@@ -68,7 +68,7 @@ struct TavilyWebSearchTests {
     func row123() async throws {
         let qwen = Wire([(200, #"{"output":[{"type":"message","content":[{"type":"output_text","text":"含早餐"}]}]}"#)])
         let client = QwenWebSearchClient(pack: .zh, key: { "q" }, send: qwen.send, now: { Date(timeIntervalSince1970: 1_796_000_000) },
-                                         zone: { TimeZone(identifier: "Asia/Shanghai")! })
+                                         zone: { TimeZone(identifier: "Asia/Shanghai")! }, fallback: QwenFallback())
         let service = LiveWebSearch(tavilyKey: { nil }, tavily: TavilyWebSearchClient(key: { nil }), qwen: client)
         _ = try? await service.search("珠海长隆企鹅酒店 早餐", words: "企鹅酒店有早餐吗", attempt: 1)
         let before = client.request("query: 珠海长隆企鹅酒店 早餐\n\nquestion: 企鹅酒店有早餐吗\nanswer: ", key: "q").httpBody
@@ -125,7 +125,7 @@ struct TavilyWebSearchTests {
     func row127() {
         let body = Data(#"{"error":{"code":"PERMISSION_DENIED","message":"Free quota exhausted. To continue accessing the model on a paid basis, please add funds or disable the …"}}"#.utf8)
         #expect(QwenFallback.reason(status: 403, body: body) == .quota)
-        #expect(QwenFallback.reason(status: 403, body: Data(#"{"error":{"code":"PERMISSION_DENIED","message":"other"}}"#.utf8)) == nil)
+        #expect(QwenFallback.reason(status: 403, body: Data(#"{"error":{"code":"PERMISSION_DENIED","message":"other"}}"#.utf8)) == .denied)
     }
 
     @Test("T-046zj F-18 §47 row 128: TripIntro for 大三巴牌坊 with a Tavily key: body query 「介绍一下澳门大三巴牌坊」, no words")

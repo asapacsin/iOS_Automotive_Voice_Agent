@@ -181,7 +181,7 @@ public struct EventEntry: Sendable, Hashable, Codable {
     /// picture or 「未找到这个活动的图片」, in the session `pack` (F-27 §4 item 2, T-096c fix).
     public func json(pack: LanguagePack) -> JSONValue {
         var o: [String: JSONValue] = [
-            "name": .string(name), "city": .string(city), "facts": .string(factsText(pack: pack)),
+            "name": .string(name), "city": .string(EventCity.shown(city, pack: pack)), "facts": .string(factsText(pack: pack)),
             "source_url": .string(sourceURL),
         ]
         if let imageURL { o["image_url"] = .string(imageURL) } else { o["image"] = .string(pack.result.eventFactsNoPicture) }
@@ -464,10 +464,12 @@ public actor EventStore {
     /// §39 item 5: a search's kept events and the city × kind pairs it searched for `from`…`to`.
     /// F-18 §46 items 0, 7 (`verified`): in the run's cities and window, events from an older path and the events this
     /// run dropped (`dropped`, by name) leave the store; other verified events (other kinds) stay.
-    public func record(_ entries: [EventEntry], searched: [SearchedPair], from: String, to: String, verified: Bool = false,
+    /// F-18 §48 item 1 (T-046zk): `cities` are the request's: a run with an unchecked event marks no window, but its
+    /// dropped events still leave the store.
+    public func record(_ entries: [EventEntry], searched: [SearchedPair], cities asked: [String] = [], from: String, to: String, verified: Bool = false,
                        dropped: [String] = []) {
         if verified {
-            let cities = Set(searched.map(\.city)).union(entries.map(\.city)), names = Set(dropped)
+            let cities = Set(searched.map(\.city)).union(entries.map(\.city)).union(asked), names = Set(dropped)
             file.events.removeAll { cities.contains($0.city) && $0.start <= to && $0.end >= from && (!$0.verified || names.contains($0.name)) }
         }
         for e in entries {

@@ -2,6 +2,38 @@
   "schema_version": 1,
   "work": [
     {
+      "id": "T-046zl",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "priority": 1,
+      "action": "Implement specs/model-routing.md sections 1-11: one capability-based model catalog, shared persistent removal/cooldown/reset and fallback, per-call deadlines, Settings states/warnings/reset, and fake-response acceptance coverage across every model function.",
+      "depends_on": [],
+      "notes": "Owner explicitly authorized finishing remaining work in this chat on 2026-12-23. Existing app-model-routing spec at 6242ce27 is the authority, distinct from the coding-assistant routing draft. Owner subsequently deferred all phone work for this batch; finish code, automated gates and independent review, retaining device rows NOT_VERIFIED. Preserve unrelated local edits; device acceptance remains NOT_VERIFIED until run.",
+      "evidence": [
+        "2026-12-24 owner decision (recorded in specs/model-routing.md section 3): a model that failed inside a call is not asked again in that call; its 60 second skip makes it absent from order, left and abilitiesAtOneLeft alike, so the function says what could not be done instead of spending a second request.",
+        "2026-12-24 code complete on codex/unified-model-router 860b6d99 (88fa2b6c, b4fa853c, 511b0789, 034dddea, 860b6d99). PR #33 into main is the Swift evidence path: this Windows host has no Swift toolchain, so the Linux swift:6.1.2-noble job runs NovaCore, NovaRealtime and NovaServices. Static gates run_all.sh PASS (spec_trace 223 ids 0 missing, ios_spec_check, check_imports 0 violations, check_secrets 0 findings, check_pack_global baseline empty); check_single_types.py and the gates' unittest suite fail only on Windows path separators and pass on Linux. Owner waived the independent review for this task (2026-12-24). Section 10 device rows NOT_VERIFIED.",
+        "2026-12-24 Linux CI SUCCESS on 9803b755 (PR #33 into main, swift:6.1.2-noble): build with -warnings-as-errors and swift test of NovaCore, NovaRealtime and NovaServices success, static job success on the same head. Seven cycles fixed six build-only problems (a trailing closure in a guard condition, tuple destructuring, a sending capture, a private type in an internal signature, (Int, Data) fake replies, a Mutex consumed by a capture list) and three real ones, now in specs/model-routing.md sections 5 items 6-7: the chain still ends on the vendor's last reply but each function says its own outcome (a reader with nothing to read reports unavailable, section 3's stop rows keep their own error), an all-unreadable chain is judged by the caller's own check so nosearch and json stay apart, and section 1 item 1 is checked on code rather than comments. Tests that fail a model now build their own QwenFallback, because section 3's 60-second skip on the shared router cooled chains for tests running in parallel in the same process."
+      ],
+      "blocked_by": "Device rows of specs/model-routing.md section 10 NOT_VERIFIED (with a used-up model first in the list, trip planning and event search work before and after a restart). Owner deferred phone work for this batch (2026-12-23)."
+    },
+    {
+      "id": "T-900g",
+      "owner": "HUMAN_DECISION",
+      "status": "HUMAN_REQUIRED",
+      "priority": 1,
+      "action": "Review explicit model routing and reasons: Flash for simple work, Qwen3.8-Max for implementation, Qwen4-Max for complex fixes, optional DeepSeek challenge, Codex coordination and mandatory review; activate only after approval.",
+      "depends_on": [],
+      "automation_blocker": "owner_requested_strategy_review_before_activation",
+      "procedure": "Read docs/ALIBABA_TOKEN_PLAN_STRATEGY.md, including the proposed AGENTS.md addition and execution budgets.",
+      "expected_return": "Approve the strategy, or name revisions to routing, budgets or the proposed standing instruction.",
+      "pass_criteria": "Owner approves a concrete strategy; any subsequent implementation/PASS follows existing gate and independent review rules.",
+      "quantified": {
+        "approve": "Alibaba implements scoped tasks; Codex coordinates and performs required review; initial run limits 10 minutes, 8 model turns, 30 tool calls.",
+        "revise": "Owner names adjustments before activation."
+      },
+      "evidence": ["2026-12-23: draft saved locally; no AGENTS.md, skill, hook or global Codex provider changes applied."]
+    },
+    {
       "id": "H-hardware",
       "owner": "HUMAN_PHYSICAL",
       "status": "HUMAN_REQUIRED",
@@ -795,6 +827,21 @@
       "blocked_by": "Row 116 Codemagic build; row 118 PC fresh-month check; row 119 device run. OWNER before the build: confirm qwen3.5-omni-flash quota and Stop-on-Exhaust in the 百炼 console"
     },
     {
+      "id": "T-046zk",
+      "owner": "EXTERNAL_RESOURCE",
+      "status": "BLOCKED_EXTERNAL",
+      "priority": 0,
+      "action": "F-18 §48 items 1-2: backup models for the event venue/hour check; one city name across languages.",
+      "depends_on": [
+        "T-046zi"
+      ],
+      "notes": "Owner 2026-12-22, phone bc932a1 record 20261222-225204: no Christmas events found; 14 found events dropped (omni free quota 403; Macau vs 澳门).",
+      "evidence": [
+        "9d775761: CI run 51092186381 static + swift success (Linux). spec-reviewer high FAIL on 823986b6 (3 findings), medium FAIL on 7013bc66 (1), all fixed; medium PASS on 9d775761."
+      ],
+      "blocked_by": "Phone run only: F-18 row 136 (D) NOT_VERIFIED"
+    },
+    {
       "id": "T-046zj",
       "owner": "EXTERNAL_RESOURCE",
       "status": "BLOCKED_EXTERNAL",
@@ -1186,7 +1233,7 @@
         "2026-12-06 run_all.sh PASS on c369929 (NovaCore 1366, NovaServices 94, NovaRealtime 128). spec-reviewer high FAIL on 8fee9c8: echo tail not ended at the stop (blocking), cancel race, early return, Qwen/disconnect tests. Fixes in the next commit; Qwen tests pass, NovaCore not re-run (stopped by the owner); re-check medium pending.",
         "2026-12-13 Code PASS: high FAIL on 8fee9c8 (A 别说了 answered, B echo tail, C cancel race); fixes cb32aca5, 00b35c12, 0bd4a9e4; re-check medium FAIL (A before release) then PASS on 0bd4a9e4. Linux CI success on 0bd4a9e4; Codemagic build 6b1e0f70 finished (D:/ndipa/NovaDrive-0bd4a9e.ipa). Non-blocking: lock on, a verdict later than the 800 ms echo tail still cuts the candidate (pre-existing); not connected, the tail is not ended."
       ],
-      "blocked_by": "Device rows 6-9 (F-08 §18): talk over her, self-stops, music/cough, stop-phrase and guidance rows; IPA 0bd4a9e built, not installed yet"
+      "blocked_by": "Device rows 6-9 (F-08 §18) NOT_VERIFIED. 2026-12-20 review REWORK (Qwen cancel order) fixed in ad4428f0: Code PASS (high), Linux CI success"
     },
     {
       "id": "T-096i",

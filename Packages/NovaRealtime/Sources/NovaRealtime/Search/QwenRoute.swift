@@ -3,6 +3,7 @@ import Foundation
 import FoundationNetworking
 #endif
 import NovaKit
+import NovaPorts
 
 /// F-15b §50 item 9 (T-040v, owner 2026-11-19): one Qwen model per job. Code picks the route from the tool that runs,
 /// never a router model. Every Qwen model name and option lives in this table; the clients hold none of their own.
@@ -25,6 +26,8 @@ import NovaKit
 /// | `picker` | `textChain` | off | off | 2.5 s |
 /// | `planner` | `textChain` | off | off | 30 s |
 /// | `eventsExtract` | `textChain` | off | off, not streamed, `json_object` (§39) | 30 s |
+/// | `eventsRead` | omni → 1017 → kimi (§48) | off | off, streamed | 120 s per call |
+/// | `eventsPoster` | omni (§48) | off | off, streamed | 120 s per call |
 ///
 /// `searchChain`: deepseek-v4.1-flash → deepseek-v4.1-flash-1017 → qwen4-max (kimi-k3.1-pro cannot search;
 /// qwen3.8-max-0902 gave no search answer in 240 s). `textChain`: qwen3.8-max-0902 → deepseek-v4.1-flash →
@@ -40,6 +43,9 @@ public struct QwenRoute: Sendable, Hashable {
         case live, picker, ground, planner
         case eventsExtract = "events_extract"
         case eventsSearch = "events_search"
+        /// F-18 §48 (T-046zk): the venue/hour reading and the poster pictures.
+        case eventsRead = "events_read"
+        case eventsPoster = "events_poster"
     }
 
     public struct Search: Sendable, Hashable {
@@ -79,13 +85,15 @@ public struct QwenRoute: Sendable, Hashable {
     public var search: Search? { entry.search }
     public var thinking: Bool { entry.thinking }
 
-    /// §50 item 10: after a 429 a model is skipped this long (Alibaba: limits usually recover within a minute).
-    public static let cooldown = NovaDuration.seconds(60)
-    /// §36 item 3: a quota 403 marks the model used up this long (or until the app restarts).
-    public static let usedUpFor = NovaDuration.seconds(24 * 3600)
+    /// §50 item 10 / specs/model-routing.md §3: after a 429, a 5xx or a slow answer a model is skipped this long (Alibaba: limits usually
+    /// recover within a minute). It is never removed for these (`ModelRouter.cooldown`).
+    public static let cooldown = ModelRouter.cooldown
 
     public init(job: Job, chain: [Entry], awaitingEval: [Entry] = [], stream: Bool, budget: NovaDuration? = nil) {
-        precondition(!chain.isEmpty, "a Qwen job needs at least one model")
+        precondition(!chain.isEmpty, "specs/model-routing.md §1: the \(job.rawValue) job has no model in the list")
+        // §1 item 4: every function has at least two models, and §9 names one exception — the posters. A list edit
+        // that leaves any other job with a single model fails here, not as a silent "no events" in the car (12-22).
+        precondition(chain.count > 1 || job == .eventsPoster, "specs/model-routing.md §1 item 4: \(job) is a one-model job")
         self.job = job
         self.chain = chain
         self.entry = chain[0]
@@ -112,23 +120,25 @@ public struct QwenRoute: Sendable, Hashable {
     private static let turbo = Search(strategy: "turbo", forced: true, enableSource: true)
     private static let maxSearch = Search(strategy: "max", forced: true, enableSource: true)
 
-    /// F-18 §40 item 3: the only five models any job may call; F-18 §46 item 1 (T-046zi, owner 2026-11-26) adds
-    /// `qwen3.5-omni-flash` (poster reading, venue and hour, `QwenOmniReader`).
-    public static let allowedModels: Set<String> = ["qwen3.8-max-0902", "deepseek-v4.1-flash", "deepseek-v4.1-flash-1017",
-                                                    "kimi-k3.1-pro", "qwen4-max", "qwen3.5-omni-flash"]
-    /// F-18 §46 item 1: the poster and venue/hour reader (`QwenOmniReader`), streamed, text out.
-    public static let omniModel = "qwen3.5-omni-flash"
-    /// §40 item 2: the search jobs' list.
-    static let searchModels = ["deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "qwen4-max"]
-    /// §40 item 2: the jobs without search.
-    static let textModels = ["qwen3.8-max-0902", "deepseek-v4.1-flash", "deepseek-v4.1-flash-1017", "kimi-k3.1-pro", "qwen4-max"]
+    /// F-18 §40 item 3: the only models any job may call. specs/model-routing.md §1 (T-046zl): the rule stays, and the list is now
+    /// `ModelCatalog.table` — one place, with an ability per model.
+    public static let allowedModels = ModelCatalog.allowedModels
+    /// F-18 §46 item 1: the poster and venue/hour reader (`QwenOmniReader`), streamed, text out. Read through the
+    /// poster route so a list with no `picture` model fails with §9's name on it, not as an index trap.
+    public static var omniModel: String { eventsPoster.model }
+    /// F-18 §40 item 2, now specs/model-routing.md §8/§9: a job's chain is the one list filtered by its ability. No job holds a list.
+    static func models(_ ability: ModelAbility) -> [String] { ModelCatalog.models(with: ability) }
+    /// §40 item 2: the search jobs' list (`ModelCatalog` filtered by `search`).
+    static var searchModels: [String] { models(.search) }
+    /// §40 item 2: the jobs without search (`ModelCatalog` filtered by `text`).
+    static var textModels: [String] { models(.text) }
 
     private static func chain(_ models: [String], search: Search?) -> [Entry] {
         models.map { Entry(model: $0, search: search, thinking: false) }
     }
 
     /// F-18 §16 live info and §21 introductions.
-    public static let live = QwenRoute(job: .live, chain: chain(searchModels, search: turbo), stream: false)
+    public static let live = QwenRoute(job: .live, chain: chain(searchModels, search: turbo), stream: false, budget: .seconds(60))
     /// F-15b §4 item 6 picker: search off, not streamed, 2.5 s (§40 item 6: watch `pick … ms=` on the phone).
     public static let picker = QwenRoute(job: .picker, chain: chain(textModels, search: nil), stream: false,
                                          budget: .milliseconds(2500))
@@ -143,7 +153,17 @@ public struct QwenRoute: Sendable, Hashable {
     public static let eventsExtract = QwenRoute(job: .eventsExtract, chain: chain(textModels, search: nil), stream: false,
                                                 budget: .seconds(30))
 
-    public static let all: [QwenRoute] = [live, picker, ground, planner, eventsSearch, eventsExtract]
+    /// F-18 §48 item 1 (T-046zk): the venue/hour call. `qwen3.5-omni-flash` first; its free quota ran out (12-03), and
+    /// with one model every event was dropped. 1017 before kimi: kimi gave one event another event's venue (PC 12-22).
+    /// F-18 §48 item 1 (T-046zk), now specs/model-routing.md §8/§9: the venue/hour call asks for `check`, so the one list answers it —
+    /// omni → 1017 → kimi. 1017 before kimi: kimi gave one event another event's venue (PC 12-22), §8's note.
+    public static let eventsRead = QwenRoute(job: .eventsRead,
+                                             chain: chain(models(.check), search: nil), stream: true, budget: .seconds(120))
+    /// §48 item 1 / specs/model-routing.md §9's exception: pictures have one model (`picture`), so the chain is one entry; without it the
+    /// event is still shown, with no picture.
+    public static let eventsPoster = QwenRoute(job: .eventsPoster, chain: chain(models(.picture), search: nil), stream: true, budget: .seconds(120))
+
+    public static let all: [QwenRoute] = [live, picker, ground, planner, eventsSearch, eventsExtract, eventsRead, eventsPoster]
 
     /// F-15b §62 item 10 (T-040zo): the trip planner's first model (kept for callers that show it).
     public static var plannerModel: String { planner.model }
@@ -189,6 +209,8 @@ public struct QwenRoute: Sendable, Hashable {
         case .planner: planner
         case .eventsSearch: eventsSearch
         case .eventsExtract: eventsExtract
+        case .eventsRead: eventsRead
+        case .eventsPoster: eventsPoster
         }
     }
 

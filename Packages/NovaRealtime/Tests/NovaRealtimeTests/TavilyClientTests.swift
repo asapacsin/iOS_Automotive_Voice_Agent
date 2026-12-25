@@ -84,16 +84,42 @@ struct TavilyClientTests {
         let sse = Data("data: {\"choices\":[{\"delta\":{\"content\":\"{\\\"text\\\": \"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"\\\"盛乐\\\"}\"}}]}\n\ndata: [DONE]\n".utf8)
         let sent = Sent([(429, Data()), (200, sse)])
         let waits = Mutex<[Int64]>([])
-        let reader = QwenOmniReader(key: { "k" }, send: sent.send, sleep: { d in waits.withLock { $0.append(d.milliseconds) } })
+        let clock = ManualClock()
+        let reader = QwenOmniReader(key: { "k" }, send: sent.send, fallback: QwenFallback(clock: clock), sleep: { d in waits.withLock { $0.append(d.milliseconds) } })
+        // specs/model-routing.md §3 row 3, §7 row 4 (owner 2026-12-24): posters have one model (§9), so a 429 leaves
+        // nothing to ask — the picture is missing for this event, and the model is not re-asked inside its minute.
+        await #expect(throws: EventReaderUnavailable.self) { try await reader.picture("data:image/png;base64,AAAA", prompt: "P") }
+        clock.advance(by: .seconds(60))
         let text = try await reader.picture("data:image/png;base64,AAAA", prompt: "P")
         #expect(text == #"{"text": "盛乐"}"#)
-        #expect(waits.withLock { $0 } == [5000])
+        #expect(waits.withLock { $0 }.isEmpty)
         let body = json(sent.all[1])
         #expect(body?["model"] == "qwen3.5-omni-flash" && body?["stream"] == true && body?["modalities"] == ["text"])
         #expect(body?["stream_options"] == ["include_usage": true])
         #expect(body?["messages"] == [["role": "user", "content": [["type": "image_url", "image_url": ["url": "data:image/png;base64,AAAA"]],
                                                                    ["type": "text", "text": "P"]]]])
         #expect(sent.all[1].url?.absoluteString == "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")
+    }
+
+    @Test("T-046zk F-18 §48 row 132a: the venue call moves to the next model on 「Free quota exhausted」, stays there; pictures have no backup; all used up: unavailable")
+    func readerBackup() async throws {
+        let used = Data(#"{"error":{"message":"Free quota exhausted. To continue accessing the model on a paid basis, please add funds","type":"insufficient_quota","code":"insufficient_quota"}}"#.utf8)
+        let sse = Data("data: {\"choices\":[{\"delta\":{\"content\":\"{}\"}}]}\n\ndata: [DONE]\n".utf8)
+        let sent = Sent([(403, used), (200, sse)])
+        let reader = QwenOmniReader(key: { "k" }, send: sent.send, fallback: QwenFallback(clock: ManualClock()), sleep: { _ in })
+        #expect(try await reader.text("P") == "{}")
+        #expect(try await reader.text("P") == "{}")
+        #expect(sent.all.map { json($0)?["model"]?.stringValue } == ["qwen3.5-omni-flash", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1017"])
+        #expect(json(sent.all[1])?["enable_thinking"] == false && json(sent.all[1])?["modalities"] == nil && json(sent.all[1])?["stream"] == true)
+        #expect(try await reader.picture("data:image/png;base64,AAAA", prompt: "P") == "{}")
+        #expect(sent.all.count == 4)
+        // A 503 waits and asks the same model again (§46 item 6's retries).
+        let busy = Sent([(503, Data()), (200, sse)])
+        let retried = QwenOmniReader(key: { "k" }, send: busy.send, fallback: QwenFallback(clock: ManualClock()), sleep: { _ in })
+        #expect(try await retried.text("P") == "{}")
+        #expect(busy.all.map { json($0)?["model"]?.stringValue } == ["qwen3.5-omni-flash", "deepseek-v4.1-flash-1017"])
+        let none = QwenOmniReader(key: { "k" }, send: Sent([(403, used)]).send, fallback: QwenFallback(clock: ManualClock()), sleep: { _ in })
+        await #expect(throws: EventReaderUnavailable.self) { try await none.text("P") }
     }
 }
 

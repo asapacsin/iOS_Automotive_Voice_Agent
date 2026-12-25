@@ -32,7 +32,7 @@ struct WebSearchClientTests {
         let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { request in
             sent.withLock { $0 = request }
             return (200, Data(Self.stream.utf8))
-        }, now: { date }, zone: { TimeZone(identifier: "Asia/Shanghai")! })
+        }, now: { date }, zone: { TimeZone(identifier: "Asia/Shanghai")! }, fallback: QwenFallback())
         _ = try await client.search("上海后天天气怎么样", attempt: 1)
         let request = try #require(sent.withLock { $0 })
         #expect(request.url?.absoluteString == "https://dashscope.aliyuncs.com/compatible-mode/v1/responses")
@@ -88,14 +88,21 @@ struct WebSearchClientTests {
                                        fallback: QwenFallback())
         // F-18 §47 (T-046zj review): every model of the chain answering a quota 403 in one call is the chain used up.
         await #expect(throws: WebSearchError.budget(.quota)) { try await http.search("q", attempt: 1) }
-        let bare = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (503, Data()) })
+        // specs/model-routing.md §3 rows 3-5 (T-046zl): a 5xx, an unreadable body or a timeout now skips each model for
+        // a minute, so these need a state of their own: on `QwenFallback.shared` they would leave the search chain
+        // cooling for the tests that run next to them in the same process.
+        let bare = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (503, Data()) },
+                                       fallback: QwenFallback())
         await #expect(throws: WebSearchError.http(503, code: nil)) { try await bare.search("q", attempt: 1) }
         let chunk = Data("data:{\"output\":{}}\ndata:{\"code\":\"InternalError\",\"message\":\"m\"}\n".utf8)
-        let api = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, chunk) })
+        let api = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, chunk) },
+                                      fallback: QwenFallback())
         await #expect(throws: WebSearchError.api("InternalError")) { try await api.search("q", attempt: 1) }
-        let down = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.notConnectedToInternet) })
+        let down = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.notConnectedToInternet) },
+                                       fallback: QwenFallback())
         await #expect(throws: WebSearchError.network) { try await down.search("q", attempt: 1) }
-        let slow = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.timedOut) })
+        let slow = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in throw URLError(.timedOut) },
+                                       fallback: QwenFallback())
         await #expect(throws: WebSearchError.timeout) { try await slow.search("q", attempt: 1) }
         let calls = Mutex(0)
         for missing in [nil, ""] as [String?] {
@@ -105,11 +112,28 @@ struct WebSearchClientTests {
         #expect(calls.withLock { $0 } == 0)
     }
 
+    @Test("T-046zl §7 row 5, §5 item 2: a chain that answers only unreadable text is one failure with its reason, each model asked once, nothing removed")
+    func unreadableChain() async {
+        let calls = Mutex(0)
+        let seen = Mutex<[WebSearchExchange]>([])
+        let fallback = QwenFallback(clock: ManualClock())
+        let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in
+            calls.withLock { $0 += 1 }
+            return (200, Data("{}".utf8))
+        }, onExchange: { x in seen.withLock { $0.append(x) } }, fallback: fallback)
+        // Not `http(503)`: F-18 §47 item 3 retries a 5xx, which would ask the whole chain again for a reply that
+        // cannot change. She hears that the answer was unreadable instead of an empty search result (§5 item 1).
+        await #expect(throws: WebSearchError.api("unreadable")) { try await client.search("q", attempt: 1) }
+        #expect(calls.withLock { $0 } == QwenRoute.live.chain.count, "§2 item 3: each model once")
+        #expect(seen.withLock { $0 }.last?.error == "unreadable" && seen.withLock { $0 }.last?.status == nil)
+        #expect(fallback.usedUpModels().isEmpty && fallback.states().allSatisfy { $0.status == .working })
+    }
+
     @Test("§18 rows 1, 5, 7: one exchange per request with its attempt, body and counts; errors; never the key")
     func exchanges() async throws {
         let seen = Mutex<[WebSearchExchange]>([])
         let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(Self.stream.utf8)) },
-                                         onExchange: { x in seen.withLock { $0.append(x) } })
+                                         onExchange: { x in seen.withLock { $0.append(x) } }, fallback: QwenFallback())
         _ = try await client.search("上海后天天气", attempt: 2)
         let x = try #require(seen.withLock { $0 }.first)
         #expect(seen.withLock { $0 }.count == 1)
@@ -124,7 +148,8 @@ struct WebSearchClientTests {
             ({ @Sendable (_: URLRequest) async throws -> (status: Int, body: Data) in throw URLError(.notConnectedToInternet) }, "network", -1009),
         ] {
             let got = Mutex<[WebSearchExchange]>([])
-            let c = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: send, onExchange: { x in got.withLock { $0.append(x) } })
+            let c = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: send, onExchange: { x in got.withLock { $0.append(x) } },
+                                        fallback: QwenFallback())
             _ = try? await c.search("q", attempt: 1)
             let e = try #require(got.withLock { $0 }.first)
             #expect(e.error == error && e.urlError == url && e.status == nil && e.responseBody == nil)
@@ -147,8 +172,8 @@ struct WebSearchClientTests {
         let big = "data:{\"pad\":\"\(pad)\"}\n" + Self.stream
         let seen = Mutex<[WebSearchExchange]>([])
         let on = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) },
-                                     onExchange: { x in seen.withLock { $0.append(x) } })
-        let off = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) })
+                                     onExchange: { x in seen.withLock { $0.append(x) } }, fallback: QwenFallback())
+        let off = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { _ in (200, Data(big.utf8)) }, fallback: QwenFallback())
         let a = try await on.search("q", attempt: 1)
         let b = try await off.search("q", attempt: 1)
         #expect(a == b && a.sources.count == 2)
@@ -174,7 +199,7 @@ struct WebSearchClientTests {
         let client = QwenWebSearchClient(pack: .zh, key: { TestKey.value }, send: { request in
             bodies.withLock { $0.append(String(decoding: request.httpBody ?? Data(), as: UTF8.self)) }
             return (400, Data(#"{"code":"InvalidParameter","message":"m"}"#.utf8))
-        })
+        }, fallback: QwenFallback())
         for attempt in 1...2 {
             await #expect(throws: WebSearchError.http(400, code: "InvalidParameter")) {
                 _ = try await client.search("横琴后天天气", attempt: attempt)

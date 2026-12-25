@@ -114,7 +114,11 @@ public struct QwenWebSearchClient: WebSearchService {
         let body: Data
         do {
             // §50 item 10 (T-040x): a 429 or a quota 403 switches once to the route's backup model, same body except `model`.
-            (status, body) = try await fallback.run(Self.route, request: query) { route, timeout in
+            (status, body) = try await fallback.run(Self.route, request: query,
+                                                    // specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): an answer with neither text nor
+                                                    // sources is unreadable, so the next model gets the same request.
+                                                    // Checked by this same parser for every model of the chain.
+                                                    acceptable: { _, body in Self.usable(body) }) { route, timeout in
                 var req = request(query, key: key, route: route)
                 req.limit(timeout)
                 let body = req.httpBody
@@ -126,6 +130,26 @@ public struct QwenWebSearchClient: WebSearchService {
             }
         } catch let refused as BudgetRefused {
             throw WebSearchError.budget(refused.reason)  // F-18 §32: nothing was sent
+        } catch let routing as ModelRoutingFailure {
+            // §5 item 2: the list gave this call nothing to try. The record says which row of §3 it was, and she hears
+            // that reason instead of a network she would blame (§5 item 1). A chain that was too slow is still the
+            // timeout F-15b row 5 records; a chain that is used up is the provider's refusal (`search_quota`).
+            switch routing {
+            case .unavailable(.tooSlow):
+                exchange(status: nil, body: nil, error: "timeout", urlError: URLError.Code.timedOut.rawValue)
+                throw WebSearchError.timeout
+            case .unavailable(.quota):
+                exchange(status: nil, body: nil, error: "routing", urlError: nil)
+                throw WebSearchError.budget(.quota)
+            case .unreadable:
+                // §3 row 6: every model of the chain answered something she cannot read. Not a 5xx: F-18 §47 item 3
+                // retries a 5xx, which would ask the whole chain again for a reply that does not change.
+                exchange(status: nil, body: nil, error: "unreadable", urlError: nil)
+                throw WebSearchError.api("unreadable")
+            default:
+                exchange(status: nil, body: nil, error: "routing", urlError: nil)
+                throw WebSearchError.http(503, code: routing.record)
+            }
         } catch {
             let urlError = (error as? URLError)?.code.rawValue
             if Task.isCancelled || (error as? URLError)?.code == .cancelled || error is CancellationError {
@@ -143,6 +167,14 @@ public struct QwenWebSearchClient: WebSearchService {
         let parsed = Self.parse(body)
         if let code = parsed.code { throw WebSearchError.api(code) }
         return parsed.reply
+    }
+
+    /// specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): is a 200 body one she can answer from — usable text, or sources to read.
+    /// The same check for every model of the chain; an unreadable answer moves the same request on, it never removes
+    /// the model (§3 row 6).
+    public static func usable(_ body: Data) -> Bool {
+        let reply = parse(body).reply
+        return !reply.answer.isEmpty || !reply.sources.isEmpty
     }
 
     struct Counts {

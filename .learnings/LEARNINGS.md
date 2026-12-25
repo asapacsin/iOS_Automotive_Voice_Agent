@@ -208,3 +208,33 @@ understanding-only.
 - Last-Seen: 2026-12-06
 
 ---
+
+## [LRN-20261222-001] best_practice
+
+**Logged**: 2026-12-22T23:30:00+08:00
+**Priority**: high
+**Status**: pending
+**Area**: events
+
+### Summary
+A swallowed vendor error (`try?`) plus a "drop when not sure" rule turned a used-up free quota into "no events found" for 19 days.
+
+### Details
+`TavilyEventRun` read every venue/hour answer with `try?`. When `qwen3.5-omni-flash` began to answer 403 「Free quota
+exhausted」, each event counted as "venue not sure" and was dropped. Nothing was logged. The records showed `kept=0` in every
+search since 2026-12-03, and nobody looked. English mode added a second silent drop: 「Macau」 was compared with 澳门 as text.
+
+### Suggested Action
+A failed check is not a negative answer: count it apart, log it with its reason, and report a failed search when nothing could
+be checked. Compare names across languages by one canonical name. After a phone test, read `kept=` in the records.
+
+### Metadata
+- Source: user_feedback
+- Related Files: Packages/NovaCore/Sources/NovaTools/Events/TavilyEventRun.swift, Packages/NovaRealtime/Sources/NovaRealtime/Search/TavilyEvents.swift
+- Tags: events, quota, silent-failure, i18n
+- Pattern-Key: errors.swallowed_as_negative
+- Recurrence-Count: 1
+- First-Seen: 2026-12-22
+- Last-Seen: 2026-12-22
+
+---

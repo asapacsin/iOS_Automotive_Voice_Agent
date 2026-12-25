@@ -2,6 +2,7 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
+import Synchronization
 import NovaKit
 import NovaPorts
 
@@ -86,13 +87,31 @@ public struct QwenTripGrounder: TripGrounder {
     public func ground(_ r: TripGroundRequest) async throws -> TripGroundAnswer {
         guard let key = key(), !key.isEmpty else { throw TripGroundError.notConfigured }
         let status: Int, body: Data
+        // The last reply this client's own check refused (§6 item 4: the same check for every model). Kept so a chain
+        // that answered nothing usable can still say which answer it was, per §5 item 1 below.
+        let refused = Mutex<Data?>(nil)
         do {
             // §50 item 10 (T-040x): a 429 or a quota 403 switches once to the next model with the same `web_search` body (§41).
-            (status, body) = try await fallback.run(Self.route, request: Self.input(r)) { route, timeout in
+            (status, body) = try await fallback.run(Self.route, request: Self.input(r),
+                                                    // specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): a 200 the trip cannot be built
+                                                    // from is unreadable: the search did not run or the JSON is not the
+                                                    // fields asked for. Checked here with this client's own parser, the
+                                                    // same for every model; the model stays on the list (§3 row 6).
+                                                    acceptable: { _, body in
+                let usable = Self.usable(body)
+                if !usable { refused.withLock { $0 = body } }
+                return usable
+            }) { route, timeout in
                 var req = request(r, key: key, route: route)
                 req.limit(timeout)
                 return try await send(req)
             }
+        } catch let routing as ModelRoutingFailure {
+            // §5 items 1 and 7 (T-046zl): "the check failed" and "the answer is no" are different results. When every model
+            // answered something unusable, this client's parser reads the reply it refused last, so F-15b row 155
+            // still answers `noSearch` (the search did not run) or `json` (wrong fields) instead of a routing failure.
+            if routing == .unreadable, let refused = refused.withLock({ $0 }) { return try Self.answer(refused) }
+            throw TripGroundError.failed
         } catch {
             if (error as? URLError)?.code == .timedOut || error is CancellationError { throw TripGroundError.timeout }
             throw TripGroundError.failed
@@ -108,6 +127,15 @@ public struct QwenTripGrounder: TripGrounder {
         if parsed.code != nil { throw TripGroundError.failed }
         guard !parsed.reply.sources.isEmpty else { throw TripGroundError.noSearch }
         return try fields(parsed.reply.answer)
+    }
+
+    /// specs/model-routing.md §3 row 6, §6 item 4 (T-046zl): is a 200 one a trip can be built from — the search ran (a source) and the
+    /// answer carries every field. The same check for every model of the chain; an unreadable answer asks the next one
+    /// and leaves the model on the list.
+    public static func usable(_ body: Data) -> Bool {
+        let parsed = QwenWebSearchClient.parse(body)
+        guard !parsed.reply.sources.isEmpty else { return false }
+        return (try? fields(parsed.reply.answer)) != nil
     }
 
     /// §50 item 1 output: `places` `[{name, english, minutes, importance}]` (at least one), `hotels`
